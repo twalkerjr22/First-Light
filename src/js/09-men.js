@@ -44,7 +44,7 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
-  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
+  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true };   // eyes: he turns his face to you and blinks when you are near
   o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }

@@ -52,10 +52,47 @@ const rep = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotrop
 let groundMat, shadeMap = null, shadeS = 0, splatCanvas = null;
 const GRASS_A = 0x55772d, GRASS_B = 0x87a840;   // the two greens the stylized ground and its grass are both painted from
 const shadeAt = (x, z) => shadeMap ? shadeMap[clamp(((z / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1) * shadeS + clamp(((x / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1)] / 255 : 1;
+// The earth is painted like everything else: wide brush marks, a few scuffs, and small stones in loose clusters with their light and
+// shadow painted on. Red carries the brush marks, green light and shade (128 leaves the ground as it is), blue marks where a stone lies.
+function paintDirt() {
+  const P = 1024, cv = document.createElement('canvas'); cv.width = cv.height = P; const g = cv.getContext('2d', { willReadFrequently: true });
+  let sd = 4711; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
+  g.fillStyle = 'rgb(128,128,0)'; g.fillRect(0, 0, P, P);
+  for (let i = 0; i < 170; i++) {   // brush marks: long dabs lying mostly one way, some soft, some with a clean edge
+    const x = r() * P, y = r() * P, len = 46 + r() * 130, wid = 9 + r() * 24, a = (r() - 0.5) * 0.8 + (r() < 0.18 ? 1.4 : 0), v = r() < 0.5 ? 255 : 0, al = 0.07 + r() * 0.13, hard = r() < 0.45;
+    wrap(x, y, len, () => { g.rotate(a); g.scale(1, wid / len); const gr = g.createRadialGradient(0, 0, 0, 0, 0, len); gr.addColorStop(0, `rgba(${v},128,0,${al})`); gr.addColorStop(hard ? 0.86 : 0.45, `rgba(${v},128,0,${al * (hard ? 1 : 0.7)})`); gr.addColorStop(1, `rgba(${v},128,0,0)`); g.fillStyle = gr; g.fillRect(-len, -len, len * 2, len * 2); });
+  }
+  for (let i = 0; i < 12; i++) {   // scuffs: short curved strokes, a dark one with a light one beside it
+    const x = r() * P, y = r() * P, a = r() * 6.28, len = 16 + r() * 34, bend = (r() - 0.5) * 16;
+    wrap(x, y, len + 8, () => { g.rotate(a); g.lineCap = 'round'; for (const [dy, v, al, lw] of [[0, 0, 0.2, 2.6], [2.6, 255, 0.13, 1.6]]) { g.strokeStyle = `rgba(${v},128,0,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(-len / 2, dy); g.quadraticCurveTo(0, bend + dy, len / 2, dy); g.stroke(); } });
+  }
+  const hubs = []; for (let i = 0; i < 8; i++) hubs.push([r() * P, r() * P, 50 + r() * 90]);
+  const stones = []; for (let i = 0; i < 84; i++) { const near = r() < 0.7, h = hubs[(r() * hubs.length) | 0], ga = r() * 6.28, gd = Math.sqrt(-2 * Math.log(1 - r() * 0.999)) * 0.5, n = 5 + ((r() * 3) | 0), a0 = r() * 6.28, sh = []; for (let k = 0; k < n; k++) { const a = a0 + (k + (r() - 0.5) * 0.5) / n * 6.28, q = 0.72 + r() * 0.38; sh.push([Math.cos(a) * q, Math.sin(a) * q * (0.7 + r() * 0.3)]); }
+    stones.push([near ? h[0] + Math.cos(ga) * gd * h[2] : r() * P, near ? h[1] + Math.sin(ga) * gd * h[2] : r() * P, r() < 0.14 ? 6.5 + r() * 5 : 2.6 + r() * 3.6, sh, 0.74 + r() * 0.3]); }
+  const poly = (sh, k, ox, oy) => { g.beginPath(); sh.forEach(([x, y], i) => i ? g.lineTo(x * k + ox, y * k + oy) : g.moveTo(x * k + ox, y * k + oy)); g.closePath(); g.fill(); };
+  for (const [x0, y0, rad, sh, tone] of stones) { const x = ((x0 % P) + P) % P, y = ((y0 % P) + P) % P;
+    wrap(x, y, rad * 2.4, () => {   // a stone cut in two flat faces like the trees: its shadow on the ground, a shaded side, a lit side
+      g.fillStyle = 'rgba(128,44,0,.4)'; poly(sh, rad * 1.08, rad * 0.34, rad * 0.38);
+      g.fillStyle = `rgb(128,${Math.round(118 * tone)},0)`; poly(sh, rad, 0, 0);
+      g.save(); g.beginPath(); sh.forEach(([px, py], i) => i ? g.lineTo(px * rad, py * rad) : g.moveTo(px * rad, py * rad)); g.closePath(); g.clip(); g.rotate(-0.6 + tone); g.fillStyle = `rgb(128,${Math.round(184 * tone)},0)`; g.fillRect(-rad * 2, -rad * 2, rad * 4, rad * 2.12); g.restore();
+    }); }
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(0,0,255)';   // blue marks where a stone is, so it can take a stone's colour and not the earth's
+  for (const [x0, y0, rad, sh] of stones) { const x = ((x0 % P) + P) % P, y = ((y0 % P) + P) % P; wrap(x, y, rad * 1.3, () => poly(sh, rad, 0, 0)); }
+  g.globalCompositeOperation = 'source-over';
+  // the lie of the surface, worked out from the brush marks
+  const src = g.getImageData(0, 0, P, P).data, H = new Float32Array(P * P); for (let i = 0; i < P * P; i++) H[i] = (src[i * 4] - 128) / 255 * 0.3;   // only the brush marks rise and fall; the stones' light is painted, not worked out
+  const nc = document.createElement('canvas'); nc.width = nc.height = P; const ng = nc.getContext('2d'), im = ng.createImageData(P, P), d = im.data, at = (x, y) => H[((y + P) % P) * P + ((x + P) % P)];
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * 2.4, dy = (at(x, y + 1) - at(x, y - 1)) * 2.4, l = 1 / Math.hypot(dx, dy, 1), i = (y * P + x) * 4; d[i] = (-dx * l * 0.5 + 0.5) * 255; d[i + 1] = (dy * l * 0.5 + 0.5) * 255; d[i + 2] = (l * 0.5 + 0.5) * 255; d[i + 3] = 255; }   // the picture is flipped top to bottom when it is drawn, so its green runs the other way
+  ng.putImageData(im, 0, 0);
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t; };
+  return [tex(cv), tex(nc)];
+}
+const DIRT_S = 0.105;   // one painted tile covers about nine and a half metres
 async function buildGround() {
   let grass, dirt, dirtN;
   if (!SCULPT) { [grass, dirt, dirtN] = await Promise.all([texLoader.loadAsync('grass.jpg'), texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(grass, true); rep(dirt, true); rep(dirtN, false); }
-  else { [dirt, dirtN] = await Promise.all([texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(dirt, true); rep(dirtN, false); }
+  else { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
   // splat map: R = bare earth, G = light reaching the ground, B = broad colour variation
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
@@ -79,7 +116,7 @@ async function buildGround() {
     for (let i = 0; i < 240; i++) { const x = rnd() * P, y = rnd() * P, r = 8 + rnd() * 34, lite = rnd() < 0.5; for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { const gr = pg.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, lite ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'); gr.addColorStop(1, lite ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)'); pg.fillStyle = gr; pg.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
     const paint = new THREE.CanvasTexture(pc); paint.wrapS = paint.wrapT = THREE.RepeatWrapping; paint.anisotropy = 8;
     const L = hex => v3(new THREE.Color(hex));
-    groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
+    groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
       sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -88,11 +125,11 @@ async function buildGround() {
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
         vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.38, 0.62, p2)) * (0.9 + p1 * 0.2);
-        // a painted road with some real earth showing through: grit, small stones, a paler worn middle
-        vec3 dA = texture2D(uDirt, wp * 0.21).rgb, dB = texture2D(uDirt, wp * 0.047 + 0.2).rgb; float grit = dot(dA * 0.65 + dB * 0.35, vec3(0.3, 0.55, 0.15)) / 0.05;
-        dirtC *= mix(1.0, clamp(grit, 0.45, 1.9), 0.34) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
-        dirtC = mix(dirtC, dirtC * (dA / max(dot(dA, vec3(0.333)), 0.004)), 0.08);
-        float e = sp.r + (p1 - 0.5) * 0.26 + (grit - 1.0) * 0.05, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
+        // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
+        vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
+        dirtC *= mix(1.0, marks, 0.62) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
+        dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
+        float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
         diffuseColor.rgb *= col * mix(0.6, 1.0, sp.g);`);
     };

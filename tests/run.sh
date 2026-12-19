@@ -8,11 +8,12 @@
 set -e
 cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$ROOT/tests/.out"
 [ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
-for f in sky_rgb.png sky_e.png soldier.json dirt_color.jpg dirt_normal.jpg; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
+for f in sky_rgb.png sky_e.png soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
 python3 tools/build.py --test "$TR"
 (cd "$TR" && exec python3 -m http.server 8767 >/dev/null 2>&1) & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5
 cd "$ROOT/tests/.out"
 if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
+if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
 if [ "$1" = look ]; then node "$ROOT/tests/look.mjs" "${2:-desktop}" $3; exit; fi
 for t in ${@:-menu bunk camp-day first-day}; do echo "== $t"; node "$ROOT/tests/$t.mjs"; done

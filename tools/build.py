@@ -13,7 +13,7 @@ in src/ is what ships.
 import re, glob, hashlib, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json', 'dirt_color.jpg', 'dirt_normal.jpg']
+ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json']
 ICONS = ['icon-180.png', 'icon-192.png', 'icon-512.png']
 CDN = [('https://cdn.jsdelivr.net/npm/three@0.170.0/build/', './node_modules/three/build/'),
        ('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/', './node_modules/three/examples/jsm/'),
