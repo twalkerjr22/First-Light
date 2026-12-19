@@ -55,6 +55,7 @@ const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'n
 function refreshMenu() {   // the title has Continue, New game and Load game; once you are playing it is a pause screen
   if ($('go').disabled) return; const l = latest(), paused = game.started;
   $('go').textContent = paused ? 'Resume' : l >= 0 ? 'Continue' : 'New game';
+  if (LOOK) { $('go').textContent = paused ? 'Resume' : 'Start the look test'; $('again').classList.add('hidden'); $('load').classList.add('hidden'); $('slots').classList.add('hidden'); $('note').textContent = 'A side-by-side comparison. Nothing here is saved, and the real game is untouched.'; return; }
   $('again').textContent = paused ? 'Save and quit' : 'New game'; $('again').classList.toggle('hidden', !paused && l < 0);
   $('load').classList.toggle('hidden', paused || l < 0); $('slots').classList.add('hidden');
   $('mus').textContent = 'Music: ' + (music.isOn() ? 'on' : 'off');
@@ -70,7 +71,7 @@ function showSlots(kind) {
 function quitToTitle() {   // back to the title with everything saved; the camp goes on standing about behind the menu
   persist(); game.started = false; game.stage = 'roam'; game.running = false; game.seq++; equip(false); $('timer').classList.add('hidden'); beacon.visible = false; dayReset(DAY.t); placeRoam(); capt.path = []; refreshMenu();
 }
-$('go').onclick = () => { if (game.started) return start(); const l = latest(); if (l < 0) return newGame(); loadSlot(l); };
+$('go').onclick = () => { if (game.started) return start(); if (LOOK) return lookStart(); const l = latest(); if (l < 0) return newGame(); loadSlot(l); };
 $('again').onclick = () => { if (game.started) return quitToTitle(); newGame(); };
 $('load').onclick = () => showSlots('load');
 $('roam').onclick = () => { beginRoam(); start(); };   // kept for the test scripts; the button itself is never shown
@@ -87,7 +88,7 @@ $('back').onclick = toMenu;
 $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to sprint \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
-    if (!window.claude || !window.claude.use) return;
+    if (LOOK || !window.claude || !window.claude.use) return;
     const db = await window.claude.use('db'), user = await window.claude.use('user'); if (!db || !user) return;
     const id = await user.id(); if (!id) return;
     const ref = db.doc('data/users/' + id + '/firstlight2'), snap = await ref.get(), fresh = !(snap.metadata && snap.metadata.fromCache);

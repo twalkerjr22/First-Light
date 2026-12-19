@@ -2,7 +2,14 @@
 const boxes = [];   // what you cannot walk through: [minX, maxX, minZ, maxZ]
 const addBox = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
 const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
+const calmParts = { pos: [], col: [], nor: [] }; let calmOn = false;
+function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer look: no flicker from facet to facet, round things shaded round, a gentler fall of light
+  const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = lerp(opt.lo ?? 0.76, 1, 0.3), hi = lerp(opt.hi ?? 1.06, 1, 0.3);
+  cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex);
+  for (let i = 0; i < p.count; i++) { const t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t); cv3.fromBufferAttribute(p, i).applyMatrix4(cm); calmParts.pos.push(cv3.x, cv3.y, cv3.z); cv3.fromBufferAttribute(n, i).applyQuaternion(cq); calmParts.nor.push(cv3.x, cv3.y, cv3.z); calmParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
+}
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
+  if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
   cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex); const seed = campParts.pos.length;
   for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }

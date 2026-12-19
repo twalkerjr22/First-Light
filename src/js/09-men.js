@@ -44,7 +44,7 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
-  const m = { o, mesh, mx, acts, cur: null, B, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
+  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
   o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
@@ -150,7 +150,8 @@ function buildMen() {
   }
   if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
   makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
-  for (const m of men) if (!m.mate) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
+  if (LOOK) lookBuild();
+  for (const m of men) if (!m.mate && !m.keep) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
   buildSleepers(mates.length);
   stats.men = men.length;
 }
@@ -181,9 +182,10 @@ function updateMen(dt) {
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
-  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true;
+  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone();
 }
 // talking to the men
 const TALK = {

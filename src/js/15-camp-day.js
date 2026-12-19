@@ -31,6 +31,7 @@ const DAY_TALK = {
   drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
 };
 function dayHud() {
+  if (LOOK) return lookCaption();
   const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
   if ($('objK').textContent !== k) $('objK').textContent = k;
   if ($('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
@@ -42,6 +43,7 @@ function dayState() {
   if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
 }
 function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
+  if (LOOK) return;   // the look test lights its own night
   const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
   const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
   if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }

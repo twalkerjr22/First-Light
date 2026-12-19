@@ -89,7 +89,7 @@ function buildClutter() {
 function buildCamp() {
   for (const b of [-48, -16, 16, 48]) barracks(b, 34);
   for (const b of [-32, 0, 32]) barracks(b, 48);
-  for (let i = 0; i < 7; i++) tent(72 + i * 9, 36 + (i % 2) * 9);   // squad tents
+  for (let i = 0; i < 7; i++) { calmOn = LOOK && i === 0; tent(72 + i * 9, 36 + (i % 2) * 9); calmOn = false; }   // squad tents (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
   for (const sd of [-1, 1]) { put(cyl(0.2, 0.27, 5.8, 7), C.wood, sd * 4.2, 2.9, -38); addBox(sd * 4.2 - 0.27, sd * 4.2 + 0.27, -38.27, -37.73); }
   put(bx(9, 1.5, 0.16), C.wood, 0, 5.15, -38, 0, { lo: 0.85, hi: 1.05 });
@@ -114,6 +114,7 @@ function buildCamp() {
   buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  if (calmParts.pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(calmParts.pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(calmParts.col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(calmParts.nor, 3)); const cm2 = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); cm2.castShadow = cm2.receiveShadow = true; scene.add(cm2); }
   stats.campTris = campParts.pos.length / 9;
 }
 

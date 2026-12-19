@@ -76,3 +76,5 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 #hint{left:210px!important;right:210px!important;line-height:1.6}body.touch #hint{left:0!important;right:0!important}
 button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878;line-height:1.7}#campaign b{color:var(--ink);font-weight:400}
 @media (max-height:520px){#menu{align-items:flex-start;overflow:auto}h1{font-size:36px}#campaign{display:none}}
+#lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;white-space:nowrap}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 10px;background:rgba(14,15,11,.55)}
+@media (orientation:portrait){#lookbar{top:178px}}

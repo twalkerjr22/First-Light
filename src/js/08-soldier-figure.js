@@ -163,6 +163,7 @@ function buildTrooper(gltf) {
   }
   const block = (f, x, y, z, w, h, d, R, o = {}) => tube([{ f, y: y - h / 2, w: w / 2 * 1.414, d: d / 2 * 1.414, v: 0, ox: x, oz: z }, { f, y: y + h / 2, w: w / 2 * 1.414 * (o.taper ?? 1), d: d / 2 * 1.414 * (o.taper ?? 1), v: 1, ox: x + (o.sx || 0), oz: z + (o.sz || 0) }], R, { n: 4, turn: Math.PI / 4 });
   const B = n => bi[n], shapes = {}, originals = []; src.traverse(o => { if (o.isSkinnedMesh) originals.push(o); }); const holder = body.parent;
+  let eyeM = null;
   for (const shape of ['helmet', 'cap', 'bare']) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training
   pos.length = nor.length = uvs.length = si.length = sw.length = 0;
   // torso: one continuous shape from the crotch to the neck, heroic in the chest and shoulders
@@ -176,6 +177,7 @@ function buildTrooper(gltf) {
   }
   // neck, head, nose, helmet
   const neck = frame('Neck', 'Head'), head = frame('Head', 'HeadTop_End');
+  if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
   tube([{ f: neck, y: -0.045, w: 0.066, d: 0.07, v: 0 }, { f: neck, y: neck.L + 0.035, w: 0.062, d: 0.068, v: 1, b2: B('Head'), k2: 0.5 }], A.neck, { n: 10, caps: [false, false] });
   tube([{ f: head, y: -0.03, w: 0.058, d: 0.066, v: 0, oz: -0.012 }, { f: head, y: 0.008, w: 0.066, d: 0.082, v: 0.08, oz: -0.018 }, { f: head, y: 0.05, w: 0.086, d: 0.102, v: 0.22, oz: -0.012 }, { f: head, y: 0.095, w: 0.096, d: 0.113, v: 0.38, oz: -0.006 }, { f: head, y: 0.135, w: 0.1, d: 0.117, v: 0.52 }, { f: head, y: 0.17, w: 0.1, d: 0.117, v: 0.64 }, { f: head, y: 0.215, w: 0.092, d: 0.108, v: 0.8 }, { f: head, y: 0.255, w: 0.06, d: 0.07, v: 1 }], A.head, { n: 16 });
   tube([{ f: head, y: 0.078, w: 0.022, d: 0.02, v: 0.8, oz: -0.122 }, { f: head, y: 0.092, w: 0.021, d: 0.026, v: 0.6, oz: -0.124 }, { f: head, y: 0.14, w: 0.012, d: 0.012, v: 0.2, oz: -0.112 }], A.skin, { n: 6 });
@@ -205,7 +207,8 @@ function buildTrooper(gltf) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;
   }
   for (const o of originals) o.parent.remove(o); for (const k in shapes) holder.remove(shapes[k]);
-  trooper = { src, holder, shapes, clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
+  trooper = { src, holder, shapes, headM: eyeM, headFwd: new THREE.Vector3(0, 0, -1).transformDirection(eyeM),   // the way the face looks, in the head bone's space
+    clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
   { const mx = new THREE.AnimationMixer(src), bones = {}, flat = {}, pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), oq = new THREE.Quaternion(); src.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const feet = Object.keys(bones).filter(n => /(Left|Right)Foot$/.test(n)), toes = Object.keys(bones).filter(n => /(Left|Right)ToeBase$/.test(n)), C = trooper.clips, idle = mx.clipAction(C.Idle), toe0 = {};
     idle.play(); mx.setTime(0); src.updateMatrixWorld(true); for (const n of feet) flat[n] = bones[n].getWorldQuaternion(new THREE.Quaternion()); for (const n of toes) toe0[n] = bones[n].quaternion.toArray(); idle.stop();

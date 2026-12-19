@@ -2,6 +2,7 @@
 """Build First Light from src/ into dist/.
 
     python3 tools/build.py              dist/claude  the copy hosted on Claude
+                                        dist/look    the look test: exhibits to compare before the game changes
                                         dist/app     the installable web app (GitHub Pages, iPhone Home Screen)
     python3 tools/build.py --test DIR   also writes DIR/test.html, with the libraries read from DIR/node_modules
 
@@ -78,6 +79,10 @@ def main():
             shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, out, f))
     version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'])).hexdigest()[:10]
     write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
+    # the look test: the same game with the flag set, under its own title
+    write(os.path.join(dist, 'look', 'index.html'), once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>'))
+    for f in ASSETS:
+        shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, 'look', f))
     if '--test' in sys.argv:
         d = sys.argv[sys.argv.index('--test') + 1]
         t = page

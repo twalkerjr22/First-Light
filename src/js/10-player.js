@@ -13,7 +13,7 @@ const storeLocal = () => { try { localStorage.setItem('fl2-slots', JSON.stringif
 function useSlot(i, fresh) { slot = i; save = fixSave(fresh || !slots[i] ? blank() : slots[i]); slots[i] = save; DAY.t = typeof save.clock === 'number' ? save.clock : 330; }
 let cloudRef = null, cloudOK = false, cloudWrite = Promise.resolve();
 const cloudPush = () => { if (cloudRef) { const copy = JSON.parse(JSON.stringify({ v: 2, cur: slot, list: slots, at: Date.now() })); cloudWrite = cloudWrite.then(() => cloudRef.set(copy)).catch(() => {}); } };
-const persist = () => { save.at = Date.now(); save.clock = DAY.t; if (game.started && game.stage === 'roam') save.pos = [+player.x.toFixed(1), +player.z.toFixed(1), +player.yaw.toFixed(2)]; slots[slot] = save; storeLocal(); cloudPush(); };
+const persist = () => { if (LOOK) return; save.at = Date.now(); save.clock = DAY.t; if (game.started && game.stage === 'roam') save.pos = [+player.x.toFixed(1), +player.z.toFixed(1), +player.yaw.toFixed(2)]; slots[slot] = save; storeLocal(); cloudPush(); };
 const keys = {}, joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 let mode = 'menu';
 
