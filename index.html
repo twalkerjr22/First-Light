@@ -87,6 +87,8 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 #hint{left:210px!important;right:210px!important;line-height:1.6}body.touch #hint{left:0!important;right:0!important}
 button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878;line-height:1.7}#campaign b{color:var(--ink);font-weight:400}
 @media (max-height:520px){#menu{align-items:flex-start;overflow:auto}h1{font-size:36px}#campaign{display:none}}
+#lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;white-space:nowrap}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 10px;background:rgba(14,15,11,.55)}
+@media (orientation:portrait){#lookbar{top:178px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -157,6 +159,7 @@ function fbm(x, y, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s 
 
 // ---------- quality ----------
 const TEST = new URLSearchParams(location.search).has('test');
+const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look');   // the look test: the same camp, opened at a few exhibits to compare (see 19-look-test.js)
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 let savedQ = null; try { savedQ = localStorage.getItem('flr-quality'); } catch (e) {}
@@ -283,10 +286,47 @@ const rep = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotrop
 let groundMat, shadeMap = null, shadeS = 0, splatCanvas = null;
 const GRASS_A = 0x55772d, GRASS_B = 0x87a840;   // the two greens the stylized ground and its grass are both painted from
 const shadeAt = (x, z) => shadeMap ? shadeMap[clamp(((z / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1) * shadeS + clamp(((x / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1)] / 255 : 1;
+// The earth is painted like everything else: wide brush marks, a few scuffs, and small stones in loose clusters with their light and
+// shadow painted on. Red carries the brush marks, green light and shade (128 leaves the ground as it is), blue marks where a stone lies.
+function paintDirt() {
+  const P = 1024, cv = document.createElement('canvas'); cv.width = cv.height = P; const g = cv.getContext('2d', { willReadFrequently: true });
+  let sd = 4711; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
+  g.fillStyle = 'rgb(128,128,0)'; g.fillRect(0, 0, P, P);
+  for (let i = 0; i < 170; i++) {   // brush marks: long dabs lying mostly one way, some soft, some with a clean edge
+    const x = r() * P, y = r() * P, len = 46 + r() * 130, wid = 9 + r() * 24, a = (r() - 0.5) * 0.8 + (r() < 0.18 ? 1.4 : 0), v = r() < 0.5 ? 255 : 0, al = 0.07 + r() * 0.13, hard = r() < 0.45;
+    wrap(x, y, len, () => { g.rotate(a); g.scale(1, wid / len); const gr = g.createRadialGradient(0, 0, 0, 0, 0, len); gr.addColorStop(0, `rgba(${v},128,0,${al})`); gr.addColorStop(hard ? 0.86 : 0.45, `rgba(${v},128,0,${al * (hard ? 1 : 0.7)})`); gr.addColorStop(1, `rgba(${v},128,0,0)`); g.fillStyle = gr; g.fillRect(-len, -len, len * 2, len * 2); });
+  }
+  for (let i = 0; i < 12; i++) {   // scuffs: short curved strokes, a dark one with a light one beside it
+    const x = r() * P, y = r() * P, a = r() * 6.28, len = 16 + r() * 34, bend = (r() - 0.5) * 16;
+    wrap(x, y, len + 8, () => { g.rotate(a); g.lineCap = 'round'; for (const [dy, v, al, lw] of [[0, 0, 0.2, 2.6], [2.6, 255, 0.13, 1.6]]) { g.strokeStyle = `rgba(${v},128,0,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(-len / 2, dy); g.quadraticCurveTo(0, bend + dy, len / 2, dy); g.stroke(); } });
+  }
+  const hubs = []; for (let i = 0; i < 8; i++) hubs.push([r() * P, r() * P, 50 + r() * 90]);
+  const stones = []; for (let i = 0; i < 84; i++) { const near = r() < 0.7, h = hubs[(r() * hubs.length) | 0], ga = r() * 6.28, gd = Math.sqrt(-2 * Math.log(1 - r() * 0.999)) * 0.5, n = 5 + ((r() * 3) | 0), a0 = r() * 6.28, sh = []; for (let k = 0; k < n; k++) { const a = a0 + (k + (r() - 0.5) * 0.5) / n * 6.28, q = 0.72 + r() * 0.38; sh.push([Math.cos(a) * q, Math.sin(a) * q * (0.7 + r() * 0.3)]); }
+    stones.push([near ? h[0] + Math.cos(ga) * gd * h[2] : r() * P, near ? h[1] + Math.sin(ga) * gd * h[2] : r() * P, r() < 0.14 ? 6.5 + r() * 5 : 2.6 + r() * 3.6, sh, 0.74 + r() * 0.3]); }
+  const poly = (sh, k, ox, oy) => { g.beginPath(); sh.forEach(([x, y], i) => i ? g.lineTo(x * k + ox, y * k + oy) : g.moveTo(x * k + ox, y * k + oy)); g.closePath(); g.fill(); };
+  for (const [x0, y0, rad, sh, tone] of stones) { const x = ((x0 % P) + P) % P, y = ((y0 % P) + P) % P;
+    wrap(x, y, rad * 2.4, () => {   // a stone cut in two flat faces like the trees: its shadow on the ground, a shaded side, a lit side
+      g.fillStyle = 'rgba(128,44,0,.4)'; poly(sh, rad * 1.08, rad * 0.34, rad * 0.38);
+      g.fillStyle = `rgb(128,${Math.round(118 * tone)},0)`; poly(sh, rad, 0, 0);
+      g.save(); g.beginPath(); sh.forEach(([px, py], i) => i ? g.lineTo(px * rad, py * rad) : g.moveTo(px * rad, py * rad)); g.closePath(); g.clip(); g.rotate(-0.6 + tone); g.fillStyle = `rgb(128,${Math.round(184 * tone)},0)`; g.fillRect(-rad * 2, -rad * 2, rad * 4, rad * 2.12); g.restore();
+    }); }
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(0,0,255)';   // blue marks where a stone is, so it can take a stone's colour and not the earth's
+  for (const [x0, y0, rad, sh] of stones) { const x = ((x0 % P) + P) % P, y = ((y0 % P) + P) % P; wrap(x, y, rad * 1.3, () => poly(sh, rad, 0, 0)); }
+  g.globalCompositeOperation = 'source-over';
+  // the lie of the surface, worked out from the brush marks
+  const src = g.getImageData(0, 0, P, P).data, H = new Float32Array(P * P); for (let i = 0; i < P * P; i++) H[i] = (src[i * 4] - 128) / 255 * 0.3;   // only the brush marks rise and fall; the stones' light is painted, not worked out
+  const nc = document.createElement('canvas'); nc.width = nc.height = P; const ng = nc.getContext('2d'), im = ng.createImageData(P, P), d = im.data, at = (x, y) => H[((y + P) % P) * P + ((x + P) % P)];
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * 2.4, dy = (at(x, y + 1) - at(x, y - 1)) * 2.4, l = 1 / Math.hypot(dx, dy, 1), i = (y * P + x) * 4; d[i] = (-dx * l * 0.5 + 0.5) * 255; d[i + 1] = (dy * l * 0.5 + 0.5) * 255; d[i + 2] = (l * 0.5 + 0.5) * 255; d[i + 3] = 255; }   // the picture is flipped top to bottom when it is drawn, so its green runs the other way
+  ng.putImageData(im, 0, 0);
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t; };
+  return [tex(cv), tex(nc)];
+}
+const DIRT_S = 0.105;   // one painted tile covers about nine and a half metres
 async function buildGround() {
   let grass, dirt, dirtN;
   if (!SCULPT) { [grass, dirt, dirtN] = await Promise.all([texLoader.loadAsync('grass.jpg'), texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(grass, true); rep(dirt, true); rep(dirtN, false); }
-  else { [dirt, dirtN] = await Promise.all([texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(dirt, true); rep(dirtN, false); }
+  else { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
   // splat map: R = bare earth, G = light reaching the ground, B = broad colour variation
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
@@ -310,7 +350,7 @@ async function buildGround() {
     for (let i = 0; i < 240; i++) { const x = rnd() * P, y = rnd() * P, r = 8 + rnd() * 34, lite = rnd() < 0.5; for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { const gr = pg.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, lite ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'); gr.addColorStop(1, lite ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)'); pg.fillStyle = gr; pg.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
     const paint = new THREE.CanvasTexture(pc); paint.wrapS = paint.wrapT = THREE.RepeatWrapping; paint.anisotropy = 8;
     const L = hex => v3(new THREE.Color(hex));
-    groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
+    groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
       sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -319,11 +359,11 @@ async function buildGround() {
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
         vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.38, 0.62, p2)) * (0.9 + p1 * 0.2);
-        // a painted road with some real earth showing through: grit, small stones, a paler worn middle
-        vec3 dA = texture2D(uDirt, wp * 0.21).rgb, dB = texture2D(uDirt, wp * 0.047 + 0.2).rgb; float grit = dot(dA * 0.65 + dB * 0.35, vec3(0.3, 0.55, 0.15)) / 0.05;
-        dirtC *= mix(1.0, clamp(grit, 0.45, 1.9), 0.34) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
-        dirtC = mix(dirtC, dirtC * (dA / max(dot(dA, vec3(0.333)), 0.004)), 0.08);
-        float e = sp.r + (p1 - 0.5) * 0.26 + (grit - 1.0) * 0.05, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
+        // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
+        vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
+        dirtC *= mix(1.0, marks, 0.62) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
+        dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
+        float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
         diffuseColor.rgb *= col * mix(0.6, 1.0, sp.g);`);
     };
@@ -638,7 +678,14 @@ function buildRidges() {
 const boxes = [];   // what you cannot walk through: [minX, maxX, minZ, maxZ]
 const addBox = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
 const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
+const calmParts = { pos: [], col: [], nor: [] }; let calmOn = false;
+function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer look: no flicker from facet to facet, round things shaded round, a gentler fall of light
+  const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = lerp(opt.lo ?? 0.76, 1, 0.3), hi = lerp(opt.hi ?? 1.06, 1, 0.3);
+  cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex);
+  for (let i = 0; i < p.count; i++) { const t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t); cv3.fromBufferAttribute(p, i).applyMatrix4(cm); calmParts.pos.push(cv3.x, cv3.y, cv3.z); cv3.fromBufferAttribute(n, i).applyQuaternion(cq); calmParts.nor.push(cv3.x, cv3.y, cv3.z); calmParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
+}
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
+  if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
   cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex); const seed = campParts.pos.length;
   for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
@@ -997,7 +1044,7 @@ function buildClutter() {
 function buildCamp() {
   for (const b of [-48, -16, 16, 48]) barracks(b, 34);
   for (const b of [-32, 0, 32]) barracks(b, 48);
-  for (let i = 0; i < 7; i++) tent(72 + i * 9, 36 + (i % 2) * 9);   // squad tents
+  for (let i = 0; i < 7; i++) { calmOn = LOOK && i === 0; tent(72 + i * 9, 36 + (i % 2) * 9); calmOn = false; }   // squad tents (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
   for (const sd of [-1, 1]) { put(cyl(0.2, 0.27, 5.8, 7), C.wood, sd * 4.2, 2.9, -38); addBox(sd * 4.2 - 0.27, sd * 4.2 + 0.27, -38.27, -37.73); }
   put(bx(9, 1.5, 0.16), C.wood, 0, 5.15, -38, 0, { lo: 0.85, hi: 1.05 });
@@ -1022,6 +1069,7 @@ function buildCamp() {
   buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  if (calmParts.pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(calmParts.pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(calmParts.col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(calmParts.nor, 3)); const cm2 = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); cm2.castShadow = cm2.receiveShadow = true; scene.add(cm2); }
   stats.campTris = campParts.pos.length / 9;
 }
 
@@ -1044,7 +1092,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     g.fillStyle = css(base, 1.16); g.beginPath(); g.moveTo(x - 2, y - 2); g.lineTo(x + w + 2, y - 2); g.lineTo(x + w + 2, y + h * flap * 0.8); g.lineTo(x + w / 2, y + h * flap * 1.15); g.lineTo(x - 2, y + h * flap * 0.8); g.closePath(); g.fill(); g.strokeStyle = css(base, 0.42); g.lineWidth = 2; g.stroke(); button(x + w / 2, y + h * flap * 0.72, 3.4, base);
   };
   const region = (R, base, fn, mott = 26) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); fn(R[2], R[3]); g.restore(); };
-  const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64] };
+  const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
+    web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48] };   // the layers that stand off the body
   // torso: v runs up from the crotch (bottom) to the neck (top); the front is the middle of the strip
   region(A.torso, UNI.jacket, (w, h) => {
     if (o.tee) {   // physical training kit: a white undershirt tucked into the trousers
@@ -1063,15 +1112,15 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (const x of [128, 384]) { soft(x, Y(0.72), 70, '#000', 0.34, 1.8); for (let i = 0; i < 4; i++) fold(x - 34 + i * 6, Y(0.8) + i * 16, x + 30, Y(0.76) + i * 22, 0.18, J, 4); }
     for (let i = 0; i < 5; i++) { const y = Y(0.4) - i * 9, x0 = 150 + rr() * 30; fold(x0, y, x0 + 80 + rr() * 50, y + 4 - rr() * 8, 0.1 * (i % 2 ? 1 : -1), J, 4); const x1 = 30 + rr() * 40; fold(x1, y - 3, x1 + 70, y + 3, 0.08, J, 4); fold(512 - x1 - 70, y - 3, 512 - x1, y + 3, -0.08, J, 4); }
     seam([[256, Y(0.2)], [256, Y(0.9)]], J, 3); for (let i = 0; i < 5; i++) button(256, Y(0.36 + i * 0.105), 4, J);
-    for (const s of [-1, 1]) { g.save(); g.translate(256 + s * 118, Y(0.7)); g.rotate(s * 0.14); pocket(-36, -34, 72, 70, J); g.restore(); pocket(256 + s * 104 - 44, Y(0.235) - 6, 88, 62, J, 0.3); }
+    for (const s of [-1, 1]) { g.fillStyle = 'rgba(0,0,0,.16)'; rrect(256 + s * 28 - 21, 70, 42, 90, 7); g.fill(); soft(256 + s * 28, 152, 30, '#000', 0.26, 0.6); }   // the chest pockets stand off the jacket: their shadow lies on it
     seam([[0, Y(0.2)], [512, Y(0.2)]], J, 3);
     // collar and the undershirt at the throat
     g.fillStyle = css(0xc9c2a8); g.beginPath(); g.moveTo(232, Y(1)); g.lineTo(280, Y(1)); g.lineTo(256, Y(0.88)); g.closePath(); g.fill();
     for (const s of [-1, 1]) { g.fillStyle = css(J, 1.18); g.beginPath(); g.moveTo(256 + s * 6, Y(0.875)); g.lineTo(256 + s * 62, Y(0.955)); g.lineTo(256 + s * 86, Y(1.0)); g.lineTo(256 + s * 24, Y(1.0)); g.closePath(); g.fill(); g.strokeStyle = css(J, 0.42); g.lineWidth = 2.4; g.stroke(); }
-    band(0, 0, w, 14, 'rgba(0,0,0,.3)', 'rgba(0,0,0,0)');
+    band(0, 0, w, 34, 'rgba(0,0,0,.5)', 'rgba(0,0,0,0)');   // the collar's shadow on the shoulders
     // web gear: suspenders front and back, and the pistol belt
-    const W = UNI.web; if (o.web !== false) for (const x of [256 - 58, 256 + 58, 70, 512 - 70]) { g.fillStyle = css(W, 0.55); g.fillRect(x - 12, Y(0.98), 27, Y(0.3) - Y(0.98)); band(x - 12, Y(0.98), 24, Y(0.3) - Y(0.98), css(W, 1.12), css(W, 0.86)); line([[x - 8, Y(0.98)], [x - 8, Y(0.3)]], css(W, 0.6), 1.3, 0.7); line([[x + 8, Y(0.98)], [x + 8, Y(0.3)]], css(W, 0.6), 1.3, 0.7); }
-    g.fillStyle = css(W, 0.5); g.fillRect(0, Y(0.335) - 1, w, Y(0.255) - Y(0.335) + 6); band(0, Y(0.335), w, Y(0.255) - Y(0.335), css(W, 1.15), css(W, 0.82)); for (let x = 10; x < w; x += 17) { g.fillStyle = css(W, 0.45); g.beginPath(); g.arc(x, Y(0.268), 1.8, 0, 7); g.fill(); }
+    const W = UNI.web; if (o.web !== false) for (const x of [256 - 58, 256 + 58, 70, 512 - 70]) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - 19, Y(0.98), 40, Y(0.3) - Y(0.98)); g.fillStyle = css(W, 0.5); g.fillRect(x - 13, Y(0.98), 28, Y(0.3) - Y(0.98)); }   // the suspenders hang clear of the jacket; this is the shadow they throw (and what is left of them far off)
+    band(0, Y(0.335) - 26, w, 26, 'rgba(0,0,0,0)', 'rgba(0,0,0,.4)'); g.fillStyle = css(W, 0.5); g.fillRect(0, Y(0.335) - 1, w, Y(0.255) - Y(0.335) + 6); band(0, Y(0.335), w, Y(0.255) - Y(0.335), css(W, 1.15), css(W, 0.82)); for (let x = 10; x < w; x += 17) { g.fillStyle = css(W, 0.45); g.beginPath(); g.arc(x, Y(0.268), 1.8, 0, 7); g.fill(); }
     g.fillStyle = css(0x3a3d30); rrect(256 - 17, Y(0.34), 34, Y(0.25) - Y(0.34), 4); g.fill(); g.strokeStyle = css(0x8a8c70); g.lineWidth = 2; g.stroke();
     line([[0, 0], [0, h]], 'rgba(0,0,0,.25)', 10, 1); line([[512, 0], [512, h]], 'rgba(0,0,0,.25)', 10, 1);
   }, 40);
@@ -1089,7 +1138,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   region(A.leg, UNI.trousers, (w, h) => {
     const T = UNI.trousers; band(0, 0, w, h * 0.25, 'rgba(0,0,0,.3)', 'rgba(0,0,0,0)'); soft(216, 150, 70, '#000', 0.34, 3); band(0, h * 0.55, w, h * 0.45, 'rgba(0,0,0,0)', 'rgba(0,0,0,.2)');
     seam([[72, 0], [72, h * 0.9]], T, 2.2); seam([[216, 0], [216, h * 0.9]], T, 2.2);
-    pocket(72 - 48, 190, 96, 120, T, 0.3); button(72 - 22, 190 + 22, 3, T); button(72 + 22, 190 + 22, 3, T);
+    g.fillStyle = 'rgba(0,0,0,.2)'; rrect(72 - 33, 104, 66, 134, 8); g.fill(); soft(72, 236, 40, '#000', 0.26, 0.6); if (!o.tee) band(0, 0, w, h * 0.13, 'rgba(0,0,0,.42)', 'rgba(0,0,0,0)');   // the cargo pocket's shadow, and the jacket's across the top of the thigh
     g.fillStyle = css(UNI.patch, 1.04); g.beginPath(); g.ellipse(144, 330, 46, 62, 0, 0, 7); g.fill(); g.strokeStyle = css(UNI.patch, 0.5); g.lineWidth = 2.2; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = css(UNI.patch, 1.5); g.lineWidth = 1.2; g.beginPath(); g.ellipse(144, 330, 39, 55, 0, 0, 7); g.stroke(); g.setLineDash([]);
     for (const x of [0, w]) for (let i = 0; i < 4; i++) fold(x - 50, 300 + i * 13, x + 50, 304 + i * 12, 0.1 * (i % 2 ? 1 : -1), T, 4.5);
     for (let i = 0; i < 4; i++) fold(100 + rr() * 20, 60 + i * 22, 190 - rr() * 20, 52 + i * 24, 0.16, T, 4.5); for (let i = 0; i < 3; i++) fold(104, 420 + i * 20, 186, 430 + i * 18, -0.14, T, 4);
@@ -1106,6 +1155,42 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     line([[40, hh + hh * 0.7], [112, hh + hh * 0.6], [w - 40, hh + hh * 0.7]], css(B, 0.42), 3); line([[42, hh + hh * 0.7 + 4], [112, hh + hh * 0.6 + 4], [w - 42, hh + hh * 0.7 + 4]], css(B, 1.6), 1.6, 0.5); soft(112, hh + hh * 0.86, 44, '#fff', 0.2, 0.6);
     for (let y = hh + 8; y < hh + hh * 0.5; y += 15) { line([[112 - 14, y], [112 + 14, y + 10]], css(0x2a1c12), 2.4); line([[112 + 14, y], [112 - 14, y + 10]], css(0xb49a72), 2, 0.9); }
   });
+  // ---- the layers that stand off the body: each is painted lit from above, with the shadow it throws painted beneath it ----
+  const pocketFace = (R, base, deep) => region(R, base, (w, h) => {
+    const fh = h * 0.4; g.fillStyle = css(base, 1.06); g.fillRect(0, 0, w, h); band(0, fh, w, h - fh, 'rgba(255,240,200,.1)', 'rgba(0,0,0,.3)');
+    for (const x of deep ? [w * 0.34, w * 0.66] : [w * 0.5]) { line([[x, fh], [x, h - 7]], css(base, 0.48), 2.6, 0.75); line([[x + 2.6, fh], [x + 2.6, h - 7]], css(base, 1.45), 1.4, 0.4); }   // the bellows pleat
+    band(0, fh - 2, w, 20, 'rgba(0,0,0,.55)', 'rgba(0,0,0,0)');   // under the flap
+    g.fillStyle = css(base, 1.2); g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, fh - 9); g.lineTo(w / 2, fh + 1); g.lineTo(0, fh - 9); g.closePath(); g.fill(); band(0, 0, w, fh * 0.6, 'rgba(255,245,210,.2)', 'rgba(255,245,210,0)');
+    line([[0, fh - 9], [w / 2, fh + 1], [w / 2, fh + 1], [w, fh - 9]], css(base, 0.4), 2.6, 0.9); button(w / 2, fh - 13, 4.2, base);
+    g.setLineDash([4, 4]); g.strokeStyle = css(base, 1.5); g.lineWidth = 1.2; g.globalAlpha = 0.55; g.strokeRect(7, 7, w - 14, h - 14); g.globalAlpha = 1; g.setLineDash([]);
+    g.strokeStyle = css(base, 0.55); g.lineWidth = 3.4; g.strokeRect(1, 1, w - 2, h - 2); line([[5, 4], [w - 5, 4]], css(base, 1.6), 1.8, 0.5);
+  }, 5);
+  pocketFace(A.cpocket, UNI.jacket, false); pocketFace(A.cargo, UNI.trousers, true);
+  region(A.skirt, UNI.jacket, (w, h) => { const J = UNI.jacket;   // the jacket below the belt: gathered under it, two bellows pockets, a stitched hem
+    band(0, 0, w, 30, 'rgba(0,0,0,.52)', 'rgba(0,0,0,0)'); band(0, h * 0.35, w, h * 0.65, 'rgba(0,0,0,0)', 'rgba(0,0,0,.22)');
+    for (let x = 8; x < w; x += 20 + rr() * 16) { const x1 = x + (rr() - 0.5) * 10, y1 = 30 + rr() * 30; line([[x, 3], [x1, y1]], css(J, 0.5), 3.2, 0.5); line([[x + 2.6, 5], [x1 + 2.6, y1]], css(J, 1.5), 1.6, 0.3); }
+    seam([[256, 0], [256, h]], J, 3); button(256, h * 0.34, 4, J); button(256, h * 0.74, 4, J); line([[1, 0], [1, h]], css(J, 0.45), 3, 0.8); line([[w - 1, 0], [w - 1, h]], css(J, 0.45), 3, 0.8);
+    for (const s of [-1, 1]) { g.fillStyle = 'rgba(0,0,0,.2)'; rrect(256 + s * 36.5 - 24, 28, 48, 66, 6); g.fill(); }
+    g.fillStyle = css(J, 0.74); g.fillRect(0, h - 13, w, 13); seam([[0, h - 14], [w, h - 14]], J, 2.4); band(0, h - 6, w, 6, 'rgba(0,0,0,0)', 'rgba(0,0,0,.55)');
+  }, 26);
+  region(A.belt, UNI.web, (w, h) => { const W = UNI.web;   // the pistol belt: woven web, three rows of eyelets, a blackened buckle
+    band(0, 0, w, h, css(W, 1.2), css(W, 0.76)); for (let x = 3; x < w; x += 5) line([[x, 5], [x, h - 5]], css(W, 0.6), 1, 0.16);
+    g.fillStyle = css(W, 0.5); g.fillRect(0, 0, w, 5); g.fillRect(0, h - 6, w, 6); line([[0, 6], [w, 6]], css(W, 1.5), 1.6, 0.6);
+    for (let x = 9; x < w; x += 17) for (const y of [13, h / 2, h - 14]) { g.fillStyle = css(0x2b2d24); g.beginPath(); g.arc(x, y, 2.1, 0, 7); g.fill(); g.fillStyle = css(W, 1.5); g.beginPath(); g.arc(x - 0.8, y - 0.8, 0.8, 0, 7); g.fill(); }
+    g.fillStyle = css(0x24261e); rrect(256 - 19, 6, 38, h - 12, 4); g.fill(); g.strokeStyle = css(0x9a9c80); g.lineWidth = 2; g.stroke(); line([[256, 10], [256, h - 10]], css(0x9a9c80), 2, 0.8);
+  }, 8);
+  region(A.collar, UNI.jacket, (w, h) => { const J = UNI.jacket, c = w / 2;   // the collar: open at the throat over the undershirt, its points lying forward
+    g.fillStyle = css(J, 1.14); g.fillRect(0, 0, w, h); band(0, 0, w, h, 'rgba(255,245,210,.2)', 'rgba(0,0,0,.26)');
+    g.fillStyle = css(o.tee ? 0xe9e4d2 : 0xc9c2a8); g.beginPath(); g.moveTo(c - 15, 0); g.lineTo(c + 15, 0); g.lineTo(c + 5, h); g.lineTo(c - 5, h); g.closePath(); g.fill(); band(c - 15, 0, 30, h, 'rgba(0,0,0,.3)', 'rgba(0,0,0,0)');
+    for (const s of [-1, 1]) { line([[c + s * 15, 0], [c + s * 5, h]], css(J, 0.4), 3, 0.9); line([[c + s * 34, 4], [c + s * 20, h - 5]], css(J, 0.5), 1.6, 0.5); }
+    g.setLineDash([4, 4]); line([[0, h - 8], [w, h - 8]], css(J, 1.5), 1.2, 0.5); g.setLineDash([]); g.fillStyle = css(J, 0.5); g.fillRect(0, h - 4, w, 4); line([[0, 2], [w, 2]], css(J, 1.6), 2, 0.5);
+  }, 8);
+  { const R = A.web, W = UNI.web, [x0, y0, w, h] = R;   // the suspenders, on a clear layer that rides just off the jacket: only the straps are there
+    g.fillStyle = css(UNI.jacket); g.fillRect(x0 - 16, y0 - 16, w + 32, h + 32); g.clearRect(x0, y0, w, h);
+    if (o.web !== false && !o.tee) { g.save(); g.translate(x0, y0); for (const u of [(256 - 58) / 512, (256 + 58) / 512, 70 / 512, (512 - 70) / 512]) { const x = u * w;
+      band(x - 12, 0, 24, h, css(W, 1.2), css(W, 0.86)); for (let y = 4; y < h; y += 6) line([[x - 10, y], [x + 10, y]], css(W, 0.6), 1, 0.2);
+      g.fillStyle = css(W, 0.48); g.fillRect(x - 12, 0, 3, h); g.fillRect(x + 9, 0, 3, h); line([[x - 7, 0], [x - 7, h]], css(W, 1.5), 1.3, 0.5);
+      g.fillStyle = css(W, 0.62); g.fillRect(x - 12, h * 0.5, 24, 9); line([[x - 12, h * 0.5], [x + 12, h * 0.5]], css(W, 1.5), 1.4, 0.6); line([[x - 12, h * 0.5 + 9], [x + 12, h * 0.5 + 9]], css(W, 0.4), 1.6, 0.7); } g.restore(); } }
   // face: chin at the bottom, the crown (under the helmet) at the top, the nose down the middle
   region(A.head, UNI.skin, (w, h) => {
     const S = UNI.skin, Y = v => (1 - v) * h, cx = 128, F = o.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, bt = F.brow ?? 6.5, bk = F.browTilt ?? 0, nw = F.nose ?? 1, mw = F.mouth ?? 21, lipT = F.lipT ?? 3.4, lipC = F.lip || '#4a1f18', blush = F.blush ?? 0.2;
@@ -1158,7 +1243,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
 }
 let trooperSkin = null, trooper = null;
 const trooperMat = tex => {
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0, envMapIntensity: 1.0 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0, envMapIntensity: 1.0, alphaTest: 0.5 });
   mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimL = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 3.0); totalEmissiveRadiance += vec3(1.0, 0.82, 0.58) * rimL * 0.1 + diffuseColor.rgb * 0.06;'); };
   return mat;
 };
@@ -1183,26 +1268,55 @@ function buildTrooper(gltf) {
   function tube(rings, R, { n = 12, caps = [true, true], turn = 0, down = false, mirror = false } = {}) {
     const P = rings.map(r => { const c = at(r.f, r.ox || 0, r.y, r.oz || 0), ring = []; for (let k = 0; k < n; k++) { const a = turn + k / n * 6.2832; ring.push(at(r.f, (r.ox || 0) + Math.sin(a) * r.w, r.y, (r.oz || 0) + Math.cos(a) * r.d)); } return { c, ring, r, nrm: [] }; });
     P.forEach((p, ri) => { const a = P[Math.max(0, ri - 1)], b = P[Math.min(P.length - 1, ri + 1)]; for (let k = 0; k < n; k++) { tA.subVectors(p.ring[(k + 1) % n], p.ring[(k + n - 1) % n]); tB.subVectors(b.ring[k], a.ring[k]); tN.crossVectors(tA, tB).normalize(); if (tN.dot(tA.subVectors(p.ring[k], p.c)) < 0) tN.negate(); p.nrm.push(tN.clone()); } });
-    const vert = (p, k, kk, nOverride) => { const q = p.ring[k % n], nn = nOverride || p.nrm[k % n], r = p.r, u = mirror ? 1 - kk / n : kk / n, v = r.v, px = R[0] + clamp(u, 0.004, 0.996) * R[2], py = R[1] + clamp(down ? v : 1 - v, 0.004, 0.996) * R[3]; pos.push(q.x, q.y, q.z); nor.push(nn.x, nn.y, nn.z); uvs.push(px / AT, 1 - py / AT); si.push(r.f.bone, r.b2 ?? r.f.bone, 0, 0); sw.push(1 - (r.k2 || 0), r.k2 || 0, 0, 0); };
+    const vert = (p, k, kk, nOverride) => { const q = p.ring[k % n], nn = nOverride || p.nrm[k % n], r = p.r, u = mirror ? 1 - kk / n : kk / n, v = r.v, px = R[0] + clamp(u, 0.004, 0.996) * R[2], py = R[1] + clamp(down ? v : 1 - v, 0.004, 0.996) * R[3]; const pw = r.wk ? r.wk(q) : null, k2 = pw ? pw[1] : r.k2 || 0; pos.push(q.x, q.y, q.z); nor.push(nn.x, nn.y, nn.z); uvs.push(px / AT, 1 - py / AT); si.push(r.f.bone, pw ? pw[0] : r.b2 ?? r.f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); };
     const triOut = (list, out) => { const [a, b, c] = list.map(([p, k]) => p.ring ? p.ring[k % n] : p); tA.subVectors(b, a); tB.subVectors(c, a); return tN.crossVectors(tA, tB).dot(out) < 0; };
     for (let ri = 0; ri < P.length - 1; ri++) for (let k = 0; k < n; k++) { const a = P[ri], b = P[ri + 1], flip = triOut([[a, k], [a, k + 1], [b, k]], a.nrm[k]); const q = flip ? [[a, k], [b, k], [a, k + 1], [a, k + 1], [b, k], [b, k + 1]] : [[a, k], [a, k + 1], [b, k], [a, k + 1], [b, k + 1], [b, k]]; for (const [p, kk] of q) vert(p, kk, kk); }
     caps.forEach((on, e) => { if (!on) return; const p = e ? P[P.length - 1] : P[0], out = p.r.f.Y.clone().multiplyScalar(e ? 1 : -1), cc = { ring: [p.c], r: p.r, nrm: [out] }; for (let k = 0; k < n; k++) { tA.subVectors(p.ring[k], p.c); tB.subVectors(p.ring[(k + 1) % n], p.c); const flip = tN.crossVectors(tA, tB).dot(out) < 0, mid = n / 2; const order = flip ? [[cc, 0, mid], [p, k + 1, k + 1], [p, k, k]] : [[cc, 0, mid], [p, k, k], [p, k + 1, k + 1]]; for (const [pp, k1, k2] of order) vert(pp === cc ? { ring: [p.c], r: p.r, nrm: [out] } : pp, pp === cc ? 0 : k1, k2, out.clone().lerp(pp === cc ? out : p.nrm[k1 % n], pp === cc ? 0 : 0.5).normalize()); } });
   }
   const block = (f, x, y, z, w, h, d, R, o = {}) => tube([{ f, y: y - h / 2, w: w / 2 * 1.414, d: d / 2 * 1.414, v: 0, ox: x, oz: z }, { f, y: y + h / 2, w: w / 2 * 1.414 * (o.taper ?? 1), d: d / 2 * 1.414 * (o.taper ?? 1), v: 1, ox: x + (o.sx || 0), oz: z + (o.sz || 0) }], R, { n: 4, turn: Math.PI / 4 });
+  // A raised panel lying on the round of the body (a pocket, a flap): between angles a0..a1 and heights y0..y1 of a frame, standing t proud with a
+  // bevelled edge, painted with region R (or the part `sub` of it: left, top, width, height as fractions). wd(y) gives the body's half-widths there.
+  const gA = new THREE.Vector3(), gB = new THREE.Vector3();
+  function panel(f, wd, a0, a1, y0, y1, t, R, { wk = null, sub = [0, 0, 1, 1], edge = 0.15, down = false } = {}) {
+    const fr = [0, edge, 1 - edge, 1], G = [];
+    for (let j = 0; j < 4; j++) { const row = []; for (let i = 0; i < 4; i++) { const a = a0 + (a1 - a0) * fr[i], y = y0 + (y1 - y0) * fr[j], [w, d] = wd(y), lift = (i % 3 && j % 3) ? t : 0.0015, nx = Math.sin(a) / w, nz = Math.cos(a) / d, nl = Math.hypot(nx, nz);
+      row.push({ p: at(f, Math.sin(a) * w + nx / nl * lift, y, Math.cos(a) * d + nz / nl * lift), out: f.X.clone().multiplyScalar(nx / nl).addScaledVector(f.Z, nz / nl), u: fr[i], v: fr[j] }); } G.push(row); }
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const c = G[j][i]; gA.subVectors(G[j][Math.min(i + 1, 3)].p, G[j][Math.max(i - 1, 0)].p); gB.subVectors(G[Math.min(j + 1, 3)][i].p, G[Math.max(j - 1, 0)][i].p); c.n = new THREE.Vector3().crossVectors(gA, gB).normalize(); if (c.n.dot(c.out) < 0) c.n.negate(); c.n.lerp(c.out, 0.25).normalize(); }
+    const put = c => { const pw = wk ? wk(c.p) : null, k2 = pw ? pw[1] : 0, px = R[0] + (sub[0] + clamp(c.u, 0.02, 0.98) * sub[2]) * R[2], py = R[1] + (sub[1] + clamp(down ? c.v : 1 - c.v, 0.02, 0.98) * sub[3]) * R[3];
+      pos.push(c.p.x, c.p.y, c.p.z); nor.push(c.n.x, c.n.y, c.n.z); uvs.push(px / AT, 1 - py / AT); si.push(f.bone, pw ? pw[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); };
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = G[j][i], b = G[j][i + 1], c = G[j + 1][i], d = G[j + 1][i + 1]; gA.subVectors(b.p, a.p); gB.subVectors(c.p, a.p); const flip = tN.crossVectors(gA, gB).dot(a.out) < 0; for (const q of flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]) put(q); }
+  }
+  const lerpWD = pts => y => { let i = 0; while (i < pts.length - 2 && y > pts[i + 1][0]) i++; const [ya, wa, da] = pts[i], [yb, wb, db] = pts[i + 1], k = (y - ya) / (yb - ya); return [wa + (wb - wa) * k, da + (db - da) * k]; };
   const B = n => bi[n], shapes = {}, originals = []; src.traverse(o => { if (o.isSkinnedMesh) originals.push(o); }); const holder = body.parent;
+  let eyeM = null;
   for (const shape of ['helmet', 'cap', 'bare']) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training
   pos.length = nor.length = uvs.length = si.length = sw.length = 0;
   // torso: one continuous shape from the crotch to the neck, heroic in the chest and shoulders
   const hips = frame('Hips', 'Spine'), sp0 = frame('Spine', 'Spine1'), sp1 = frame('Spine1', 'Spine2'), sp2 = frame('Spine2', 'Neck');
   tube([{ f: hips, y: -0.2, w: 0.1, d: 0.09, v: 0 }, { f: hips, y: -0.11, w: 0.205, d: 0.14, v: 0.12 }, { f: hips, y: -0.02, w: 0.222, d: 0.156, v: 0.2 }, { f: hips, y: 0.055, w: 0.212, d: 0.15, v: 0.295, b2: B('Spine'), k2: 0.3 },
     { f: sp0, y: 0.04, w: 0.2, d: 0.145, v: 0.4, b2: B('Spine1'), k2: 0.3 }, { f: sp1, y: 0.03, w: 0.228, d: 0.155, v: 0.52, b2: B('Spine2'), k2: 0.3 }, { f: sp2, y: 0.0, w: 0.256, d: 0.166, v: 0.64 }, { f: sp2, y: sp2.L * 0.5, w: 0.282, d: 0.17, v: 0.78 }, { f: sp2, y: sp2.L * 0.92, w: 0.262, d: 0.142, v: 0.9 }, { f: sp2, y: sp2.L + 0.045, w: 0.1, d: 0.092, v: 1, b2: B('Neck'), k2: 0.4 }], A.torso, { n: 16 });
+  if (shape !== 'bare') {   // the jacket's own layers: its skirt hanging over the trousers, the belt cinching it, the collar, the chest and skirt pockets
+    const legW = q => { const lat = gA.subVectors(q, hips.o).dot(right) / U, yv = gA.dot(hips.Y) / U; return [B(lat > 0 ? 'RightUpLeg' : 'LeftUpLeg'), 0.62 * clamp(Math.abs(lat) / 0.06, 0, 1) * clamp((0.03 - yv) / 0.14, 0, 1)]; };   // the skirt swings with the thigh beneath it
+    tube([{ f: hips, y: -0.112, w: 0.232, d: 0.165, v: 0, wk: legW }, { f: hips, y: -0.117, w: 0.25, d: 0.181, v: 0.05, wk: legW }, { f: hips, y: -0.04, w: 0.24, d: 0.171, v: 0.6, wk: legW }, { f: hips, y: 0.03, w: 0.221, d: 0.157, v: 1, b2: B('Spine'), k2: 0.2 }], A.skirt, { n: 16, caps: [false, false] });
+    tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.231, d: 0.166, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.228, d: 0.164, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
+    const NK = { b2: B('Neck'), k2: 0.4, oz: -0.012 };
+    tube([{ f: sp2, y: sp2.L + 0.012, w: 0.13, d: 0.114, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.05, w: 0.1, d: 0.1, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.064, w: 0.091, d: 0.093, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.06, w: 0.074, d: 0.079, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
+    const chest = lerpWD([[-0.09, 0.228, 0.155], [0, 0.256, 0.166], [sp2.L * 0.5, 0.282, 0.17], [sp2.L * 0.92, 0.262, 0.142]]), skirt = lerpWD([[-0.117, 0.25, 0.181], [-0.04, 0.24, 0.171], [0.03, 0.221, 0.157]]);
+    for (const s of [-1, 1]) { const a = (x) => Math.PI + s * x;
+      panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.013, A.cpocket); panel(sp2, chest, a(0.115), a(0.565), 0.052, 0.094, 0.021, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
+      panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.014, A.cargo, { wk: legW }); panel(hips, skirt, a(0.185), a(0.715), -0.054, -0.018, 0.022, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
+  }
   if (shape === 'helmet') {
-  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.172, 0.066, 0.1, 0.044, A.pouch);
-  tube([{ f: hips, y: -0.1, w: 0.03, d: 0.03, v: 1, ox: 0.2, oz: 0.085 }, { f: hips, y: -0.085, w: 0.056, d: 0.044, v: 0.85, ox: 0.2, oz: 0.085 }, { f: hips, y: 0.04, w: 0.062, d: 0.048, v: 0.2, ox: 0.2, oz: 0.085 }, { f: hips, y: 0.065, w: 0.036, d: 0.034, v: 0.12, ox: 0.2, oz: 0.085 }, { f: hips, y: 0.09, w: 0.022, d: 0.022, v: 0.04, ox: 0.2, oz: 0.085 }], A.canteen, { n: 8, down: true });
+  // the suspenders: a second skin a finger's width off the jacket, clear except for the straps
+  { const off = 0.011, T = (f, y, w, d, v, x = {}) => ({ f, y, w: w + off, d: d + off, v: (v - 0.3) / 0.7, ...x });
+    tube([T(hips, 0.06, 0.212, 0.15, 0.3, { b2: B('Spine'), k2: 0.3 }), T(sp0, 0.04, 0.2, 0.145, 0.4, { b2: B('Spine1'), k2: 0.3 }), T(sp1, 0.03, 0.228, 0.155, 0.52, { b2: B('Spine2'), k2: 0.3 }), T(sp2, 0, 0.256, 0.166, 0.64), T(sp2, sp2.L * 0.5, 0.282, 0.17, 0.78), T(sp2, sp2.L * 0.92, 0.262, 0.142, 0.9), T(sp2, sp2.L + 0.03, 0.15, 0.11, 0.98)], A.web, { n: 16, caps: [false, false] }); }
+  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.184, 0.066, 0.1, 0.044, A.pouch);
+  tube([{ f: hips, y: -0.1, w: 0.03, d: 0.03, v: 1, ox: 0.226, oz: 0.085 }, { f: hips, y: -0.085, w: 0.056, d: 0.044, v: 0.85, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.04, w: 0.062, d: 0.048, v: 0.2, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.065, w: 0.036, d: 0.034, v: 0.12, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.09, w: 0.022, d: 0.022, v: 0.04, ox: 0.226, oz: 0.085 }], A.canteen, { n: 8, down: true });
   block(sp2, 0, sp2.L * 0.02, 0.215, 0.28, 0.27, 0.12, A.pack, { taper: 0.92 });
   }
   // neck, head, nose, helmet
   const neck = frame('Neck', 'Head'), head = frame('Head', 'HeadTop_End');
+  if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
   tube([{ f: neck, y: -0.045, w: 0.066, d: 0.07, v: 0 }, { f: neck, y: neck.L + 0.035, w: 0.062, d: 0.068, v: 1, b2: B('Head'), k2: 0.5 }], A.neck, { n: 10, caps: [false, false] });
   tube([{ f: head, y: -0.03, w: 0.058, d: 0.066, v: 0, oz: -0.012 }, { f: head, y: 0.008, w: 0.066, d: 0.082, v: 0.08, oz: -0.018 }, { f: head, y: 0.05, w: 0.086, d: 0.102, v: 0.22, oz: -0.012 }, { f: head, y: 0.095, w: 0.096, d: 0.113, v: 0.38, oz: -0.006 }, { f: head, y: 0.135, w: 0.1, d: 0.117, v: 0.52 }, { f: head, y: 0.17, w: 0.1, d: 0.117, v: 0.64 }, { f: head, y: 0.215, w: 0.092, d: 0.108, v: 0.8 }, { f: head, y: 0.255, w: 0.06, d: 0.07, v: 1 }], A.head, { n: 16 });
   tube([{ f: head, y: 0.078, w: 0.022, d: 0.02, v: 0.8, oz: -0.122 }, { f: head, y: 0.092, w: 0.021, d: 0.026, v: 0.6, oz: -0.124 }, { f: head, y: 0.14, w: 0.012, d: 0.012, v: 0.2, oz: -0.112 }], A.skin, { n: 6 });
@@ -1220,6 +1334,8 @@ function buildTrooper(gltf) {
   for (const s of ['Left', 'Right']) {
     const th = frame(s + 'UpLeg', s + 'Leg'), sh = frame(s + 'Leg', s + 'Foot'), ft = frame(s + 'Foot', s + 'ToeBase', up), toe = frame(s + 'ToeBase', bi[s + 'Toe_End'] !== undefined ? s + 'Toe_End' : J(s + 'ToeBase').add(fwd.clone().multiplyScalar(U * 0.08)), up), m = s === 'Right';
     tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
+    { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.11, 0.116], [th.L - 0.04, 0.092, 0.096]]);
+      panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.019, A.cargo, { down: true }); panel(th, thigh, ao - 0.65, ao + 0.65, th.L * 0.27, th.L * 0.45, 0.027, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
     tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49, b2: B(s + 'Foot'), k2: 0.4 }], A.boot, { n: 12, down: true, caps: [true, false] });
     { const lv = frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
@@ -1232,13 +1348,20 @@ function buildTrooper(gltf) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;
   }
   for (const o of originals) o.parent.remove(o); for (const k in shapes) holder.remove(shapes[k]);
-  trooper = { src, holder, shapes, clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
+  trooper = { src, holder, shapes, headM: eyeM, headFwd: new THREE.Vector3(0, 0, -1).transformDirection(eyeM),   // the way the face looks, in the head bone's space
+    clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
   { const mx = new THREE.AnimationMixer(src), bones = {}, flat = {}, pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), oq = new THREE.Quaternion(); src.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const feet = Object.keys(bones).filter(n => /(Left|Right)Foot$/.test(n)), toes = Object.keys(bones).filter(n => /(Left|Right)ToeBase$/.test(n)), C = trooper.clips, idle = mx.clipAction(C.Idle), toe0 = {};
-    idle.play(); mx.setTime(0); src.updateMatrixWorld(true); for (const n of feet) flat[n] = bones[n].getWorldQuaternion(new THREE.Quaternion()); for (const n of toes) toe0[n] = bones[n].quaternion.toArray(); idle.stop();
+    // the boot is built level and pointing straight ahead in the pose the skeleton was bound in, so that pose is "flat"
+    sk.pose(); src.updateMatrixWorld(true); for (const n of feet) flat[n] = bones[n].getWorldQuaternion(new THREE.Quaternion());
+    const wUp = bones[sk.bones[bi.Head].name].getWorldPosition(new THREE.Vector3()).sub(bones[sk.bones[bi.Hips].name].getWorldPosition(new THREE.Vector3())).normalize(), wq = new THREE.Quaternion(), fi = new THREE.Quaternion();
+    idle.play(); mx.setTime(0); src.updateMatrixWorld(true); for (const n of toes) toe0[n] = bones[n].quaternion.toArray(); idle.stop();
     for (const [name, k] of [['Walk', 0.9], ['Run', 0.6]]) { const clip = C[name], act = mx.clipAction(clip), done = []; act.play();
       for (const n of feet) { const tr = clip.tracks.find(t => t.name === n + '.quaternion'); if (!tr) continue; const out = Float32Array.from(tr.values);
-        for (let i = 0; i < tr.times.length; i++) { mx.setTime(Math.min(tr.times[i], clip.duration - 1e-4)); src.updateMatrixWorld(true); bones[n].parent.getWorldQuaternion(pq); fq.copy(pq).invert().multiply(flat[n]); oq.fromArray(tr.values, i * 4).slerp(fq, k).toArray(out, i * 4); }
+        for (let i = 0; i < tr.times.length; i++) { mx.setTime(Math.min(tr.times[i], clip.duration - 1e-4)); src.updateMatrixWorld(true); bones[n].parent.getWorldQuaternion(pq);
+          // level the boot but leave it pointing the way the step points it: keep only the turn about the upright axis
+          bones[n].getWorldQuaternion(wq).multiply(fi.copy(flat[n]).invert()); const tw = wq.x * wUp.x + wq.y * wUp.y + wq.z * wUp.z; wq.set(wUp.x * tw, wUp.y * tw, wUp.z * tw, wq.w); if (wq.lengthSq() < 1e-6) wq.identity(); else wq.normalize();
+          fq.copy(pq).invert().multiply(wq).multiply(flat[n]); oq.fromArray(tr.values, i * 4).slerp(fq, k).toArray(out, i * 4); }
         done.push([tr, out]); }
       act.stop(); for (const [tr, out] of done) tr.values = out;
       for (const n of toes) { const tr = clip.tracks.find(t => t.name === n + '.quaternion'); if (tr) for (let i = 0; i < tr.times.length; i++) tr.values.set(toe0[n], i * 4); } }
@@ -1246,6 +1369,35 @@ function buildTrooper(gltf) {
   stats.trooperTris = pos.length / 9; trooperSkin = tex;
 }
 
+// ---------- faces that live: a man near you turns his face to yours, and blinks ----------
+// The faces are painted, and stay painted. What paint cannot do is move, so two things are added for the men close to you:
+// the neck and head swing to bring the face round to you, and a lid of skin closes over each painted eye for an instant.
+// All the lids of all the men are one instanced mesh, so the cost does not grow with the platoon.
+const EYE = { max: 28, near: 9.5, n: 0 };
+const eyeLids = (() => {
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 }), EYE.max * 2); m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(EYE.max * 6), 3); scene.add(m); return m;
+})();
+function eyeFrames(L) {   // where this man's painted eyes sit on his head, from the same numbers his face was painted with
+  const F = L.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, a = eg / 256 * Math.PI * 2, W = 0.1, D = 0.117, hw = ew / 256 * Math.PI * 2 * 0.108 + 0.004, hh = eh / 224 * 0.29 + 0.0035;
+  return [-1, 1].map(sd => { const x = sd * Math.sin(a) * W, z = -Math.cos(a) * D, yaw = Math.atan2(x / (W * W), -z / (D * D));   // the surface turns away from straight ahead by this much at the eye
+    return new THREE.Matrix4().makeRotationY(Math.PI - yaw).setPosition(x + Math.sin(yaw) * 0.0015, 0.1385, z - Math.cos(yaw) * 0.0015).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0045)); });
+}
+const hP = new THREE.Vector3(), hF = new THREE.Vector3(), hT = new THREE.Vector3(), hA = new THREE.Vector3(), hQ = new THREE.Quaternion(), hW = new THREE.Quaternion(), hPq = new THREE.Quaternion(), eW = new THREE.Matrix4(), eB = new THREE.Matrix4(), eC = new THREE.Color(), eS = new THREE.Color(0x3a1408);
+function faceBone(bone, head, k, limit) {   // swing a bone so the face comes round toward the camera: a share k of the way, never past `limit` radians
+  hP.setFromMatrixPosition(head.matrixWorld); hF.copy(trooper.headFwd).transformDirection(head.matrixWorld); hT.copy(camP).sub(hP).normalize(); const ang = hF.angleTo(hT); if (ang < 1e-3) return;
+  hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); bone.parent.getWorldQuaternion(hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
+}
+function eyeMan(m, dt, d) {   // one man's face for this frame; called for men close enough for it to show
+  if (EYE.n >= EYE.max || !trooper.headM) return; const B = m.B, still = m.mode === 'stand' || m.mode === 'hips' || m.mode === 'sit';
+  let rel = Math.atan2(camP.x - m.x, camP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  m.track = lerp(m.track || 0, still && d < 5.5 && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
+  m.o.updateMatrixWorld(true); if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
+  m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.blink > 0) return;   // between blinks there is nothing to draw
+  const shut = Math.sin(-m.blink / 0.16 * Math.PI), E = m.eyeM || (m.eyeM = eyeFrames(m.L)); eC.set(m.skin).lerp(eS, 0.2);
+  for (let s = 0; s < 2; s++) { const k = EYE.n * 2 + s; eW.multiplyMatrices(B.Head.matrixWorld, E[s]).multiply(eB.makeTranslation(0, 1 - shut, 0).scale(hT.set(1, Math.max(shut, 0.05), 1))); eyeLids.setMatrixAt(k, eW); eyeLids.setColorAt(k, eC); }   // the lid comes down from the top of the eye
+  EYE.n++;
+}
+function eyesDone() { eyeLids.count = EYE.n * 2; eyeLids.instanceMatrix.needsUpdate = eyeLids.instanceColor.needsUpdate = true; EYE.n = 0; }
 // ---------- the men: the cadre, your platoon, and everyone else going about the morning ----------
 const footGeo = new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2), footMat = new THREE.MeshBasicMaterial({ map: glowTex([[0, 'rgba(0,0,0,.62)'], [0.45, 'rgba(0,0,0,.34)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 const UP = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
@@ -1292,7 +1444,7 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
-  const m = { o, mesh, mx, acts, cur: null, B, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
+  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true };   // eyes: he turns his face to you and blinks when you are near
   o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
@@ -1398,7 +1550,8 @@ function buildMen() {
   }
   if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
   makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
-  for (const m of men) if (!m.mate) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
+  if (LOOK) lookBuild();
+  for (const m of men) if (!m.mate && !m.keep) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
   buildSleepers(mates.length);
   stats.men = men.length;
 }
@@ -1429,9 +1582,10 @@ function updateMen(dt) {
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
-  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true;
+  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone();
 }
 // talking to the men
 const TALK = {
@@ -1470,7 +1624,7 @@ const storeLocal = () => { try { localStorage.setItem('fl2-slots', JSON.stringif
 function useSlot(i, fresh) { slot = i; save = fixSave(fresh || !slots[i] ? blank() : slots[i]); slots[i] = save; DAY.t = typeof save.clock === 'number' ? save.clock : 330; }
 let cloudRef = null, cloudOK = false, cloudWrite = Promise.resolve();
 const cloudPush = () => { if (cloudRef) { const copy = JSON.parse(JSON.stringify({ v: 2, cur: slot, list: slots, at: Date.now() })); cloudWrite = cloudWrite.then(() => cloudRef.set(copy)).catch(() => {}); } };
-const persist = () => { save.at = Date.now(); save.clock = DAY.t; if (game.started && game.stage === 'roam') save.pos = [+player.x.toFixed(1), +player.z.toFixed(1), +player.yaw.toFixed(2)]; slots[slot] = save; storeLocal(); cloudPush(); };
+const persist = () => { if (LOOK) return; save.at = Date.now(); save.clock = DAY.t; if (game.started && game.stage === 'roam') save.pos = [+player.x.toFixed(1), +player.z.toFixed(1), +player.yaw.toFixed(2)]; slots[slot] = save; storeLocal(); cloudPush(); };
 const keys = {}, joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 let mode = 'menu';
 
@@ -1789,6 +1943,7 @@ const DAY_TALK = {
   drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
 };
 function dayHud() {
+  if (LOOK) return lookCaption();
   const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
   if ($('objK').textContent !== k) $('objK').textContent = k;
   if ($('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
@@ -1800,6 +1955,7 @@ function dayState() {
   if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
 }
 function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
+  if (LOOK) return;   // the look test lights its own night
   const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
   const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
   if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }
@@ -2056,6 +2212,7 @@ const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'n
 function refreshMenu() {   // the title has Continue, New game and Load game; once you are playing it is a pause screen
   if ($('go').disabled) return; const l = latest(), paused = game.started;
   $('go').textContent = paused ? 'Resume' : l >= 0 ? 'Continue' : 'New game';
+  if (LOOK) { $('go').textContent = paused ? 'Resume' : 'Start the look test'; $('again').classList.add('hidden'); $('load').classList.add('hidden'); $('slots').classList.add('hidden'); $('note').textContent = 'A side-by-side comparison. Nothing here is saved, and the real game is untouched.'; return; }
   $('again').textContent = paused ? 'Save and quit' : 'New game'; $('again').classList.toggle('hidden', !paused && l < 0);
   $('load').classList.toggle('hidden', paused || l < 0); $('slots').classList.add('hidden');
   $('mus').textContent = 'Music: ' + (music.isOn() ? 'on' : 'off');
@@ -2071,7 +2228,7 @@ function showSlots(kind) {
 function quitToTitle() {   // back to the title with everything saved; the camp goes on standing about behind the menu
   persist(); game.started = false; game.stage = 'roam'; game.running = false; game.seq++; equip(false); $('timer').classList.add('hidden'); beacon.visible = false; dayReset(DAY.t); placeRoam(); capt.path = []; refreshMenu();
 }
-$('go').onclick = () => { if (game.started) return start(); const l = latest(); if (l < 0) return newGame(); loadSlot(l); };
+$('go').onclick = () => { if (game.started) return start(); if (LOOK) return lookStart(); const l = latest(); if (l < 0) return newGame(); loadSlot(l); };
 $('again').onclick = () => { if (game.started) return quitToTitle(); newGame(); };
 $('load').onclick = () => showSlots('load');
 $('roam').onclick = () => { beginRoam(); start(); };   // kept for the test scripts; the button itself is never shown
@@ -2088,7 +2245,7 @@ $('back').onclick = toMenu;
 $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to sprint \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
-    if (!window.claude || !window.claude.use) return;
+    if (LOOK || !window.claude || !window.claude.use) return;
     const db = await window.claude.use('db'), user = await window.claude.use('user'); if (!db || !user) return;
     const id = await user.id(); if (!id) return;
     const ref = db.doc('data/users/' + id + '/firstlight2'), snap = await ref.get(), fresh = !(snap.metadata && snap.metadata.fromCache);
@@ -2103,6 +2260,38 @@ $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to spri
   } catch (e) {}
 })();
 
+// ---------- the look test: a few exhibits side by side, to choose a direction before anything changes in the real game ----------
+// Only built when LOOK is set (dist/look, or ?look on the test page). The same soldier stands twice, once turning his face to you
+// and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
+const LT = { k: 0, night: false, lamp: null, glow: null, bulb: null, at: 'faces', e0: 0, sun0: null, fog0: null, bar: null };
+const LOOK_SPOTS = { faces: [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns his face to you and blinks, as the men in the game now do. Right: as they were. Walk around them.'], calm: [72, 33.0, Math.PI, -0.2, 'New tent: calmer surfaces, round things shaded round, a lantern that lights at night.'], old: [90, 33.0, Math.PI, -0.2, 'Current tent, for comparison.'] };
+function lookBuild() {
+  const a = makeMan('od4', 62.0, 29.4, Math.PI, 'stand'), b = makeMan('od4', 60.4, 29.4, Math.PI, 'stand'); a.name = 'New'; b.name = 'Current'; a.keep = b.keep = true; b.eyes = false;
+  const lx = 72.22, ly = 2.12, lz = 36;   // the lantern in the first tent, and the glow of its canvas from outside
+  LT.lamp = new THREE.PointLight(0xffc48a, 0, 11, 1.6); LT.lamp.position.set(lx, ly, lz); scene.add(LT.lamp);
+  LT.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd08a).multiplyScalar(9), fog: false })); LT.bulb.position.set(lx, ly - 0.07, lz); LT.bulb.visible = false; scene.add(LT.bulb);
+  const A = 2.36, H = 1.86, T = 4.02, v = [], quad = (p, q, r, s) => v.push(...p, ...q, ...r, ...p, ...r, ...s), X = 72, Z = 36;
+  for (const [sx, sz, tx, tz] of [[-1, 1, 1, 1], [1, 1, 1, -1], [-1, -1, -1, 1], [1, -1, -1, -1]]) { const p = [X + sx * A, 0.05, Z + sz * A], q = [X + tx * A, 0.05, Z + tz * A]; quad(p, q, [q[0], H, q[2]], [p[0], H, p[2]]); v.push(p[0], H, p[2], q[0], H, q[2], X, T, Z); }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  LT.glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a3c).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); LT.glow.renderOrder = 3; scene.add(LT.glow);
+}
+function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where]; const p = player; LT.at = where; if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */ Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); lookCaption(text); for (const d of doors) d.open = true; }
+function lookCaption(text) { $('objK').textContent = 'Look test \u00B7 ' + (LT.night ? 'night' : 'day'); $('objV').textContent = text || LOOK_SPOTS[LT.at][4]; $('objSteps').textContent = ''; }
+function lookNight(on) { LT.night = on; DAY.t = on ? 1352 : 1140; daySnap(); beacon.visible = false; lookCaption(); if (LT.bar) LT.bar.lastChild.textContent = on ? 'Day' : 'Night'; }
+function lookStart() {   // straight into camp, clock stopped, nothing saved
+  save = fixSave(blank()); DAY.rate = 0; DAY.t = 1140; beginRoam(); start(); LT.e0 = renderer.toneMappingExposure; LT.sun0 = sunLight.color.clone(); LT.fog0 = scene.fog.color.clone(); lookNight(false); lookGo('faces');
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['Faces', () => lookGo('faces')], ['New tent', () => lookGo('calm')], ['Current tent', () => lookGo('old')], ['Night', () => lookNight(!LT.night)]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); b.blur(); }; bar.append(b); } document.body.append(bar); }
+}
+addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookGo('faces'); if (e.code === 'Digit2') lookGo('calm'); if (e.code === 'Digit3') lookGo('old'); if (e.code === 'Digit4') lookNight(!LT.night); });
+const lookMoon = new THREE.Color(0x8ea6ff), lookFog = new THREE.Color(0x39415e);
+function lookStep(dt) {   // night as light, not as a wash over the picture: the sun goes down to a moon, and the lantern comes up
+  if (!LT.sun0) return; const k = LT.k = lerp(LT.k, LT.night ? 1 : 0, 1 - Math.exp(-dt * 2.2));
+  renderer.toneMappingExposure = LT.e0 * lerp(1, 0.3, k); sunLight.intensity = lerp(7.5, 1.5, k); sunLight.color.lerpColors(LT.sun0, lookMoon, k); scene.fog.color.lerpColors(LT.fog0, lookFog, k);
+  scene.environmentIntensity = lerp(0.95, 0.5, k); scene.backgroundIntensity = lerp(0.62, 0.2, k); sunDisc.material.opacity = 1 - k;
+  const inside = Math.abs(camP.x - 72) < 2.5 && Math.abs(camP.z - 36) < 2.5;   // the canvas only glows for someone outside it
+  LT.lamp.intensity = k * 15; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
+  if (LT.bar) LT.bar.classList.toggle('hidden', mode !== 'play');
+}
 // ---------- camp life that runs whether or not you are playing: trucks, smoke, birds, the targets ----------
 let lifeT = 0, birdT = 3;
 function updateLife(dt) {
@@ -2139,7 +2328,7 @@ function update(dt) {
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = -d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
-  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt);
+  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
   if (mode === 'play') {
