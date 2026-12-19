@@ -6,7 +6,7 @@
                                         dist/app     the installable web app (GitHub Pages, iPhone Home Screen)
     python3 tools/build.py --test DIR   also writes DIR/test.html, with the libraries read from DIR/node_modules
 
-The game is one page. src/page.html is the page itself (markup and the import map), src/style.css its styles,
+The game is one page. src/page.html is the page itself (markup and the import re, map), src/style.css its styles,
 and src/js/*.js the game, joined in file-name order into a single module script. Nothing is transformed: what is
 in src/ is what ships.
 """
@@ -80,7 +80,9 @@ def main():
     version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'])).hexdigest()[:10]
     write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
     # the look test: the same game with the flag set, under its own title
-    write(os.path.join(dist, 'look', 'index.html'), once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>'))
+    look = once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>')
+    look = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="A side-by-side look test for First Light, an original WWII soldier game in a painted low-poly style. Walk a 3D army camp and compare two soldiers, one who turns his face to you and blinks, and two squad tents, one with calmer surfaces and a lantern that lights at night. Buttons switch between the faces, the tents, and day or night. Nothing is saved.">', look, count=1)
+    write(os.path.join(dist, 'look', 'index.html'), look)
     for f in ASSETS:
         shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, 'look', f))
     if '--test' in sys.argv:
