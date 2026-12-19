@@ -667,15 +667,14 @@ function wallX(x0, x1, zc, yb, H, T, hex, ops) {
 }
 function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made beds and a footlocker at the aisle end
   for (const px of [-0.43, 0.43]) for (const pz of [-0.96, 0.96]) put(bx(0.07, 1.9, 0.07), C.wood, bxc + px, fy + 0.95, bz + pz, 0, flat(0.9));
-  for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(bx(0.84, 0.13, 1.86), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, flat(0.95)); put(bx(0.87, 0.05, 1.25), 0x5f6440, bxc, fy + y + 0.19, bz + toward * 0.3, 0, flat(1)); put(bx(0.52, 0.1, 0.3), 0xeeeadc, bxc, fy + y + 0.21, bz - toward * 0.72, 0, flat(1)); }
+  for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(cbox(0.84, 0.13, 1.88, 0.04), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, { lo: 0.85, hi: 1 }); bedding(bxc, fy + y + 0.16, bz, toward, { red: mine && y < 1 }); }
   if (mine) {   // your own bunk: a red-banded blanket, and a footlocker with your name on it whose lid lifts
-    put(bx(0.88, 0.055, 0.2), 0x8a2f26, bxc, fy + 0.695, bz + toward * 0.6, 0, flat(1));
     const cz = bz + toward * 1.3, body = piece(() => { put(bx(0.9, 0.34, 0.5), 0x4d5433, 0, 0.17, 0, 0, { lo: 0.8, hi: 1.05 }); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.36, 0.52), 0x2f3326, sx, 0.17, 0); }); body.position.set(bxc, fy, cz); scene.add(body);
     const lid = piece(() => { put(bx(0.92, 0.07, 0.52), 0x566038, 0, 0.035, toward * 0.26, 0, flat(1.05)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.08, 0.53), 0x2f3326, sx, 0.035, toward * 0.26); put(bx(0.1, 0.07, 0.03), 0xb9a467, 0, 0.0, toward * 0.53); }), hinge = new THREE.Group(); hinge.position.set(bxc, fy + 0.34, cz - toward * 0.26); hinge.add(lid); scene.add(hinge);
     { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#4d5433'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#e4dcc0'; g.textAlign = 'center'; g.font = '600 30px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 43, 236); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
     home.bed = { x: bxc, z: bz }; home.chest = { x: bxc, z: cz }; home.lid = hinge; home.lidDir = toward; home.wake = { x: bxc + 1.18, z: bz - toward * 0.3, yaw: Math.PI / 2 };
     usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: () => 'Sleep in your bunk', act: () => sleep() }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest() });
-  } else { put(bx(0.76, 0.36, 0.42), 0x4d5433, bxc, fy + 0.18, bz + toward * 1.26, 0, { lo: 0.8, hi: 1.05 }); put(bx(0.78, 0.04, 0.44), 0x3c4228, bxc, fy + 0.3, bz + toward * 1.26); }
+  } else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
 function lamp(x, y, z) { put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
@@ -704,15 +703,12 @@ function barracks(x, z) {   // a hut you can walk into: bunks down both walls, a
 }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
   const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };
-  put(bx(4.5, 0.06, 4.5), 0x8f7a58, x, 0.03, z, 0, flat(0.86)); floors.push([x - a, x + a, z - a, z + a, 0.06]); footprints.push([x - a - 0.7, x + a + 0.7, z - a - 0.8, z + a + 0.7]);
+  put(bx(4.5, 0.06, 4.5), 0x6f5a3e, x, 0.03, z, 0, flat(0.86)); floors.push([x - a, x + a, z - a, z + a, 0.06]); footprints.push([x - a - 0.7, x + a + 0.7, z - a - 0.8, z + a + 0.7]);
   put(bx(2 * a, h, T), C.canvas, x, h / 2, z + a, 0, K); addBox(x - a, x + a, z + a - 0.1, z + a + 0.1);
   for (const sd of [-1, 1]) { put(bx(T, h, 2 * a), C.canvas, x + sd * a, h / 2, z, 0, K); addBox(x + sd * a - 0.1, x + sd * a + 0.1, z - a, z + a); const w = a - 0.7; put(bx(w, h, T), C.canvas, x + sd * (0.7 + w / 2), h / 2, z - a, 0, K); addBox(x + sd * 0.7 + (sd < 0 ? -w : 0), x + sd * 0.7 + (sd < 0 ? 0 : w), z - a - 0.1, z - a + 0.1); put(bx(0.75, h - 0.05, 0.04), C.canvas, x + sd * 0.98, h / 2, z - a - 0.26, sd * 1.05, { lo: 0.66, hi: 0.84 }); }
   put(new THREE.ConeGeometry(a * 1.414 * 1.05, top - h, 4, 1, true), C.canvas, x, h + (top - h) / 2, z, Math.PI / 4, { lo: 0.84, hi: 1.16 });
   put(cyl(0.05, 0.06, top, 6), C.wood, x, top / 2, z); addBox(x - 0.1, x + 0.1, z - 0.1, z + 0.1); lamp(x + 0.22, 2.25, z);
-  for (const sd of [-1, 1]) for (const e of [-1, 1]) { const cx = x + sd * 1.82, cz = z + e * 1.08;
-    for (const lz of [-0.8, 0.8]) { put(bx(0.66, 0.05, 0.05), C.wood, cx, 0.24, cz + lz, 0, { rz: 0.5 }); put(bx(0.66, 0.05, 0.05), C.wood, cx, 0.24, cz + lz, 0, { rz: -0.5 }); }
-    put(bx(0.7, 0.05, 1.9), 0x6b6b45, cx, 0.44, cz, 0, flat(0.95)); put(bx(0.72, 0.05, 1.1), 0x5f6440, cx, 0.49, cz + e * 0.3, 0, flat(1.05)); put(bx(0.44, 0.09, 0.28), 0xeeeadc, cx, 0.52, cz - e * 0.72, 0, flat(1)); addBox(cx - 0.36, cx + 0.36, cz - 0.96, cz + 0.96); }
-  for (const sd of [-1, 1]) { put(bx(0.76, 0.36, 0.42), 0x4d5433, x + sd * 0.6, 0.24, z + a - 0.36, 0, { lo: 0.8, hi: 1.05 }); put(bx(0.78, 0.04, 0.44), 0x3c4228, x + sd * 0.6, 0.36, z + a - 0.36); } addBox(x - 1.0, x + 1.0, z + a - 0.6, z + a);
+  furnishTent(x, z, a, h, top);
 }
 // ---------- the training grounds and the life of the camp ----------
 const CZ = -10, RZ = -15, solids = [], targets = [], targetBoards = [], waterPoints = [[-7.5, -29.5], [47.5, 2.2], [-39.5, -1.5]], plankFloors = [], movers = [], smoke = [];
@@ -797,12 +793,18 @@ function weather(mesh, dust = 0.34, top = 1.25) {   // paint in what the sun wou
 }
 const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0x1e1e1f, canvas: 0x8d8559, canvasD: 0x6f6a45, wood: 0x76603f, seat: 0x4a3a28, lens: 0xfff2c8, red: 0x8a2a20 };
 function moved(fn, to) { const k = campParts.pos.length; fn(); const q = campParts.pos; for (let i = k; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   // build something at the origin, then carry it to where it belongs
-function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre with tread lugs on a dished hub with six nuts; the axle runs across the vehicle
-  const tyre = new THREE.LatheGeometry([[R * 0.58, -w / 2], [R * 0.9, -w / 2], [R, -w * 0.3], [R, w * 0.3], [R * 0.9, w / 2], [R * 0.58, w / 2]].map(q => new THREE.Vector2(q[0], q[1])), 14).rotateY(ph).rotateZ(Math.PI / 2);
-  put(tyre, V.tyre, cx, cy, cz, 0, { lo: 0.8, hi: 1.25, jit: 0.3 });
-  for (let i = 0; i < 14; i++) { const a = ph + i * Math.PI / 7; put(bx(w * 1.04, R * 0.07, R * 0.16), V.tyre, cx, cy + Math.cos(a) * R * 1.005, cz + Math.sin(a) * R * 1.005, 0, { rx: a, lo: 1.25, hi: 1.25 }); }
+function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre on a dished hub; the axle runs across the vehicle
+  // Evenly spaced lugs strobe: at phone frame rates they seem to crawl or run backwards. So the tread is fine and quiet,
+  // and what catches the eye is uneven: three splashes of dried mud, a valve, five nuts. Those can only be read turning the right way.
+  const tyre = new THREE.LatheGeometry([[R * 0.58, -w / 2], [R * 0.9, -w / 2], [R, -w * 0.3], [R, w * 0.3], [R * 0.9, w / 2], [R * 0.58, w / 2]].map(q => new THREE.Vector2(q[0], q[1])), 18).rotateY(ph).rotateZ(Math.PI / 2);
+  put(tyre, V.tyre, cx, cy, cz, 0, { lo: 0.85, hi: 1.2, jit: 0.1 });
+  for (let i = 0; i < 24; i++) { const a = ph + i * Math.PI / 12; put(bx(w * 0.62, R * 0.035, R * 0.09), V.tyre, cx + (i % 2 ? 1 : -1) * w * 0.14, cy + Math.cos(a) * R * 1.0, cz + Math.sin(a) * R * 1.0, 0, { rx: a, lo: 1.12, hi: 1.12 }); }
+  for (const [a0, len, r, k] of [[0.4, 0.62, 0.8, 1], [2.5, 0.36, 0.84, 0.8], [4.3, 0.8, 0.78, 1.15]]) { const a = ph + a0;
+    for (const sd of [-1, 1]) put(bx(0.012, R * 0.15 * k, R * len), 0x7a6a4c, cx + sd * w * 0.503, cy + Math.cos(a) * R * r, cz + Math.sin(a) * R * r, 0, { rx: a, lo: 1, hi: 1, jit: 0.2 });
+    put(bx(w * 0.7 * k, R * 0.022, R * len * 0.9), 0x7a6a4c, cx, cy + Math.cos(a + 0.5) * R * 1.012, cz + Math.sin(a + 0.5) * R * 1.012, 0, { rx: a + 0.5, lo: 1, hi: 1 }); }
   put(cyl(R * 0.6, R * 0.6, w * 0.82, 12).rotateZ(Math.PI / 2), V.odD, cx, cy, cz, 0, flat(0.95)); put(cyl(R * 0.36, R * 0.44, w * 1.02, 10).rotateZ(Math.PI / 2), V.od, cx, cy, cz, 0, flat(1.08)); put(cyl(R * 0.14, R * 0.14, w * 1.14, 6).rotateZ(Math.PI / 2), V.steel, cx, cy, cz, 0, flat(1.3));
-  for (let i = 0; i < 6; i++) { const a = ph + i * Math.PI / 3; put(bx(w * 1.08, R * 0.085, R * 0.085), V.steel, cx, cy + Math.cos(a) * R * 0.27, cz + Math.sin(a) * R * 0.27, 0, { rx: a, lo: 1.5, hi: 1.5 }); }
+  for (let i = 0; i < 5; i++) { const a = ph + i * Math.PI * 0.4; put(bx(w * 1.08, R * 0.09, R * 0.09), V.steel, cx, cy + Math.cos(a) * R * 0.27, cz + Math.sin(a) * R * 0.27, 0, { rx: a, lo: 1.5, hi: 1.5 }); }
+  put(bx(w * 0.9, R * 0.1, R * 0.05), 0xb8b4a8, cx, cy + Math.cos(ph + 1.1) * R * 0.52, cz + Math.sin(ph + 1.1) * R * 0.52, 0, { rx: ph + 1.1, lo: 1.2, hi: 1.2 });   // valve
 }
 const TW = [[0.98, 2.3], [-0.98, 2.3], [0.99, -1.55], [-0.99, -1.55], [0.99, -2.75], [-0.99, -2.75]];   // where a truck's six wheels sit
 function truckParts(covered, wheels = true) {   // a two-and-a-half-ton cargo truck, built facing +z around the middle of its chassis
@@ -852,6 +854,54 @@ function crate(x, y, z, r = 0, kind = 0) {   // a packing case made of boards: c
 function drum(x, y, z, hex = V.od) {   // a fuel drum: two rolled hoops, a rim top and bottom, a bung in the lid
   put(cyl(0.285, 0.285, 0.86, 10), hex, x, y + 0.44, z, 0, { lo: 0.78, hi: 1.08 }); for (const h of [0.3, 0.6]) put(cyl(0.3, 0.3, 0.045, 10), hex, x, y + h, z, 0, flat(1.15)); for (const h of [0.02, 0.86]) put(cyl(0.298, 0.298, 0.04, 10), hex, x, y + h, z, 0, flat(0.8));
   put(cyl(0.26, 0.26, 0.02, 10), hex, x, y + 0.85, z, 0, flat(0.9)); put(cyl(0.035, 0.035, 0.03, 6), V.steel, x + 0.15, y + 0.875, z + 0.05, 0, flat(1.4));
+}
+const bq = new THREE.Quaternion(), bzAxis = new THREE.Vector3(0, 0, 1), bdir = new THREE.Vector3();
+function beam(ax, ay, az, ex, ey, ez, t, hex, o) { bdir.set(ex - ax, ey - ay, ez - az); const L = bdir.length(); put(new THREE.BoxGeometry(t, t, L).applyQuaternion(bq.setFromUnitVectors(bzAxis, bdir.normalize())), hex, (ax + ex) / 2, (ay + ey) / 2, (az + ez) / 2, 0, o || flat(1)); }   // a rope, pole or seam from one point to another
+const PILLOW = new THREE.IcosahedronGeometry(1, 1).scale(0.25, 0.07, 0.155), HELMET = new THREE.SphereGeometry(0.15, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.86, 1.14);
+function bedding(cx, y, cz, e, o = {}) {   // a made bed on a surface at height y: wool blanket hanging over the sides, the sheet turned back over it, a soft pillow
+  const B = o.col || 0x5f6440;
+  put(cbox(0.8, 0.06, 1.22, 0.022), B, cx, y + 0.03, cz + e * 0.33, 0, { lo: 0.9, hi: 1.08, jit: 0.14 }); for (const sd of [-1, 1]) put(bx(0.022, 0.15, 1.22), B, cx + sd * 0.405, y - 0.035, cz + e * 0.33, 0, { lo: 0.76, hi: 0.96 });
+  put(bx(0.81, 0.012, 0.05), 0x444a2e, cx, y + 0.062, cz + e * 0.78, 0, flat(1)); put(cbox(0.82, 0.05, 0.18, 0.02), 0xdcd6c2, cx, y + 0.048, cz - e * 0.31, 0, { lo: 0.9, hi: 1.02 });
+  put(PILLOW, 0xe9e4d2, cx, y + 0.075, cz - e * 0.7, e * 0.07, { lo: 0.82, hi: 1.05, jit: 0.07 });
+  if (o.red) put(cbox(0.83, 0.066, 0.2, 0.02), 0x8a2f26, cx, y + 0.031, cz + e * 0.62, 0, flat(1));
+}
+function locker(x, y, z, ry = 0) {   // a footlocker: lid, steel straps and corners, a brass hasp, a rope handle each end
+  const c = Math.cos(ry), s = Math.sin(ry), P = (g, hex, lx, ly, lz, o) => put(g, hex, x + lx * c + lz * s, y + ly, z - lx * s + lz * c, ry, o);
+  P(cbox(0.78, 0.28, 0.42, 0.02), 0x4d5433, 0, 0.14, 0, { lo: 0.8, hi: 1.04 }); P(cbox(0.8, 0.085, 0.44, 0.022), 0x586039, 0, 0.325, 0, { lo: 0.95, hi: 1.08 }); P(bx(0.79, 0.012, 0.43), 0x23261a, 0, 0.281, 0, flat(1));
+  for (const sx of [-0.26, 0.26]) { P(bx(0.05, 0.375, 0.45), 0x2f3326, sx, 0.186, 0, flat(1)); P(bx(0.05, 0.012, 0.45), 0x2f3326, sx, 0.372, 0, flat(1.2)); }
+  P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, -0.222, flat(1.1)); P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, 0.222, flat(1.1)); for (const sd of [-1, 1]) P(bx(0.02, 0.035, 0.2), 0x2a261e, sd * 0.4, 0.2, 0, flat(1));
+  P(bx(0.3, 0.07, 0.008), 0xd8d2b8, -0.02, 0.13, -0.213, flat(1)); P(bx(0.3, 0.07, 0.008), 0xd8d2b8, 0.02, 0.13, 0.213, flat(1));
+}
+function cot(cx, cz, e, y0, kind) {   // a folding camp cot: canvas slung between two rails on crossed legs
+  for (const sd of [-1, 1]) put(cyl(0.024, 0.024, 1.98, 6).rotateX(Math.PI / 2), C.wood, cx + sd * 0.36, y0 + 0.4, cz); for (const lz of [-0.82, 0, 0.82]) for (const r of [0.52, -0.52]) put(bx(0.84, 0.035, 0.04), C.wood, cx, y0 + 0.21, cz + lz + (r > 0 ? 0.025 : -0.025), 0, { rz: r });
+  put(loft([[-0.97, [[-0.36, 0.01], [-0.17, -0.04], [0.17, -0.04], [0.36, 0.01], [0.36, 0.035], [0.17, -0.012], [-0.17, -0.012], [-0.36, 0.035]]], [0.97, [[-0.36, 0.01], [-0.17, -0.04], [0.17, -0.04], [0.36, 0.01], [0.36, 0.035], [0.17, -0.012], [-0.17, -0.012], [-0.36, 0.035]]]]), 0x7c7a52, cx, y0 + 0.4, cz, 0, { lo: 0.86, hi: 1.02, jit: 0.1 });
+  const top = y0 + 0.415;
+  if (kind === 3) {   // stripped for inspection: blanket rolled at the foot, pillow squared away
+    put(cyl(0.105, 0.105, 0.7, 9).rotateZ(Math.PI / 2), 0x5f6440, cx, top + 0.09, cz + e * 0.72, 0, { lo: 0.85, hi: 1.08, jit: 0.14 }); for (const sx of [-0.2, 0.2]) put(cyl(0.11, 0.11, 0.03, 9).rotateZ(Math.PI / 2), 0xb3a473, cx + sx, top + 0.09, cz + e * 0.72, 0, flat(1));
+    put(PILLOW, 0xe9e4d2, cx, top + 0.05, cz - e * 0.7, -e * 0.1, { lo: 0.82, hi: 1.05, jit: 0.07 }); put(cbox(0.34, 0.07, 0.26, 0.02), UNI.jacket, cx + 0.05, top + 0.02, cz - e * 0.1, 0.2, { lo: 0.95, hi: 1.08 });
+  } else bedding(cx, top - 0.005, cz, e);
+  if (kind === 1) { put(HELMET, UNI.helmet, cx - 0.12, top + 0.06, cz + e * 0.5, 0.4, { lo: 0.8, hi: 1.25 }); put(cyl(0.168, 0.172, 0.014, 10), UNI.helmet, cx - 0.12, top + 0.065, cz + e * 0.5, 0, flat(0.8)); }
+  if (kind === 2) { put(cbox(0.34, 0.3, 0.2, 0.05), UNI.pack, cx + 0.1, top + 0.2, cz + e * 0.62, 0.25, { lo: 0.8, hi: 1.08 }); put(cbox(0.3, 0.13, 0.21, 0.04), 0x55552f, cx + 0.1, top + 0.3, cz + e * 0.62, 0.25, flat(1)); for (const sx of [-0.07, 0.07]) put(bx(0.035, 0.24, 0.215), UNI.web, cx + 0.1 + sx, top + 0.2, cz + e * 0.62, 0.25, flat(1)); }
+  for (const sx of [-0.09, 0.08]) { put(cbox(0.1, 0.09, 0.28, 0.03), UNI.boots, cx + sx - 0.1, y0 + 0.045, cz + e * 0.55, 0.12 * (sx > 0 ? 1 : -0.4), { lo: 0.8, hi: 1.1 }); put(cbox(0.09, 0.2, 0.11, 0.03), UNI.boots, cx + sx - 0.1, y0 + 0.14, cz + e * 0.55 + 0.08, 0, { lo: 0.9, hi: 1.15 }); }   // boots squared away underneath
+  addBox(cx - 0.38, cx + 0.38, cz - 0.98, cz + 0.98);
+}
+function furnishTent(x, z, a, h, top) {
+  const y0 = 0.066, CD = 0x8a8060; plankFloors.push([x - a + 0.04, x + a - 0.04, z - a + 0.04, z + a - 0.04, y0]);
+  // the canvas: a doubled band under the eave, seams up the four hips, guy ropes out to pegs
+  for (const sd of [-1, 1]) { put(bx(2 * a + 0.12, 0.11, 0.07), CD, x, h - 0.03, z + sd * a, 0, flat(1)); put(bx(0.07, 0.11, 2 * a + 0.12), CD, x + sd * a, h - 0.03, z, 0, flat(1)); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { beam(x + sx * a * 1.04, h + 0.02, z + sz * a * 1.04, x, top + 0.02, z, 0.05, CD); beam(x + sx * a, h, z + sz * a, x + sx * (a + 1.15), 0.05, z + sz * (a + 1.15), 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sx * (a + 1.15), 0.12, z + sz * (a + 1.15), 0, { rx: sz * 0.3, rz: -sx * 0.3 }); }
+  for (const sd of [-1, 1]) for (const t of [-1.1, 1.1]) { beam(x + sd * a, h, z + t, x + sd * (a + 1.25), 0.05, z + t, 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sd * (a + 1.25), 0.12, z + t, 0, { rz: -sd * 0.3 }); }
+  put(cyl(0.09, 0.09, 0.05, 8), CD, x, top + 0.03, z);
+  // four cots, each kept a little differently; a footlocker for every man
+  let k = (x * 3 + z | 0) & 3; for (const sd of [-1, 1]) for (const e of [-1, 1]) cot(x + sd * 1.82, z + e * 1.08, e, y0, k++ & 3);
+  for (const sd of [-1, 1]) { locker(x + sd * 0.6, y0, z + a - 0.34); locker(x + sd * 1.22, y0, z - 1.0, Math.PI / 2); addBox(x + sd * 1.22 - 0.22, x + sd * 1.22 + 0.22, z - 1.4, z - 0.6); } addBox(x - 1.0, x + 1.0, z + a - 0.58, z + a);
+  // a cone stove with its pipe out through the roof
+  { const sx = x + 0.04, sz = z + 1.02, I = 0x2b2a28; put(cyl(0.1, 0.25, 0.56, 10), I, sx, y0 + 0.3, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.27, 0.27, 0.03, 10), I, sx, y0 + 0.02, sz, 0, flat(0.8)); put(cbox(0.13, 0.13, 0.03, 0.02), 0x1a1917, sx, y0 + 0.2, sz - 0.2, 0, { rx: -0.27, lo: 1, hi: 1 }); put(cyl(0.05, 0.05, 2.75, 7), I, sx, y0 + 1.95, sz, 0, { lo: 0.9, hi: 1.3 }); put(new THREE.ConeGeometry(0.11, 0.1, 7), I, sx, y0 + 3.37, sz, 0, flat(1)); for (let i = 0; i < 3; i++) put(cyl(0.035, 0.04, 0.34, 5).rotateZ(Math.PI / 2), C.wood, sx + 0.42, y0 + 0.04 + i * 0.075, sz + 0.1 - i * 0.03, 0.3 + i, { lo: 0.9, hi: 1.1 }); addBox(sx - 0.24, sx + 0.24, sz - 0.24, sz + 0.24); }
+  // a wash stand: enamel basin, a jug, a towel over the rail
+  { const wx = x - 1.12, wz = z + 0.42; for (const px of [-0.17, 0.17]) for (const pz of [-0.17, 0.17]) put(bx(0.035, 0.74, 0.035), C.wood, wx + px, y0 + 0.37, wz + pz); put(cbox(0.44, 0.04, 0.44, 0.012), C.wood, wx, y0 + 0.76, wz, 0, flat(1.05)); put(bx(0.38, 0.03, 0.03), C.wood, wx, y0 + 0.3, wz - 0.17);
+    put(cyl(0.16, 0.11, 0.08, 10), 0xe8e6de, wx - 0.02, y0 + 0.82, wz, 0, { lo: 0.85, hi: 1.05 }); put(cyl(0.135, 0.135, 0.01, 10), 0x8fa6b0, wx - 0.02, y0 + 0.855, wz, 0, flat(1)); put(cyl(0.05, 0.07, 0.2, 8), 0xe8e6de, wx + 0.14, y0 + 0.88, wz + 0.13, 0, { lo: 0.85, hi: 1.05 }); put(bx(0.26, 0.34, 0.02), 0xd9d4c4, wx, y0 + 0.5, wz - 0.19, 0, { lo: 0.88, hi: 1 }); addBox(wx - 0.22, wx + 0.22, wz - 0.22, wz + 0.22); }
+  // a line strung from the pole to the back corner, with a shirt and a towel drying on it
+  { const ex = x - a + 0.12, ez = z + a - 0.12, ry = Math.atan2(-(ez - z), ex - x); beam(x, 2.12, z, ex, 1.8, ez, 0.014, 0xcfc6a8); for (const [t, w, hh, col] of [[0.5, 0.5, 0.58, UNI.jacket], [0.72, 0.3, 0.5, 0xd9d4c4]]) { const px = lerp(x, ex, t), pz = lerp(z, ez, t), py = lerp(2.12, 1.8, t); put(bx(w, hh, 0.02), col, px, py - hh / 2, pz, ry, { lo: 0.85, hi: 1.02, jit: 0.12 }); if (w > 0.4) for (const sd of [-1, 1]) put(bx(0.2, 0.14, 0.022), col, px + Math.cos(ry) * sd * 0.33, py - 0.09, pz - Math.sin(ry) * sd * 0.33, ry, { rz: -sd * 0.5, lo: 0.9, hi: 1 }); } }
 }
 let wheelMesh = null; const wm = new THREE.Matrix4(), wq = new THREE.Quaternion(), we = new THREE.Euler();
 function buildVehicles() {
@@ -1124,7 +1174,7 @@ function buildTrooper(gltf) {
     const th = frame(s + 'UpLeg', s + 'Leg'), sh = frame(s + 'Leg', s + 'Foot'), ft = frame(s + 'Foot', s + 'ToeBase', up), toe = frame(s + 'ToeBase', bi[s + 'Toe_End'] !== undefined ? s + 'Toe_End' : J(s + 'ToeBase').add(fwd.clone().multiplyScalar(U * 0.08)), up), m = s === 'Right';
     tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
     tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49, b2: B(s + 'Foot'), k2: 0.4 }], A.boot, { n: 12, down: true, caps: [true, false] });
-    tube([{ f: ft, y: -0.12, w: 0.054, d: 0.058, v: 0.52, oz: -0.038 }, { f: ft, y: -0.035, w: 0.072, d: 0.082, v: 0.62, oz: -0.018 }, { f: ft, y: ft.L * 0.6, w: 0.076, d: 0.062, v: 0.8, oz: -0.018 }, { f: ft, y: ft.L + 0.01, w: 0.078, d: 0.045, v: 0.88, oz: -0.016, b2: B(s + 'ToeBase'), k2: 0.5 }, { f: toe, y: toe.L * 0.7 + 0.04, w: 0.07, d: 0.04, v: 0.95 }, { f: toe, y: toe.L + 0.085, w: 0.042, d: 0.022, v: 1, oz: -0.006 }], A.boot, { n: 12, down: true, turn: Math.PI });
+    tube([{ f: ft, y: -0.12, w: 0.054, d: 0.058, v: 0.52, oz: -0.038 }, { f: ft, y: -0.035, w: 0.072, d: 0.082, v: 0.62, oz: -0.018 }, { f: ft, y: ft.L * 0.6, w: 0.076, d: 0.062, v: 0.8, oz: -0.018 }, { f: ft, y: ft.L + 0.01, w: 0.078, d: 0.045, v: 0.88, oz: -0.016, b2: B(s + 'ToeBase'), k2: 0.5 }, { f: ft, y: ft.L + 0.05, w: 0.077, d: 0.045, v: 0.93, oz: -0.017 }, { f: ft, y: ft.L + 0.085, w: 0.068, d: 0.042, v: 0.97, oz: -0.018 }, { f: ft, y: ft.L + 0.108, w: 0.044, d: 0.03, v: 1, oz: -0.02 }], A.boot, { n: 12, down: true, turn: Math.PI });
   }
   const g = new THREE.BufferGeometry(), inv = body.bindMatrix.clone().invert(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv);
   for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(inv); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; v.set(nor[i], nor[i + 1], nor[i + 2]).applyMatrix3(nm).normalize(); nor[i] = v.x; nor[i + 1] = v.y; nor[i + 2] = v.z; }
@@ -1149,30 +1199,31 @@ function lineAt(s, out) { if (s >= 0) return trailAt(s, out); out.x = 0; out.z =
 function setAnim(r, name, scale = 1) { if (r.cur !== name) { const a = r.acts[name], b = r.acts[r.cur]; a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (b) b.fadeOut(0.25); r.cur = name; } r.acts[name].timeScale = scale; }
 const men = [], mates = [], cadre = {}, SKINS = {}, tp = {}, tmpO = { lift: 0, mode: 'run' };
 let squadState = 'hold', frameNo = 0;
-// the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to deep brown, hair from blond to black,
+// the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to a deep Mediterranean tan, hair from blond to black,
 // and every measurement of the face (eye spacing and shape, brows, nose, mouth) moved about; each man also gets his own height and head shape
-const SK = { fair: 0xe2b48f, light: 0xd3a07a, tan: 0xb67b59, olive: 0xa9764e, gold: 0xc48f68, brown: 0x8a5a3c, dark: 0x6b432c, deep: 0x4f3120 }, HR = { black: 0x15110d, dark: 0x2a1f16, brown: 0x4a3523, sandy: 0x8a6a3c, red: 0x7a3a1c, blond: 0xb89a5a, grey: 0x77736b };
+const SK = { fair: 0xe2b48f, light: 0xd3a07a, sun: 0xc48f68, tan: 0xb67b59, gold: 0xba855c, olive: 0xa9764e, bronze: 0xa06c46 };   // fair through to a deep Mediterranean tan
+const HR = { black: 0x15110d, dark: 0x2a1f16, brown: 0x4a3523, sandy: 0x8a6a3c, red: 0x7a3a1c, blond: 0xb89a5a, grey: 0x77736b };
 const PTK = { jacket: 0xdcd7c8 };
 const LOOKS = {
   od0: {},
-  od1: { seed: 3, uni: { skin: SK.brown, hair: HR.black }, eye: '#33241a', face: { nose: 1.25, mouth: 23, lipT: 4.4, lip: '#4a2018', brow: 7.5, blush: 0.08 } },
+  od1: { seed: 3, uni: { skin: SK.olive, hair: HR.black }, eye: '#33241a', face: { nose: 1.15, mouth: 22, lipT: 3.8, brow: 7.5, blush: 0.12 } },
   od2: { seed: 7, uni: { skin: SK.fair, hair: HR.sandy }, eye: '#5a7a4a', freckles: true, face: { eyeGap: 25, nose: 0.9, mouth: 19, brow: 5 } },
-  od3: { seed: 15, uni: { skin: SK.deep, hair: HR.black }, eye: '#241811', face: { nose: 1.35, mouth: 24, lipT: 4.8, lip: '#33130f', blush: 0.04, brow: 7, eyeW: 12 } },
+  od3: { seed: 15, uni: { skin: SK.bronze, hair: HR.black }, eye: '#2e2018', stubble: true, face: { nose: 1.2, mouth: 22, brow: 8, browTilt: 2, eyeW: 12, blush: 0.1 } },
   od4: { seed: 17, uni: { skin: SK.light, hair: HR.black }, eye: '#3a2a1c', stubble: true, face: { brow: 9, browTilt: 3, eyeGap: 29, nose: 1.1 } },
   od5: { seed: 19, uni: { skin: SK.olive, hair: HR.dark }, eye: '#4a3a2a', moustache: true, face: { eyeH: 5, eyeW: 10, nose: 1.15, mouth: 20 } },
   od6: { seed: 21, uni: { skin: SK.fair, hair: HR.red }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 26, brow: 5.5, mouth: 22, smile: -2, blush: 0.3 } },
-  od7: { seed: 23, uni: { skin: SK.dark, hair: HR.black }, eye: '#2a1c12', face: { nose: 1.2, mouth: 22, lipT: 4.2, lip: '#3a1614', blush: 0.06, eyeGap: 28, scar: true } },
+  od7: { seed: 23, uni: { skin: SK.gold, hair: HR.dark }, eye: '#3a2a1c', face: { nose: 1.1, mouth: 22, lipT: 3.8, blush: 0.12, eyeGap: 28, scar: true } },
   od8: { seed: 25, uni: { skin: SK.tan, hair: HR.blond }, eye: '#6a8a5a', face: { eyeH: 7, eyeW: 12, brow: 5, mouth: 18, nose: 0.95, mole: true } },
-  od9: { seed: 27, uni: { skin: SK.gold, hair: HR.black }, eye: '#2e2018', face: { eyeH: 4.3, eyeW: 11.5, lid: 1, brow: 6, browTilt: -2, nose: 1.05, mouth: 20 } },
+  od9: { seed: 27, uni: { skin: SK.sun, hair: HR.black }, eye: '#2e2018', face: { eyeH: 4.3, eyeW: 11.5, lid: 1, brow: 6, browTilt: -2, nose: 1.05, mouth: 20 } },
   hale: { seed: 11, rank: 'sgt', uni: { skin: 0xbd8560, hair: HR.dark }, eye: '#4a3a2a', stubble: true, face: { old: true, bags: true, brow: 7.5 } },
-  whitlock: { seed: 29, rank: 'sgt', uni: { skin: 0x7a4e34, hair: HR.black }, eye: '#2a1c12', face: { nose: 1.25, lipT: 4.2, lip: '#3a1614', blush: 0.06, old: true, mouth: 23 } },
+  whitlock: { seed: 29, rank: 'sgt', uni: { skin: SK.olive, hair: HR.black }, eye: '#2e2018', face: { nose: 1.15, lipT: 3.8, blush: 0.1, old: true, mouth: 23, brow: 8 } },
   baines: { seed: 31, rank: 'cpl', uni: { skin: SK.light, hair: HR.sandy }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 25, brow: 5, mouth: 19, nose: 0.92 } },
   tolliver: { seed: 33, rank: 'sgt', uni: { skin: SK.olive, hair: HR.grey }, eye: '#4a5f6e', moustache: true, face: { old: true, bags: true, brow: 8, browTilt: 2 } },
   nco: { seed: 35, rank: 'sgt', uni: { skin: SK.tan, hair: HR.brown }, eye: '#4a3a2a', stubble: true, face: { brow: 8, browTilt: 3, nose: 1.1, mouth: 22 } },
   pt0: { seed: 5, tee: true, bare: true, uni: { ...PTK, skin: 0xbf8560, hair: HR.dark } },
-  pt1: { seed: 9, tee: true, bare: true, uni: { ...PTK, skin: SK.brown, hair: HR.black }, eye: '#33261a', face: { nose: 1.25, mouth: 23, lipT: 4.4, blush: 0.07 } },
+  pt1: { seed: 9, tee: true, bare: true, uni: { ...PTK, skin: SK.olive, hair: HR.black }, eye: '#33261a', face: { nose: 1.15, mouth: 22, brow: 7.5 } },
   pt2: { seed: 37, tee: true, bare: true, uni: { ...PTK, skin: SK.fair, hair: HR.blond }, eye: '#5b7f9a', face: { eyeGap: 26, brow: 5, mouth: 19 } },
-  pt3: { seed: 39, tee: true, bare: true, uni: { ...PTK, skin: SK.deep, hair: HR.black }, eye: '#241811', face: { nose: 1.3, mouth: 24, lipT: 4.6, lip: '#33130f', blush: 0.04, eyeW: 12 } },
+  pt3: { seed: 39, tee: true, bare: true, uni: { ...PTK, skin: SK.bronze, hair: HR.dark }, eye: '#2e2018', face: { nose: 1.2, mouth: 23, eyeW: 12, browTilt: 2 } },
   officer: { seed: 13, cap: true, web: false, rank: 'none', moustache: true, uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: 0xc49272, hair: 0x4a3a2a, patch: 0x9a8a6e }, face: { old: true, brow: 7.5, browTilt: 3, mouth: 19 } },
 };
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
