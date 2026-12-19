@@ -10,7 +10,7 @@ The game is one page. src/page.html is the page itself (markup and the import re
 and src/js/*.js the game, joined in file-name order into a single module script. Nothing is transformed: what is
 in src/ is what ships.
 """
-import glob, hashlib, os, shutil, subprocess, sys, tempfile
+import re, glob, hashlib, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json', 'dirt_color.jpg', 'dirt_normal.jpg']
