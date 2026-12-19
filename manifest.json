@@ -1,9 +1,15 @@
 {
  "name": "First Light",
  "short_name": "First Light",
+ "description": "An original first-person WWII paratrooper game. Mission 01: Training Camp.",
+ "id": "./",
  "start_url": "./",
  "scope": "./",
- "display": "fullscreen",
+ "display": "standalone",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
  "orientation": "any",
  "background_color": "#0b0c0a",
  "theme_color": "#0b0c0a",
@@ -11,12 +17,14 @@
   {
    "src": "icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
    "src": "icon-512.png",
    "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   }
  ]
 }
