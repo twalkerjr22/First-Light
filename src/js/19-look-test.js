@@ -2,7 +2,7 @@
 // Only built when LOOK is set (dist/look, or ?look on the test page). The same soldier stands twice, once turning his face to you
 // and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
 const LT = { k: 0, night: false, lamp: null, glow: null, bulb: null, at: 'faces', e0: 0, sun0: null, fog0: null, bar: null };
-const LOOK_SPOTS = { faces: [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns his face to you and blinks, as the men in the game now do. Right: as they were. Walk around them.'], calm: [72, 33.0, Math.PI, -0.2, 'New tent: calmer surfaces, round things shaded round, a lantern that lights at night.'], old: [90, 33.0, Math.PI, -0.2, 'Current tent, for comparison.'] };
+const LOOK_SPOTS = { faces: [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'], calm: [72, 33.0, Math.PI, -0.2, 'New tent: calmer surfaces, round things shaded round, a lantern that lights at night.'], old: [90, 33.0, Math.PI, -0.2, 'Current tent, for comparison.'] };
 function lookBuild() {
   const a = makeMan('od4', 62.0, 29.4, Math.PI, 'stand'), b = makeMan('od4', 60.4, 29.4, Math.PI, 'stand'); a.name = 'New'; b.name = 'Current'; a.keep = b.keep = true; b.eyes = false;
   const lx = 72.22, ly = 2.12, lz = 36;   // the lantern in the first tent, and the glow of its canvas from outside

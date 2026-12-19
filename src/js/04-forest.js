@@ -195,14 +195,15 @@ function updateForest(cam) {
 let grassMesh = null; const GC = 14, GN = LOW ? 5 : 7, GPER = SCULPT ? (LOW ? 440 : 820) : LOW ? 420 : 900, grassCells = [];
 async function buildGrass(gltf) {
   let geo, mat;
-  if (SCULPT) {   // tufts of soft, curving blades that grow out of the ground's own colour and lighten toward the tip
+  if (SCULPT) {   // tufts of pointed blades, cut in flat faces like the trees: dark at the root, the ground's green in the body, a warmer green at the tip
     const pos = [], col = [], nor = []; let sd = 7; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-    const V = (x, y, z, c) => { pos.push(x, y, z); col.push(c * 1.0, c * 1.0, c * 0.86); nor.push(0, 1, 0); };
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + r(), d = i ? 0.3 + r() * 0.6 : 0, bx = Math.cos(a) * d, bz = Math.sin(a) * d, w = 0.075 + r() * 0.04, hh = 0.9 + r() * 0.8, fa = a + 1.57 + (r() - 0.5), lean = 0.3 + r() * 0.5, cx = Math.cos(fa) * w, cz = Math.sin(fa) * w, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
-      const m = 0.55, mx = bx + lx * 0.3, mz = bz + lz * 0.3, my = hh * m, tx = bx + lx, tz = bz + lz;
-      V(bx - cx, 0, bz - cz, 0.8); V(bx + cx, 0, bz + cz, 0.8); V(mx + cx * 0.75, my, mz + cz * 0.75, 1.02);
-      V(bx - cx, 0, bz - cz, 0.8); V(mx + cx * 0.75, my, mz + cz * 0.75, 1.02); V(mx - cx * 0.75, my, mz - cz * 0.75, 1.02);
-      V(mx - cx * 0.75, my, mz - cz * 0.75, 1.02); V(mx + cx * 0.75, my, mz + cz * 0.75, 1.02); V(tx, hh, tz, 1.3); }
+    const ROOT = [0.5, 0.58, 0.5], BODY = [0.94, 1.0, 0.82], TIP = [1.26, 1.22, 0.72];
+    const V = (x, y, z, c, k) => { pos.push(x, y, z); col.push(c[0] * k, c[1] * k, c[2] * k); nor.push(0, 1, 0); };
+    for (let i = 0; i < 6; i++) { const a = i / 5 * 6.283 + r(), d = i ? 0.18 + r() * 0.5 : 0, bx = Math.cos(a) * d, bz = Math.sin(a) * d, w = 0.058 + r() * 0.03, hh = i ? 0.7 + r() * 0.75 : 1.45 + r() * 0.3, fa = a + 1.57 + (r() - 0.5), lean = i ? 0.22 + r() * 0.42 : 0.1, cx = Math.cos(fa) * w, cz = Math.sin(fa) * w, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
+      const m = 0.5, mx = bx + lx * 0.28, mz = bz + lz * 0.28, my = hh * m, tx = bx + lx, tz = bz + lz, k = 0.9 + r() * 0.2, k2 = k * (r() < 0.5 ? 0.86 : 1.12);   // each blade its own brightness, and one face of it a step apart from the other
+      V(bx - cx, 0, bz - cz, ROOT, k); V(bx + cx, 0, bz + cz, ROOT, k); V(mx + cx * 0.8, my, mz + cz * 0.8, BODY, k);
+      V(bx - cx, 0, bz - cz, ROOT, k2); V(mx + cx * 0.8, my, mz + cz * 0.8, BODY, k2); V(mx - cx * 0.8, my, mz - cz * 0.8, BODY, k2);
+      V(mx - cx * 0.8, my, mz - cz * 0.8, BODY, k); V(mx + cx * 0.8, my, mz + cz * 0.8, BODY, k); V(tx, hh, tz, TIP, k); }
     geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.9 });
   } else {
@@ -223,15 +224,15 @@ async function buildGrass(gltf) {
   for (let i = 0; i < GN * GN; i++) grassCells.push({ cx: 1e9, cz: 1e9 });
   scene.add(grassMesh);
 }
-const GK = 1, gcol = new THREE.Color(), gA = new THREE.Color(GRASS_A), gB = new THREE.Color(GRASS_B), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const GK = 1, gcol = new THREE.Color(), gA = new THREE.Color(GRASS_A), gB = new THREE.Color(GRASS_B), gDry = new THREE.Color(0xa39a4c), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function fillGrassCell(slot, cx, cz) {
   const base = slot * GPER; let s = ((cx * 73856093) ^ (cz * 19349663)) >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = 0; i < GPER; i++) {
     const x = (cx + r()) * GC, z = (cz + r()) * GC, sc = 0.24 + r() * 0.2, yaw = r() * 6.283, shade = r();
     const patch = fbm(x * 0.06 + 31, z * 0.06 + 17, 3), camp = flatMask(x, z) < 0.05;
     if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { grassMesh.setMatrixAt(base + i, ZERO); continue; }
-    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sc * 1.9, sc * (0.6 + r() * 0.7) * (camp ? 0.55 : 1), sc * 1.9); dummy.updateMatrix(); grassMesh.setMatrixAt(base + i, dummy.matrix);
-    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.94 + shade * 0.14) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, smooth(0.3, 0.7, mb)).multiplyScalar(k); if (r() < 0.04) gcol.setRGB(0.42 * k, 0.4 * k, 0.17 * k); grassMesh.setColorAt(base + i, gcol); }
+    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sc * 1.55, sc * (0.6 + r() * 0.7) * (camp ? 0.55 : 1), sc * 1.55); dummy.updateMatrix(); grassMesh.setMatrixAt(base + i, dummy.matrix);
+    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.84 + shade * 0.3) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.5, 0, 1)).multiplyScalar(k); if (r() < 0.06) gcol.lerp(gDry, 0.55); grassMesh.setColorAt(base + i, gcol); }   // every tuft its own green; a few gone to straw, never to white
     else { const dry = r() < 0.16; grassMesh.setColorAt(base + i, dry ? gcol.setRGB(0.46 + shade * 0.12, 0.38 + shade * 0.1, 0.15).multiplyScalar(GK) : gcol.setRGB(0.22 + shade * 0.12, 0.33 + shade * 0.14, 0.07 + shade * 0.04).multiplyScalar(GK)); }
   }
 }
