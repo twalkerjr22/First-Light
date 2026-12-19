@@ -43,7 +43,7 @@ button:disabled{opacity:.5;cursor:default}
 #stam .bar{height:7px;width:150px;background:rgba(14,15,11,.5);border:1px solid rgba(241,234,216,.4)}#stam .bar i{display:block;height:100%;background:var(--amber)}#stam.low .bar i{background:#d9573e}#stam.low .lab{color:#f0a08a}
 #sub{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(620px,88vw);background:rgba(12,13,10,.62);padding:9px 14px;font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .35s;pointer-events:auto;text-align:center}#sub b{color:var(--amber);font-weight:400}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);text-shadow:0 2px 6px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;text-align:center;width:90vw}
-#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
+#night{position:fixed;inset:0;pointer-events:none;z-index:1}#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
 #black{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#050403}
 .tb{position:fixed;z-index:4;right:22px;width:74px;height:46px;margin:0;padding:0;font-size:11px;letter-spacing:.12em;background:rgba(14,15,11,.4);color:var(--ink);border:1.5px solid rgba(241,234,216,.45);border-radius:23px;touch-action:none}
 #bJump{bottom:164px}#bCrouch{bottom:222px}#bUse{bottom:280px;width:auto;min-width:74px;padding:0 14px;background:rgba(227,178,90,.85);color:#14150f;border-color:transparent;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -97,7 +97,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 <div id="badge" class="hidden"></div>
 <button id="back" class="ghost hidden">Menu</button>
 <div id="hint" class="hidden"></div>
-<div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
+<div id="night"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
 <div id="hud" class="hidden">
   <div id="objective"><div class="k" id="objK">Objective</div><div class="v" id="objV"></div><div id="objSteps"></div></div>
   <div id="timer" class="hidden"><span id="timerV">0:00.0</span><small id="timerK"></small></div>
@@ -131,7 +131,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
     <h1>First Light</h1>
     <p>You are Lt. Daniel Mercer, a new platoon leader in Baker Company, parachute infantry. Before Normandy there is the mountain, the obstacle course and the rifle range. An original campaign drawn from the real history of the American airborne.</p>
     <p id="note"></p>
-    <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">Restart mission</button><button id="roam" class="ghost">Walk around freely</button><br><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
+    <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">Restart mission</button><button id="roam" class="ghost">Camp life</button><br><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
     <p id="campaign"><b>01 Training Camp</b> playable · 02 Night Drop next · then The Battery, The Beach, Crossroads Town, Holland, The Dike, The Frozen Woods, The Village, The River Patrol, The Camp, The Mountain</p>
   </div>
 </div>
@@ -245,6 +245,7 @@ function clayAt(x, z) {
   c = Math.max(c, 1 - smooth(0.85, 1.1, Math.hypot(x / (46 + wob), (z - 2) / (20 + wob * 0.5))));
   c = Math.max(c, (1 - smooth(2.5, 4.5, Math.abs(x))) * smooth(-44, -38, z) * (1 - smooth(-20, -12, z)));
   c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z + 10))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
+  c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth under the mess fly
   c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45))) * (1 - smooth(15, 17.5, Math.abs(z + 15))));   // the firing line
   return Math.max(c, 1 - smooth(3.3, 5.4, Math.abs(z - 20)));
 }
@@ -667,13 +668,13 @@ function wallX(x0, x1, zc, yb, H, T, hex, ops) {
 }
 function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made beds and a footlocker at the aisle end
   for (const px of [-0.43, 0.43]) for (const pz of [-0.96, 0.96]) put(bx(0.07, 1.9, 0.07), C.wood, bxc + px, fy + 0.95, bz + pz, 0, flat(0.9));
-  for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(cbox(0.84, 0.13, 1.88, 0.04), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, { lo: 0.85, hi: 1 }); bedding(bxc, fy + y + 0.16, bz, toward, { red: mine && y < 1 }); }
+  for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(cbox(0.84, 0.13, 1.88, 0.04), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, { lo: 0.85, hi: 1 }); bedding(bxc, fy + y + 0.16, bz, toward, { red: mine && y < 1 }); if (!(mine && y < 1)) beds.push({ x: bxc, y: fy + y + 0.16, z: bz, e: toward }); }
   if (mine) {   // your own bunk: a red-banded blanket, and a footlocker with your name on it whose lid lifts
     const cz = bz + toward * 1.3, body = piece(() => { put(bx(0.9, 0.34, 0.5), 0x4d5433, 0, 0.17, 0, 0, { lo: 0.8, hi: 1.05 }); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.36, 0.52), 0x2f3326, sx, 0.17, 0); }); body.position.set(bxc, fy, cz); scene.add(body);
     const lid = piece(() => { put(bx(0.92, 0.07, 0.52), 0x566038, 0, 0.035, toward * 0.26, 0, flat(1.05)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.08, 0.53), 0x2f3326, sx, 0.035, toward * 0.26); put(bx(0.1, 0.07, 0.03), 0xb9a467, 0, 0.0, toward * 0.53); }), hinge = new THREE.Group(); hinge.position.set(bxc, fy + 0.34, cz - toward * 0.26); hinge.add(lid); scene.add(hinge);
     { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#4d5433'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#e4dcc0'; g.textAlign = 'center'; g.font = '600 30px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 43, 236); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
     home.bed = { x: bxc, z: bz }; home.chest = { x: bxc, z: cz }; home.lid = hinge; home.lidDir = toward; home.wake = { x: bxc + 1.18, z: bz - toward * 0.3, yaw: Math.PI / 2 };
-    usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: () => 'Sleep in your bunk', act: () => sleep() }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest() });
+    usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: bunkLabel, act: () => sleep() }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest() });
   } else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
@@ -872,7 +873,7 @@ function locker(x, y, z, ry = 0) {   // a footlocker: lid, steel straps and corn
   P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, -0.222, flat(1.1)); P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, 0.222, flat(1.1)); for (const sd of [-1, 1]) P(bx(0.02, 0.035, 0.2), 0x2a261e, sd * 0.4, 0.2, 0, flat(1));
   P(bx(0.3, 0.07, 0.008), 0xd8d2b8, -0.02, 0.13, -0.213, flat(1)); P(bx(0.3, 0.07, 0.008), 0xd8d2b8, 0.02, 0.13, 0.213, flat(1));
 }
-function cot(cx, cz, e, y0, kind) {   // a folding camp cot: canvas slung between two rails on crossed legs
+function cot(cx, cz, e, y0, kind, ax = 1) {   // a folding camp cot: canvas slung between two rails on crossed legs
   for (const sd of [-1, 1]) put(cyl(0.024, 0.024, 1.98, 6).rotateX(Math.PI / 2), C.wood, cx + sd * 0.36, y0 + 0.4, cz); for (const lz of [-0.82, 0, 0.82]) for (const r of [0.52, -0.52]) put(bx(0.84, 0.035, 0.04), C.wood, cx, y0 + 0.21, cz + lz + (r > 0 ? 0.025 : -0.025), 0, { rz: r });
   put(loft([[-0.97, [[-0.36, 0.01], [-0.17, -0.04], [0.17, -0.04], [0.36, 0.01], [0.36, 0.035], [0.17, -0.012], [-0.17, -0.012], [-0.36, 0.035]]], [0.97, [[-0.36, 0.01], [-0.17, -0.04], [0.17, -0.04], [0.36, 0.01], [0.36, 0.035], [0.17, -0.012], [-0.17, -0.012], [-0.36, 0.035]]]]), 0x7c7a52, cx, y0 + 0.4, cz, 0, { lo: 0.86, hi: 1.02, jit: 0.1 });
   const top = y0 + 0.415;
@@ -880,8 +881,9 @@ function cot(cx, cz, e, y0, kind) {   // a folding camp cot: canvas slung betwee
     put(cyl(0.105, 0.105, 0.7, 9).rotateZ(Math.PI / 2), 0x5f6440, cx, top + 0.09, cz + e * 0.72, 0, { lo: 0.85, hi: 1.08, jit: 0.14 }); for (const sx of [-0.2, 0.2]) put(cyl(0.11, 0.11, 0.03, 9).rotateZ(Math.PI / 2), 0xb3a473, cx + sx, top + 0.09, cz + e * 0.72, 0, flat(1));
     put(PILLOW, 0xe9e4d2, cx, top + 0.05, cz - e * 0.7, -e * 0.1, { lo: 0.82, hi: 1.05, jit: 0.07 }); put(cbox(0.34, 0.07, 0.26, 0.02), UNI.jacket, cx + 0.05, top + 0.02, cz - e * 0.1, 0.2, { lo: 0.95, hi: 1.08 });
   } else bedding(cx, top - 0.005, cz, e);
-  if (kind === 1) { put(HELMET, UNI.helmet, cx - 0.12, top + 0.06, cz + e * 0.5, 0.4, { lo: 0.8, hi: 1.25 }); put(cyl(0.168, 0.172, 0.014, 10), UNI.helmet, cx - 0.12, top + 0.065, cz + e * 0.5, 0, flat(0.8)); }
-  if (kind === 2) { put(cbox(0.34, 0.3, 0.2, 0.05), UNI.pack, cx + 0.1, top + 0.2, cz + e * 0.62, 0.25, { lo: 0.8, hi: 1.08 }); put(cbox(0.3, 0.13, 0.21, 0.04), 0x55552f, cx + 0.1, top + 0.3, cz + e * 0.62, 0.25, flat(1)); for (const sx of [-0.07, 0.07]) put(bx(0.035, 0.24, 0.215), UNI.web, cx + 0.1 + sx, top + 0.2, cz + e * 0.62, 0.25, flat(1)); }
+  const fx = cx + ax * 0.6; if (kind !== 3) beds.push({ x: cx, y: top - 0.005, z: cz, e });
+  if (kind === 1) { put(HELMET, UNI.helmet, fx, y0 + 0.012, cz - e * 0.72, 0.4, { lo: 0.8, hi: 1.25 }); put(cyl(0.168, 0.172, 0.014, 10), UNI.helmet, fx, y0 + 0.017, cz - e * 0.72, 0, flat(0.8)); }
+  if (kind === 2) { const pz = cz + e * 0.72; put(cbox(0.34, 0.3, 0.2, 0.05), UNI.pack, fx, y0 + 0.16, pz, 0.25, { lo: 0.8, hi: 1.08 }); put(cbox(0.3, 0.13, 0.21, 0.04), 0x55552f, fx, y0 + 0.26, pz, 0.25, flat(1)); for (const sx of [-0.07, 0.07]) put(bx(0.035, 0.24, 0.215), UNI.web, fx + sx, y0 + 0.16, pz, 0.25, flat(1)); }
   for (const sx of [-0.09, 0.08]) { put(cbox(0.1, 0.09, 0.28, 0.03), UNI.boots, cx + sx - 0.1, y0 + 0.045, cz + e * 0.55, 0.12 * (sx > 0 ? 1 : -0.4), { lo: 0.8, hi: 1.1 }); put(cbox(0.09, 0.2, 0.11, 0.03), UNI.boots, cx + sx - 0.1, y0 + 0.14, cz + e * 0.55 + 0.08, 0, { lo: 0.9, hi: 1.15 }); }   // boots squared away underneath
   addBox(cx - 0.38, cx + 0.38, cz - 0.98, cz + 0.98);
 }
@@ -893,7 +895,7 @@ function furnishTent(x, z, a, h, top) {
   for (const sd of [-1, 1]) for (const t of [-1.1, 1.1]) { beam(x + sd * a, h, z + t, x + sd * (a + 1.25), 0.05, z + t, 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sd * (a + 1.25), 0.12, z + t, 0, { rz: -sd * 0.3 }); }
   put(cyl(0.09, 0.09, 0.05, 8), CD, x, top + 0.03, z);
   // four cots, each kept a little differently; a footlocker for every man
-  let k = (x * 3 + z | 0) & 3; for (const sd of [-1, 1]) for (const e of [-1, 1]) cot(x + sd * 1.82, z + e * 1.08, e, y0, k++ & 3);
+  let k = (x * 3 + z | 0) & 3; for (const sd of [-1, 1]) for (const e of [-1, 1]) { const n0 = beds.length; cot(x + sd * 1.82, z + e * 1.08, e, y0, k++ & 3, -sd); if (beds.length > n0) Object.assign(beds[n0], { tent: true, tx: x, tz: z }); }
   for (const sd of [-1, 1]) { locker(x + sd * 0.6, y0, z + a - 0.34); locker(x + sd * 1.22, y0, z - 1.0, Math.PI / 2); addBox(x + sd * 1.22 - 0.22, x + sd * 1.22 + 0.22, z - 1.4, z - 0.6); } addBox(x - 1.0, x + 1.0, z + a - 0.58, z + a);
   // a cone stove with its pipe out through the roof
   { const sx = x + 0.04, sz = z + 1.02, I = 0x2b2a28; put(cyl(0.1, 0.25, 0.56, 10), I, sx, y0 + 0.3, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.27, 0.27, 0.03, 10), I, sx, y0 + 0.02, sz, 0, flat(0.8)); put(cbox(0.13, 0.13, 0.03, 0.02), 0x1a1917, sx, y0 + 0.2, sz - 0.2, 0, { rx: -0.27, lo: 1, hi: 1 }); put(cyl(0.05, 0.05, 2.75, 7), I, sx, y0 + 1.95, sz, 0, { lo: 0.9, hi: 1.3 }); put(new THREE.ConeGeometry(0.11, 0.1, 7), I, sx, y0 + 3.37, sz, 0, flat(1)); for (let i = 0; i < 3; i++) put(cyl(0.035, 0.04, 0.34, 5).rotateZ(Math.PI / 2), C.wood, sx + 0.42, y0 + 0.04 + i * 0.075, sz + 0.1 - i * 0.03, 0.3 + i, { lo: 0.9, hi: 1.1 }); addBox(sx - 0.24, sx + 0.24, sz - 0.24, sz + 0.24); }
@@ -902,6 +904,51 @@ function furnishTent(x, z, a, h, top) {
     put(cyl(0.16, 0.11, 0.08, 10), 0xe8e6de, wx - 0.02, y0 + 0.82, wz, 0, { lo: 0.85, hi: 1.05 }); put(cyl(0.135, 0.135, 0.01, 10), 0x8fa6b0, wx - 0.02, y0 + 0.855, wz, 0, flat(1)); put(cyl(0.05, 0.07, 0.2, 8), 0xe8e6de, wx + 0.14, y0 + 0.88, wz + 0.13, 0, { lo: 0.85, hi: 1.05 }); put(bx(0.26, 0.34, 0.02), 0xd9d4c4, wx, y0 + 0.5, wz - 0.19, 0, { lo: 0.88, hi: 1 }); addBox(wx - 0.22, wx + 0.22, wz - 0.22, wz + 0.22); }
   // a line strung from the pole to the back corner, with a shirt and a towel drying on it
   { const ex = x - a + 0.12, ez = z + a - 0.12, ry = Math.atan2(-(ez - z), ex - x); beam(x, 2.12, z, ex, 1.8, ez, 0.014, 0xcfc6a8); for (const [t, w, hh, col] of [[0.5, 0.5, 0.58, UNI.jacket], [0.72, 0.3, 0.5, 0xd9d4c4]]) { const px = lerp(x, ex, t), pz = lerp(z, ez, t), py = lerp(2.12, 1.8, t); put(bx(w, hh, 0.02), col, px, py - hh / 2, pz, ry, { lo: 0.85, hi: 1.02, jit: 0.12 }); if (w > 0.4) for (const sd of [-1, 1]) put(bx(0.2, 0.14, 0.022), col, px + Math.cos(ry) * sd * 0.33, py - 0.09, pz - Math.sin(ry) * sd * 0.33, ry, { rz: -sd * 0.5, lo: 0.9, hi: 1 }); } }
+}
+// ---------- where the camp sleeps and eats ----------
+const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.4, 8.4] };
+function sleeper(b, i) {   // a man asleep under his blanket: a long shape and the top of a head
+  const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1, skin = [0xd3a07a, 0xc48f68, 0xb67b59, 0xe2b48f, 0xae7c54][i % 5], hair = [0x15110d, 0x2a1f16, 0x4a3523, 0x8a6a3c, 0x15110d, 0xb89a5a][(i * 7 + 3) % 6];
+  const R = (z, w, h, dx = 0) => [z, [[dx - w, 0], [dx - w * 0.88, h * 0.6], [dx - w * 0.45, h], [dx + w * 0.45, h], [dx + w * 0.88, h * 0.6], [dx + w, 0]]];
+  put(loft([R(-0.57, 0.19, 0.09), R(-0.48, 0.27, 0.19), R(-0.24, 0.265, 0.21, side * 0.02), R(0.06, 0.23, 0.19, side * 0.05), R(0.38, 0.2, 0.15 + Math.abs(side) * 0.06, side * 0.09), R(0.72, 0.16, 0.12, side * 0.05), R(0.9, 0.13, 0.17), R(0.97, 0.1, 0.05)]), 0x5a5f3c, b.x, b.y + 0.035, b.z, ry, { lo: 0.82, hi: 1.1, jit: 0.14 });
+  const hz = b.z - e * 0.71, hx = b.x - e * side * 0.03;
+  put(new THREE.IcosahedronGeometry(0.1, 1).scale(0.94, 0.95, 1.12), skin, hx, b.y + 0.2, hz, 0, { lo: 0.86, hi: 1.05, jit: 0.05 });
+  put(new THREE.SphereGeometry(0.108, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(-e * (Math.PI / 2 - 0.55)), hair, hx, b.y + 0.2, hz - e * 0.012, 0, { lo: 0.9, hi: 1.1, jit: 0.1 });
+}
+function buildSleepers(nMates) {   // the platoon's own cots fill one by one as the men turn in; the rest of the company is simply asleep at lights out
+  sleepers.spots = beds.filter(b => b.tent).slice(0, nMates);
+  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i)); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
+  let i = 0; sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20); }); sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
+}
+function buildMess() {   // the company mess: a long canvas fly on posts, open on every side; three tables, a serving line, the cooks' range
+  const { x, z } = MESS, L = 17, W = 8.4, H = 2.5, x0 = x - L / 2, CD = 0x8a8060, TIN = 0xb8b4a8, IRON = 0x2b2a28;
+  for (let i = 0; i <= 4; i++) { const px = x0 + i * L / 4;
+    for (const sd of [-1, 1]) { const pz = z + sd * W / 2; put(cyl(0.08, 0.1, H, 6), C.wood, px, H / 2, pz); addBox(px - 0.12, px + 0.12, pz - 0.12, pz + 0.12); }
+    put(bx(0.1, 0.12, W), C.wood, px, H, z); put(bx(0.08, 1.4, 0.08), C.wood, px, H + 0.7, z); for (const sd of [-1, 1]) beam(px, H, z + sd * W * 0.3, px, H + 0.98, z + sd * 0.08, 0.06, C.wood); }
+  put(bx(L + 0.3, 0.1, 0.1), C.wood, x, H + 1.4, z); for (const sd of [-1, 1]) put(bx(L + 0.3, 0.1, 0.1), C.wood, x, H, z + sd * W / 2);
+  { const run = W / 2 + 0.55, sl = Math.hypot(run, 1.4), ang = Math.atan2(1.4, run);   // the fly: two slopes of canvas with a doubled edge, roped out to pegs
+    for (const sd of [-1, 1]) { put(bx(L + 1, 0.05, sl), CD, x, H + 0.76, z + sd * run / 2, 0, { rx: sd * ang, lo: 0.94, hi: 1.14, jit: 0.1 }); put(bx(L + 1.04, 0.2, 0.05), 0x7a7155, x, H - 0.06, z + sd * (run + 0.01), 0, flat(1));
+      for (let i = 0; i <= 4; i++) { const px = x0 - 0.5 + i * (L + 1) / 4; beam(px, H, z + sd * run, px, 0.05, z + sd * (run + 1.5), 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, px, 0.12, z + sd * (run + 1.5), 0, { rx: sd * 0.3 }); } } }
+  for (const tx of MESS.tables) {   // trestle tables and benches, laid for a platoon
+    put(cbox(0.82, 0.06, 5.0, 0.015), C.wood, tx, 0.76, z, 0, { lo: 0.95, hi: 1.1 }); for (const tz of [-2, 0, 2]) { put(bx(0.7, 0.06, 0.07), C.wallD, tx, 0.7, z + tz); for (const sd of [-1, 1]) put(bx(0.07, 0.74, 0.07), C.wallD, tx + sd * 0.3, 0.37, z + tz, 0, { rz: sd * 0.14 }); }
+    for (const sd of [-1, 1]) { put(cbox(0.27, 0.05, 5.0, 0.012), C.wood, tx + sd * 0.72, 0.45, z, 0, { lo: 0.95, hi: 1.08 }); for (const tz of [-2.1, 0, 2.1]) put(bx(0.22, 0.43, 0.06), C.wallD, tx + sd * 0.72, 0.215, z + tz); }
+    for (let j = 0; j < 3; j++) for (const sd of [-1, 1]) { const pz = MESS.seat0 + j * 1.9, px = tx + sd * 0.2; put(cyl(0.11, 0.09, 0.02, 9), TIN, px, 0.8, pz, 0, { lo: 0.85, hi: 1.15 }); put(cyl(0.036, 0.032, 0.075, 7), TIN, px + sd * 0.02, 0.83, pz + 0.19, 0, { lo: 0.8, hi: 1.2 }); }
+    put(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z + 0.95, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z - 0.95, 0, { lo: 0.8, hi: 1.2 });
+    addBox(tx - 0.86, tx + 0.86, z - 2.5, z + 2.5); }
+  { const cx = MESS.cx;   // the serving line
+    put(cbox(0.72, 0.06, 5.6, 0.015), C.wood, cx, 0.92, z, 0, { lo: 0.95, hi: 1.1 }); put(bx(0.05, 0.88, 5.5), C.wallD, cx - 0.3, 0.45, z, 0, { lo: 0.8, hi: 1 }); for (const tz of [-2.6, 0, 2.6]) put(bx(0.6, 0.88, 0.07), C.wallD, cx, 0.45, z + tz);
+    [[-1.9, 0xb98f55], [-1.1, 0xe6dcc0], [-0.3, 0x7d6a3a]].forEach(([tz, food]) => { put(cyl(0.27, 0.25, 0.34, 10), IRON, cx, 1.12, z + tz, 0, { lo: 0.8, hi: 1.3 }); put(cyl(0.24, 0.24, 0.02, 10), food, cx, 1.27, z + tz, 0, flat(1)); beam(cx + 0.05, 1.28, z + tz + 0.05, cx + 0.3, 1.5, z + tz + 0.22, 0.025, TIN); });
+    put(cyl(0.17, 0.17, 0.46, 10), TIN, cx, 1.18, z + 0.75, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.19, 0.19, 0.03, 10), TIN, cx, 1.42, z + 0.75); put(bx(0.1, 0.03, 0.03), IRON, cx - 0.2, 1.05, z + 0.75);   // coffee
+    for (let i = 0; i < 5; i++) put(new THREE.CapsuleGeometry(0.075, 0.2, 2, 6).rotateX(Math.PI / 2), 0x9a6a3a, cx + (i % 2) * 0.16 - 0.08, 1.03 + (i > 3 ? 0.12 : 0), z + 1.5 + (i >> 1) * 0.2, 0.2 * i, { lo: 0.8, hi: 1.15 });   // bread
+    for (let i = 0; i < 6; i++) put(cbox(0.3, 0.022, 0.22, 0.008), TIN, cx - 0.02, 0.965 + i * 0.024, z + 2.35, 0.04 * (i % 3), { lo: 0.85, hi: 1.15 });   // mess trays
+    addBox(cx - 0.4, cx + 0.4, z - 2.85, z + 2.85); }
+  { const [sx, , sz] = MESS.smoke;   // the field range, with its pipe up through the fly
+    put(cbox(0.95, 0.82, 1.7, 0.04), IRON, sx, 0.41, sz + 0.5, 0, { lo: 0.75, hi: 1.25 }); put(bx(0.28, 0.2, 0.03), 0xff9a3c, sx - 0.485, 0.3, sz + 0.9, Math.PI / 2, flat(2.4)); put(cyl(0.3, 0.28, 0.4, 10), IRON, sx, 1.02, sz + 0.95, 0, { lo: 0.8, hi: 1.3 }); put(cyl(0.22, 0.2, 0.26, 10), TIN, sx, 0.95, sz + 0.25, 0, { lo: 0.8, hi: 1.2 });
+    put(cyl(0.07, 0.07, 4.4, 7), IRON, sx, 3.0, sz - 0.2, 0, { lo: 0.9, hi: 1.3 }); put(new THREE.ConeGeometry(0.15, 0.12, 7), IRON, sx, 5.26, sz - 0.2, 0, flat(1)); addBox(sx - 0.5, sx + 0.5, sz - 0.4, sz + 1.4);
+    crate(sx - 0.1, 0.4, z + 2.1, 0.1, 1); crate(sx + 0.1, 0.4, z + 3.3, -0.1, 0); for (let i = 0; i < 3; i++) put(new THREE.CapsuleGeometry(0.2, 0.42, 2, 6).rotateZ(Math.PI / 2), 0xcdbf9a, sx + 0.05 * i, 0.98 + i * 0.3, z + 2.1 + (i % 2) * 0.12, 0.3 * i, { lo: 0.8, hi: 1.05 });   // flour and potatoes
+    addBox(sx - 0.7, sx + 0.7, z + 1.6, z + 3.8); }
+  for (let i = 0; i < 3; i++) drum(x0 + 0.9 + i * 0.8, 0, z - W / 2 - 1.3, V.od); addBox(x0 + 0.5, x0 + 2.9, z - W / 2 - 1.7, z - W / 2 - 0.9);   // wash cans for the mess kits
+  { const sx = x0 - 1.4, sz = z + 3.2, yaw = -Math.PI / 2; put(bx(0.1, 1.9, 0.1), C.wood, sx, 0.95, sz, yaw); put(bx(1.66, 0.46, 0.05), C.wallD, sx, 1.75, sz, yaw); const m = textPlane('COMPANY MESS'); m.position.set(sx + Math.sin(yaw) * 0.032, 1.75, sz + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
 }
 let wheelMesh = null; const wm = new THREE.Matrix4(), wq = new THREE.Quaternion(), we = new THREE.Euler();
 function buildVehicles() {
@@ -928,7 +975,7 @@ function buildClutter() {
   for (const [x, z, k] of [[-80, 46, 6], [-100, 38, 5], [-62, 44, 3], [70, 24.8, 4], [36, 29.5, 3], [-44, 29.5, 2]]) { for (let i = 0; i < k; i++) { const dx = x + (i % 3) * 0.62, dz = z + (i / 3 | 0) * 0.62; drum(dx, 0, dz, i % 4 === 3 ? 0x6b3a2c : V.od); } addBox(x - 0.3, x + 1.55, z - 0.3, z + (k > 3 ? 0.92 : 0.3)); }
   const duf = new THREE.CapsuleGeometry(0.19, 0.55, 2, 6).rotateZ(Math.PI / 2);
   for (const [x, z] of [[-86, 36.2], [-92, 36.4], [0, 29.4], [36, 44], [-32, 29.4], [76, 31], [94, 32]]) for (let i = 0; i < 4; i++) put(duf, 0x6b6b45, x + (lrnd() - 0.5) * 1.6, 0.2 + (i === 3 ? 0.34 : 0), z + (lrnd() - 0.5) * 0.9, lrnd() * 3, { lo: 0.8, hi: 1.05 });
-  for (const [x, z, r] of [[62, 14.6, 0], [68, 15, 0.2], [26, 41, 1.57], [-6, 41, 1.57], [-24, 28.9, 0]]) {   // mess benches
+  for (const [x, z, r] of [[26, 41, 1.57], [-6, 41, 1.57], [-24, 28.9, 0]]) {   // benches between the huts
     const c = Math.cos(r), s = Math.sin(r), P = (g, hex, lx, y, lz) => put(g, hex, x + lx * c + lz * s, y, z - lx * s + lz * c, r);
     P(bx(2.2, 0.07, 0.8), C.wood, 0, 0.76, 0); for (const sd of [-1, 1]) { P(bx(2.2, 0.06, 0.26), C.wood, 0, 0.45, sd * 0.72); P(bx(0.08, 0.76, 1.6), C.wallD, sd * 0.9, 0.38, 0); } addBox(x - 1.2, x + 1.2, z - 1.2, z + 1.2);
   }
@@ -940,7 +987,6 @@ function buildClutter() {
   for (let x = -120; x <= 120; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); if (x < 120) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
   for (const [x, z, yaw, text] of [[46.5, -15.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-39.5, -31, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [8, 29.6, Math.PI, 'BAKER CO.']]) {   // painted signposts
     put(bx(0.1, 1.9, 0.1), C.wood, x, 0.95, z, yaw); put(bx(1.66, 0.46, 0.05), C.wallD, x, 1.75, z, yaw); const m = textPlane(text); m.position.set(x + Math.sin(yaw) * 0.032, 1.75, z + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
-  put(bx(0.6, 1.7, 0.6), 0x6d4a3c, 22, 5.5, 34, 0, { lo: 0.8, hi: 1.05 });   // the mess hut's chimney, and its smoke
   const st = glowTex([[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
   for (let i = 0, n = LOW ? 5 : 9; i < n; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: 0xc9c2b4, transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.age = i / n; scene.add(sp); smoke.push(sp); }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.18, 0, 0, -0.12, 0.55, 0.16, -0.05, 0, 0, -0.12, 0, 0, 0.18, -0.55, 0.16, -0.05], 3));   // birds wheeling over camp
@@ -972,7 +1018,7 @@ function buildCamp() {
   // crates and drums
   for (const [x, z, r, up] of [[-36, -4, 0.2, 0], [-37.4, -3.6, 1.1, 0], [-36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44, -4, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
   for (const [x, z] of [[-34, -6], [-33.1, -6.3], [46, -5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
-  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildFloors();
+  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   stats.campTris = campParts.pos.length / 9;
@@ -1265,6 +1311,8 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
+  else if (md === 'sit') { const eat = Math.max(0, Math.sin(m.ph + m.seed * 3));   // on a bench: thighs level, shins down, forearms on the table, one hand going to his mouth now and then
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.22, -0.8, 0.46); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.34, 0.1 + (s > 0 ? eat * 0.95 : 0), 0.9 - (s > 0 ? eat * 0.5 : 0)); } }
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
 function courseStep(o, x, z) {
@@ -1306,6 +1354,7 @@ function mateRun(m, dt) {   // on the mountain: keep station on the lieutenant, 
 }
 function mateCtrl(m, dt) {
   const st = game.stage, k = m.k; m.aim = false;
+  if (st === 'roam' && game.started) return dayMate(m, dt);   // in camp the platoon lives by the clock
   if (st === 'run' && squadState !== 'hold') return mateRun(m, dt);
   if (st === 'course' && game.cp >= 1) {   // on the course with you: each man holds a place ahead of or behind you and takes every obstacle
     m.path = null; const lz = CZ + [-2.3, -0.8, 0.8, 2.3][k % 4], xt = clamp(player.x + LANE_OFF[k], 46, 148.6 + (k % 6) * 1.3);
@@ -1324,7 +1373,7 @@ function buildMen() {
   const hi = !LOW;
   const named = (m, n) => { m.name = n; return m; };
   cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
-  cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', watch), 'Sgt. Hale');
+  cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
   cadre.baines = named(makeMan('baines', 48.6, -5.4, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
   cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
   for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
@@ -1333,9 +1382,9 @@ function buildMen() {
   const R = hi ? 3 : 2;
   for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(OD[(r * 3 + c + 4) % 10], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
   makeMan('nco', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  // calisthenics by the tents
-  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 57 + c * 2.3, 9 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
-  makeMan('nco', 61.6, 4.2, 0, 'hips');
+  // another platoon at calisthenics inside the gate
+  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 20 + c * 2.3, -27 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
+  makeMan('nco', 24.6, -32, 0, 'hips');
   // men going about their business along the company street
   for (const [ax, az, bx2, bz] of [[-58, 27.5, 52, 27.5], [44, 26.2, -40, 26.2], [58, 27, 98, 30], [-30, 28.5, -74, 36], [16, 29.5, -8, 41.5], [-58, 33, -58, 4]].slice(0, hi ? 6 : 3)) {
     const st = { k: lrnd(), dir: 1, len: Math.hypot(bx2 - ax, bz - az) };
@@ -1347,9 +1396,12 @@ function buildMen() {
     makeMan(PT[(q * 3 + k) % 4], 0, 0, 0, 'run', (s, dt) => { st.d += st.dir * st.v * dt; if (st.d > TL - 2.5) st.dir = -1; if (st.d < 2.5) st.dir = 1; trailAt(st.d, tp); const fx = tp.dx * st.dir, fz = tp.dz * st.dir; s.x = tp.x - fz * st.lat; s.z = tp.z + fx * st.lat; s.yaw = Math.atan2(fx, fz); s.speed = st.v; });
   }
   if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
+  makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
+  for (const m of men) if (!m.mate) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
+  buildSleepers(mates.length);
   stats.men = men.length;
 }
-function resetMen() { squadMode('gate'); const r = cadre.rourke; r.x = 3; r.z = -33.6; r.yaw = 0; r.lift = 0; capt.path = []; }
+function resetMen() { squadMode('gate'); const r = cadre.rourke, h = cadre.hale; r.x = 3; r.z = -33.6; r.yaw = 0; r.lift = 0; capt.path = []; h.x = -3; h.z = -33.6; h.yaw = 0; }
 // everyone moves to the next event when the stage changes
 function onStage(stage) {
   const r = cadre.rourke;
@@ -1364,7 +1416,8 @@ function updateMen(dt) {
   let nf = 0;
   for (const m of men) {
     if (m.ctrl) m.ctrl(m, dt);
-    const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz, vis = d2 < 240 * 240;
+    const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
+    const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
     const gy = heightAt(m.x, m.z), md = m.mode, o = m.o;
     if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
@@ -1374,7 +1427,7 @@ function updateMen(dt) {
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
-    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
   footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true;
@@ -1399,7 +1452,7 @@ const TALK = {
   'T/5 Pruitt': ['Blisters, sir? See me after. Everybody has blisters.'],
 };
 const STAGE_TALK = { run: ['Do not sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['The wire is lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, do not jerk. That is all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We will be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I do not trust it.'] };
-function talk(s) { const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
+function talk(s) { const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
 
 // ---------- you ----------
 const player = { x: 0, z: -22, y: 0, vy: 0, yaw: 0, pitch: -0.03, bob: 0, vx: 0, vz: 0, eye: 1.68, crouch: false, grounded: true, stamina: 100, maxSt: 100, regenMul: 1, red: 0, down: 0, sinceSprint: 9, sprinting: false, recoil: 0 };
@@ -1682,13 +1735,150 @@ function begin(stage = 'run', keep = false) {
   const p = player, at = stage === 'course' ? [30, -3, -Math.PI / 2] : stage === 'range' ? [-28, -13, Math.PI / 2] : [0, -22, 0];
   Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
-  for (const t of targets) t.up = false; resetMen(); $('done').classList.add('hidden'); enterStage(stage);
+  for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
 }
 function beginRoam() {
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
   rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
-  setObjective('Free time', 'Walk the camp and talk to your men. Your bunk is in the barracks behind the flagpole.');
+  daySnap(); if (!save.dayHint) { save.dayHint = 1; after(9, () => { if (inCamp()) toast('Camp runs on the clock \u00B7 rest on your bunk to skip to the next call'); }); }
 }
+
+// ---------- the camp day: a clock from reveille to lights out, and a platoon that lives by it ----------
+const CALLS = [   // minutes after midnight
+  { at: 330, id: 'reveille', name: 'Reveille', what: 'Roll call. Take your post in front of the platoon on the parade ground.' },
+  { at: 360, id: 'pt', name: 'Physical training', what: 'Calisthenics on the parade ground. The mountain is there if you want it.' },
+  { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats under the mess fly, east of the parade ground.' },
+  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is on the firing line. Your rifle is on the sandbags.' },
+  { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
+  { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
+  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks behind the flagpole.' },
+];
+const DAY = { rate: 0.66, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };   // rate: game minutes to a real second, so reveille to lights out is 25 minutes
+const FORM = { x: 6, z: -5 }, POST = { x: FORM.x + 1.3, z: FORM.z - 5.2 };
+const hhmm = t => { const m = Math.floor(t) % 1440; return String(m / 60 | 0).padStart(2, '0') + String(m % 60).padStart(2, '0'); };
+const callIndex = t => { let i = CALLS.length - 1; for (let k = 0; k < CALLS.length; k++) if (CALLS[k].at <= t) i = k; return t < CALLS[0].at ? CALLS.length - 1 : i; };
+const nextCall = () => CALLS[(DAY.idx + 1) % CALLS.length];
+const inCamp = () => game.stage === 'roam' && game.started;
+function bugle(kind) {   // a bugle is three or four notes of one chord; each call is its own figure on them
+  const G = 392, Cn = 523.25, E = 659.25, H = 784, fig = { reveille: [[G, 1], [Cn, 1], [E, 1], [Cn, 1], [G, 1], [Cn, 1], [E, 2], [Cn, 1], [E, 1], [H, 1], [E, 1], [Cn, 1], [E, 1], [Cn, 3]], mess: [[Cn, 1], [E, 1], [H, 2], [E, 1], [Cn, 1], [E, 2], [Cn, 1], [G, 1], [Cn, 4]], assembly: [[G, 1], [Cn, 2], [Cn, 1], [E, 2], [Cn, 1], [G, 3]], taps: [[G, 3], [G, 1.5], [Cn, 7], [G, 3], [Cn, 1.5], [E, 7]] }[kind] || [], u = kind === 'taps' ? 0.2 : 0.125;
+  let t = 0; for (const [f, n] of fig) { tone(f, n * u * 0.92, 0.075, 'triangle', t); tone(f * 2, n * u * 0.9, 0.018, 'square', t); t += n * u; }
+}
+const CALL_LINE = {
+  reveille: ['assembly', 'Sgt. Hale', 'Baker Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
+  mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
+  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That is the duty day, sir. The men are on their own time until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
+};
+const DAY_TALK = {
+  reveille: ['All present, sir. Some of us only just.', 'Cold for Georgia this morning, sir.'], pt: ['Side-straddle hop, sir. The sergeant counts and we suffer.', 'I joined to jump out of airplanes, sir. Nobody mentioned this part.'],
+  mess: ['Powdered eggs again, sir. You get used to them, they tell me.', 'The coffee will hold a spoon upright, sir.', 'Sit down, sir. There is room on the bench.'], range: ['Wind is left to right this morning, sir.', 'Sergeant Tolliver says squeeze. I keep squeezing, sir.'],
+  drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
+};
+function dayHud() {
+  const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
+  if ($('objK').textContent !== k) $('objK').textContent = k;
+  if ($('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+  const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); }
+}
+function dayState() {
+  const t = DAY.t, camp = inCamp(); DAY.since = ((t - CALLS[DAY.idx].at + 1440) % 1440) / DAY.rate;
+  DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
+  if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
+}
+function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
+  const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
+  const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
+  if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }
+}
+function dayWake(snap) {   // every man up and out of his blankets
+  mates.forEach((m, k) => { if (m.asleep) { const s = sleepers.spots[k]; m.asleep = false; if (s && !snap) { m.x = s.tx; m.z = s.tz - 3.2; m.via = [[s.tx, 30.5], [66, 24]]; } } m.task = null; m.wait = 0; m.locked = false; if (snap) { m.via = null; m.snap = true; } });
+  for (const s of sleepers.mates) s.visible = false;
+}
+function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
+  const b = DAY.block, p = player;
+  if (b !== 'taps') dayWake(false);
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (!m.via || !m.via.length) m.via = m.x > 56.5 && m.x < 69.6 && Math.abs(m.z - MESS.z) < 4.4 && b !== 'mess' ? [[m.aisle || 68.2, m.z], [m.aisle || 68.2, MESS.north], [55.4, MESS.north]] : null; if (seated) m.mode = 'stand'; });
+  DAY.was = b; DAY.present = false; DAY.live = true;
+  if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
+}
+function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
+  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); say(who, text, 5.5);
+  beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
+  DAY.lastMin = -1; dayHud();
+}
+function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
+  DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
+  for (const m of men) if (m.amb) m.away = DAY.night;
+  beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
+  DAY.lastMin = -1; dayHud(); dayTint();
+}
+function dayReset(t) {   // the mission runs on its own morning: everyone awake, nobody at table
+  DAY.t = t; DAY.idx = callIndex(t); DAY.block = CALLS[DAY.idx].id; mates.forEach(m => { m.asleep = false; m.task = null; m.via = null; m.locked = false; m.snap = false; m.lift = 0; }); for (const s of sleepers.mates) s.visible = false;
+  for (const m of men) m.away = false; dayState(); dayTint();
+}
+function dayTick(dt) {
+  const camp = inCamp();
+  if (!camp && DAY.t >= 990) { dayTint(); return; }   // a morning's training never runs past the afternoon
+  const was = DAY.t; DAY.t += dt * DAY.rate; if (DAY.t >= 1440) DAY.t -= 1440;
+  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); }
+  const i = callIndex(DAY.t);
+  if (i !== DAY.idx) {
+    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
+    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(true); save.clock = DAY.t; persist();
+  }
+  dayState();
+  if (camp) {
+    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); }
+    if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
+  }
+  dayTint();
+}
+// where a man of the platoon belongs at this hour, and what he does when he gets there
+function stepTo(m, x, z, dt, tol, base = 0) {
+  const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d <= tol) return true;
+  const sp = d > 8 ? 4.9 : Math.min(2.2, 0.9 + d * 0.9) + base, st = Math.min(d, sp * dt); m.x += dx / d * st; m.z += dz / d * st; m.yaw = Math.atan2(dx, dz); m.mode = sp > 3 ? 'run' : 'walk'; m.speed = sp; m.lift = 0; m.ph += dt * 6;
+  return d - st <= tol;
+}
+function dayMate(m, dt) {
+  const k = m.k, b = DAY.block, n = mates.length, cols = n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;
+  if (m.asleep) { m.speed = 0; m.lift = 0; return; }
+  let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
+  if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
+  else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
+  else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
+  else if (b === 'drill') { const rows = Math.ceil(n / 3); tx = -drill.x + ((k / 3 | 0) - (rows - 1) / 2) * 1.25; tz = -5 + (k % 3 - 1) * 1.05; yaw = -drill.dir * Math.PI / 2; md = 'march'; moving = true; }
+  else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
+  else if (b === 'mess') {   // through the serving line, then to his place on the bench
+    const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
+    if (m.snap) m.task = 2;
+    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; m.via = m.x < 68 ? [[Math.min(m.x, 55.4), MESS.north], [68.3, MESS.north]] : null; } }
+    if (m.task === 0) { tx = MESS.cx - 0.95; tz = MESS.z + (k % 3 - 1) * 1.7 - 0.6; yaw = Math.PI / 2; if (m.locked && (m.wait = (m.wait || 0) + dt) > 2.0) { m.task = 2; m.wait = 0; m.locked = false; m.via = [[68.3, MESS.north], [m.aisle, MESS.north], [m.aisle, sz]]; } }
+    if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
+  } else {   // lights out: to his tent, to his cot, and under the blanket
+    const s = sleepers.spots[k];
+    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; m.via = [...(m.via || []), [66, 24], [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
+      tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
+  }
+  if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }
+  if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
+  const d = Math.hypot(tx - m.x, tz - m.z);
+  if (d > (m.locked ? (moving ? 1.5 : 0.3) : 0.14)) { m.locked = false; stepTo(m, tx, tz, dt, 0.14, moving ? 1.55 : 0); return; }
+  m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = md;
+  if (moving) { m.yaw = yaw; m.speed = 1.55; return; }
+  turn(m, yaw, dt); m.speed = 0;
+  if (md === 'jacks') { m.ph += dt * 5.2; m.lift = Math.abs(Math.cos(m.ph)) * 0.07; }
+  else if (md === 'sit') { m.ph += dt * 2.2; m.lift = -0.43; }
+  else if (md === 'aim') m.aim = true;
+}
+function haleCtrl(s, dt) {   // the first sergeant takes the roll in front of the platoon, and otherwise keeps the gate
+  const form = inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt'), px = form ? FORM.x - 1.3 : -3, pz = form ? FORM.z - 5.2 : -33.6;
+  if (!stepTo(s, px, pz, dt, 0.25)) return;
+  s.mode = 'stand'; s.speed = 0; s.lift = 0; if (form) turn(s, 0, dt); else watch(s, dt);
+}
+// your bunk: by day you can lie down until the next call; at night you sleep until reveille
+const napTime = () => inCamp() && DAY.t >= 330 && DAY.t < 1320;
+const bunkLabel = () => napTime() ? 'Rest on your bunk until ' + (nextCall().id === 'taps' ? 'lights out' : nextCall().name.toLowerCase()) : 'Sleep in your bunk';
 
 // ---------- your things: what is in the footlocker and what you carry ----------
 const ITEMS = {
@@ -1703,7 +1893,7 @@ const ITEMS = {
   ration: ['Chocolate ration', 'A hard bar of ration chocolate. It tastes like a boiled potato and keeps you moving.'],
   socks: ['Dry socks', 'Two pairs. The mountain teaches every man what dry socks are worth.'],
 };
-if (!save.day) save.day = 1; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
+if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
 const CARRY_MAX = 6; let chestSel = null;
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`;
@@ -1719,17 +1909,19 @@ function drawChest() {
 function openChest() { mode = 'chest'; chestSel = null; $('chDesc').textContent = 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
 $('chClose').onclick = () => { $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
-let sleepT = 0, sleepDone = false;
+let sleepT = 0, sleepDone = false, sleepNap = false;
 function sleep() {
   if (game.running) { say('Sgt. Whitlock', 'Not while the watch is running, sir.', 3.5); return; }
-  mode = 'sleep'; sleepT = 0; sleepDone = false; hideTouch(); $('sleepText').style.opacity = 0;
+  sleepNap = napTime(); mode = 'sleep'; sleepT = 0; sleepDone = false; hideTouch(); $('sleepText').style.opacity = 0;
 }
 function updateSleep(dt) {
   sleepT += dt; $('black').style.opacity = clamp(sleepT < 3.9 ? sleepT / 1.1 : (5.1 - sleepT) / 1.2, 0, 1).toFixed(3);
-  if (sleepT > 1.2 && !sleepDone) { sleepDone = true; save.day++; const p = player, w = home.wake; Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, pitch: -0.25, vx: 0, vz: 0, red: 0, crouch: false, regenMul: 1.2 }); p.stamina = p.maxSt; p.y = floorAt(p.x, p.z); save.rested = save.day; persist();
+  if (sleepT > 1.2 && !sleepDone) { sleepDone = true; const p = player, w = home.wake; Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, pitch: -0.25, vx: 0, vz: 0, red: 0, crouch: false }); p.stamina = p.maxSt; p.y = floorAt(p.x, p.z);
+    if (sleepNap) { const c = nextCall(); DAY.t = c.at; if (inCamp()) daySnap(); save.clock = DAY.t; persist(); $('sleepText').textContent = hhmm(DAY.t) + ' hours'; const sm = document.createElement('small'); sm.textContent = c.name; $('sleepText').append(sm); $('sleepText').style.opacity = 1; return; }
+    save.day++; p.regenMul = 1.2; save.rested = save.day; DAY.t = 330; save.clock = 330; if (inCamp()) daySnap(); persist();
     $('sleepText').textContent = `Day ${save.day}`; const sm = document.createElement('small'); sm.textContent = '0530 hours \u00B7 reveille \u00B7 progress saved'; $('sleepText').append(sm); $('sleepText').style.opacity = 1; }
   if (sleepT > 3.5) $('sleepText').style.opacity = 0;
-  if (sleepT > 5.1) { mode = 'play'; $('black').style.opacity = 0; if (TOUCH) showTouch(); toast('Rested \u00B7 your stamina comes back faster today'); }
+  if (sleepT > 5.1) { mode = 'play'; $('black').style.opacity = 0; if (TOUCH) showTouch(); if (inCamp() && DAY.live) dayAnnounce(); if (!sleepNap) toast('Rested \u00B7 your stamina comes back faster today'); }
 }
 // what you are looking at and can use
 let focus = null;
@@ -1851,9 +2043,9 @@ function refreshMenu() {
   if ($('go').disabled) return; const cont = canContinue(), inMission = game.started && game.stage !== 'roam';
   $('go').textContent = game.started ? 'Resume' : cont ? 'Continue \u00B7 ' + STAGE_NAME[save.stage] : save.wings ? 'Replay mission 01' : 'Begin mission 01';
   $('again').textContent = inMission ? 'Restart mission' : 'New game'; $('again').classList.toggle('hidden', !(inMission || (!game.started && cont)));
-  $('roam').textContent = game.started && game.stage === 'roam' ? (cont ? 'Back to the mission' : 'Mission 01 \u00B7 Training Camp') : 'Walk around freely';
+  $('roam').textContent = game.started && game.stage === 'roam' ? (cont ? 'Back to the mission' : 'Mission 01 \u00B7 Training Camp') : 'Camp life';
   $('mus').textContent = 'Music: ' + (music.isOn() ? 'on' : 'off');
-  $('note').textContent = [save.wings ? 'Mission 01 complete.' : cont ? 'Progress saved at the ' + STAGE_NAME[save.stage].toLowerCase() + '.' : '', save.best !== null && save.best !== undefined ? `Best time on the mountain ${fmt(save.best)}.` : '', `Stamina ${Math.round(save.maxSt || 100)}%. Day ${save.day || 1}.`, cloudOK ? 'Your save follows you across your devices.' : 'Saved on this device.'].filter(Boolean).join(' ');
+  $('note').textContent = [save.wings ? 'Mission 01 complete.' : cont ? 'Progress saved at the ' + STAGE_NAME[save.stage].toLowerCase() + '.' : '', save.best !== null && save.best !== undefined ? `Best time on the mountain ${fmt(save.best)}.` : '', `Stamina ${Math.round(save.maxSt || 100)}%. Day ${save.day || 1}, ${hhmm(DAY.t)} hours.`, cloudOK ? 'Your save follows you across your devices.' : 'Saved on this device.'].filter(Boolean).join(' ');
 }
 $('go').onclick = () => { if (!game.started) { const c = canContinue(); begin(c ? save.stage : 'run', c); } start(); };
 $('again').onclick = () => { begin('run'); start(); };
@@ -1875,7 +2067,7 @@ $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to spri
     const id = await user.id(); if (!id) return;
     const ref = db.doc('data/users/' + id + '/firstlight2'), snap = await ref.get(), fresh = !(snap.metadata && snap.metadata.fromCache);
     cloudRef = ref; cloudOK = true;
-    if (snap.exists) { const d = snap.data(); if (d && d.v === 1 && d.at && (!save.at || d.at > save.at)) { if (!game.started) { save = JSON.parse(JSON.stringify(d)); if (!save.day) save.day = 1; if (!Array.isArray(save.chest)) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!Array.isArray(save.carry)) save.carry = ['tags', 'watch', 'canteen']; try { localStorage.setItem('fl2-save', JSON.stringify(save)); } catch (e) {} } } else if (fresh && save.at && (!d || !d.at || save.at > d.at)) cloudPush(); }
+    if (snap.exists) { const d = snap.data(); if (d && d.v === 1 && d.at && (!save.at || d.at > save.at)) { if (!game.started) { save = JSON.parse(JSON.stringify(d)); if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!Array.isArray(save.chest)) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!Array.isArray(save.carry)) save.carry = ['tags', 'watch', 'canteen']; try { localStorage.setItem('fl2-save', JSON.stringify(save)); } catch (e) {} } } else if (fresh && save.at && (!d || !d.at || save.at > d.at)) cloudPush(); }
     else if (fresh && save.at) cloudPush();
     if (mode === 'menu') refreshMenu();
   } catch (e) {}
@@ -1891,7 +2083,7 @@ function updateLife(dt) {
     if (m.wait > 0) { if ((m.wait -= dt) > 0) continue; m.x = -m.dir * 334; m.g.visible = true; }
     const z = 20 + m.dir * 1.6; let blocked = false;
     const chk = (ox, oz) => { const a = (ox - m.x) * m.dir; if (a > 1 && a < 14 && Math.abs(oz - z) < 2.3) blocked = true; };
-    if (mode !== 'menu') chk(player.x, player.z); for (const s of men) chk(s.x, s.z);
+    if (mode !== 'menu') chk(player.x, player.z); for (const s of men) if (s.o.visible) chk(s.x, s.z);
     m.v = lerp(m.v, blocked ? 0 : m.vmax, 1 - Math.exp(-dt * (blocked ? 4 : 0.8))); m.x += m.dir * m.v * dt;
     if (Math.abs(m.x) > 335) { m.wait = 3 + Math.random() * 16; m.g.visible = false; continue; }
     const yf = heightAt(m.x + m.dir * 2.6, z), yb = heightAt(m.x - m.dir * 2.6, z);
@@ -1901,11 +2093,11 @@ function updateLife(dt) {
   movers.forEach((m, k) => { m.g.updateMatrix(); TW.forEach(([wx, wz], i) => { if (m.wait > 0) wm.makeScale(0, 0, 0); else wm.copy(m.g.matrix).multiply(mm.compose(mv.set(wx, 0.52, wz), wq.setFromEuler(we.set(m.roll, 0, 0)), ms)); wheelMesh.setMatrixAt(k * 6 + i, wm); }); }); if (wheelMesh) wheelMesh.instanceMatrix.needsUpdate = true;
   if (ac && !eng) { eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 190; engGain = ac.createGain(); engGain.gain.value = 0; eng.connect(f).connect(engGain).connect(master); eng.start(); }
   if (eng) { eng.frequency.value = 46 + nearV * 5; engGain.gain.value = mode === 'play' ? Math.pow(clamp(1 - nearD / 55, 0, 1), 2) * 0.16 : 0; }
-  for (const sp of smoke) { const a = sp.userData.age = (sp.userData.age + dt * 0.11) % 1; sp.position.set(22 + a * 5 + Math.sin(a * 9 + sp.id) * 0.4, 6.6 + a * 9, 34 + a * 1.5); sp.scale.setScalar(0.8 + a * 4.5); sp.material.opacity = Math.sin(a * Math.PI) * 0.3; }
+  for (const sp of smoke) { const a = sp.userData.age = (sp.userData.age + dt * 0.11) % 1; sp.position.set(MESS.smoke[0] + a * 5 + Math.sin(a * 9 + sp.id) * 0.4, MESS.smoke[1] + a * 9, MESS.smoke[2] - 0.2 + a * 1.5); sp.scale.setScalar(0.8 + a * 4.5); sp.material.opacity = Math.sin(a * Math.PI) * 0.3; }
   birdData.forEach((b, i) => { b.a += b.w * dt; dummy.position.set(b.cx + Math.cos(b.a) * b.r, b.h + Math.sin(b.a * 3) * 2, b.cz + Math.sin(b.a) * b.r); dummy.rotation.set(0, -b.a, 0.3); dummy.scale.set(1.5, 1.5 * Math.sin(lifeT * 7 + i), 1.5); dummy.updateMatrix(); birds.setMatrixAt(i, dummy.matrix); }); if (birds) birds.instanceMatrix.needsUpdate = true;
   if (mode === 'play' && (birdT -= dt) < 0) { birdT = 2 + Math.random() * 6; sfx.bird(); }
   // the men on the firing line beside you take their shots
-  if (game.stage === 'range' && game.cp === 1 && mode === 'play' && (mfireT -= dt) < 0) { mfireT = 0.45 + Math.random() * 1.3; const m = mates[Math.random() * mates.length | 0]; if (m.mode === 'aim') { mflash.position.set(m.x - 1.2, heightAt(m.x, m.z) + 1.5, m.z - 0.1); mflash.visible = true; mflashT = 0.07; sfx.far(); } }
+  if (((game.stage === 'range' && game.cp === 1) || (inCamp() && DAY.block === 'range')) && mode === 'play' && (mfireT -= dt) < 0) { mfireT = 0.45 + Math.random() * 1.3; const m = mates[Math.random() * mates.length | 0]; if (m.mode === 'aim') { mflash.position.set(m.x - 1.2, heightAt(m.x, m.z) + 1.5, m.z - 0.1); mflash.visible = true; mflashT = 0.07; sfx.far(); } }
   if (mflashT > 0 && (mflashT -= dt) <= 0) mflash.visible = false;
 }
 
@@ -1917,7 +2109,7 @@ function update(dt) {
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = -d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
-  if (mode === 'sleep') updateSleep(dt);
+  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
   if (mode === 'play') {
@@ -2027,7 +2219,7 @@ function render() {
   } else mk.classList.add('hidden');
   let nt = 0;
   if (mode === 'play') for (const s of men) {
-    if (!s.name || nt >= 6 || Math.hypot(s.x - p.x, s.z - p.z) > 4.6) continue;
+    if (!s.name || !s.o.visible || nt >= 6 || Math.hypot(s.x - p.x, s.z - p.z) > 4.6) continue;
     tmpV.set(s.x, heightAt(s.x, s.z) + s.lift + (s.mode === 'crawl' ? 0.8 : 2.04), s.z).project(camera); if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) continue;
     const el = tagPool[nt++]; if (el.textContent !== s.name) el.textContent = s.name; el.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; el.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; el.classList.remove('hidden');
   }
@@ -2077,7 +2269,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
