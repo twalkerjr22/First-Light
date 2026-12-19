@@ -639,7 +639,7 @@ const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
   cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex); const seed = campParts.pos.length;
-  for (let i = 0; i < p.count; i++) { const f = 0.955 + 0.09 * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
+  for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
 }
 const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
 function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
@@ -780,35 +780,102 @@ function buildWater() {   // water points: a canvas bag slung from a tripod
   }
 }
 const starGeo = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.13 : 0.33; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return new THREE.ShapeGeometry(s); })();
-function truck(covered) {   // a six-wheeled cargo truck, built facing +z
-  return piece(() => {
-    const OD = 0x4b5133, ST = 0x2f3133, TI = 0x18181a;
-    put(bx(2.0, 0.24, 6.3), ST, 0, 0.86, -0.1);
-    put(bx(1.72, 0.82, 1.55), OD, 0, 1.42, 2.35, 0, { lo: 0.82, hi: 1.08 }); put(bx(1.5, 0.66, 0.1), ST, 0, 1.38, 3.15); for (let i = -3; i <= 3; i++) put(bx(0.06, 0.6, 0.12), OD, i * 0.21, 1.38, 3.17); put(bx(2.25, 0.18, 0.14), ST, 0, 0.8, 3.26);
-    put(bx(2.12, 1.5, 1.45), OD, 0, 1.76, 0.92, 0, { lo: 0.8, hi: 1.08 }); put(bx(1.86, 0.56, 0.05), C.glass, 0, 2.14, 1.66, 0, flat(1.1));
-    for (const sd of [-1, 1]) {
-      put(starGeo, 0xe9e6da, sd * 1.07, 1.55, 0.92, sd * Math.PI / 2, flat(1)); put(bx(0.08, 0.5, 0.6), C.glass, sd * 1.03, 2.16, 0.95, 0, flat(1.1)); put(bx(0.52, 0.1, 1.35), OD, sd * 0.98, 1.1, 2.3);
-      put(new THREE.IcosahedronGeometry(0.11, 0), 0xfff2c8, sd * 0.62, 1.36, 3.17, 0, flat(2.4));
-      for (const wz of [2.3, -1.15, -2.45]) { put(cyl(0.5, 0.5, 0.34, 10), TI, sd * 0.96, 0.5, wz, 0, { rz: Math.PI / 2, lo: 0.9, hi: 1.15 }); put(cyl(0.2, 0.2, 0.37, 8), OD, sd * 0.96, 0.5, wz, 0, { rz: Math.PI / 2 }); }
-    }
-    put(bx(2.32, 0.14, 3.8), C.wood, 0, 1.08, -1.75); for (const sd of [-1, 1]) put(bx(0.08, 0.62, 3.8), OD, sd * 1.12, 1.45, -1.75); put(bx(2.32, 0.62, 0.08), OD, 0, 1.45, -3.62); put(bx(2.32, 0.62, 0.08), OD, 0, 1.45, 0.14);
-    if (covered) put(new THREE.CylinderGeometry(1.16, 1.16, 3.8, 8, 1, true, -Math.PI / 2, Math.PI), C.canvas, 0, 1.76, -1.75, 0, { rx: -Math.PI / 2, lo: 0.8, hi: 1.05 });
-  });
+// --- shapes for vehicles and stores: nothing here is a bare box
+function loft(rings) {   // skin a row of outlines (each [z, [[x, y], ...]], all with the same number of points) and close both ends
+  const v = [], n = rings[0][1].length, P = (r, k) => [rings[r][1][k % n][0], rings[r][1][k % n][1], rings[r][0]];
+  for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < n; k++) v.push(...P(r, k), ...P(r, k + 1), ...P(r + 1, k + 1), ...P(r, k), ...P(r + 1, k + 1), ...P(r + 1, k));
+  for (const r of [0, rings.length - 1]) { let cx = 0, cy = 0; for (const p of rings[r][1]) { cx += p[0] / n; cy += p[1] / n; } for (let k = 0; k < n; k++) v.push(cx, cy, rings[r][0], ...P(r, k), ...P(r, k + 1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g;
 }
+const oct = (w, h, c, x = 0, y = 0) => [[x - w / 2 + c, y - h / 2], [x + w / 2 - c, y - h / 2], [x + w / 2, y - h / 2 + c], [x + w / 2, y + h / 2 - c], [x + w / 2 - c, y + h / 2], [x - w / 2 + c, y + h / 2], [x - w / 2, y + h / 2 - c], [x - w / 2, y - h / 2 + c]];
+const cbox = (w, h, d, c = 0.04) => loft([[-d / 2, oct(w - c, h - c, c)], [-d / 2 + c * 0.6, oct(w, h, c)], [d / 2 - c * 0.6, oct(w, h, c)], [d / 2, oct(w - c, h - c, c)]]);   // a box with every edge eased, so it catches the light like pressed steel or planed wood
+function weather(mesh, dust = 0.34, top = 1.25) {   // paint in what the sun would do: undersides in shadow, tops a little bleached, road dust creeping up from the ground
+  const p = mesh.geometry.attributes.position, c = mesh.geometry.attributes.color, a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), D = new THREE.Color(0x9a8660);
+  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2); const ny = Math.abs(b.sub(a).cross(d.sub(a)).normalize().y), up = (a.y + b.y + d.y) / 3;
+    for (let k = i; k < i + 3; k++) { const y = p.getY(k), lum = c.getX(k) + c.getY(k) + c.getZ(k), sh = (1 - 0.2 * smooth(0.5, 1, ny) * (y < 0.75 ? 1 : 0)) * (1 + 0.06 * smooth(0.6, 1, ny) * (y > 1.3 ? 1 : 0)), t = dust * (1 - smooth(0.12, top, y)) * (lum > 2.2 ? 0.3 : 1); c.setXYZ(k, lerp(c.getX(k) * sh, D.r, t), lerp(c.getY(k) * sh, D.g, t), lerp(c.getZ(k) * sh, D.b, t)); } }
+  c.needsUpdate = true; return mesh;
+}
+const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0x1e1e1f, canvas: 0x8d8559, canvasD: 0x6f6a45, wood: 0x76603f, seat: 0x4a3a28, lens: 0xfff2c8, red: 0x8a2a20 };
+function moved(fn, to) { const k = campParts.pos.length; fn(); const q = campParts.pos; for (let i = k; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   // build something at the origin, then carry it to where it belongs
+function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre with tread lugs on a dished hub with six nuts; the axle runs across the vehicle
+  const tyre = new THREE.LatheGeometry([[R * 0.58, -w / 2], [R * 0.9, -w / 2], [R, -w * 0.3], [R, w * 0.3], [R * 0.9, w / 2], [R * 0.58, w / 2]].map(q => new THREE.Vector2(q[0], q[1])), 14).rotateY(ph).rotateZ(Math.PI / 2);
+  put(tyre, V.tyre, cx, cy, cz, 0, { lo: 0.8, hi: 1.25, jit: 0.3 });
+  for (let i = 0; i < 14; i++) { const a = ph + i * Math.PI / 7; put(bx(w * 1.04, R * 0.07, R * 0.16), V.tyre, cx, cy + Math.cos(a) * R * 1.005, cz + Math.sin(a) * R * 1.005, 0, { rx: a, lo: 1.25, hi: 1.25 }); }
+  put(cyl(R * 0.6, R * 0.6, w * 0.82, 12).rotateZ(Math.PI / 2), V.odD, cx, cy, cz, 0, flat(0.95)); put(cyl(R * 0.36, R * 0.44, w * 1.02, 10).rotateZ(Math.PI / 2), V.od, cx, cy, cz, 0, flat(1.08)); put(cyl(R * 0.14, R * 0.14, w * 1.14, 6).rotateZ(Math.PI / 2), V.steel, cx, cy, cz, 0, flat(1.3));
+  for (let i = 0; i < 6; i++) { const a = ph + i * Math.PI / 3; put(bx(w * 1.08, R * 0.085, R * 0.085), V.steel, cx, cy + Math.cos(a) * R * 0.27, cz + Math.sin(a) * R * 0.27, 0, { rx: a, lo: 1.5, hi: 1.5 }); }
+}
+const TW = [[0.98, 2.3], [-0.98, 2.3], [0.99, -1.55], [-0.99, -1.55], [0.99, -2.75], [-0.99, -2.75]];   // where a truck's six wheels sit
+function truckParts(covered, wheels = true) {   // a two-and-a-half-ton cargo truck, built facing +z around the middle of its chassis
+  const P = (g, hex, x, y, z, o) => put(g, hex, x, y, z, 0, o), arc = (x, w, zc, yc, r, a0, a1, n, hex) => { for (let k = 0; k < n; k++) { const a = lerp(a0, a1, (k + 0.5) / n), L = r * (a1 - a0) / n * 1.06; put(bx(w, 0.045, L), hex, x, yc + r * Math.sin(a), zc + r * Math.cos(a), 0, { rx: Math.atan2(-Math.cos(a), -Math.sin(a)), lo: 0.92, hi: 1.08 }); } };
+  for (const sd of [-1, 1]) P(cbox(0.14, 0.2, 6.1, 0.03), V.steel, sd * 0.42, 0.8, -0.55); for (const z of [2.3, -1.55, -2.75]) P(cyl(0.07, 0.07, 1.9, 6).rotateZ(Math.PI / 2), V.steel, 0, 0.52, z); P(cbox(0.5, 0.36, 0.5, 0.1), V.steel, 0, 0.5, -2.15);
+  P(cbox(2.24, 0.2, 0.16, 0.05), V.odD, 0, 0.8, 3.3); for (const sd of [-1, 1]) { P(cbox(0.1, 0.16, 0.3, 0.03), V.steel, sd * 0.42, 0.8, 3.14); P(cbox(0.07, 0.13, 0.14, 0.03), V.steel, sd * 0.78, 0.86, 3.42); }   // bumper and tow hooks
+  // bonnet: tapering to the nose, its top corners rolled over, louvres down each side
+  const hood = (z, w, top) => [z, [[-w, 1.0], [w, 1.0], [w, top - 0.2], [w - 0.08, top - 0.06], [w - 0.24, top], [-(w - 0.24), top], [-(w - 0.08), top - 0.06], [-w, top - 0.2]]];
+  P(loft([hood(1.6, 0.74, 1.84), hood(2.5, 0.68, 1.8), hood(3.02, 0.6, 1.72), hood(3.1, 0.55, 1.66)]), V.od, 0, 0, 0, { lo: 0.86, hi: 1.1 }); P(bx(0.03, 0.02, 1.4), V.odD, 0, 1.845, 2.32, flat(0.9));
+  for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) P(bx(0.02, 0.26, 0.05), V.steel, sd * (0.735 - i * 0.012), 1.42, 1.86 + i * 0.2, flat(0.9));
+  P(cbox(1.14, 0.7, 0.08, 0.05), V.odD, 0, 1.36, 3.11); for (let i = -4; i <= 4; i++) P(bx(0.045, 0.6, 0.05), V.steel, i * 0.118, 1.36, 3.15, flat(0.9));   // radiator and its brush guard
+  for (const y of [1.12, 1.36, 1.6]) P(bx(1.5, 0.035, 0.035), V.odL, 0, y, 3.22); for (const sd of [-1, 1]) { P(bx(0.04, 0.62, 0.04), V.odL, sd * 0.74, 1.36, 3.22); P(bx(0.04, 0.04, 0.16), V.odL, sd * 0.74, 1.1, 3.14); }
+  for (const sd of [-1, 1]) {
+    arc(sd * 0.98, 0.46, 2.3, 0.52, 0.71, 0.55, 2.55, 6, V.od); P(bx(0.46, 0.045, 0.34), V.od, sd * 0.98, 0.78, 2.99, { rx: 1.05, lo: 0.9, hi: 1 }); P(bx(0.5, 0.045, 0.5), V.od, sd * 0.98, 0.97, 1.5, { lo: 0.95, hi: 1.05 }); P(cbox(0.46, 0.06, 1.4, 0.02), V.odD, sd * 1.0, 0.72, 0.72);   // wing over the front wheel, running board
+    P(cyl(0.13, 0.11, 0.2, 9).rotateX(Math.PI / 2), V.od, sd * 0.82, 1.42, 3.0); P(cyl(0.105, 0.105, 0.03, 9).rotateX(Math.PI / 2), V.lens, sd * 0.82, 1.42, 3.11, flat(2.6)); P(cyl(0.035, 0.035, 0.26, 5), V.odD, sd * 0.82, 1.22, 3.0);   // headlamp
+    P(cbox(0.06, 0.92, 1.44, 0.03), V.od, sd * 1.06, 1.44, 0.86, { lo: 0.84, hi: 1.08 }); P(bx(0.02, 0.86, 0.025), V.odD, sd * 1.095, 1.44, 1.5, flat(0.8)); P(bx(0.02, 0.86, 0.025), V.odD, sd * 1.095, 1.44, 0.22, flat(0.8)); P(bx(0.03, 0.035, 0.14), V.steel, sd * 1.1, 1.5, 0.4, flat(1.4));   // door, its shut lines and handle
+    put(starGeo, 0xe6e2d2, sd * 1.097, 1.46, 0.86, sd * Math.PI / 2, flat(1));
+    P(bx(0.07, 0.74, 0.07), V.od, sd * 1.05, 2.27, 1.58); P(bx(0.07, 0.74, 0.07), V.od, sd * 1.05, 2.27, 0.16);   // cab pillars
+    P(bx(0.05, 0.3, 0.05), V.steel, sd * 1.16, 2.1, 1.72); P(cbox(0.05, 0.24, 0.14, 0.03), V.steel, sd * 1.2, 2.3, 1.72);   // wing mirror
+  }
+  P(cbox(2.06, 0.1, 1.44, 0.04), V.odD, 0, 0.99, 0.86); P(cbox(2.14, 0.92, 0.08, 0.03), V.od, 0, 1.44, 0.16); P(cbox(2.14, 0.5, 0.08, 0.03), V.od, 0, 1.24, 1.56, { lo: 0.86, hi: 1.05 });   // cab floor, back wall, scuttle
+  P(cbox(1.86, 0.34, 0.5, 0.1), V.seat, 0, 1.42, 0.5); P(cbox(1.86, 0.5, 0.14, 0.06), V.seat, 0, 1.78, 0.28); put(new THREE.TorusGeometry(0.19, 0.022, 4, 10), V.steel, 0.48, 1.92, 1.12, 0, { rx: -0.9, lo: 1, hi: 1 }); P(cyl(0.02, 0.02, 0.5, 5), V.steel, 0.48, 1.74, 1.3, { rx: 0.7 });
+  P(cbox(2.14, 0.62, 0.05, 0.02), V.od, 0, 2.2, 0.16); P(bx(2.14, 0.07, 0.07), V.od, 0, 2.6, 1.6); P(bx(0.06, 0.66, 0.06), V.od, 0, 2.27, 1.6); for (const sd of [-1, 1]) P(bx(0.9, 0.6, 0.02), C.glass, sd * 0.5, 2.27, 1.6, flat(1.15));   // windscreen in two panes
+  P(loft([[0.1, [[-1.1, 2.6], [1.1, 2.6], [1.1, 2.68], [0.7, 2.76], [-0.7, 2.76], [-1.1, 2.68]]], [0.9, [[-1.1, 2.62], [1.1, 2.62], [1.1, 2.7], [0.7, 2.74], [-0.7, 2.74], [-1.1, 2.7]]], [1.68, [[-1.1, 2.6], [1.1, 2.6], [1.1, 2.68], [0.7, 2.75], [-0.7, 2.75], [-1.1, 2.68]]]]), V.canvas, 0, 0, 0, { lo: 0.86, hi: 1.08 });   // canvas cab top
+  moved(() => wheel(0, 0, 0, 0.5, 0.3, 0.6), (x, y, z) => [-0.5 + z, y + 1.6, -0.09 + x]);   // the spare, carried upright behind the cab
+  // cargo body: steel floor and sides, slatted wooden racks, a tailgate
+  P(cbox(2.34, 0.12, 3.8, 0.03), V.odD, 0, 1.1, -2.2); for (let i = 0; i < 5; i++) P(bx(2.2, 0.1, 0.1), V.steel, 0, 1.0, -0.6 - i * 0.8, flat(0.8));
+  for (const sd of [-1, 1]) { P(cbox(0.07, 0.5, 3.8, 0.02), V.od, sd * 1.15, 1.4, -2.2, { lo: 0.86, hi: 1.06 }); for (const y of [1.83, 2.06]) P(bx(0.035, 0.13, 3.76), V.wood, sd * 1.15, y, -2.2, { lo: 0.9, hi: 1.1 }); for (let i = 0; i < 5; i++) P(bx(0.06, 0.56, 0.09), V.odD, sd * 1.17, 1.9, -0.42 - i * 0.89); P(cbox(0.36, 0.5, 0.05, 0.02), V.steel, sd * 0.99, 0.82, -3.42); }
+  P(cbox(2.34, 0.5, 0.07, 0.02), V.od, 0, 1.4, -0.33); P(cbox(2.34, 0.5, 0.07, 0.02), V.od, 0, 1.4, -4.07, { lo: 0.86, hi: 1.06 }); for (const sd of [-1, 1]) { P(bx(0.03, 0.42, 0.02), V.odD, sd * 0.5, 1.4, -4.11, flat(0.85)); P(bx(0.08, 0.08, 0.03), V.red, sd * 0.95, 0.94, -4.1, flat(1.4)); P(cbox(0.22, 0.14, 0.14, 0.03), V.steel, sd * 0.6, 0.84, -4.05); }
+  if (covered) {   // the tilt: canvas pulled over five bows, sagging a little between them, laced down along the sides
+    const bow = (z, sag) => [z, [[-1.19, 1.62], [1.19, 1.62], [1.2 - sag, 2.24], [1.0 - sag, 2.62 - sag], [0.5, 2.83 - sag * 1.6], [-0.5, 2.83 - sag * 1.6], [-(1.0 - sag), 2.62 - sag], [-(1.2 - sag), 2.24]]], rings = [];
+    for (let i = 0; i <= 8; i++) rings.push(bow(-4.1 + i * 0.4725, i % 2 ? 0.035 : 0)); P(loft(rings), V.canvas, 0, 0, 0, { lo: 0.8, hi: 1.1, jit: 0.13 });
+    for (const sd of [-1, 1]) for (let i = 0; i < 8; i++) P(bx(0.02, 0.2, 0.03), V.canvasD, sd * 1.205, 1.72, -3.86 + i * 0.47, flat(0.8)); P(bx(0.04, 1.05, 0.02), V.canvasD, 0, 2.2, -4.115, flat(0.75)); P(bx(1.7, 0.12, 0.05), V.canvasD, 0, 2.72, -4.12, flat(0.9));
+  } else {   // open: the bare bows, and stores riding in the back
+    for (let i = 0; i < 3; i++) { const z = -0.6 - i * 1.6; for (const sd of [-1, 1]) { P(bx(0.05, 0.5, 0.05), V.odD, sd * 1.17, 2.38, z); put(bx(0.4, 0.05, 0.05), V.odD, sd * 1.01, 2.74, z, 0, { rz: -sd * 0.68, lo: 1, hi: 1 }); } P(bx(1.74, 0.05, 0.05), V.odD, 0, 2.86, z); }
+    crate(-0.5, 1.56, -1.2, 0.1, 1); crate(0.55, 1.56, -1.5, -0.15, 0); crate(0.0, 1.56, -2.9, 1.5, 1); drum(-0.6, 1.16, -3.4); drum(0.2, 1.16, -3.5);
+  }
+  if (wheels) for (const [x, z] of TW) wheel(x, 0.52, z, 0.52, z < 0 ? 0.4 : 0.34, x * 3 + z);
+}
+function truck(covered, wheels = true) { const m = weather(piece(() => truckParts(covered, wheels))); return m; }
+function crate(x, y, z, r = 0, kind = 0) {   // a packing case made of boards: cleated corners, a rope handle each end, a stencilled band
+  const c = Math.cos(r), s = Math.sin(r), W = kind ? 0x5d6340 : 0xa0845a, D = kind ? 0x474c30 : 0x7c6443, P = (g, hex, lx, ly, lz, o) => put(g, hex, x + lx * c + lz * s, y + ly, z - lx * s + lz * c, r, o);
+  P(bx(1.1, 0.76, 0.76), D, 0, 0, 0, flat(0.8));
+  for (let i = 0; i < 3; i++) { for (const sd of [-1, 1]) { P(bx(1.12, 0.235, 0.03), W, 0, -0.255 + i * 0.255, sd * 0.385, { lo: 0.9, hi: 1.08, jit: 0.16 }); P(bx(0.03, 0.235, 0.76), W, sd * 0.56, -0.255 + i * 0.255, 0, { lo: 0.9, hi: 1.08, jit: 0.16 }); } P(bx(1.14, 0.03, 0.245), W, 0, 0.39, -0.26 + i * 0.26, { lo: 1.02, hi: 1.1, jit: 0.16 }); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) P(bx(0.09, 0.8, 0.05), D, sx * 0.515, 0, sz * 0.405, flat(1.05)); for (const sd of [-1, 1]) { P(bx(0.03, 0.05, 0.26), 0x2e2a22, sd * 0.585, 0.08, 0, flat(1)); P(bx(0.4, 0.1, 0.012), kind ? 0xd8d2b8 : 0x2e2a22, -0.2, 0.02, sd * 0.402, flat(1)); }
+}
+function drum(x, y, z, hex = V.od) {   // a fuel drum: two rolled hoops, a rim top and bottom, a bung in the lid
+  put(cyl(0.285, 0.285, 0.86, 10), hex, x, y + 0.44, z, 0, { lo: 0.78, hi: 1.08 }); for (const h of [0.3, 0.6]) put(cyl(0.3, 0.3, 0.045, 10), hex, x, y + h, z, 0, flat(1.15)); for (const h of [0.02, 0.86]) put(cyl(0.298, 0.298, 0.04, 10), hex, x, y + h, z, 0, flat(0.8));
+  put(cyl(0.26, 0.26, 0.02, 10), hex, x, y + 0.85, z, 0, flat(0.9)); put(cyl(0.035, 0.035, 0.03, 6), V.steel, x + 0.15, y + 0.875, z + 0.05, 0, flat(1.4));
+}
+let wheelMesh = null; const wm = new THREE.Matrix4(), wq = new THREE.Quaternion(), we = new THREE.Euler();
 function buildVehicles() {
-  for (const [x, z, c] of [[-84, 41, true], [-90, 41, true], [-96, 41, false]]) { const t = truck(c); t.position.set(x, 0, z); t.rotation.y = Math.PI; scene.add(t); addBox(x - 1.25, x + 1.25, z - 3.5, z + 3.6); }
-  for (const [dir, x, v, cov] of (LOW ? [[1, -250, 5.6, true], [-1, 140, 6.0, true]] : [[1, -250, 5.6, true], [1, 30, 5.0, false], [-1, 140, 6.0, true], [-1, -120, 5.3, true]])) { const g = truck(cov); g.rotation.order = 'YXZ'; g.rotation.y = dir * Math.PI / 2; scene.add(g); movers.push({ g, dir, x, vmax: v, v, wait: 0 }); }
-  const jeep = piece(() => { const OD = 0x4b5133, TI = 0x18181a;
-    put(bx(1.5, 0.5, 3.2), OD, 0, 0.78, 0, 0, { lo: 0.82, hi: 1.06 }); put(bx(1.42, 0.3, 1.15), OD, 0, 1.1, 1.0); put(bx(1.3, 0.5, 0.06), C.steel, 0, 0.95, 1.62); for (let i = -3; i <= 3; i++) put(bx(0.06, 0.44, 0.08), OD, i * 0.17, 0.95, 1.64);
-    put(bx(1.46, 0.62, 0.05), C.glass, 0, 1.5, 0.42, 0, flat(1.1)); put(bx(1.5, 0.06, 0.08), OD, 0, 1.83, 0.42); put(starGeo, 0xe9e6da, 0, 1.256, 1.0, 0, { rx: -Math.PI / 2, lo: 1, hi: 1 });
-    for (const sd of [-1, 1]) { put(bx(0.5, 0.5, 0.5), C.canvas, sd * 0.37, 1.1, -0.35); put(new THREE.IcosahedronGeometry(0.09, 0), 0xfff2c8, sd * 0.45, 1.0, 1.64, 0, flat(2.4)); for (const wz of [1.05, -1.05]) put(cyl(0.37, 0.37, 0.22, 10), TI, sd * 0.74, 0.37, wz, 0, { rz: Math.PI / 2, lo: 0.9, hi: 1.15 }); }
-    put(cyl(0.37, 0.37, 0.22, 10), TI, 0, 1.0, -1.72, 0, { rx: Math.PI / 2 }); });
+  for (const [x, z, c] of [[-84, 41, true], [-90, 41, true], [-96, 41, false]]) { const t = truck(c); t.position.set(x, 0, z); t.rotation.y = Math.PI; scene.add(t); addBox(x - 1.25, x + 1.25, z - 3.5, z + 4.3); }
+  for (const [dir, x, v, cov] of (LOW ? [[1, -250, 5.6, true], [-1, 140, 6.0, true]] : [[1, -250, 5.6, true], [1, 30, 5.0, false], [-1, 140, 6.0, true], [-1, -120, 5.3, true]])) { const g = truck(cov, false); g.rotation.order = 'YXZ'; g.rotation.y = dir * Math.PI / 2; scene.add(g); movers.push({ g, dir, x, vmax: v, v, wait: 0, roll: 0 }); }
+  // the wheels of the trucks on the road turn: one shared wheel, drawn once for every axle end
+  const w = piece(() => wheel(0, 0, 0, 0.52, 0.36)); wheelMesh = new THREE.InstancedMesh(w.geometry, campMat, movers.length * 6); wheelMesh.castShadow = wheelMesh.receiveShadow = true; wheelMesh.frustumCulled = false; scene.add(wheelMesh);
+  const jeep = weather(piece(() => {   // a quarter-ton scout car
+    const P = (g, hex, x, y, z, o) => put(g, hex, x, y, z, 0, o);
+    P(cbox(1.5, 0.52, 2.0, 0.05), V.od, 0, 0.84, -0.55, { lo: 0.84, hi: 1.08 }); P(cbox(1.3, 0.1, 3.2, 0.03), V.steel, 0, 0.5, 0.05);
+    P(loft([[0.42, [[-0.62, 0.62], [0.62, 0.62], [0.62, 1.1], [0.5, 1.16], [-0.5, 1.16], [-0.62, 1.1]]], [1.5, [[-0.56, 0.62], [0.56, 0.62], [0.56, 1.06], [0.44, 1.12], [-0.44, 1.12], [-0.56, 1.06]]]]), V.od, 0, 0, 0, { lo: 0.86, hi: 1.1 });   // bonnet
+    P(cbox(1.1, 0.52, 0.06, 0.03), V.odD, 0, 0.87, 1.52); for (let i = -4; i <= 4; i++) P(bx(0.05, 0.36, 0.03), V.steel, i * 0.1, 0.9, 1.555, flat(0.7));   // the slotted grille, lamps set into it
+    for (const sd of [-1, 1]) { P(cyl(0.085, 0.085, 0.04, 8).rotateX(Math.PI / 2), V.lens, sd * 0.46, 0.92, 1.56, flat(2.6)); P(cbox(0.36, 0.05, 0.95, 0.02), V.od, sd * 0.78, 0.9, 1.02); P(bx(0.36, 0.05, 0.3), V.od, sd * 0.78, 0.8, 1.6, { rx: 0.75 }); P(cbox(0.5, 0.44, 0.46, 0.1), V.seat, sd * 0.36, 1.12, -0.2); P(cbox(0.5, 0.5, 0.12, 0.05), V.seat, sd * 0.36, 1.4, -0.46); P(bx(0.05, 0.62, 0.05), V.od, sd * 0.7, 1.52, 0.42, { rx: -0.14 });
+      for (const wz of [1.05, -1.05]) wheel(sd * 0.72, 0.38, wz, 0.38, 0.22, sd + wz); P(bx(0.04, 0.3, 0.6), V.od, sd * 0.76, 1.0, -1.05, { lo: 0.9, hi: 1.05 }); }
+    P(cbox(1.7, 0.14, 0.1, 0.03), V.odD, 0, 0.6, 1.68); P(bx(1.44, 0.06, 0.06), V.od, 0, 1.84, 0.38); P(bx(1.44, 0.06, 0.06), V.od, 0, 1.22, 0.46); P(bx(1.36, 0.56, 0.02), C.glass, 0, 1.53, 0.42, { rx: -0.14, lo: 1.15, hi: 1.15 }); put(starGeo, 0xe6e2d2, 0, 1.163, 0.95, 0, { rx: -Math.PI / 2, lo: 1, hi: 1 });
+    P(cbox(1.3, 0.4, 0.4, 0.08), V.seat, 0, 1.1, -1.2); put(new THREE.TorusGeometry(0.17, 0.02, 4, 10), V.steel, 0.36, 1.36, 0.2, 0, { rx: -1.0, lo: 1, hi: 1 });
+    moved(() => wheel(0, 0, 0, 0.38, 0.2, 0.4), (x, y, z) => [-0.3 + z, y + 1.0, -1.7 + x]);   // spare on the back
+    P(cbox(0.16, 0.44, 0.34, 0.04), V.odD, 0.45, 1.0, -1.66);   // jerrycan
+  }), 0.36, 1.0);
   jeep.position.set(11.6, 0, -29.4); jeep.rotation.y = 2.5; scene.add(jeep); addBox(10.2, 13.0, -31.1, -27.7);
 }
 function buildClutter() {
-  const crate = (x, y, z, r) => { put(bx(1.15, 0.8, 0.8), C.crate, x, y, z, r); put(bx(1.19, 0.09, 0.84), C.wallD, x, y - 0.28, z, r); put(bx(1.19, 0.09, 0.84), C.wallD, x, y + 0.28, z, r); };
-  for (const [x, z, k] of [[-76, 33, 5], [-72, 44, 4], [-58.6, 30, 3], [-10, 29.4, 2], [22, 29.4, 4], [54, 29.6, 5], [66, 30.5, 3], [-41.5, 3.4, 4], [-41.5, -33.8, 3], [104, 24.8, 5], [12, 43, 3], [-20, 41, 2], [40, 41, 3]]) { for (let i = 0; i < k; i++) { const lv = i < 3 ? 0 : 1; crate(x + (i % 3) * 1.25 + (lv ? 0.6 : 0), 0.4 + lv * 0.8, z + (lv ? 0.1 : 0), (lrnd() - 0.5) * 0.3); } addBox(x - 0.6, x + Math.min(k, 3) * 1.25 - 0.6, z - 0.45, z + 0.45); }
-  for (const [x, z, k] of [[-80, 46, 6], [-100, 38, 5], [-62, 44, 3], [70, 24.8, 4], [36, 29.5, 3], [-44, 29.5, 2]]) { for (let i = 0; i < k; i++) { const dx = x + (i % 3) * 0.62, dz = z + (i / 3 | 0) * 0.62; put(cyl(0.29, 0.29, 0.88, 8), C.drab, dx, 0.44, dz, 0, { lo: 0.8, hi: 1.06 }); put(cyl(0.305, 0.305, 0.05, 8), C.steel, dx, 0.3, dz); put(cyl(0.305, 0.305, 0.05, 8), C.steel, dx, 0.62, dz); } addBox(x - 0.3, x + 1.55, z - 0.3, z + (k > 3 ? 0.92 : 0.3)); }
+  for (const [x, z, k] of [[-76, 33, 5], [-72, 44, 4], [-58.6, 30, 3], [-10, 29.4, 2], [22, 29.4, 4], [54, 29.6, 5], [66, 30.5, 3], [-41.5, 3.4, 4], [-41.5, -33.8, 3], [104, 24.8, 5], [12, 43, 3], [-20, 41, 2], [40, 41, 3]]) { for (let i = 0; i < k; i++) { const lv = i < 3 ? 0 : 1; crate(x + (i % 3) * 1.25 + (lv ? 0.6 : 0), 0.4 + lv * 0.8, z + (lv ? 0.1 : 0), (lrnd() - 0.5) * 0.3, (x * 7 + z | 0) & 1); } addBox(x - 0.6, x + Math.min(k, 3) * 1.25 - 0.6, z - 0.45, z + 0.45); }
+  for (const [x, z, k] of [[-80, 46, 6], [-100, 38, 5], [-62, 44, 3], [70, 24.8, 4], [36, 29.5, 3], [-44, 29.5, 2]]) { for (let i = 0; i < k; i++) { const dx = x + (i % 3) * 0.62, dz = z + (i / 3 | 0) * 0.62; drum(dx, 0, dz, i % 4 === 3 ? 0x6b3a2c : V.od); } addBox(x - 0.3, x + 1.55, z - 0.3, z + (k > 3 ? 0.92 : 0.3)); }
   const duf = new THREE.CapsuleGeometry(0.19, 0.55, 2, 6).rotateZ(Math.PI / 2);
   for (const [x, z] of [[-86, 36.2], [-92, 36.4], [0, 29.4], [36, 44], [-32, 29.4], [76, 31], [94, 32]]) for (let i = 0; i < 4; i++) put(duf, 0x6b6b45, x + (lrnd() - 0.5) * 1.6, 0.2 + (i === 3 ? 0.34 : 0), z + (lrnd() - 0.5) * 0.9, lrnd() * 3, { lo: 0.8, hi: 1.05 });
   for (const [x, z, r] of [[62, 14.6, 0], [68, 15, 0.2], [26, 41, 1.57], [-6, 41, 1.57], [-24, 28.9, 0]]) {   // mess benches
@@ -853,8 +920,8 @@ function buildCamp() {
     put(bx(5, 0.2, 5), C.wood, X, 10.4, Z); put(bx(5, 2.2, 0.12), C.wall, X, 11.6, Z + 2.5); put(bx(0.12, 2.2, 5), C.wall, X - 2.5, 11.6, Z); put(bx(5.6, 0.14, 5.6), C.roof, X, 13.4, Z); for (const [px, pz] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) put(bx(0.12, 2.9, 0.12), C.wood, X + px, 11.95, Z + pz);
     put(cyl(0.025, 0.025, 46, 4), C.steel, X + 22, 7.4, Z, 0, { rz: Math.PI / 2 - 0.2 }); put(cyl(0.12, 0.16, 4, 6), C.wood, X + 44, 2, Z); addBox(X - 2.3, X + 2.3, Z - 2.3, Z + 2.3); }
   // crates and drums
-  for (const [x, z, r, up] of [[-36, -4, 0.2, 0], [-37.4, -3.6, 1.1, 0], [-36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44, -4, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { put(bx(1.1, 0.8, 0.8), C.crate, x, 0.4 + up * 0.8, z, r); put(bx(1.14, 0.1, 0.84), C.wallD, x, 0.12 + up * 0.8, z, r); put(bx(1.14, 0.1, 0.84), C.wallD, x, 0.68 + up * 0.8, z, r); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
-  for (const [x, z] of [[-34, -6], [-33.1, -6.3], [46, -5.5], [8.4, -32.2]]) { put(cyl(0.3, 0.3, 0.9, 9), C.drab, x, 0.45, z); put(cyl(0.315, 0.315, 0.06, 9), C.steel, x, 0.3, z); put(cyl(0.315, 0.315, 0.06, 9), C.steel, x, 0.62, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
+  for (const [x, z, r, up] of [[-36, -4, 0.2, 0], [-37.4, -3.6, 1.1, 0], [-36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44, -4, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
+  for (const [x, z] of [[-34, -6], [-33.1, -6.3], [46, -5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
   buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
@@ -944,25 +1011,29 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   });
   // face: chin at the bottom, the crown (under the helmet) at the top, the nose down the middle
   region(A.head, UNI.skin, (w, h) => {
-    const S = UNI.skin, Y = v => (1 - v) * h, cx = 128;
+    const S = UNI.skin, Y = v => (1 - v) * h, cx = 128, F = o.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, bt = F.brow ?? 6.5, bk = F.browTilt ?? 0, nw = F.nose ?? 1, mw = F.mouth ?? 21, lipT = F.lipT ?? 3.4, lipC = F.lip || '#4a1f18', blush = F.blush ?? 0.2;
     band(0, 0, w, h, 'rgba(255,225,190,.14)', 'rgba(60,20,10,.22)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, 64, Y(0.3)); g.fillRect(w - 64, 0, 64, Y(0.3)); band(0, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); band(w - 64, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, w, Y(0.74));
-    for (const s of [-1, 1]) { soft(cx + s * 44, Y(0.36), 26, '#c0392b', 0.2); soft(cx + s * 64, Y(0.5), 30, '#3a1408', 0.3, 2);   // cheek colour, temple shadow
+    for (const s of [-1, 1]) { soft(cx + s * 44, Y(0.36), 26, '#c0392b', blush); soft(cx + s * 64, Y(0.5), 30, '#3a1408', 0.3, 2);   // cheek colour, temple shadow
       g.fillStyle = css(S, 0.9); g.beginPath(); g.ellipse(cx + s * 64, Y(0.44), 9, 17, 0, 0, 7); g.fill(); g.strokeStyle = css(S, 0.45); g.lineWidth = 2; g.stroke(); line([[cx + s * 64, Y(0.5)], [cx + s * 61, Y(0.42)]], css(S, 0.5), 2.4, 0.8);   // ear
-      soft(cx + s * 27, Y(0.54), 20, '#3a1408', 0.36, 0.7);   // eye socket
-      g.fillStyle = '#efe9dc'; g.beginPath(); g.ellipse(cx + s * 27, Y(0.525), 11, 6, 0, 0, 7); g.fill(); g.fillStyle = o.eye || '#4a5f6e'; g.beginPath(); g.arc(cx + s * 27, Y(0.525), 5.2, 0, 7); g.fill(); g.fillStyle = '#14100c'; g.beginPath(); g.arc(cx + s * 27, Y(0.525), 2.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + s * 27 - 1.8, Y(0.525) - 1.8, 1.3, 0, 7); g.fill();
-      line([[cx + s * 15, Y(0.54) - 2], [cx + s * 27, Y(0.56) - 3], [cx + s * 40, Y(0.535)]], '#2a160c', 3);   // upper lid
-      line([[cx + s * 17, Y(0.5)], [cx + s * 28, Y(0.485)], [cx + s * 38, Y(0.5)]], css(S, 0.6), 1.6, 0.7);
-      line([[cx + s * 10, Y(0.6) + 3], [cx + s * 28, Y(0.635)], [cx + s * 44, Y(0.6)]], css(UNI.hair, 0.9), 6.5);   // brow
-      line([[cx + s * 9, Y(0.5)], [cx + s * 13, Y(0.4)], [cx + s * 15, Y(0.33)]], css(S, 0.55), 3, 0.6); g.fillStyle = css(S, 0.4); g.beginPath(); g.ellipse(cx + s * 9, Y(0.325), 4.4, 2.6, 0, 0, 7); g.fill();   // side of the nose, nostril
-      line([[cx + s * 22, Y(0.34)], [cx + s * 30, Y(0.26)], [cx + s * 27, Y(0.19)]], css(S, 0.6), 2.4, 0.55);   // the line from nose to mouth
+      soft(cx + s * eg, Y(0.54), 20, '#3a1408', 0.36, 0.7);   // eye socket
+      g.fillStyle = '#efe9dc'; g.beginPath(); g.ellipse(cx + s * eg, Y(0.525), ew, eh, 0, 0, 7); g.fill(); g.fillStyle = o.eye || '#4a5f6e'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), Math.min(5.2, eh * 0.9), 0, 7); g.fill(); g.fillStyle = '#14100c'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), 2.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + s * eg - 1.8, Y(0.525) - 1.8, 1.3, 0, 7); g.fill();
+      line([[cx + s * (eg - ew - 1), Y(0.54) - 2], [cx + s * eg, Y(0.525) - eh - 1.5 + (F.lid || 0)], [cx + s * (eg + ew + 2), Y(0.535)]], '#2a160c', 3);   // upper lid
+      line([[cx + s * (eg - 10), Y(0.5)], [cx + s * (eg + 1), Y(0.485)], [cx + s * (eg + 11), Y(0.5)]], css(S, 0.6), F.bags ? 3 : 1.6, 0.7);
+      line([[cx + s * (eg - 17), Y(0.6) + 3 + bk], [cx + s * (eg + 1), Y(0.635)], [cx + s * (eg + 17), Y(0.6) - bk]], css(F.browC ?? UNI.hair, 0.9), bt);   // brow
+      line([[cx + s * 9 * nw, Y(0.5)], [cx + s * 13 * nw, Y(0.4)], [cx + s * 15 * nw, Y(0.33)]], css(S, 0.55), 3, 0.6); g.fillStyle = css(S, 0.4); g.beginPath(); g.ellipse(cx + s * 9 * nw, Y(0.325), 4.4 * nw, 2.6 * nw, 0, 0, 7); g.fill();   // side of the nose, nostril
+      line([[cx + s * 22, Y(0.34)], [cx + s * 30, Y(0.26)], [cx + s * (27.5), Y(0.19)]], css(S, 0.6), 2.4, F.old ? 0.95 : 0.55);   // the line from nose to mouth
       // chin strap running down to the chin cup
       if (!o.bare && !o.cap) { line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 0.5), 10); line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 1.05), 7); }
     }
     line([[cx, Y(0.56)], [cx, Y(0.36)]], css(S, 1.5), 5, 0.5); soft(cx, Y(0.3), 16, '#3a1408', 0.3, 0.5);
-    line([[cx - 21, Y(0.21)], [cx, Y(0.2)], [cx + 21, Y(0.21)]], '#4a1f18', 3.4); line([[cx - 13, Y(0.175)], [cx, Y(0.165)], [cx + 13, Y(0.175)]], css(S, 1.4), 3, 0.5); soft(cx, Y(0.13), 20, '#3a1408', 0.26, 0.5);
+    line([[cx - mw, Y(0.21) + (F.smile || 0)], [cx, Y(0.2)], [cx + mw, Y(0.21) + (F.smile || 0)]], lipC, lipT); line([[cx - mw * 0.62, Y(0.175)], [cx, Y(0.165)], [cx + mw * 0.62, Y(0.175)]], css(S, 1.4), lipT * 0.9, 0.5); soft(cx, Y(0.13), 20, '#3a1408', 0.26, 0.5);
     band(0, Y(0.3), w, Y(0) - Y(0.3), 'rgba(40,50,70,0)', 'rgba(40,50,70,.2)');   // a shadow of stubble along the jaw
     if (o.moustache) { line([[cx - 17, Y(0.245)], [cx, Y(0.275)], [cx + 17, Y(0.245)]], css(UNI.hair, 0.8), 8); }
     if (o.freckles) { g.fillStyle = 'rgba(120,60,35,.5)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(cx - 46 + rr() * 92, Y(0.4) + rr() * 22 - 4, 1.5, 0, 7); g.fill(); } }
+    if (F.old) for (const y of [0.66, 0.7]) line([[cx - 34, Y(y)], [cx, Y(y) - 2], [cx + 34, Y(y)]], css(S, 0.6), 1.6, 0.6);
+    if (F.scar) line([[cx + 34, Y(0.46)], [cx + 44, Y(0.33)], [cx + 44, Y(0.33)], [cx + 40, Y(0.27)]], css(S, 1.5), 2.6, 0.9);
+    if (F.mole) { g.fillStyle = css(S, 0.4); g.beginPath(); g.arc(cx - 30, Y(0.27), 2.4, 0, 7); g.fill(); }
+    if (F.beard) { band(0, Y(0.3), w, Y(0) - Y(0.3), 'rgba(0,0,0,0)', css(UNI.hair, 1)); g.globalAlpha = 0.55; g.fillStyle = css(UNI.hair); g.fillRect(0, Y(0.16), w, Y(0) - Y(0.16)); g.globalAlpha = 1; }
     if (o.stubble) band(0, Y(0.34), w, Y(0) - Y(0.34), 'rgba(30,30,40,0)', 'rgba(30,30,40,.34)');
     if (!o.bare && !o.cap) { g.fillStyle = css(UNI.web, 0.5); rrect(cx - 24, Y(0.1), 48, 26, 8); g.fill(); g.fillStyle = css(UNI.web, 1.0); rrect(cx - 22, Y(0.1) + 2, 44, 21, 7); g.fill(); }   // chin cup
     if (!o.bare) band(0, Y(0.76), w, 24, 'rgba(0,0,0,.75)', 'rgba(0,0,0,0)');   // the helmet's shadow across the brow
@@ -1063,7 +1134,7 @@ function buildTrooper(gltf) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;
   }
   for (const o of originals) o.parent.remove(o); for (const k in shapes) holder.remove(shapes[k]);
-  trooper = { src, holder, shapes, clips: Object.fromEntries(gltf.animations.map(c => [c.name, c])) };
+  trooper = { src, holder, shapes, clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
   stats.trooperTris = pos.length / 9; trooperSkin = tex;
 }
 
@@ -1078,25 +1149,42 @@ function lineAt(s, out) { if (s >= 0) return trailAt(s, out); out.x = 0; out.z =
 function setAnim(r, name, scale = 1) { if (r.cur !== name) { const a = r.acts[name], b = r.acts[r.cur]; a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (b) b.fadeOut(0.25); r.cur = name; } r.acts[name].timeScale = scale; }
 const men = [], mates = [], cadre = {}, SKINS = {}, tp = {}, tmpO = { lift: 0, mode: 'run' };
 let squadState = 'hold', frameNo = 0;
-// the same figure painted several ways, so the company is not twelve copies of one man
+// the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to deep brown, hair from blond to black,
+// and every measurement of the face (eye spacing and shape, brows, nose, mouth) moved about; each man also gets his own height and head shape
+const SK = { fair: 0xe2b48f, light: 0xd3a07a, tan: 0xb67b59, olive: 0xa9764e, gold: 0xc48f68, brown: 0x8a5a3c, dark: 0x6b432c, deep: 0x4f3120 }, HR = { black: 0x15110d, dark: 0x2a1f16, brown: 0x4a3523, sandy: 0x8a6a3c, red: 0x7a3a1c, blond: 0xb89a5a, grey: 0x77736b };
+const PTK = { jacket: 0xdcd7c8 };
 const LOOKS = {
   od0: {},
-  od1: { seed: 3, uni: { skin: 0x9a6442, hair: 0x1c1510 }, eye: '#3a2a1c', stubble: true },
-  od2: { seed: 7, uni: { skin: 0xcf9976, hair: 0x6a4a2a }, eye: '#5a7a4a', freckles: true },
-  sgt: { seed: 11, uni: { skin: 0xbd8560, hair: 0x2a1f16 }, rank: 'sgt', eye: '#4a3a2a', stubble: true },
-  pt0: { seed: 5, tee: true, bare: true, uni: { jacket: 0xdcd7c8, skin: 0xbf8560, hair: 0x2a1f16 } },
-  pt1: { seed: 9, tee: true, bare: true, uni: { jacket: 0xd6d2c6, skin: 0xa46e4c, hair: 0x15110d }, eye: '#33261a' },
-  officer: { seed: 13, cap: true, web: false, rank: 'none', moustache: true, uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: 0xc49272, hair: 0x4a3a2a, patch: 0x9a8a6e } },
+  od1: { seed: 3, uni: { skin: SK.brown, hair: HR.black }, eye: '#33241a', face: { nose: 1.25, mouth: 23, lipT: 4.4, lip: '#4a2018', brow: 7.5, blush: 0.08 } },
+  od2: { seed: 7, uni: { skin: SK.fair, hair: HR.sandy }, eye: '#5a7a4a', freckles: true, face: { eyeGap: 25, nose: 0.9, mouth: 19, brow: 5 } },
+  od3: { seed: 15, uni: { skin: SK.deep, hair: HR.black }, eye: '#241811', face: { nose: 1.35, mouth: 24, lipT: 4.8, lip: '#33130f', blush: 0.04, brow: 7, eyeW: 12 } },
+  od4: { seed: 17, uni: { skin: SK.light, hair: HR.black }, eye: '#3a2a1c', stubble: true, face: { brow: 9, browTilt: 3, eyeGap: 29, nose: 1.1 } },
+  od5: { seed: 19, uni: { skin: SK.olive, hair: HR.dark }, eye: '#4a3a2a', moustache: true, face: { eyeH: 5, eyeW: 10, nose: 1.15, mouth: 20 } },
+  od6: { seed: 21, uni: { skin: SK.fair, hair: HR.red }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 26, brow: 5.5, mouth: 22, smile: -2, blush: 0.3 } },
+  od7: { seed: 23, uni: { skin: SK.dark, hair: HR.black }, eye: '#2a1c12', face: { nose: 1.2, mouth: 22, lipT: 4.2, lip: '#3a1614', blush: 0.06, eyeGap: 28, scar: true } },
+  od8: { seed: 25, uni: { skin: SK.tan, hair: HR.blond }, eye: '#6a8a5a', face: { eyeH: 7, eyeW: 12, brow: 5, mouth: 18, nose: 0.95, mole: true } },
+  od9: { seed: 27, uni: { skin: SK.gold, hair: HR.black }, eye: '#2e2018', face: { eyeH: 4.3, eyeW: 11.5, lid: 1, brow: 6, browTilt: -2, nose: 1.05, mouth: 20 } },
+  hale: { seed: 11, rank: 'sgt', uni: { skin: 0xbd8560, hair: HR.dark }, eye: '#4a3a2a', stubble: true, face: { old: true, bags: true, brow: 7.5 } },
+  whitlock: { seed: 29, rank: 'sgt', uni: { skin: 0x7a4e34, hair: HR.black }, eye: '#2a1c12', face: { nose: 1.25, lipT: 4.2, lip: '#3a1614', blush: 0.06, old: true, mouth: 23 } },
+  baines: { seed: 31, rank: 'cpl', uni: { skin: SK.light, hair: HR.sandy }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 25, brow: 5, mouth: 19, nose: 0.92 } },
+  tolliver: { seed: 33, rank: 'sgt', uni: { skin: SK.olive, hair: HR.grey }, eye: '#4a5f6e', moustache: true, face: { old: true, bags: true, brow: 8, browTilt: 2 } },
+  nco: { seed: 35, rank: 'sgt', uni: { skin: SK.tan, hair: HR.brown }, eye: '#4a3a2a', stubble: true, face: { brow: 8, browTilt: 3, nose: 1.1, mouth: 22 } },
+  pt0: { seed: 5, tee: true, bare: true, uni: { ...PTK, skin: 0xbf8560, hair: HR.dark } },
+  pt1: { seed: 9, tee: true, bare: true, uni: { ...PTK, skin: SK.brown, hair: HR.black }, eye: '#33261a', face: { nose: 1.25, mouth: 23, lipT: 4.4, blush: 0.07 } },
+  pt2: { seed: 37, tee: true, bare: true, uni: { ...PTK, skin: SK.fair, hair: HR.blond }, eye: '#5b7f9a', face: { eyeGap: 26, brow: 5, mouth: 19 } },
+  pt3: { seed: 39, tee: true, bare: true, uni: { ...PTK, skin: SK.deep, hair: HR.black }, eye: '#241811', face: { nose: 1.3, mouth: 24, lipT: 4.6, lip: '#33130f', blush: 0.04, eyeW: 12 } },
+  officer: { seed: 13, cap: true, web: false, rank: 'none', moustache: true, uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: 0xc49272, hair: 0x4a3a2a, patch: 0x9a8a6e }, face: { old: true, brow: 7.5, browTilt: 3, mouth: 19 } },
 };
-if (LOW) { LOOKS.od2 = LOOKS.od1; LOOKS.pt1 = LOOKS.pt0; }
+const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
-  if (!SKINS[key]) SKINS[key] = trooperMat(key === 'od0' ? trooperSkin : paintTrooper(L).tex);
+  if (!SKINS[key]) { let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
   const m = { o, mesh, mx, acts, cur: null, B, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
+  o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
 // turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
@@ -1174,29 +1262,29 @@ function buildMen() {
   const hi = !LOW;
   const named = (m, n) => { m.name = n; return m; };
   cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
-  cadre.hale = named(makeMan('sgt', -3.0, -33.6, 0, 'stand', watch), 'Sgt. Hale');
-  cadre.baines = named(makeMan('sgt', 48.6, -5.4, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
-  cadre.tolliver = named(makeMan('sgt', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
-  for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'sgt' : ['od0', 'od1', 'od2'][k % 3], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
+  cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', watch), 'Sgt. Hale');
+  cadre.baines = named(makeMan('baines', 48.6, -5.4, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
+  cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
+  for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
   placeRoam();
   // a platoon drilling on the parade ground, in step
   const R = hi ? 3 : 2;
-  for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(['od1', 'od0', 'od2'][(r + c) % 3], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  makeMan('sgt', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
+  for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(OD[(r * 3 + c + 4) % 10], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
+  makeMan('nco', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
   // calisthenics by the tents
-  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan((r + c) & 1 ? 'pt1' : 'pt0', 57 + c * 2.3, 9 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
-  makeMan('sgt', 61.6, 4.2, 0, 'hips');
+  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 57 + c * 2.3, 9 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
+  makeMan('nco', 61.6, 4.2, 0, 'hips');
   // men going about their business along the company street
   for (const [ax, az, bx2, bz] of [[-58, 27.5, 52, 27.5], [44, 26.2, -40, 26.2], [58, 27, 98, 30], [-30, 28.5, -74, 36], [16, 29.5, -8, 41.5], [-58, 33, -58, 4]].slice(0, hi ? 6 : 3)) {
     const st = { k: lrnd(), dir: 1, len: Math.hypot(bx2 - ax, bz - az) };
-    makeMan(['od0', 'od1', 'od2'][men.length % 3], ax, az, 0, 'walk', (s, dt) => { st.k += st.dir * 1.35 * dt / st.len; if (st.k > 1) st.dir = -1; if (st.k < 0) st.dir = 1; s.x = lerp(ax, bx2, st.k); s.z = lerp(az, bz, st.k); s.yaw = Math.atan2((bx2 - ax) * st.dir, (bz - az) * st.dir); s.speed = 1.35; });
+    makeMan(OD[(men.length * 3) % 10], ax, az, 0, 'walk', (s, dt) => { st.k += st.dir * 1.35 * dt / st.len; if (st.k > 1) st.dir = -1; if (st.k < 0) st.dir = 1; s.x = lerp(ax, bx2, st.k); s.z = lerp(az, bz, st.k); s.yaw = Math.atan2((bx2 - ax) * st.dir, (bz - az) * st.dir); s.speed = 1.35; });
   }
   // other platoons running the mountain, keeping to the right of the trail
   for (let q = 0, nq = hi ? 2 : 1; q < nq; q++) for (let k = 0; k < 3; k++) {
     const st = { d: clamp(TL * (0.3 + q * 0.4) - k * 1.9, 2, TL - 2), dir: q === 1 ? -1 : 1, lat: 1.2 + (k & 1) * 0.8, v: 4.3 + q * 0.25 };
-    makeMan(k & 1 ? 'pt1' : 'pt0', 0, 0, 0, 'run', (s, dt) => { st.d += st.dir * st.v * dt; if (st.d > TL - 2.5) st.dir = -1; if (st.d < 2.5) st.dir = 1; trailAt(st.d, tp); const fx = tp.dx * st.dir, fz = tp.dz * st.dir; s.x = tp.x - fz * st.lat; s.z = tp.z + fx * st.lat; s.yaw = Math.atan2(fx, fz); s.speed = st.v; });
+    makeMan(PT[(q * 3 + k) % 4], 0, 0, 0, 'run', (s, dt) => { st.d += st.dir * st.v * dt; if (st.d > TL - 2.5) st.dir = -1; if (st.d < 2.5) st.dir = 1; trailAt(st.d, tp); const fx = tp.dx * st.dir, fz = tp.dz * st.dir; s.x = tp.x - fz * st.lat; s.z = tp.z + fx * st.lat; s.yaw = Math.atan2(fx, fz); s.speed = st.v; });
   }
-  if (hi) { makeMan('od1', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od2', -41.4, -25.6, 1.2, 'hips'); makeMan('od0', -78.5, 37, 2.4, 'stand'); makeMan('od1', -79.6, 36.2, -0.6, 'hips'); }
+  if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
   stats.men = men.length;
 }
 function resetMen() { squadMode('gate'); const r = cadre.rourke; r.x = 3; r.z = -33.6; r.yaw = 0; r.lift = 0; capt.path = []; }
@@ -1223,8 +1311,7 @@ function updateMen(dt) {
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
     const far = d2 > 70 * 70;
-    if (md === 'march') { m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(0); }
-    else if (!far || (frameNo + m.tick) % 4 === 0) m.mx.update(far ? dt * 4 : dt);
+    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
@@ -1746,9 +1833,10 @@ function updateLife(dt) {
     m.v = lerp(m.v, blocked ? 0 : m.vmax, 1 - Math.exp(-dt * (blocked ? 4 : 0.8))); m.x += m.dir * m.v * dt;
     if (Math.abs(m.x) > 335) { m.wait = 3 + Math.random() * 16; m.g.visible = false; continue; }
     const yf = heightAt(m.x + m.dir * 2.6, z), yb = heightAt(m.x - m.dir * 2.6, z);
-    m.g.position.set(m.x, (yf + yb) / 2, z); m.g.rotation.x = -Math.atan2(yf - yb, 5.2);
+    m.g.position.set(m.x, (yf + yb) / 2, z); m.g.rotation.x = -Math.atan2(yf - yb, 5.2); m.roll += m.v * dt / 0.52;
     const d = Math.hypot(player.x - m.x, player.z - z); if (d < nearD) { nearD = d; nearV = m.v; }
   }
+  movers.forEach((m, k) => { m.g.updateMatrix(); TW.forEach(([wx, wz], i) => { if (m.wait > 0) wm.makeScale(0, 0, 0); else wm.copy(m.g.matrix).multiply(mm.compose(mv.set(wx, 0.52, wz), wq.setFromEuler(we.set(m.roll, 0, 0)), ms)); wheelMesh.setMatrixAt(k * 6 + i, wm); }); }); if (wheelMesh) wheelMesh.instanceMatrix.needsUpdate = true;
   if (ac && !eng) { eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 190; engGain = ac.createGain(); engGain.gain.value = 0; eng.connect(f).connect(engGain).connect(master); eng.start(); }
   if (eng) { eng.frequency.value = 46 + nearV * 5; engGain.gain.value = mode === 'play' ? Math.pow(clamp(1 - nearD / 55, 0, 1), 2) * 0.16 : 0; }
   for (const sp of smoke) { const a = sp.userData.age = (sp.userData.age + dt * 0.11) % 1; sp.position.set(22 + a * 5 + Math.sin(a * 9 + sp.id) * 0.4, 6.6 + a * 9, 34 + a * 1.5); sp.scale.setScalar(0.8 + a * 4.5); sp.material.opacity = Math.sin(a * Math.PI) * 0.3; }
