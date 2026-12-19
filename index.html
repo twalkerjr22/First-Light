@@ -43,7 +43,7 @@ button:disabled{opacity:.5;cursor:default}
 #stam .bar{height:7px;width:150px;background:rgba(14,15,11,.5);border:1px solid rgba(241,234,216,.4)}#stam .bar i{display:block;height:100%;background:var(--amber)}#stam.low .bar i{background:#d9573e}#stam.low .lab{color:#f0a08a}
 #sub{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(620px,88vw);background:rgba(12,13,10,.62);padding:9px 14px;font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .35s;pointer-events:auto;text-align:center}#sub b{color:var(--amber);font-weight:400}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);text-shadow:0 2px 6px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;text-align:center;width:90vw}
-#night{position:fixed;inset:0;pointer-events:none;z-index:1}#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
+#slots{display:flex;flex-direction:column;gap:7px;max-width:330px;margin:12px auto 6px}#slots.hidden{display:none}#slots .lab{font-size:11px;letter-spacing:.08em;color:#8d8878}#slots button{margin:0;text-align:left}#slots button:disabled{opacity:.4}#night{position:fixed;inset:0;pointer-events:none;z-index:1}#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
 #black{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#050403}
 .tb{position:fixed;z-index:4;right:22px;width:74px;height:46px;margin:0;padding:0;font-size:11px;letter-spacing:.12em;background:rgba(14,15,11,.4);color:var(--ink);border:1.5px solid rgba(241,234,216,.45);border-radius:23px;touch-action:none}
 #bJump{bottom:164px}#bCrouch{bottom:222px}#bUse{bottom:280px;width:auto;min-width:74px;padding:0 14px;background:rgba(227,178,90,.85);color:#14150f;border-color:transparent;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -119,10 +119,10 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 <button id="bJump" class="tb hidden">Jump</button><button id="bCrouch" class="tb hidden">Crouch</button>
 <button id="bFire" class="tb hidden">Fire</button><button id="bFire2" class="tb hidden">Fire</button><button id="bAim" class="tb hidden">Aim</button><button id="bReload" class="tb hidden">Reload</button><button id="bDrink" class="tb hidden">Drink</button>
 <div id="done" class="hidden"><div class="card">
-  <div class="tag">Mission 01 complete</div><h1>Jump Wings</h1>
+  <div class="tag">Day one · Camp Toccoa</div><h1>The Captain's Report</h1>
   <table id="resTable"></table>
-  <p>Orders are in. Baker Company ships out for England. Next: Night Drop.</p>
-  <button id="dAgain">Run it again</button><button id="dRoam" class="ghost">Walk the camp</button>
+  <p>Your scores go into the company record. The duty day carries on, and your platoon is waiting.</p>
+  <button id="dRoam">Carry on</button>
 </div></div>
 <div id="sL" class="stick hidden"><i></i></div><div id="sR" class="stick hidden"><i></i></div>
 <div id="menu">
@@ -131,8 +131,9 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
     <h1>First Light</h1>
     <p>You are Lt. Daniel Mercer, a new platoon leader in Baker Company, parachute infantry. Before Normandy there is the mountain, the obstacle course and the rifle range. An original campaign drawn from the real history of the American airborne.</p>
     <p id="note"></p>
-    <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">Restart mission</button><button id="roam" class="ghost">Camp life</button><br><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
-    <p id="campaign"><b>01 Training Camp</b> playable · 02 Night Drop next · then The Battery, The Beach, Crossroads Town, Holland, The Dike, The Frozen Woods, The Village, The River Patrol, The Camp, The Mountain</p>
+    <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">New game</button><button id="load" class="ghost hidden">Load game</button><button id="roam" class="hidden"></button>
+    <div id="slots" class="hidden"></div><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
+    <p id="campaign"><b>Chapter one</b> · Camp Toccoa, Georgia</p>
   </div>
 </div>
 <script type="module">
@@ -1458,10 +1459,18 @@ function talk(s) { const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[
 const player = { x: 0, z: -22, y: 0, vy: 0, yaw: 0, pitch: -0.03, bob: 0, vx: 0, vz: 0, eye: 1.68, crouch: false, grounded: true, stamina: 100, maxSt: 100, regenMul: 1, red: 0, down: 0, sinceSprint: 9, sprinting: false, recoil: 0 };
 const game = { stage: 'roam', cp: 0, running: false, t: 0, pass: 140, legClean: true, collapses: 0, spentCount: 0, started: false, results: {}, retry: {}, penalty: null, brief: 0, briefAt: 0, demoStep: 0, courseOpen: false, mud: 0, seq: 0, water: 3, drinkT: 0, rifle: false, clip: 8, reserve: 16, shots: 0, hits: 0, reload: 0, cool: 0, ads: 0, wantAds: false, rangeDone: false, time: 0 };
 // saves: kept on this device and, when you are signed in, in your account so they follow you between devices
-let save = { v: 1, maxSt: 100, best: null, runs: 0 }; try { const s = JSON.parse(localStorage.getItem('fl2-save') || 'null'); if (s && s.v === 1) save = s; } catch (e) {}
+// three saves, each its own journey; `save` is the one being played
+const blank = () => ({ v: 1, maxSt: 100, best: null, runs: 0 }), used = s => !!(s && s.at);
+function fixSave(s) { if (!s.day) s.day = 1; if (!Array.isArray(s.chest)) s.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!Array.isArray(s.carry)) s.carry = ['tags', 'watch', 'canteen']; return s; }
+let slots = [null, null, null], slot = 0, save = blank();
+try { const all = JSON.parse(localStorage.getItem('fl2-slots') || 'null'); if (all && Array.isArray(all.list)) { for (let i = 0; i < 3; i++) slots[i] = all.list[i] && all.list[i].v === 1 ? all.list[i] : null; slot = clamp(all.cur | 0, 0, 2); } else { const s = JSON.parse(localStorage.getItem('fl2-save') || 'null'); if (s && s.v === 1) slots[0] = s; } } catch (e) {}
+if (slots[slot]) save = slots[slot];
+const latest = () => { let b = -1; slots.forEach((s, i) => { if (used(s) && (b < 0 || s.at > slots[b].at)) b = i; }); return b; };
+const storeLocal = () => { try { localStorage.setItem('fl2-slots', JSON.stringify({ cur: slot, list: slots })); } catch (e) {} };
+function useSlot(i, fresh) { slot = i; save = fixSave(fresh || !slots[i] ? blank() : slots[i]); slots[i] = save; DAY.t = typeof save.clock === 'number' ? save.clock : 330; }
 let cloudRef = null, cloudOK = false, cloudWrite = Promise.resolve();
-const cloudPush = () => { if (cloudRef) { const copy = JSON.parse(JSON.stringify(save)); cloudWrite = cloudWrite.then(() => cloudRef.set(copy)).catch(() => {}); } };
-const persist = () => { save.at = Date.now(); try { localStorage.setItem('fl2-save', JSON.stringify(save)); } catch (e) {} cloudPush(); };
+const cloudPush = () => { if (cloudRef) { const copy = JSON.parse(JSON.stringify({ v: 2, cur: slot, list: slots, at: Date.now() })); cloudWrite = cloudWrite.then(() => cloudRef.set(copy)).catch(() => {}); } };
+const persist = () => { save.at = Date.now(); save.clock = DAY.t; if (game.started && game.stage === 'roam') save.pos = [+player.x.toFixed(1), +player.z.toFixed(1), +player.yaw.toFixed(2)]; slots[slot] = save; storeLocal(); cloudPush(); };
 const keys = {}, joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 let mode = 'menu';
 
@@ -1737,7 +1746,11 @@ function begin(stage = 'run', keep = false) {
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
   for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
 }
-function beginRoam() {
+function beginRoam(load = false) {
+  if (load) {   // coming back to a save: where you stood, as fit as you were
+    const p = player, at = Array.isArray(save.pos) ? save.pos : [0, -22, 0]; Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
+    Object.assign(game, { results: { ...(save.results || {}) }, retry: {}, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true }); equip(false); resetMen();
+  }
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
   rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
   daySnap(); if (!save.dayHint) { save.dayHint = 1; after(9, () => { if (inCamp()) toast('Camp runs on the clock \u00B7 rest on your bunk to skip to the next call'); }); }
@@ -2034,22 +2047,35 @@ function pollPad() {
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
   if (mode === 'chest' && (b || xb)) return $('chClose').onclick();
   if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
-  else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dAgain').onclick();
+  else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } setTimeout(() => $('hint').classList.add('hidden'), 12000); }
-function toMenu() { mode = 'menu'; game.wantAds = false; $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
+function toMenu() { if (game.started && mode !== 'menu') persist(); mode = 'menu'; game.wantAds = false; $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
 const canContinue = () => !!(save.stage && !save.done && STAGE_NAME[save.stage] && save.stage !== 'run');
-function refreshMenu() {
-  if ($('go').disabled) return; const cont = canContinue(), inMission = game.started && game.stage !== 'roam';
-  $('go').textContent = game.started ? 'Resume' : cont ? 'Continue \u00B7 ' + STAGE_NAME[save.stage] : save.wings ? 'Replay mission 01' : 'Begin mission 01';
-  $('again').textContent = inMission ? 'Restart mission' : 'New game'; $('again').classList.toggle('hidden', !(inMission || (!game.started && cont)));
-  $('roam').textContent = game.started && game.stage === 'roam' ? (cont ? 'Back to the mission' : 'Mission 01 \u00B7 Training Camp') : 'Camp life';
+const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'number' ? s.clock : 330)} hours \u00B7 stamina ${Math.round(s.maxSt || 100)}%` : 'Empty';
+function refreshMenu() {   // the title has Continue, New game and Load game; once you are playing it is a pause screen
+  if ($('go').disabled) return; const l = latest(), paused = game.started;
+  $('go').textContent = paused ? 'Resume' : l >= 0 ? 'Continue' : 'New game';
+  $('again').textContent = paused ? 'Save and quit' : 'New game'; $('again').classList.toggle('hidden', !paused && l < 0);
+  $('load').classList.toggle('hidden', paused || l < 0); $('slots').classList.add('hidden');
   $('mus').textContent = 'Music: ' + (music.isOn() ? 'on' : 'off');
-  $('note').textContent = [save.wings ? 'Mission 01 complete.' : cont ? 'Progress saved at the ' + STAGE_NAME[save.stage].toLowerCase() + '.' : '', save.best !== null && save.best !== undefined ? `Best time on the mountain ${fmt(save.best)}.` : '', `Stamina ${Math.round(save.maxSt || 100)}%. Day ${save.day || 1}, ${hhmm(DAY.t)} hours.`, cloudOK ? 'Your save follows you across your devices.' : 'Saved on this device.'].filter(Boolean).join(' ');
+  $('note').textContent = [paused ? `Day ${save.day || 1}, ${hhmm(DAY.t)} hours. Progress saved.` : l >= 0 ? `Last played: day ${slots[l].day || 1}, ${hhmm(typeof slots[l].clock === 'number' ? slots[l].clock : 330)} hours.` : '', cloudOK ? 'Your saves follow you across your devices.' : 'Saved on this device.'].filter(Boolean).join(' ');
 }
-$('go').onclick = () => { if (!game.started) { const c = canContinue(); begin(c ? save.stage : 'run', c); } start(); };
-$('again').onclick = () => { begin('run'); start(); };
-$('roam').onclick = () => { if (game.stage === 'roam' && game.started) { const c = canContinue(); begin(c ? save.stage : 'run', c); } else beginRoam(); start(); };
+function loadSlot(i) { useSlot(i, false); storeLocal(); if (save.done) beginRoam(true); else { const c = canContinue(); begin(c ? save.stage : 'run', c); } start(); }
+function newGame() { const free = slots.findIndex(s => !used(s)); if (free < 0) return showSlots('new'); useSlot(free, true); begin('run'); start(); }
+function showSlots(kind) {
+  const el = $('slots'); el.textContent = ''; el.classList.remove('hidden'); const h = document.createElement('div'); h.className = 'lab'; h.textContent = kind === 'new' ? 'All three saves are in use. Choose one to replace.' : 'Choose a save'; el.append(h);
+  slots.forEach((sv, i) => { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = `${i + 1} \u00B7 ${slotInfo(sv)}`; if (kind === 'load' && !used(sv)) b.disabled = true;
+    b.onclick = () => { if (kind === 'load') return loadSlot(i); if (used(sv) && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Replace save ${i + 1}? Tap again`; return; } useSlot(i, true); begin('run'); start(); }; el.append(b); });
+}
+function quitToTitle() {   // back to the title with everything saved; the camp goes on standing about behind the menu
+  persist(); game.started = false; game.stage = 'roam'; game.running = false; game.seq++; equip(false); $('timer').classList.add('hidden'); beacon.visible = false; dayReset(DAY.t); placeRoam(); capt.path = []; refreshMenu();
+}
+$('go').onclick = () => { if (game.started) return start(); const l = latest(); if (l < 0) return newGame(); loadSlot(l); };
+$('again').onclick = () => { if (game.started) return quitToTitle(); newGame(); };
+$('load').onclick = () => showSlots('load');
+$('roam').onclick = () => { beginRoam(); start(); };   // kept for the test scripts; the button itself is never shown
+document.addEventListener('visibilitychange', () => { if (document.hidden && game.started && mode !== 'menu') persist(); });
 $('mus').onclick = () => { audioInit(); $('mus').textContent = 'Music: ' + (music.toggle() ? 'on' : 'off'); };
 // full screen, where the window the game sits in allows it
 const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement, fsRoot = document.documentElement, fsAsk = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
@@ -2057,7 +2083,7 @@ const fsLabel = () => { $('fs').textContent = fsNow() ? 'Leave full screen' : 'F
 $('fs').classList.toggle('hidden', !fsAsk);
 $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = fsAsk.call(fsRoot); if (p && p.catch) p.catch(fsNo); } } catch (e) { fsNo(); } };
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
-$('dAgain').onclick = () => { begin('run'); start(); }; $('dRoam').onclick = () => { beginRoam(); start(); };
+$('dRoam').onclick = () => { beginRoam(); start(); };
 $('back').onclick = toMenu;
 $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to sprint \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
@@ -2067,8 +2093,12 @@ $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to spri
     const id = await user.id(); if (!id) return;
     const ref = db.doc('data/users/' + id + '/firstlight2'), snap = await ref.get(), fresh = !(snap.metadata && snap.metadata.fromCache);
     cloudRef = ref; cloudOK = true;
-    if (snap.exists) { const d = snap.data(); if (d && d.v === 1 && d.at && (!save.at || d.at > save.at)) { if (!game.started) { save = JSON.parse(JSON.stringify(d)); if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!Array.isArray(save.chest)) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!Array.isArray(save.carry)) save.carry = ['tags', 'watch', 'canteen']; try { localStorage.setItem('fl2-save', JSON.stringify(save)); } catch (e) {} } } else if (fresh && save.at && (!d || !d.at || save.at > d.at)) cloudPush(); }
-    else if (fresh && save.at) cloudPush();
+    if (snap.exists) {   // save by save, the newer copy wins; a game in progress is never swapped out from under you
+      const d = snap.data(), list = d && d.v === 2 && Array.isArray(d.list) ? d.list : d && d.v === 1 ? [d] : []; let pull = false, push = false;
+      for (let i = 0; i < 3; i++) { const c = list[i], l = slots[i]; if (used(c) && c.v === 1 && (!used(l) || c.at > l.at)) { if (!game.started) { slots[i] = JSON.parse(JSON.stringify(c)); pull = true; } } else if (used(l) && (!used(c) || l.at > c.at)) push = true; }
+      if (pull) { if (!used(slots[slot])) slot = Math.max(0, latest()); if (slots[slot]) { save = fixSave(slots[slot]); if (typeof save.clock === 'number') DAY.t = save.clock; } storeLocal(); }
+      if (push && fresh) cloudPush();
+    } else if (fresh && latest() >= 0) cloudPush();
     if (mode === 'menu') refreshMenu();
   } catch (e) {}
 })();
