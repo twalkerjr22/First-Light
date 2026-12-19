@@ -1174,7 +1174,8 @@ function buildTrooper(gltf) {
     const th = frame(s + 'UpLeg', s + 'Leg'), sh = frame(s + 'Leg', s + 'Foot'), ft = frame(s + 'Foot', s + 'ToeBase', up), toe = frame(s + 'ToeBase', bi[s + 'Toe_End'] !== undefined ? s + 'Toe_End' : J(s + 'ToeBase').add(fwd.clone().multiplyScalar(U * 0.08)), up), m = s === 'Right';
     tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
     tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49, b2: B(s + 'Foot'), k2: 0.4 }], A.boot, { n: 12, down: true, caps: [true, false] });
-    tube([{ f: ft, y: -0.12, w: 0.054, d: 0.058, v: 0.52, oz: -0.038 }, { f: ft, y: -0.035, w: 0.072, d: 0.082, v: 0.62, oz: -0.018 }, { f: ft, y: ft.L * 0.6, w: 0.076, d: 0.062, v: 0.8, oz: -0.018 }, { f: ft, y: ft.L + 0.01, w: 0.078, d: 0.045, v: 0.88, oz: -0.016, b2: B(s + 'ToeBase'), k2: 0.5 }, { f: ft, y: ft.L + 0.05, w: 0.077, d: 0.045, v: 0.93, oz: -0.017 }, { f: ft, y: ft.L + 0.085, w: 0.068, d: 0.042, v: 0.97, oz: -0.018 }, { f: ft, y: ft.L + 0.108, w: 0.044, d: 0.03, v: 1, oz: -0.02 }], A.boot, { n: 12, down: true, turn: Math.PI });
+    { const lv = frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
+      tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
   }
   const g = new THREE.BufferGeometry(), inv = body.bindMatrix.clone().invert(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv);
   for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(inv); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; v.set(nor[i], nor[i + 1], nor[i + 2]).applyMatrix3(nm).normalize(); nor[i] = v.x; nor[i + 1] = v.y; nor[i + 2] = v.z; }
@@ -1185,6 +1186,16 @@ function buildTrooper(gltf) {
   }
   for (const o of originals) o.parent.remove(o); for (const k in shapes) holder.remove(shapes[k]);
   trooper = { src, holder, shapes, clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
+  { const mx = new THREE.AnimationMixer(src), bones = {}, flat = {}, pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), oq = new THREE.Quaternion(); src.traverse(o => { if (o.isBone) bones[o.name] = o; });
+    const feet = Object.keys(bones).filter(n => /(Left|Right)Foot$/.test(n)), toes = Object.keys(bones).filter(n => /(Left|Right)ToeBase$/.test(n)), C = trooper.clips, idle = mx.clipAction(C.Idle), toe0 = {};
+    idle.play(); mx.setTime(0); src.updateMatrixWorld(true); for (const n of feet) flat[n] = bones[n].getWorldQuaternion(new THREE.Quaternion()); for (const n of toes) toe0[n] = bones[n].quaternion.toArray(); idle.stop();
+    for (const [name, k] of [['Walk', 0.9], ['Run', 0.6]]) { const clip = C[name], act = mx.clipAction(clip), done = []; act.play();
+      for (const n of feet) { const tr = clip.tracks.find(t => t.name === n + '.quaternion'); if (!tr) continue; const out = Float32Array.from(tr.values);
+        for (let i = 0; i < tr.times.length; i++) { mx.setTime(Math.min(tr.times[i], clip.duration - 1e-4)); src.updateMatrixWorld(true); bones[n].parent.getWorldQuaternion(pq); fq.copy(pq).invert().multiply(flat[n]); oq.fromArray(tr.values, i * 4).slerp(fq, k).toArray(out, i * 4); }
+        done.push([tr, out]); }
+      act.stop(); for (const [tr, out] of done) tr.values = out;
+      for (const n of toes) { const tr = clip.tracks.find(t => t.name === n + '.quaternion'); if (tr) for (let i = 0; i < tr.times.length; i++) tr.values.set(toe0[n], i * 4); } }
+    mx.stopAllAction(); mx.uncacheRoot(src); for (const n in bones) { } }
   stats.trooperTris = pos.length / 9; trooperSkin = tex;
 }
 
@@ -1201,7 +1212,7 @@ const men = [], mates = [], cadre = {}, SKINS = {}, tp = {}, tmpO = { lift: 0, m
 let squadState = 'hold', frameNo = 0;
 // the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to a deep Mediterranean tan, hair from blond to black,
 // and every measurement of the face (eye spacing and shape, brows, nose, mouth) moved about; each man also gets his own height and head shape
-const SK = { fair: 0xe2b48f, light: 0xd3a07a, sun: 0xc48f68, tan: 0xb67b59, gold: 0xba855c, olive: 0xa9764e, bronze: 0xa06c46 };   // fair through to a deep Mediterranean tan
+const SK = { fair: 0xe2b48f, light: 0xd3a07a, sun: 0xc48f68, tan: 0xb67b59, gold: 0xba855c, olive: 0xae7c54, bronze: 0xa8744c };   // fair through to a deep Mediterranean tan
 const HR = { black: 0x15110d, dark: 0x2a1f16, brown: 0x4a3523, sandy: 0x8a6a3c, red: 0x7a3a1c, blond: 0xb89a5a, grey: 0x77736b };
 const PTK = { jacket: 0xdcd7c8 };
 const LOOKS = {
