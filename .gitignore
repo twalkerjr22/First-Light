@@ -1,0 +1,4 @@
+dist/
+tests/.root/
+tests/.out/
+node_modules/

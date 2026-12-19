@@ -1,0 +1,17 @@
+#!/bin/bash
+# Build the test page, serve it on port 8767, and run the checks in a headless browser.
+#   tests/run.sh                      every check
+#   tests/run.sh menu camp-day        just those
+#   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
+# The libraries come from $FL_NODE_MODULES (three@0.170.0 and @dgreenheck/ez-tree@1.1.0); Playwright and Chrome are expected
+# where this workspace has them (see the import at the top of each check).
+set -e
+cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$ROOT/tests/.out"
+[ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
+for f in sky_rgb.png sky_e.png soldier.json dirt_color.jpg dirt_normal.jpg; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
+python3 tools/build.py --test "$TR"
+(cd "$TR" && exec python3 -m http.server 8767 >/dev/null 2>&1) & SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5
+cd "$ROOT/tests/.out"
+if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
+for t in ${@:-menu bunk camp-day first-day}; do echo "== $t"; node "$ROOT/tests/$t.mjs"; done

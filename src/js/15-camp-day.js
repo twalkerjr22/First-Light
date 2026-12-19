@@ -1,0 +1,137 @@
+// ---------- the camp day: a clock from reveille to lights out, and a platoon that lives by it ----------
+const CALLS = [   // minutes after midnight
+  { at: 330, id: 'reveille', name: 'Reveille', what: 'Roll call. Take your post in front of the platoon on the parade ground.' },
+  { at: 360, id: 'pt', name: 'Physical training', what: 'Calisthenics on the parade ground. The mountain is there if you want it.' },
+  { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats under the mess fly, east of the parade ground.' },
+  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is on the firing line. Your rifle is on the sandbags.' },
+  { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
+  { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
+  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks behind the flagpole.' },
+];
+const DAY = { rate: 0.66, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };   // rate: game minutes to a real second, so reveille to lights out is 25 minutes
+const FORM = { x: 6, z: -5 }, POST = { x: FORM.x + 1.3, z: FORM.z - 5.2 };
+const hhmm = t => { const m = Math.floor(t) % 1440; return String(m / 60 | 0).padStart(2, '0') + String(m % 60).padStart(2, '0'); };
+const callIndex = t => { let i = CALLS.length - 1; for (let k = 0; k < CALLS.length; k++) if (CALLS[k].at <= t) i = k; return t < CALLS[0].at ? CALLS.length - 1 : i; };
+const nextCall = () => CALLS[(DAY.idx + 1) % CALLS.length];
+const inCamp = () => game.stage === 'roam' && game.started;
+function bugle(kind) {   // a bugle is three or four notes of one chord; each call is its own figure on them
+  const G = 392, Cn = 523.25, E = 659.25, H = 784, fig = { reveille: [[G, 1], [Cn, 1], [E, 1], [Cn, 1], [G, 1], [Cn, 1], [E, 2], [Cn, 1], [E, 1], [H, 1], [E, 1], [Cn, 1], [E, 1], [Cn, 3]], mess: [[Cn, 1], [E, 1], [H, 2], [E, 1], [Cn, 1], [E, 2], [Cn, 1], [G, 1], [Cn, 4]], assembly: [[G, 1], [Cn, 2], [Cn, 1], [E, 2], [Cn, 1], [G, 3]], taps: [[G, 3], [G, 1.5], [Cn, 7], [G, 3], [Cn, 1.5], [E, 7]] }[kind] || [], u = kind === 'taps' ? 0.2 : 0.125;
+  let t = 0; for (const [f, n] of fig) { tone(f, n * u * 0.92, 0.075, 'triangle', t); tone(f * 2, n * u * 0.9, 0.018, 'square', t); t += n * u; }
+}
+const CALL_LINE = {
+  reveille: ['assembly', 'Sgt. Hale', 'Baker Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
+  mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
+  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That is the duty day, sir. The men are on their own time until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
+};
+const DAY_TALK = {
+  reveille: ['All present, sir. Some of us only just.', 'Cold for Georgia this morning, sir.'], pt: ['Side-straddle hop, sir. The sergeant counts and we suffer.', 'I joined to jump out of airplanes, sir. Nobody mentioned this part.'],
+  mess: ['Powdered eggs again, sir. You get used to them, they tell me.', 'The coffee will hold a spoon upright, sir.', 'Sit down, sir. There is room on the bench.'], range: ['Wind is left to right this morning, sir.', 'Sergeant Tolliver says squeeze. I keep squeezing, sir.'],
+  drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
+};
+function dayHud() {
+  const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
+  if ($('objK').textContent !== k) $('objK').textContent = k;
+  if ($('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+  const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); }
+}
+function dayState() {
+  const t = DAY.t, camp = inCamp(); DAY.since = ((t - CALLS[DAY.idx].at + 1440) % 1440) / DAY.rate;
+  DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
+  if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
+}
+function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
+  const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
+  const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
+  if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }
+}
+function dayWake(snap) {   // every man up and out of his blankets
+  mates.forEach((m, k) => { if (m.asleep) { const s = sleepers.spots[k]; m.asleep = false; if (s && !snap) { m.x = s.tx; m.z = s.tz - 3.2; m.via = [[s.tx, 30.5], [66, 24]]; } } m.task = null; m.wait = 0; m.locked = false; if (snap) { m.via = null; m.snap = true; } });
+  for (const s of sleepers.mates) s.visible = false;
+}
+function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
+  const b = DAY.block, p = player;
+  if (b !== 'taps') dayWake(false);
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (!m.via || !m.via.length) m.via = m.x > 56.5 && m.x < 69.6 && Math.abs(m.z - MESS.z) < 4.4 && b !== 'mess' ? [[m.aisle || 68.2, m.z], [m.aisle || 68.2, MESS.north], [55.4, MESS.north]] : null; if (seated) m.mode = 'stand'; });
+  DAY.was = b; DAY.present = false; DAY.live = true;
+  if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
+}
+function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
+  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); say(who, text, 5.5);
+  beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
+  DAY.lastMin = -1; dayHud();
+}
+function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
+  DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
+  for (const m of men) if (m.amb) m.away = DAY.night;
+  beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
+  DAY.lastMin = -1; dayHud(); dayTint();
+}
+function dayReset(t) {   // the mission runs on its own morning: everyone awake, nobody at table
+  DAY.t = t; DAY.idx = callIndex(t); DAY.block = CALLS[DAY.idx].id; mates.forEach(m => { m.asleep = false; m.task = null; m.via = null; m.locked = false; m.snap = false; m.lift = 0; }); for (const s of sleepers.mates) s.visible = false;
+  for (const m of men) m.away = false; dayState(); dayTint();
+}
+function dayTick(dt) {
+  const camp = inCamp();
+  if (!camp && DAY.t >= 990) { dayTint(); return; }   // a morning's training never runs past the afternoon
+  const was = DAY.t; DAY.t += dt * DAY.rate; if (DAY.t >= 1440) DAY.t -= 1440;
+  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); }
+  const i = callIndex(DAY.t);
+  if (i !== DAY.idx) {
+    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
+    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(true); save.clock = DAY.t; persist();
+  }
+  dayState();
+  if (camp) {
+    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); }
+    if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
+  }
+  dayTint();
+}
+// where a man of the platoon belongs at this hour, and what he does when he gets there
+function stepTo(m, x, z, dt, tol, base = 0) {
+  const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d <= tol) return true;
+  const sp = d > 8 ? 4.9 : Math.min(2.2, 0.9 + d * 0.9) + base, st = Math.min(d, sp * dt); m.x += dx / d * st; m.z += dz / d * st; m.yaw = Math.atan2(dx, dz); m.mode = sp > 3 ? 'run' : 'walk'; m.speed = sp; m.lift = 0; m.ph += dt * 6;
+  return d - st <= tol;
+}
+function dayMate(m, dt) {
+  const k = m.k, b = DAY.block, n = mates.length, cols = n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;
+  if (m.asleep) { m.speed = 0; m.lift = 0; return; }
+  let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
+  if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
+  else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
+  else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
+  else if (b === 'drill') { const rows = Math.ceil(n / 3); tx = -drill.x + ((k / 3 | 0) - (rows - 1) / 2) * 1.25; tz = -5 + (k % 3 - 1) * 1.05; yaw = -drill.dir * Math.PI / 2; md = 'march'; moving = true; }
+  else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
+  else if (b === 'mess') {   // through the serving line, then to his place on the bench
+    const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
+    if (m.snap) m.task = 2;
+    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; m.via = m.x < 68 ? [[Math.min(m.x, 55.4), MESS.north], [68.3, MESS.north]] : null; } }
+    if (m.task === 0) { tx = MESS.cx - 0.95; tz = MESS.z + (k % 3 - 1) * 1.7 - 0.6; yaw = Math.PI / 2; if (m.locked && (m.wait = (m.wait || 0) + dt) > 2.0) { m.task = 2; m.wait = 0; m.locked = false; m.via = [[68.3, MESS.north], [m.aisle, MESS.north], [m.aisle, sz]]; } }
+    if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
+  } else {   // lights out: to his tent, to his cot, and under the blanket
+    const s = sleepers.spots[k];
+    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; m.via = [...(m.via || []), [66, 24], [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
+      tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
+  }
+  if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }
+  if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
+  const d = Math.hypot(tx - m.x, tz - m.z);
+  if (d > (m.locked ? (moving ? 1.5 : 0.3) : 0.14)) { m.locked = false; stepTo(m, tx, tz, dt, 0.14, moving ? 1.55 : 0); return; }
+  m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = md;
+  if (moving) { m.yaw = yaw; m.speed = 1.55; return; }
+  turn(m, yaw, dt); m.speed = 0;
+  if (md === 'jacks') { m.ph += dt * 5.2; m.lift = Math.abs(Math.cos(m.ph)) * 0.07; }
+  else if (md === 'sit') { m.ph += dt * 2.2; m.lift = -0.43; }
+  else if (md === 'aim') m.aim = true;
+}
+function haleCtrl(s, dt) {   // the first sergeant takes the roll in front of the platoon, and otherwise keeps the gate
+  const form = inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt'), px = form ? FORM.x - 1.3 : -3, pz = form ? FORM.z - 5.2 : -33.6;
+  if (!stepTo(s, px, pz, dt, 0.25)) return;
+  s.mode = 'stand'; s.speed = 0; s.lift = 0; if (form) turn(s, 0, dt); else watch(s, dt);
+}
+// your bunk: by day you can lie down until the next call; at night you sleep until reveille
+const napTime = () => inCamp() && DAY.t >= 330 && DAY.t < 1320;
+const bunkLabel = () => napTime() ? 'Rest on your bunk until ' + (nextCall().id === 'taps' ? 'lights out' : nextCall().name.toLowerCase()) : 'Sleep in your bunk';
+

@@ -1,0 +1,209 @@
+// ---------- the men: the cadre, your platoon, and everyone else going about the morning ----------
+const footGeo = new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2), footMat = new THREE.MeshBasicMaterial({ map: glowTex([[0, 'rgba(0,0,0,.62)'], [0.45, 'rgba(0,0,0,.34)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+const UP = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
+const footMesh = new THREE.InstancedMesh(footGeo, footMat, 72); footMesh.frustumCulled = false; footMesh.renderOrder = 2; footMesh.count = 0; scene.add(footMesh);
+const TLEN = TR.length - 1, SEGLEN = trailCurve.getLength() / TLEN, TL = TLEN * SEGLEN, startS = 0;
+function trailAt(s, out) { const f = clamp(s / SEGLEN, 0, TLEN - 1e-3), i = f | 0, u = f - i, a = TR[i], b = TR[i + 1]; out.x = lerp(a.x, b.x, u); out.z = lerp(a.z, b.z, u); const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; out.dx = (b.x - a.x) / L; out.dz = (b.z - a.z) / L; return out; }
+// the trail, carried on south of the gate into camp so the platoon can form up there (negative distances)
+function lineAt(s, out) { if (s >= 0) return trailAt(s, out); out.x = 0; out.z = -38 - s; out.dx = 0; out.dz = -1; return out; }
+function setAnim(r, name, scale = 1) { if (r.cur !== name) { const a = r.acts[name], b = r.acts[r.cur]; a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (b) b.fadeOut(0.25); r.cur = name; } r.acts[name].timeScale = scale; }
+const men = [], mates = [], cadre = {}, SKINS = {}, tp = {}, tmpO = { lift: 0, mode: 'run' };
+let squadState = 'hold', frameNo = 0;
+// the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to a deep Mediterranean tan, hair from blond to black,
+// and every measurement of the face (eye spacing and shape, brows, nose, mouth) moved about; each man also gets his own height and head shape
+const SK = { fair: 0xe2b48f, light: 0xd3a07a, sun: 0xc48f68, tan: 0xb67b59, gold: 0xba855c, olive: 0xae7c54, bronze: 0xa8744c };   // fair through to a deep Mediterranean tan
+const HR = { black: 0x15110d, dark: 0x2a1f16, brown: 0x4a3523, sandy: 0x8a6a3c, red: 0x7a3a1c, blond: 0xb89a5a, grey: 0x77736b };
+const PTK = { jacket: 0xdcd7c8 };
+const LOOKS = {
+  od0: {},
+  od1: { seed: 3, uni: { skin: SK.olive, hair: HR.black }, eye: '#33241a', face: { nose: 1.15, mouth: 22, lipT: 3.8, brow: 7.5, blush: 0.12 } },
+  od2: { seed: 7, uni: { skin: SK.fair, hair: HR.sandy }, eye: '#5a7a4a', freckles: true, face: { eyeGap: 25, nose: 0.9, mouth: 19, brow: 5 } },
+  od3: { seed: 15, uni: { skin: SK.bronze, hair: HR.black }, eye: '#2e2018', stubble: true, face: { nose: 1.2, mouth: 22, brow: 8, browTilt: 2, eyeW: 12, blush: 0.1 } },
+  od4: { seed: 17, uni: { skin: SK.light, hair: HR.black }, eye: '#3a2a1c', stubble: true, face: { brow: 9, browTilt: 3, eyeGap: 29, nose: 1.1 } },
+  od5: { seed: 19, uni: { skin: SK.olive, hair: HR.dark }, eye: '#4a3a2a', moustache: true, face: { eyeH: 5, eyeW: 10, nose: 1.15, mouth: 20 } },
+  od6: { seed: 21, uni: { skin: SK.fair, hair: HR.red }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 26, brow: 5.5, mouth: 22, smile: -2, blush: 0.3 } },
+  od7: { seed: 23, uni: { skin: SK.gold, hair: HR.dark }, eye: '#3a2a1c', face: { nose: 1.1, mouth: 22, lipT: 3.8, blush: 0.12, eyeGap: 28, scar: true } },
+  od8: { seed: 25, uni: { skin: SK.tan, hair: HR.blond }, eye: '#6a8a5a', face: { eyeH: 7, eyeW: 12, brow: 5, mouth: 18, nose: 0.95, mole: true } },
+  od9: { seed: 27, uni: { skin: SK.sun, hair: HR.black }, eye: '#2e2018', face: { eyeH: 4.3, eyeW: 11.5, lid: 1, brow: 6, browTilt: -2, nose: 1.05, mouth: 20 } },
+  hale: { seed: 11, rank: 'sgt', uni: { skin: 0xbd8560, hair: HR.dark }, eye: '#4a3a2a', stubble: true, face: { old: true, bags: true, brow: 7.5 } },
+  whitlock: { seed: 29, rank: 'sgt', uni: { skin: SK.olive, hair: HR.black }, eye: '#2e2018', face: { nose: 1.15, lipT: 3.8, blush: 0.1, old: true, mouth: 23, brow: 8 } },
+  baines: { seed: 31, rank: 'cpl', uni: { skin: SK.light, hair: HR.sandy }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 25, brow: 5, mouth: 19, nose: 0.92 } },
+  tolliver: { seed: 33, rank: 'sgt', uni: { skin: SK.olive, hair: HR.grey }, eye: '#4a5f6e', moustache: true, face: { old: true, bags: true, brow: 8, browTilt: 2 } },
+  nco: { seed: 35, rank: 'sgt', uni: { skin: SK.tan, hair: HR.brown }, eye: '#4a3a2a', stubble: true, face: { brow: 8, browTilt: 3, nose: 1.1, mouth: 22 } },
+  pt0: { seed: 5, tee: true, bare: true, uni: { ...PTK, skin: 0xbf8560, hair: HR.dark } },
+  pt1: { seed: 9, tee: true, bare: true, uni: { ...PTK, skin: SK.olive, hair: HR.black }, eye: '#33261a', face: { nose: 1.15, mouth: 22, brow: 7.5 } },
+  pt2: { seed: 37, tee: true, bare: true, uni: { ...PTK, skin: SK.fair, hair: HR.blond }, eye: '#5b7f9a', face: { eyeGap: 26, brow: 5, mouth: 19 } },
+  pt3: { seed: 39, tee: true, bare: true, uni: { ...PTK, skin: SK.bronze, hair: HR.dark }, eye: '#2e2018', face: { nose: 1.2, mouth: 23, eyeW: 12, browTilt: 2 } },
+  officer: { seed: 13, cap: true, web: false, rank: 'none', moustache: true, uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: 0xc49272, hair: 0x4a3a2a, patch: 0x9a8a6e }, face: { old: true, brow: 7.5, browTilt: 3, mouth: 19 } },
+};
+const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
+const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
+function makeMan(look, x, z, yaw, mode, ctrl) {
+  const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
+  if (!SKINS[key]) { let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
+  trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
+  const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
+  o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
+  const m = { o, mesh, mx, acts, cur: null, B, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null };
+  o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
+  setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
+}
+// turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
+const mv = new THREE.Vector3(), mq = new THREE.Quaternion(), mw = new THREE.Quaternion(), mpq = new THREE.Quaternion(), ma = new THREE.Vector3(), mb = new THREE.Vector3(), mm = new THREE.Matrix4(), ms = new THREE.Vector3(1, 1, 1), mz = new THREE.Vector3(0, 0, 0);
+function point(m, bone, child, r, u, f) {
+  if (!bone || !child) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+  mv.set(-c * r + s * f, u, s * r + c * f).normalize(); ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize();
+  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); bone.quaternion.copy(mpq.invert()).multiply(mq).multiply(mw); bone.updateMatrixWorld(true);
+}
+function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
+  const B = m.B, md = m.mode;
+  if (md === 'hips') for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.7, -0.7, -0.28); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.6, -0.72, 0.34); }
+  else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
+  else if (md === 'aim') { point(m, B.RightArm, B.RightForeArm, 0.5, -0.62, 0.36); point(m, B.RightForeArm, B.RightHand, -0.56, 0.3, 0.76); point(m, B.LeftArm, B.LeftForeArm, 0.3, -0.42, 0.86); point(m, B.LeftForeArm, B.LeftHand, 0.44, 0.24, 0.86); }
+  else if (md === 'crawl') { const sn = Math.sin(m.ph);
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
+    point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
+  else if (md === 'sit') { const eat = Math.max(0, Math.sin(m.ph + m.seed * 3));   // on a bench: thighs level, shins down, forearms on the table, one hand going to his mouth now and then
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.22, -0.8, 0.46); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.34, 0.1 + (s > 0 ? eat * 0.95 : 0), 0.9 - (s > 0 ? eat * 0.5 : 0)); } }
+}
+// --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
+function courseStep(o, x, z) {
+  let y = 0;
+  for (const h of [61, 69, 77]) { const u = (x - h) / 1.25; if (Math.abs(u) < 1) y = Math.max(y, 0.95 * (1 - u * u)); }
+  { const u = (x - 110) / 1.3; if (Math.abs(u) < 1) y = Math.max(y, 1.3 * (1 - u * u)); }
+  const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
+  if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
+  o.lift = y; o.mode = x > 87.2 && x < 102.3 ? 'crawl' : 'run';
+  return o.mode === 'crawl' ? 2.7 : onLog ? 3.4 : 6.4;
+}
+const inLane = s => s.x > 50 && s.x < 147.2 && Math.abs(s.z - CZ) < 3.4;
+const turn = (s, yaw, dt) => { let d = yaw - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); s.yaw += d * Math.min(1, dt * 4); };
+function follow(s, path, dt, speed) {   // walk a list of waypoints; true once there is nowhere left to go
+  if (!path || !path.length) return true;
+  const [tx, tz] = path[0], dx = tx - s.x, dz = tz - s.z, dist = Math.hypot(dx, dz);
+  let sp = Math.min(speed, 1.2 + dist * 1.5), mode = sp > 3 ? 'run' : 'walk', y = 0;
+  if (inLane(s)) { sp = Math.min(sp, courseStep(tmpO, s.x, s.z)); y = tmpO.lift; if (tmpO.mode === 'crawl') mode = 'crawl'; }
+  const step = Math.min(dist, sp * dt); if (dist > 1e-3) { s.x += dx / dist * step; s.z += dz / dist * step; s.yaw = Math.atan2(dx, dz); }
+  s.lift = y; s.mode = mode; s.speed = sp; s.ph += dt * 6;
+  if (dist < 0.35) path.shift();
+  return false;
+}
+const exitLane = s => (inLane(s) || (s.x > 146 && s.x < 153 && Math.abs(s.z - CZ) < 3.4)) ? [[151.8, s.z], [152.6, -3.4]] : [];
+const watch = (s, dt) => { const dx = player.x - s.x, dz = player.z - s.z, near = dx * dx + dz * dz < 900 && mode !== 'menu'; turn(s, near ? Math.atan2(dx, dz) : s.home, dt); };
+// the captain walks to each event, briefs the platoon and shows how it is done
+const capt = { path: [], speed: 5.6, go(pts, speed = 5.6) { capt.path = pts.map(p => p.slice()); capt.speed = speed; }, idle: () => capt.path.length === 0 };
+const LANE_OFF = [2.5, -2, 4.2, -3.6, 6, -5.2, 7.6, -6.8, 9.2, -8.4, 10.8, -10];
+const STATION = k => [38 + (k % 6) * 1.5, -1.6 + (k / 6 | 0) * 1.5], rangeSlot = k => [-45.4, RZ + (k < 6 ? -(k + 1) : k - 5) * 2.15];
+const ROAM = [[-10, -26.5], [30, -9], [-13, 27.4]];
+const roamSpot = k => { const c = ROAM[k % 3], a = (k / 3 | 0) * 1.571 + (k % 3) * 0.7; return [c[0] + Math.sin(a) * 1.35, c[1] + Math.cos(a) * 1.35, Math.atan2(-Math.sin(a), -Math.cos(a))]; };
+function squadMode(m) { squadState = m; if (m === 'gate') mates.forEach(q => { q.s = -(2.4 + q.row * 1.9); q.v = 0; q.dir = 1; q.path = null; lineAt(q.s, tp); q.x = tp.x - tp.dz * q.lat; q.z = tp.z + tp.dx * q.lat; q.yaw = Math.PI; q.lift = 0; }); }
+function placeRoam() { mates.forEach((q, k) => { const [x, z, f] = roamSpot(k); Object.assign(q, { x, z, yaw: f, face: f, path: null, rest: k % 3 === 1 ? 'hips' : 'stand', lift: 0, v: 0, speed: 0 }); }); }
+function mateRun(m, dt) {   // on the mountain: keep station on the lieutenant, the front pair beside him, the rest close behind (and leading him home on the way down)
+  if (squadState === 'follow') { const want = trackS - (m.row === 0 ? -0.4 : m.row * 2.3 + 0.6), d = want - m.s, top = player.down > 0 ? 0 : 8.6; m.v = lerp(m.v, Math.abs(d) < 0.35 ? 0 : clamp(d * 1.5 + trackV * 0.85, -top, top), 1 - Math.exp(-dt * 5)); if (Math.abs(m.v) > 0.3) m.dir = Math.sign(m.v); }
+  else m.v = lerp(m.v, 0, 1 - Math.exp(-dt * 5));
+  m.s = clamp(m.s + m.v * dt, -40, TL - 1); const sp = Math.abs(m.v); m.mode = sp > 2.4 ? 'run' : sp > 0.3 ? 'walk' : 'stand'; m.speed = sp; m.lift = 0;
+  lineAt(m.s, tp); m.x = tp.x - tp.dz * m.lat; m.z = tp.z + tp.dx * m.lat; m.yaw = Math.atan2(tp.dx * m.dir, tp.dz * m.dir);
+}
+function mateCtrl(m, dt) {
+  const st = game.stage, k = m.k; m.aim = false;
+  if (st === 'roam' && game.started) return dayMate(m, dt);   // in camp the platoon lives by the clock
+  if (st === 'run' && squadState !== 'hold') return mateRun(m, dt);
+  if (st === 'course' && game.cp >= 1) {   // on the course with you: each man holds a place ahead of or behind you and takes every obstacle
+    m.path = null; const lz = CZ + [-2.3, -0.8, 0.8, 2.3][k % 4], xt = clamp(player.x + LANE_OFF[k], 46, 148.6 + (k % 6) * 1.3);
+    if (m.x < 49.8) { const tx = Math.min(Math.max(xt, m.x), 50), dx = tx - m.x, dz = lz - m.z, dist = Math.hypot(dx, dz); if (dist > 0.15 && xt > 47) { const step = Math.min(dist, 5.8 * dt); m.x += dx / dist * step; m.z += dz / dist * step; m.yaw = Math.atan2(dx, dz); m.mode = 'run'; m.speed = 5.8; } else { m.mode = 'stand'; m.speed = 0; } m.lift = 0; }
+    else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }
+    return;
+  }
+  if (m.path && m.path.length) { follow(m, m.path, dt, 5.8); return; }
+  m.lift = 0; m.speed = 0; m.mode = 'stand';
+  if (st === 'range') { turn(m, -Math.PI / 2, dt); if (game.cp === 1 && mode === 'play' && m.x < -40) { m.mode = 'aim'; m.aim = true; } }
+  else if (st === 'course') turn(m, Math.PI, dt);
+  else if (st === 'roam' || !game.started) { m.mode = m.rest || 'stand'; if (m.face !== undefined) turn(m, m.face, dt); }
+}
+const drill = { x: -18, dir: 1, t: 0 };
+function buildMen() {
+  const hi = !LOW;
+  const named = (m, n) => { m.name = n; return m; };
+  cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
+  cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
+  cadre.baines = named(makeMan('baines', 48.6, -5.4, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
+  cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
+  for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
+  placeRoam();
+  // a platoon drilling on the parade ground, in step
+  const R = hi ? 3 : 2;
+  for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(OD[(r * 3 + c + 4) % 10], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
+  makeMan('nco', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
+  // another platoon at calisthenics inside the gate
+  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 20 + c * 2.3, -27 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
+  makeMan('nco', 24.6, -32, 0, 'hips');
+  // men going about their business along the company street
+  for (const [ax, az, bx2, bz] of [[-58, 27.5, 52, 27.5], [44, 26.2, -40, 26.2], [58, 27, 98, 30], [-30, 28.5, -74, 36], [16, 29.5, -8, 41.5], [-58, 33, -58, 4]].slice(0, hi ? 6 : 3)) {
+    const st = { k: lrnd(), dir: 1, len: Math.hypot(bx2 - ax, bz - az) };
+    makeMan(OD[(men.length * 3) % 10], ax, az, 0, 'walk', (s, dt) => { st.k += st.dir * 1.35 * dt / st.len; if (st.k > 1) st.dir = -1; if (st.k < 0) st.dir = 1; s.x = lerp(ax, bx2, st.k); s.z = lerp(az, bz, st.k); s.yaw = Math.atan2((bx2 - ax) * st.dir, (bz - az) * st.dir); s.speed = 1.35; });
+  }
+  // other platoons running the mountain, keeping to the right of the trail
+  for (let q = 0, nq = hi ? 2 : 1; q < nq; q++) for (let k = 0; k < 3; k++) {
+    const st = { d: clamp(TL * (0.3 + q * 0.4) - k * 1.9, 2, TL - 2), dir: q === 1 ? -1 : 1, lat: 1.2 + (k & 1) * 0.8, v: 4.3 + q * 0.25 };
+    makeMan(PT[(q * 3 + k) % 4], 0, 0, 0, 'run', (s, dt) => { st.d += st.dir * st.v * dt; if (st.d > TL - 2.5) st.dir = -1; if (st.d < 2.5) st.dir = 1; trailAt(st.d, tp); const fx = tp.dx * st.dir, fz = tp.dz * st.dir; s.x = tp.x - fz * st.lat; s.z = tp.z + fx * st.lat; s.yaw = Math.atan2(fx, fz); s.speed = st.v; });
+  }
+  if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
+  makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
+  for (const m of men) if (!m.mate) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
+  buildSleepers(mates.length);
+  stats.men = men.length;
+}
+function resetMen() { squadMode('gate'); const r = cadre.rourke, h = cadre.hale; r.x = 3; r.z = -33.6; r.yaw = 0; r.lift = 0; capt.path = []; h.x = -3; h.z = -33.6; h.yaw = 0; }
+// everyone moves to the next event when the stage changes
+function onStage(stage) {
+  const r = cadre.rourke;
+  if (stage === 'run') capt.go(Math.hypot(r.x - 3, r.z + 33.6) > 1 ? [...exitLane(r), [3, -33.6]] : []);
+  if (stage === 'course') capt.go(game.retry.course ? [...exitLane(r), [148.6, -4.6]] : [...(r.z < -20 ? [[6, -27]] : exitLane(r)), [41.75, -6.4]]);
+  if (stage === 'range') capt.go([...exitLane(r), ...(r.x > 0 ? [[44, -2.2], [-30, -12]] : []), [-41.2, -15.6]]);
+  mates.forEach((m, k) => { m.path = null; if (stage === 'course') m.path = [...exitLane(m), ...(m.x > 60 ? [[47, -3.4]] : []), STATION(k)]; if (stage === 'range') m.path = [...exitLane(m), ...(m.x > 0 ? [[44, -2.2], [-30, -12]] : []), rangeSlot(k)]; });
+}
+const camP = new THREE.Vector3(), tmpV = new THREE.Vector3();
+function updateMen(dt) {
+  frameNo++; drill.t += dt; drill.x += drill.dir * 1.55 * dt; if (drill.x > 22) drill.dir = -1; if (drill.x < -22) drill.dir = 1;
+  let nf = 0;
+  for (const m of men) {
+    if (m.ctrl) m.ctrl(m, dt);
+    const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
+    const vis = d2 < 240 * 240 && !m.away && !m.asleep;
+    if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
+    const gy = heightAt(m.x, m.z), md = m.mode, o = m.o;
+    if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
+    else { o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x, gy + m.lift - 0.01, m.z); }
+    m.mesh.castShadow = d2 < 60 * 60;
+    if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
+    if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
+    const far = d2 > 70 * 70;
+    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
+    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
+  }
+  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true;
+}
+// talking to the men
+const TALK = {
+  'Capt. Rourke': ['You have somewhere to be, Lieutenant.', 'An officer does not wait to be told twice.', 'I expect more from you than from them. Remember that.', 'When I am satisfied, Mercer, you will be the first to know.'],
+  'Sgt. Hale': ['He is hard on you because the Germans will be harder, sir.', 'Fill your canteen before the climb, sir. Water point is right there.', 'Pace yourself and you will beat his clock.', 'Good men, your platoon. They will follow you if you give them a reason.'],
+  'Cpl. Baines': ['The stopwatch does not lie, sir.', 'Jump early on the wall. Everybody jumps late.', 'Slow on the log, fast everywhere else.'],
+  'S/Sgt. Tolliver': ['Front sight, sir. Keep your eye on the front sight.', 'Eight rounds. You will hear the clip sing when it is empty.', 'Squeeze. Let the shot surprise you.'],
+  'Sgt. Whitlock': ['Platoon is with you, sir. Set the pace and we will hold it.', 'I have had worse officers, sir. Not many better yet. We will see.'],
+  'Cpl. Dunne': ['The captain is in a mood, sir. He is always in a mood.', 'Heard we ship out before the leaves turn. Just a rumor.'],
+  'Pfc. Marchetti': ['My mother thinks I am a cook, sir. Do not tell her about the airplanes.'],
+  'Pvt. Hollis': ['Fifty dollars a month extra for jumping, sir. That is why I am here.'],
+  'Pvt. Brennan': ['Permission to never see this mountain again, sir?'],
+  'Pvt. Oyler': ['I grew up on a farm, sir. This is still worse than haying.'],
+  'Pvt. Lindqvist': ['First time I have been warm since Minnesota, sir.'],
+  'Pvt. Castellano': ['You think the food is better in England, Lieutenant?'],
+  'Pvt. Rudd': ['I counted the steps up the mountain once, sir. Lost count twice.'],
+  'Pfc. Novak': ['Keep your canteen full, sir. There is a water point by the gate.'],
+  'Pvt. Avery': ['They say the jump towers are next week. I am not scared, sir. Much.'],
+  'T/5 Pruitt': ['Blisters, sir? See me after. Everybody has blisters.'],
+};
+const STAGE_TALK = { run: ['Do not sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['The wire is lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, do not jerk. That is all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We will be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I do not trust it.'] };
+function talk(s) { const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
+

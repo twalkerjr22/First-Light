@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Light · New look</title>
+<meta name="claude:search" content="First Light, an original first-person WWII soldier RPG in a painted low-poly look. You are a paratrooper lieutenant at Camp Toccoa in 1942: a first day on the mountain, the obstacle course and the rifle range, then camp life on a clock from reveille to lights out, with your platoon, a mess, your bunk and footlocker, and three saves.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>/*{{STYLE}}*/</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","ez-tree":"https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="badge" class="hidden"></div>
+<button id="back" class="ghost hidden">Menu</button>
+<div id="hint" class="hidden"></div>
+<div id="night"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
+<div id="hud" class="hidden">
+  <div id="objective"><div class="k" id="objK">Objective</div><div class="v" id="objV"></div><div id="objSteps"></div></div>
+  <div id="timer" class="hidden"><span id="timerV">0:00.0</span><small id="timerK"></small></div>
+  <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div></div>
+  <div id="ammo" class="hidden"><div class="lab">Rifle · .30 cal</div><div class="v"><b id="ammoV">8</b> <span id="ammoR">/ 16</span></div></div>
+  <div id="cross"></div><div id="hit"></div><div id="tags"></div>
+  <div id="mark" class="hidden"><i></i><span id="markV"></span></div>
+  <div id="sub"></div><div id="toast"></div>
+  <canvas id="mini" width="280" height="280"></canvas>
+  <div id="prompt"></div>
+</div>
+<button id="bUse" class="tb hidden">Use</button>
+<div id="bigmap" class="hidden"><canvas id="big" width="900" height="900"></canvas><div id="legend"></div></div>
+<div id="chest" class="hidden"><div class="card">
+  <div class="tag">Your footlocker · Lt. D. Mercer</div>
+  <div class="cols"><div><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
+  <p id="chDesc">Tap a thing to look at it.</p><button id="chClose">Close the lid</button>
+</div></div>
+<button id="bJump" class="tb hidden">Jump</button><button id="bCrouch" class="tb hidden">Crouch</button>
+<button id="bFire" class="tb hidden">Fire</button><button id="bFire2" class="tb hidden">Fire</button><button id="bAim" class="tb hidden">Aim</button><button id="bReload" class="tb hidden">Reload</button><button id="bDrink" class="tb hidden">Drink</button>
+<div id="done" class="hidden"><div class="card">
+  <div class="tag">Day one · Camp Toccoa</div><h1>The Captain's Report</h1>
+  <table id="resTable"></table>
+  <p>Your scores go into the company record. The duty day carries on, and your platoon is waiting.</p>
+  <button id="dRoam">Carry on</button>
+</div></div>
+<div id="sL" class="stick hidden"><i></i></div><div id="sR" class="stick hidden"><i></i></div>
+<div id="menu">
+  <div class="card">
+    <div class="tag">Georgia · Summer 1942</div>
+    <h1>First Light</h1>
+    <p>You are Lt. Daniel Mercer, a new platoon leader in Baker Company, parachute infantry. Before Normandy there is the mountain, the obstacle course and the rifle range. An original campaign drawn from the real history of the American airborne.</p>
+    <p id="note"></p>
+    <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">New game</button><button id="load" class="ghost hidden">Load game</button><button id="roam" class="hidden"></button>
+    <div id="slots" class="hidden"></div><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
+    <p id="campaign"><b>Chapter one</b> · Camp Toccoa, Georgia</p>
+  </div>
+</div>
+<script type="module">/*{{GAME}}*/</script>
+</body>
+</html>

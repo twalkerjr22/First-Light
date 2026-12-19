@@ -1,0 +1,78 @@
+// ---------- camp: painted timber, canvas and steel, cut from a few big planes ----------
+const boxes = [];   // what you cannot walk through: [minX, maxX, minZ, maxZ]
+const addBox = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
+const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
+function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
+  cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex); const seed = campParts.pos.length;
+  for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
+}
+const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
+  const kp = campParts.pos, kc = campParts.col; campParts.pos = []; campParts.col = []; fn();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals(); campParts.pos = kp; campParts.col = kc;
+  const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
+}
+const doors = [], usables = [], OFF = [1e9, 1e9, 1e9, 1e9], home = { bed: null, chest: null, lid: null, wake: null };   // things you can use; where your own bunk and footlocker are
+function toggleDoor(d) { d.open = !d.open; sfx.door(); d.closed.splice(0, 4, ...(d.open ? OFF : d.closedRect)); d.openB.splice(0, 4, ...(d.open ? d.openRect : OFF)); }
+const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 7) => new THREE.CylinderGeometry(r0, r1, h, n);
+const C = { wall: 0x8a7658, wallD: 0x6f5e45, trim: 0xd9d0b4, roof: 0x3b3a36, foot: 0x5a5146, glass: 0x26323a, canvas: 0xa59a72, wood: 0x7a6245, pole: 0xe6e2d4, drab: 0x4f5632, steel: 0x3c3f42, crate: 0x8b7146 };
+const floors = [], footprints = [];   // raised floors you can stand on [x0, x1, z0, z1, y]; ground where no grass grows [x0, x1, z0, z1]
+const floorAt = (x, z) => { for (const f of floors) if (x > f[0] && x < f[1] && z > f[2] && z < f[3]) return f[4]; return -1e9; };
+const inFootprint = (x, z) => { for (const f of footprints) if (x > f[0] && x < f[1] && z > f[2] && z < f[3]) return true; return false; };
+const flat = k => ({ lo: k, hi: k });
+// a wall along x with openings cut in it: [{ cx, w, y0, y1, door }]; only doors can be walked through
+function wallX(x0, x1, zc, yb, H, T, hex, ops) {
+  ops = ops.slice().sort((a, b) => a.cx - b.cx); let cur = x0, solid = x0;
+  for (const o of ops) { const a = o.cx - o.w / 2, b = o.cx + o.w / 2;
+    if (a - cur > 0.01) put(bx(a - cur, H, T), hex, (cur + a) / 2, yb + H / 2, zc, 0, flat(0.93));
+    if (o.y0 - yb > 0.01) put(bx(o.w, o.y0 - yb, T), hex, o.cx, (yb + o.y0) / 2, zc, 0, flat(0.9));
+    if (yb + H - o.y1 > 0.01) put(bx(o.w, yb + H - o.y1, T), hex, o.cx, (o.y1 + yb + H) / 2, zc, 0, flat(0.96));
+    if (o.door) { addBox(solid, a, zc - T / 2, zc + T / 2); solid = b; } cur = b; }
+  if (x1 - cur > 0.01) put(bx(x1 - cur, H, T), hex, (cur + x1) / 2, yb + H / 2, zc, 0, flat(0.93)); addBox(solid, x1, zc - T / 2, zc + T / 2);
+}
+function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made beds and a footlocker at the aisle end
+  for (const px of [-0.43, 0.43]) for (const pz of [-0.96, 0.96]) put(bx(0.07, 1.9, 0.07), C.wood, bxc + px, fy + 0.95, bz + pz, 0, flat(0.9));
+  for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(cbox(0.84, 0.13, 1.88, 0.04), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, { lo: 0.85, hi: 1 }); bedding(bxc, fy + y + 0.16, bz, toward, { red: mine && y < 1 }); if (!(mine && y < 1)) beds.push({ x: bxc, y: fy + y + 0.16, z: bz, e: toward }); }
+  if (mine) {   // your own bunk: a red-banded blanket, and a footlocker with your name on it whose lid lifts
+    const cz = bz + toward * 1.3, body = piece(() => { put(bx(0.9, 0.34, 0.5), 0x4d5433, 0, 0.17, 0, 0, { lo: 0.8, hi: 1.05 }); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.36, 0.52), 0x2f3326, sx, 0.17, 0); }); body.position.set(bxc, fy, cz); scene.add(body);
+    const lid = piece(() => { put(bx(0.92, 0.07, 0.52), 0x566038, 0, 0.035, toward * 0.26, 0, flat(1.05)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.08, 0.53), 0x2f3326, sx, 0.035, toward * 0.26); put(bx(0.1, 0.07, 0.03), 0xb9a467, 0, 0.0, toward * 0.53); }), hinge = new THREE.Group(); hinge.position.set(bxc, fy + 0.34, cz - toward * 0.26); hinge.add(lid); scene.add(hinge);
+    { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#4d5433'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#e4dcc0'; g.textAlign = 'center'; g.font = '600 30px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 43, 236); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
+    home.bed = { x: bxc, z: bz }; home.chest = { x: bxc, z: cz }; home.lid = hinge; home.lidDir = toward; home.wake = { x: bxc + 1.18, z: bz - toward * 0.3, yaw: Math.PI / 2 };
+    usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: bunkLabel, act: () => sleep() }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest() });
+  } else locker(bxc, fy, bz + toward * 1.26);
+  addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
+}
+function lamp(x, y, z) { put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
+function barracks(x, z) {   // a hut you can walk into: bunks down both walls, a stove, an open door on the parade-ground side
+  const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z - W / 2 + T / 2, zb = z + W / 2 - T / 2, door = x - 1.1;
+  put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy]);
+  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, z - W / 2 - 1.0, z - W / 2, 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - 1.3, z + W / 2 + 0.7]);
+  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd < 0 && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
+  wallX(x - L / 2, x + L / 2, zf, yb, H, T, C.wall, [...wins(-1), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, C.wall, wins(1));
+  for (const sd of [-1, 1]) { put(bx(T, H, W), C.wall, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), C.wallD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
+  for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), C.wallD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
+  for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
+  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z - W / 2 - 0.5);
+  { // a plank door on its hinge: it opens inward, and blocks the way when shut
+    const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
+    const pivot = new THREE.Group(); pivot.position.set(door - 0.64, fy, zf); pivot.add(leaf); scene.add(pivot);
+    const d = { pivot, a: 0, open: false, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, zf, zf + 1.34] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
+    usables.push({ x: door, z: zf, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d) });
+  }
+  const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.55, 0); tri.lineTo(W / 2 + 0.55, 0); tri.lineTo(0, 1.95); tri.closePath();
+  put(new THREE.ExtrudeGeometry(tri, { depth: L + 1, bevelEnabled: false }), C.roof, x - (L + 1) / 2, H + 0.3, z, Math.PI / 2, { lo: 0.9, hi: 1.25 }); put(bx(L + 1.04, 0.1, 0.5), C.roof, x, H + 2.28, z, 0, flat(1.28));
+  put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
+  for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
+  { const sx = x + 4.8, sz = zf + 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
+  for (const dx of [-5, 0.6, 6.2]) lamp(x + dx, H - 0.25, z);
+}
+function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
+  const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };
+  put(bx(4.5, 0.06, 4.5), 0x6f5a3e, x, 0.03, z, 0, flat(0.86)); floors.push([x - a, x + a, z - a, z + a, 0.06]); footprints.push([x - a - 0.7, x + a + 0.7, z - a - 0.8, z + a + 0.7]);
+  put(bx(2 * a, h, T), C.canvas, x, h / 2, z + a, 0, K); addBox(x - a, x + a, z + a - 0.1, z + a + 0.1);
+  for (const sd of [-1, 1]) { put(bx(T, h, 2 * a), C.canvas, x + sd * a, h / 2, z, 0, K); addBox(x + sd * a - 0.1, x + sd * a + 0.1, z - a, z + a); const w = a - 0.7; put(bx(w, h, T), C.canvas, x + sd * (0.7 + w / 2), h / 2, z - a, 0, K); addBox(x + sd * 0.7 + (sd < 0 ? -w : 0), x + sd * 0.7 + (sd < 0 ? 0 : w), z - a - 0.1, z - a + 0.1); put(bx(0.75, h - 0.05, 0.04), C.canvas, x + sd * 0.98, h / 2, z - a - 0.26, sd * 1.05, { lo: 0.66, hi: 0.84 }); }
+  put(new THREE.ConeGeometry(a * 1.414 * 1.05, top - h, 4, 1, true), C.canvas, x, h + (top - h) / 2, z, Math.PI / 4, { lo: 0.84, hi: 1.16 });
+  put(cyl(0.05, 0.06, top, 6), C.wood, x, top / 2, z); addBox(x - 0.1, x + 0.1, z - 0.1, z + 0.1); lamp(x + 0.22, 2.25, z);
+  furnishTent(x, z, a, h, top);
+}

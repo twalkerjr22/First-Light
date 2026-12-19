@@ -1,0 +1,128 @@
+// ---------- the first day: the mountain, the obstacle course, the rifle range ----------
+const runCPs = [0, 0.26, 0.52, 0.78, 1, 0.52, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; });
+const runLabels = ['Fall in at the gate', 'Up the trail', 'Keep climbing', 'Push for the summit', 'Touch the summit cairn', 'Back down the mountain', 'Finish at the gate'];
+const courseCPs = [52, 82, 104, 114, 138, 146].map(x => ({ x, z: CZ }));
+const courseLabels = ['Report to the obstacle course', 'Clear the hurdles', 'Crawl under the wire', 'Get over the wall', 'Cross the balance log', 'Sprint to the finish'];
+const penCPs = [0, 0.5, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; }), penLabels = ['Report to the gate', 'Up to the halfway marker', 'Back down to the gate'];
+const PASS = { run: 140, course: 42 };
+// the captain's remarks change from run to run and with how you did
+const LINES = {
+  gate: ['The mountain teaches one thing, Mercer: pace. Jog the climb, sprint when it counts, and stay out of the red.', 'Up to the cairn and back. Your platoon runs at your shoulder, so every man sees how you carry it.', 'This mountain has broken better men than you, Lieutenant. Go and find out which kind you are.'],
+  runStart: ['I am timing you myself, Mercer. In this company the officers finish first.', 'The mountain does not care about your commission, Lieutenant. Neither do I.', 'Every man up there is watching how you run. Give them something to follow.'],
+  runExcellent: ['{t}. Hm. Perhaps the Army did not make a mistake with you.', '{t}. That is a time. Do it again tomorrow and I may believe it.'],
+  runPass: ['{t}. Acceptable. Do not let it go to your head.', '{t}. You will not embarrass me. Barely.'],
+  runSlow: ['{t}. I have seen pack mules climb faster. Do better, Lieutenant.', '{t}. Your platoon waited for you, Mercer. Think about that.'],
+  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Baker Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
+  coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I have seen worse from lieutenants.'],
+  courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it is done. The mountain. Halfway and back. Then you run my course again.'],
+  mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you will show me that log again.'],
+  rangeFail: ['{h} of ten. A paratrooper who cannot shoot is a passenger. The mountain. Halfway and back. Then the firing line again.'],
+  rangePass: ['{h} of ten. You will do, Lieutenant.', '{h} of ten. Remember that feeling. It is harder when they shoot back.'],
+  rangeSecond: ['{h} of ten. We are out of morning, Mercer. You and I will be back here at dawn.'],
+  penalty: ['Run. And think about why you are running.', 'Still here, Lieutenant? The halfway marker is that way.'],
+  mud: ['You are in the mud, sir. Back on the log. Slow is smooth.', 'Mud again, sir. Eyes on the far end of the log, not your feet.', 'Off the log, sir. Take it at a walk.'],
+};
+const line = (k, v = {}) => pick(LINES[k]).replace('{t}', v.t ?? '').replace('{h}', v.h ?? '');
+const beacon = new THREE.Group();
+{ const col = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 34, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.y = 17;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); ring.position.y = 0.06; beacon.add(col, ring); beacon.visible = false; scene.add(beacon); }
+function placeBeacon(p) { beacon.position.set(p.x, heightAt(p.x, p.z), p.z); beacon.visible = true; }
+function buildCairn() {   // the pile of stones every man touches at the top
+  const F = facets(); let sd = 5; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (const [x, y, z, s] of [[0, 0.3, 0, 0.62], [0.5, 0.25, 0.2, 0.45], [-0.45, 0.25, -0.2, 0.48], [0.1, 0.25, -0.5, 0.42], [0.05, 0.85, 0.05, 0.46], [-0.1, 1.3, 0, 0.34], [0.02, 1.65, 0.02, 0.24]]) addBlob(F, new THREE.Vector3(x, y, z), s, 0, 0.9 + r() * 0.25, (r() * 50) | 0);
+  const m = new THREE.Mesh(F.build(), new THREE.MeshStandardMaterial({ color: 0x8d8a80, vertexColors: true, flatShading: true, roughness: 0.92 })); m.position.set(PEAK.x, heightAt(PEAK.x, PEAK.z) - 0.05, PEAK.z); m.castShadow = m.receiveShadow = true; scene.add(m); addTrunk(PEAK.x, PEAK.z, 0.75, false);
+}
+const gradeOf = (t, pass) => t <= pass * 0.82 ? 'Excellent' : t <= pass ? 'Pass' : 'Too slow';
+function saveStage(stage) { save.stage = stage === 'done' ? 'run' : stage; save.done = stage === 'done'; if (save.done) save.wings = true; save.results = { ...game.results }; save.retry = { ...game.retry }; save.maxSt = player.maxSt; save.regenMul = player.regenMul; persist(); }
+function enterStage(stage) {
+  game.stage = stage; game.cp = 0; game.running = false; game.t = 0; game.seq++; game.courseOpen = false; game.mud = 0; game.brief = 0; game.demoStep = 0; game.rangeDone = false;
+  $('timer').classList.add('hidden'); rifleProp.visible = false;
+  if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]); say('Sgt. Hale', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', 7); }
+  if (stage === 'course') {
+    equip(false); squadMode('hold');
+    if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the course again. Start at the gate.'); placeBeacon(courseCPs[0]); }
+    else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: -3.4 }); }
+  }
+  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the firing line'); placeBeacon({ x: -44.6, z: RZ }); }
+  if (stage === 'penalty') { equip(false); setObjective("Captain's orders", penLabels[0]); placeBeacon(penCPs[0]); }
+  onStage(stage);
+  if (STAGE_NAME[stage]) saveStage(stage); else if (stage === 'penalty' && game.penalty) saveStage(game.penalty);
+}
+function gain() {
+  if (!game.legClean) { toast('No gain on that leg: you went down'); game.legClean = true; return; }
+  if (player.maxSt >= 160) return; player.maxSt = Math.min(160, player.maxSt + 5); save.maxSt = player.maxSt; persist(); toast(`Marker reached \u00B7 stamina +5% (now ${player.maxSt}%)`);
+}
+function startClock(pass) { game.running = true; game.t = 0; game.pass = pass; $('timer').classList.remove('hidden', 'late'); $('timerK').textContent = 'PASS ' + fmt(pass).slice(0, 4); sfx.whistle(); }
+function advance() {
+  sfx.good();
+  if (game.stage === 'run') {
+    if (game.cp === 0) {
+      startClock(PASS.run); squadMode('follow');
+      const wait = game.brief ? Math.max(0, 6 - (game.time - game.briefAt)) : 0, id = game.seq;
+      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'Run on empty and you go into the red. Stay there too long and you will go down.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
+    }
+    if (game.cp === 4) say('Sgt. Whitlock', 'That is the top, sir. Touch the stones and turn around. All downhill to breakfast.');
+    if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter
+    game.cp++;
+    if (game.cp >= runCPs.length) {
+      game.running = false; game.results.run = game.t; const g = gradeOf(game.t, PASS.run), ft = fmt(game.t);
+      if (save.best === null || save.best === undefined || game.t < save.best) save.best = game.t; save.runs = (save.runs || 0) + 1; save.rested = 0;
+      let text = line(g === 'Too slow' ? 'runSlow' : g === 'Excellent' ? 'runExcellent' : 'runPass', { t: ft });
+      if (game.collapses > 0) text += ` And you fell on your face ${game.collapses === 1 ? 'once' : game.collapses + ' times'} in front of your men.`;
+      else if (game.spentCount >= 3) text += ` And you ran yourself into the red ${game.spentCount} times. Pace.`;
+      say('Capt. Rourke', text, 6.5);
+      after(6.8, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) say('Sgt. Hale', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 6); });
+      enterStage('course');
+    } else { setObjective('The Mountain', runLabels[game.cp]); placeBeacon(runCPs[game.cp]); }
+  } else if (game.stage === 'course') {
+    if (game.cp === 0) { startClock(PASS.course); game.seq++; say('Cpl. Baines', `Go! Jump the logs. Get low for the wire${TOUCH ? ' with the Crouch button' : ' with C'}.`); }
+    game.cp++;
+    if (game.cp >= courseCPs.length) {
+      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3;
+      if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
+      else {
+        say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);
+        if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 recovery +30%'); }
+        enterStage('range');
+      }
+    } else { setObjective('Obstacle Course', courseLabels[game.cp]); placeBeacon(courseCPs[game.cp]); }
+  } else if (game.stage === 'penalty') {
+    if (game.cp === 0) say('Capt. Rourke', line('penalty'), 5);
+    game.cp++;
+    if (game.cp >= penCPs.length) {
+      const ret = game.penalty; game.retry[ret] = true;
+      say('Sgt. Hale', ret === 'course' ? 'Welcome back, sir. The course is waiting. So is the captain.' : 'Welcome back, sir. Firing line. Take your time on the squeeze.', 6);
+      enterStage(ret);
+    } else { setObjective("Captain's orders", penLabels[game.cp]); placeBeacon(penCPs[game.cp]); }
+  }
+}
+function punish(ret, text) { say('Capt. Rourke', text, 7.5); game.penalty = ret; enterStage('penalty'); }
+function startRange() {
+  game.cp = 1; beacon.visible = false; equip(true); game.rangeDone = false;
+  game.clip = 8; game.reserve = 16; game.shots = 0; game.hits = 0; updateAmmo();
+  for (const t of targets) t.up = true;
+  setObjective('Rifle Range', 'Drop all 10 targets. 24 rounds.');
+  say('S/Sgt. Tolliver', `Eight rounds to a clip. ${TOUCH ? 'Tap Aim to steady up' : 'Right click to aim'}, squeeze, do not jerk. Fire when ready.`, 7); sfx.bolt();
+}
+function finishMission() {
+  const r = game.results, h = r.hits ?? game.hits, sh = r.shots ?? game.shots, q = h >= 10 && sh <= 12 ? 'Expert' : h >= 10 && sh <= 17 ? 'Sharpshooter' : h >= 7 ? 'Marksman' : 'Unqualified';
+  const rows = [['Mountain run', `${fmt(r.run ?? 0)} \u00B7 ${gradeOf(r.run ?? 999, PASS.run)}`], ['Obstacle course', `${fmt(r.course ?? 0)} \u00B7 ${gradeOf(r.course ?? 999, PASS.course)}`], ['Rifle range', `${h}/10 in ${sh} rounds \u00B7 ${q}`], ['Best time on the mountain', save.best !== null && save.best !== undefined ? fmt(save.best) : '\u2013'], ['Stamina', Math.round(player.maxSt) + '%']];
+  const tb = $('resTable'); tb.textContent = ''; for (const [a, b] of rows) { const tr = document.createElement('tr'), x = document.createElement('td'), y = document.createElement('td'); x.textContent = a; y.textContent = b; tr.append(x, y); tb.append(tr); }
+  game.stage = 'done'; mode = 'done'; $('done').classList.remove('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
+}
+function begin(stage = 'run', keep = false) {
+  const p = player, at = stage === 'course' ? [30, -3, -Math.PI / 2] : stage === 'range' ? [-28, -13, Math.PI / 2] : [0, -22, 0];
+  Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
+  Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
+  for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
+}
+function beginRoam(load = false) {
+  if (load) {   // coming back to a save: where you stood, as fit as you were
+    const p = player, at = Array.isArray(save.pos) ? save.pos : [0, -22, 0]; Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
+    Object.assign(game, { results: { ...(save.results || {}) }, retry: {}, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true }); equip(false); resetMen();
+  }
+  Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
+  rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
+  daySnap(); if (!save.dayHint) { save.dayHint = 1; after(9, () => { if (inCamp()) toast('Camp runs on the clock \u00B7 rest on your bunk to skip to the next call'); }); }
+}
+

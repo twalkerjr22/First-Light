@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Build First Light from src/ into dist/.
+
+    python3 tools/build.py              dist/claude  the copy hosted on Claude
+                                        dist/app     the installable web app (GitHub Pages, iPhone Home Screen)
+    python3 tools/build.py --test DIR   also writes DIR/test.html, with the libraries read from DIR/node_modules
+
+The game is one page. src/page.html is the page itself (markup and the import map), src/style.css its styles,
+and src/js/*.js the game, joined in file-name order into a single module script. Nothing is transformed: what is
+in src/ is what ships.
+"""
+import glob, hashlib, os, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json', 'dirt_color.jpg', 'dirt_normal.jpg']
+ICONS = ['icon-180.png', 'icon-192.png', 'icon-512.png']
+CDN = [('https://cdn.jsdelivr.net/npm/three@0.170.0/build/', './node_modules/three/build/'),
+       ('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/', './node_modules/three/examples/jsm/'),
+       ('https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/', './node_modules/@dgreenheck/ez-tree/build/')]
+APP_HEAD = '''<title>First Light</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="First Light">
+<meta name="theme-color" content="#0b0c0a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>'''
+TITLE = '<title>First Light \u00b7 New look</title>'
+
+
+def read(*p):
+    with open(os.path.join(ROOT, *p), encoding='utf-8') as f:
+        return f.read()
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def once(text, a, b):
+    assert text.count(a) == 1, (text.count(a), a[:60])
+    return text.replace(a, b)
+
+
+def game():
+    parts = sorted(glob.glob(os.path.join(ROOT, 'src', 'js', '*.js')))
+    return ''.join(open(p, encoding='utf-8').read() for p in parts), len(parts)
+
+
+def check(js):
+    """Refuse to build a game that does not parse."""
+    if not shutil.which('node'):
+        return 'not checked (node is not installed)'
+    with tempfile.NamedTemporaryFile('w', suffix='.mjs', delete=False, encoding='utf-8') as f:
+        f.write(js)
+    try:
+        r = subprocess.run(['node', '--check', f.name], capture_output=True, text=True)
+    finally:
+        os.unlink(f.name)
+    if r.returncode:
+        sys.exit('the game does not parse:\n' + r.stderr)
+    return 'syntax ok'
+
+
+def main():
+    js, n = game()
+    page = once(once(read('src', 'page.html'), '/*{{STYLE}}*/', read('src', 'style.css')), '/*{{GAME}}*/', js)
+    status = check(js)
+    dist = os.path.join(ROOT, 'dist')
+    # the copy hosted on Claude
+    write(os.path.join(dist, 'claude', 'index.html'), page)
+    # the installable web app: its own title and icons, a manifest, and a service worker that keeps the files on the device
+    app = os.path.join(dist, 'app')
+    write(os.path.join(app, 'index.html'), once(page, TITLE, APP_HEAD))
+    for f in ICONS + ['manifest.json']:
+        shutil.copy(os.path.join(ROOT, 'app', f), os.path.join(app, f))
+    for out in ('claude', 'app'):
+        for f in ASSETS:
+            shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, out, f))
+    version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'])).hexdigest()[:10]
+    write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
+    if '--test' in sys.argv:
+        d = sys.argv[sys.argv.index('--test') + 1]
+        t = page
+        for a, b in CDN:
+            t = once(t, a, b)
+        write(os.path.join(d, 'test.html'), t)
+    print(f'built {n} parts, {len(page):,} characters, {status}; web app cache {version}')
+
+
+if __name__ == '__main__':
+    main()
