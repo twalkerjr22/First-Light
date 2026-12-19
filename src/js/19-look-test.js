@@ -13,7 +13,7 @@ function lookBuild() {
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   LT.glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a3c).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); LT.glow.renderOrder = 3; scene.add(LT.glow);
 }
-function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where]; const p = player; LT.at = where; if (where === 'faces' && innerHeight > innerWidth) z -= 1.3;   // a tall screen needs to stand further back to see both Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); lookCaption(text); for (const d of doors) d.open = true; }
+function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where]; const p = player; LT.at = where; if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */ Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); lookCaption(text); for (const d of doors) d.open = true; }
 function lookCaption(text) { $('objK').textContent = 'Look test \u00B7 ' + (LT.night ? 'night' : 'day'); $('objV').textContent = text || LOOK_SPOTS[LT.at][4]; $('objSteps').textContent = ''; }
 function lookNight(on) { LT.night = on; DAY.t = on ? 1352 : 1140; daySnap(); beacon.visible = false; lookCaption(); if (LT.bar) LT.bar.lastChild.textContent = on ? 'Day' : 'Night'; }
 function lookStart() {   // straight into camp, clock stopped, nothing saved
