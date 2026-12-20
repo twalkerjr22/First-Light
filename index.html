@@ -322,11 +322,30 @@ function paintDirt() {
   const tex = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t; };
   return [tex(cv), tex(nc)];
 }
+// The grass underfoot is painted too: clumps of pointed blades in lighter and darker green, fanned like the tufts that stand in it,
+// with drifts of warmer and cooler colour. Red lightens or darkens the ground's green, green warms or cools it; 128 leaves it alone.
+function paintTurf() {
+  const P = 1024, N = LOW ? 512 : 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.scale(N / P, N / P);
+  let sd = 90210; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
+  const blob = (rad, c0, c1) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(-rad, -rad, rad * 2, rad * 2); };
+  g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, P, P);
+  for (let i = 0; i < 70; i++) { const x = r() * P, y = r() * P, rad = 50 + r() * 110, v = r() < 0.5 ? 255 : 0, al = 0.08 + r() * 0.12; wrap(x, y, rad, () => blob(rad, `rgba(${v},128,128,${al})`, `rgba(${v},128,128,0)`)); }
+  for (let i = 0; i < 46; i++) { const x = r() * P, y = r() * P, rad = 60 + r() * 120, v = r() < 0.55 ? 255 : 0, al = 0.12 + r() * 0.16; wrap(x, y, rad, () => blob(rad, `rgba(128,${v},128,${al})`, `rgba(128,${v},128,0)`)); }
+  for (let i = 0; i < 1700; i++) {   // a clump: a dark pool at its foot, then a fan of blades, some catching the light and some in shade
+    const x = r() * P, y = r() * P, dir = r() * 6.283, n = 4 + ((r() * 5) | 0), spread = 0.7 + r() * 0.9, big = 0.75 + r() * 0.7, warm = r() < 0.25 ? 168 + r() * 60 : 128;
+    wrap(x, y, 46, () => { blob(15 * big, 'rgba(0,128,128,.24)', 'rgba(0,128,128,0)');
+      for (let k = 0; k < n; k++) { const a = dir + (n > 1 ? k / (n - 1) - 0.5 : 0) * spread + (r() - 0.5) * 0.25, len = (13 + r() * 20) * big, w = (1.5 + r() * 1.3) * big, c = Math.cos(a), s2 = Math.sin(a), lit = r() < 0.58;
+        g.fillStyle = `rgba(${lit ? 208 + ((r() * 47) | 0) : 44 + ((r() * 40) | 0)},${Math.round(warm)},128,${0.5 + r() * 0.35})`; g.beginPath(); g.moveTo(-s2 * w, c * w); g.lineTo(s2 * w, -c * w); g.lineTo(c * len, s2 * len); g.closePath(); g.fill(); } }); }
+  for (let i = 0; i < 260; i++) { const x = r() * P, y = r() * P, a = r() * 6.283, len = 5 + r() * 6, v = r() < 0.5 ? 60 : 200; wrap(x, y, 14, () => { g.rotate(a); g.fillStyle = `rgba(${v},90,128,.55)`; g.beginPath(); g.ellipse(0, 0, len, len * 0.55, 0, 0, 7); g.fill(); }); }   // small round leaves low in the grass
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t;
+}
 const DIRT_S = 0.105;   // one painted tile covers about nine and a half metres
 async function buildGround() {
   let grass, dirt, dirtN;
   if (!SCULPT) { [grass, dirt, dirtN] = await Promise.all([texLoader.loadAsync('grass.jpg'), texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(grass, true); rep(dirt, true); rep(dirtN, false); }
-  else { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
+  const turf = SCULPT ? paintTurf() : null;
+  if (SCULPT) { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
   // splat map: R = bare earth, G = light reaching the ground, B = broad colour variation
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
@@ -352,12 +371,15 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt };
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
+        // painted turf: blades at two sizes and two headings, so the eye finds no repeat
+        vec3 tA = texture2D(uTurf, wp * 0.26).rgb; float tB = texture2D(uTurf, vec2(wp.y, -wp.x) * 0.117 + 0.3).r;
+        grassC *= mix(1.0, (tA.r * 0.7 + tB * 0.3) * 2.0, 0.8) * mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.05, 0.86), tA.g);
         vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.38, 0.62, p2)) * (0.9 + p1 * 0.2);
         // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
         vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
@@ -582,9 +604,13 @@ function updateForest(cam) {
 }
 
 // ---------- grass: a carpet of clumps that follows you ----------
-let grassMesh = null; const GC = 14, GN = LOW ? 5 : 7, GPER = SCULPT ? (LOW ? 440 : 820) : LOW ? 420 : 900, grassCells = [];
+let grassMesh = null, grassB = null; const GC = 14, GN = LOW ? 5 : 7, GPER = SCULPT ? (LOW ? 440 : 820) : LOW ? 420 : 900, GA = SCULPT ? Math.round(GPER * 0.64) : GPER, GB = GPER - GA, grassCells = [], PLANTS = [];   // GA fine tufts and GB broad ones to a cell
+function plantGeo(build) {   // a small plant from flat coloured faces; tri(a, b, c, colourA[, colourB, colourC])
+  const pos = [], col = [], nor = [], tri = (a, b, c, ca, cb = ca, cc = ca) => { for (const [p, q] of [[a, ca], [b, cb], [c, cc]]) { pos.push(p[0], p[1], p[2]); col.push(q[0], q[1], q[2]); nor.push(0, 1, 0); } }; build(tri);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
 async function buildGrass(gltf) {
-  let geo, mat;
+  let geo, geoB, mat;
   if (SCULPT) {   // tufts of pointed blades, cut in flat faces like the trees: dark at the root, the ground's green in the body, a warmer green at the tip
     const pos = [], col = [], nor = []; let sd = 7; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     const ROOT = [0.5, 0.58, 0.5], BODY = [0.94, 1.0, 0.82], TIP = [1.26, 1.22, 0.72];
@@ -596,6 +622,35 @@ async function buildGrass(gltf) {
       V(mx - cx * 0.8, my, mz - cz * 0.8, BODY, k); V(mx + cx * 0.8, my, mz + cz * 0.8, BODY, k); V(tx, hh, tz, TIP, k); }
     geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.9 });
+    // a second grass: a low, broad-bladed clump, cooler and darker, so the ground is not one plant repeated
+    geoB = plantGeo(tri => { const ROOT2 = [0.46, 0.56, 0.5], BODY2 = [0.78, 0.96, 0.8], TIP2 = [1.05, 1.16, 0.74];
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + r(), w = 0.1 + r() * 0.05, hh = 0.42 + r() * 0.4, lean = 0.45 + r() * 0.4, fa = a + 1.57, cx = Math.cos(fa) * w, cz = Math.sin(fa) * w, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean, k = 0.88 + r() * 0.24, T = c => c.map(v => v * k), U2 = c => c.map(v => v * k * 0.84);
+        tri([-cx, 0, -cz], [cx, 0, cz], [lx * 0.5, hh * 0.62, lz * 0.5], T(ROOT2), T(ROOT2), T(BODY2)); tri([-cx, 0, -cz], [lx * 0.5, hh * 0.62, lz * 0.5], [lx, hh, lz], U2(ROOT2), U2(BODY2), U2(TIP2)); tri([cx, 0, cz], [lx, hh, lz], [lx * 0.5, hh * 0.62, lz * 0.5], T(ROOT2), T(TIP2), T(BODY2)); } });
+    // and the small things that grow in it. Each is a few flat faces; its colours are its own, so only light and shade are laid over them.
+    const LC = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, dim = (c, k) => c.map(v => v * k);
+    const kinds = [
+      { name: 'dandelion', per: LOW ? 14 : 22, camp: 0.5, size: [1.2, 1.8], geo: plantGeo(tri => { const D = LC(0x3e6a25), M = LC(0x5f8a2e), S = LC(0x86a34a), Y = LC(0xf2c41a), O = LC(0xd98a12);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + r() * 0.6, len = 0.1 + r() * 0.05, c = Math.cos(a), s2 = Math.sin(a), w = 0.027, m1 = [c * len * 0.55 - s2 * w, 0.028, s2 * len * 0.55 + c * w], m2 = [c * len * 0.55 + s2 * w, 0.028, s2 * len * 0.55 - c * w]; tri([0, 0.004, 0], m1, m2, D, M, M); tri(m1, [c * len, 0.012, s2 * len], m2, M, S, D); }
+          const hx = 0.012, hz = -0.008, hy = 0.15, R = 0.03; tri([-0.005, 0, 0], [0.005, 0, 0], [hx, hy, hz], S);
+          for (let i = 0; i < 6; i++) { const a0 = i / 6 * 6.283, a1 = (i + 1) / 6 * 6.283; tri([hx, hy + 0.014, hz], [hx + Math.cos(a0) * R, hy, hz + Math.sin(a0) * R], [hx + Math.cos(a1) * R, hy, hz + Math.sin(a1) * R], O, Y, Y); }
+          tri([hx - R, hy, hz], [hx + R, hy, hz], [hx, hy + 0.03, hz], Y, Y, O); tri([hx, hy, hz - R], [hx, hy, hz + R], [hx, hy + 0.03, hz], Y, Y, O); }) },
+      { name: 'clover', per: LOW ? 16 : 26, camp: 0.6, size: [1.3, 2.0], geo: plantGeo(tri => { const C1 = LC(0x2f5e2a), C2 = LC(0x4f8236), W = LC(0xece5d4), Pk = LC(0xd9b5c0);
+          for (let i = 0; i < 9; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.15, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.022 + r() * 0.03, rot = r() * 6.283, R = 0.021 + r() * 0.009, k = 0.85 + r() * 0.3; for (let q = 0; q < 3; q++) { const b = rot + q * 2.094; tri([x, y, z], [x + Math.cos(b - 0.62) * R, y + 0.005, z + Math.sin(b - 0.62) * R], [x + Math.cos(b + 0.62) * R, y + 0.005, z + Math.sin(b + 0.62) * R], dim(C2, k), dim(C1, k), dim(C1, k)); } }
+          for (let i = 0; i < 2; i++) { const x = (r() - 0.5) * 0.18, z = (r() - 0.5) * 0.18, y = 0.062; tri([x - 0.002, 0, z], [x + 0.002, 0, z], [x, y, z], C1); tri([x - 0.013, y, z], [x + 0.013, y, z], [x, y + 0.026, z], Pk, Pk, W); tri([x, y, z - 0.013], [x, y, z + 0.013], [x, y + 0.026, z], Pk, Pk, W); } }) },
+      { name: 'plantain', per: LOW ? 9 : 14, camp: 0.4, size: [1.2, 1.9], geo: plantGeo(tri => { const P1 = LC(0x789c3a), P2 = LC(0x55782b), Br = LC(0x6b5a34);
+          for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + r() * 0.7, len = 0.12 + r() * 0.05, w = 0.04, c = Math.cos(a), s2 = Math.sin(a), l = [c * len * 0.5 - s2 * w, 0.028, s2 * len * 0.5 + c * w], rr = [c * len * 0.5 + s2 * w, 0.028, s2 * len * 0.5 - c * w], mid = [c * len * 0.55, 0.046, s2 * len * 0.55], t = [c * len, 0.018, s2 * len];
+            tri([0, 0, 0], l, mid, P2, P1, P1); tri(l, t, mid, P1, dim(P1, 1.12), P1); tri([0, 0, 0], mid, rr, dim(P2, 0.85), dim(P1, 0.85), dim(P2, 0.85)); tri(mid, t, rr, dim(P1, 0.85), dim(P1, 0.95), dim(P2, 0.85)); }
+          tri([-0.004, 0, 0], [0.004, 0, 0], [0.01, 0.17, 0.005], P1, P1, Br); tri([0.003, 0.11, 0.003], [0.017, 0.12, 0.007], [0.012, 0.21, 0.006], Br); }) },
+      { name: 'daisy', per: LOW ? 26 : 40, camp: 0.75, drift: [0.045, 0.5], size: [1.3, 1.9], geo: plantGeo(tri => { const Wt = LC(0xf4f1e6), Sh = LC(0xcfd2c4), Yc = LC(0xe9b820), St = LC(0x5f8a2e), Sd = LC(0x41682a);
+          for (let i = 0; i < 3; i++) { const a = i * 2.094 + r() * 1.2, d = 0.03 + r() * 0.07, bx = Math.cos(a) * d, bz = Math.sin(a) * d, h = 0.085 + r() * 0.07, tx = bx + Math.cos(a) * 0.03, tz = bz + Math.sin(a) * 0.03, R = 0.027 + r() * 0.008;
+            tri([bx - 0.004, 0, bz], [bx + 0.004, 0, bz], [tx, h, tz], Sd, Sd, St); tri([bx - 0.02, 0, bz + 0.01], [bx + 0.01, 0, bz - 0.01], [bx - 0.03, 0.05, bz - 0.02], Sd, Sd, St);
+            const lift = q => h + Math.cos(q - a) * 0.008; for (let q = 0; q < 5; q++) { const b = q * 1.2566 + a; tri([tx + Math.cos(b - 0.5) * 0.009, h + 0.003, tz + Math.sin(b - 0.5) * 0.009], [tx + Math.cos(b + 0.5) * 0.009, h + 0.003, tz + Math.sin(b + 0.5) * 0.009], [tx + Math.cos(b) * R, lift(b), tz + Math.sin(b) * R], q % 2 ? Sh : Wt, q % 2 ? Sh : Wt, Wt); }
+            tri([tx - 0.009, h + 0.004, tz - 0.005], [tx + 0.009, h + 0.004, tz - 0.005], [tx, h + 0.006, tz + 0.01], Yc); } }) },
+      { name: 'seedgrass', per: LOW ? 12 : 20, wild: true, size: [0.85, 1.3], geo: plantGeo(tri => { const G1 = LC(0x5f7f30), Sw = LC(0xa9a055), Hd = LC(0xc7b26c);
+          for (let i = 0; i < 5; i++) { const a = r() * 6.283, d = r() * 0.08, bx = Math.cos(a) * d, bz = Math.sin(a) * d, lean = 0.08 + r() * 0.2, h = 0.55 + r() * 0.45, tx = bx + Math.cos(a) * lean, tz = bz + Math.sin(a) * lean, px = -Math.sin(a) * 0.012, pz = Math.cos(a) * 0.012;
+            tri([bx - px, 0, bz - pz], [bx + px, 0, bz + pz], [tx, h, tz], G1, G1, Sw); tri([tx - px * 1.3, h - 0.09, tz - pz * 1.3], [tx + px * 1.3, h - 0.08, tz + pz * 1.3], [tx + Math.cos(a) * 0.03, h + 0.07, tz + Math.sin(a) * 0.03], Hd, Hd, Sw); } }) },
+    ];
+    for (const K of kinds) PLANTS.push(K);
   } else {
     const src = gltf.scene.getObjectByProperty('isMesh', true) || gltf.scene.children[0]; geo = src.geometry.clone();
     { const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
@@ -609,27 +664,32 @@ async function buildGrass(gltf) {
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
-  grassMesh = new THREE.InstancedMesh(geo, mat, GN * GN * GPER); grassMesh.frustumCulled = false; grassMesh.receiveShadow = true;
-  grassMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GN * GN * GPER * 3), 3);
+  const inst = (g2, n) => { const m = new THREE.InstancedMesh(g2, mat, GN * GN * n); m.frustumCulled = false; m.receiveShadow = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GN * GN * n * 3), 3); scene.add(m); return m; };
+  grassMesh = inst(geo, GA); if (GB) grassB = inst(geoB, GB); for (const K of PLANTS) K.mesh = inst(K.geo, K.per);
   for (let i = 0; i < GN * GN; i++) grassCells.push({ cx: 1e9, cz: 1e9 });
-  scene.add(grassMesh);
 }
 const GK = 1, gcol = new THREE.Color(), gA = new THREE.Color(GRASS_A), gB = new THREE.Color(GRASS_B), gDry = new THREE.Color(0xa39a4c), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function fillGrassCell(slot, cx, cz) {
   const base = slot * GPER; let s = ((cx * 73856093) ^ (cz * 19349663)) >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = 0; i < GPER; i++) {
+    const GM = i < GA ? grassMesh : grassB, gi = i < GA ? slot * GA + i : slot * GB + i - GA;
     const x = (cx + r()) * GC, z = (cz + r()) * GC, sc = 0.24 + r() * 0.2, yaw = r() * 6.283, shade = r();
     const patch = fbm(x * 0.06 + 31, z * 0.06 + 17, 3), fm = flatMask(x, z), camp = fm < 0.05, wild = smooth(0.04, 0.45, fm);   // wild: 0 on the camp's mown ground, 1 out in the open country
-    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { grassMesh.setMatrixAt(base + i, ZERO); continue; }
-    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = sc * lerp(1.15, 1.55, wild); dummy.scale.set(wide, lerp(0.1 + hr * 0.035, sc * (0.6 + hr * 0.7), wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); grassMesh.setMatrixAt(base + i, dummy.matrix);
-    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.84 + shade * 0.3) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.5, 0, 1)).multiplyScalar(k); if (r() < 0.06) gcol.lerp(gDry, 0.55); grassMesh.setColorAt(base + i, gcol); }   // every tuft its own green; a few gone to straw, never to white
-    else { const dry = r() < 0.16; grassMesh.setColorAt(base + i, dry ? gcol.setRGB(0.46 + shade * 0.12, 0.38 + shade * 0.1, 0.15).multiplyScalar(GK) : gcol.setRGB(0.22 + shade * 0.12, 0.33 + shade * 0.14, 0.07 + shade * 0.04).multiplyScalar(GK)); }
+    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { GM.setMatrixAt(gi, ZERO); continue; }
+    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = sc * lerp(1.15, 1.55, wild); dummy.scale.set(wide, lerp(0.1 + hr * 0.035, sc * (0.6 + hr * 0.7), wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); GM.setMatrixAt(gi, dummy.matrix);
+    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.84 + shade * 0.3) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.5, 0, 1)).multiplyScalar(k); if (r() < 0.06) gcol.lerp(gDry, 0.55); GM.setColorAt(gi, gcol); }   // every tuft its own green; a few gone to straw, never to white
+    else { const dry = r() < 0.16; GM.setColorAt(gi, dry ? gcol.setRGB(0.46 + shade * 0.12, 0.38 + shade * 0.1, 0.15).multiplyScalar(GK) : gcol.setRGB(0.22 + shade * 0.12, 0.33 + shade * 0.14, 0.07 + shade * 0.04).multiplyScalar(GK)); }
   }
+  // the small plants: dandelions, clover, plantain, daisies in drifts; seed grass only out in the long grass
+  for (const K of PLANTS) for (let i = 0; i < K.per; i++) { const gi = slot * K.per + i, x = (cx + r()) * GC, z = (cz + r()) * GC, yaw = r() * 6.283, q = r(), keep = r(), k0 = r(), wild = smooth(0.04, 0.45, flatMask(x, z));
+    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.22 || (wild < 0.05 && inFootprint(x, z)) || (K.wild ? wild < 0.7 : keep > lerp(K.camp, 1, wild)) || (K.drift && fbm(x * K.drift[0] + 51, z * K.drift[0] + 23, 2) < K.drift[1])) { K.mesh.setMatrixAt(gi, ZERO); continue; }
+    const sc = lerp(K.size[0], K.size[1], q); dummy.position.set(x, heightAt(x, z) - 0.004, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sc, sc * (K.wild ? 1 : lerp(0.8, 1.15, wild)), sc); dummy.updateMatrix(); K.mesh.setMatrixAt(gi, dummy.matrix);
+    const k = (0.9 + k0 * 0.2) * lerp(0.6, 1, shadeAt(x, z)); K.mesh.setColorAt(gi, gcol.setRGB(k, k, k)); }
 }
 function updateGrass(px, pz) {
   if (!grassMesh) return; const c0x = Math.floor(px / GC) - (GN >> 1), c0z = Math.floor(pz / GC) - (GN >> 1); let dirty = false;
   for (let a = 0; a < GN; a++) for (let b = 0; b < GN; b++) { const cx = c0x + a, cz = c0z + b, slot = (((cx % GN) + GN) % GN) * GN + (((cz % GN) + GN) % GN), c = grassCells[slot]; if (c.cx !== cx || c.cz !== cz) { c.cx = cx; c.cz = cz; fillGrassCell(slot, cx, cz); dirty = true; } }
-  if (dirty) { grassMesh.instanceMatrix.needsUpdate = true; grassMesh.instanceColor.needsUpdate = true; }
+  if (dirty) for (const m of [grassMesh, grassB, ...PLANTS.map(K => K.mesh)]) if (m) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 }
 
 // ---------- rocks ----------
@@ -845,13 +905,10 @@ const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0
 function moved(fn, to) { const k = campParts.pos.length; fn(); const q = campParts.pos; for (let i = k; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   // build something at the origin, then carry it to where it belongs
 function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre on a dished hub; the axle runs across the vehicle
   // Evenly spaced lugs strobe: at phone frame rates they seem to crawl or run backwards. So the tread is fine and quiet,
-  // and what catches the eye is uneven: three splashes of dried mud, a valve, five nuts. Those can only be read turning the right way.
+  // and what catches the eye is on the hub: the valve and five nuts. Those can only be read turning the right way.
   const tyre = new THREE.LatheGeometry([[R * 0.58, -w / 2], [R * 0.9, -w / 2], [R, -w * 0.3], [R, w * 0.3], [R * 0.9, w / 2], [R * 0.58, w / 2]].map(q => new THREE.Vector2(q[0], q[1])), 18).rotateY(ph).rotateZ(Math.PI / 2);
   put(tyre, V.tyre, cx, cy, cz, 0, { lo: 0.85, hi: 1.2, jit: 0.1 });
   for (let i = 0; i < 24; i++) { const a = ph + i * Math.PI / 12; put(bx(w * 0.62, R * 0.035, R * 0.09), V.tyre, cx + (i % 2 ? 1 : -1) * w * 0.14, cy + Math.cos(a) * R * 1.0, cz + Math.sin(a) * R * 1.0, 0, { rx: a, lo: 1.12, hi: 1.12 }); }
-  for (const [a0, len, r, k] of [[0.4, 0.62, 0.8, 1], [2.5, 0.36, 0.84, 0.8], [4.3, 0.8, 0.78, 1.15]]) { const a = ph + a0;
-    for (const sd of [-1, 1]) put(bx(0.012, R * 0.15 * k, R * len), 0x7a6a4c, cx + sd * w * 0.503, cy + Math.cos(a) * R * r, cz + Math.sin(a) * R * r, 0, { rx: a, lo: 1, hi: 1, jit: 0.2 });
-    put(bx(w * 0.7 * k, R * 0.022, R * len * 0.9), 0x7a6a4c, cx, cy + Math.cos(a + 0.5) * R * 1.012, cz + Math.sin(a + 0.5) * R * 1.012, 0, { rx: a + 0.5, lo: 1, hi: 1 }); }
   put(cyl(R * 0.6, R * 0.6, w * 0.82, 12).rotateZ(Math.PI / 2), V.odD, cx, cy, cz, 0, flat(0.95)); put(cyl(R * 0.36, R * 0.44, w * 1.02, 10).rotateZ(Math.PI / 2), V.od, cx, cy, cz, 0, flat(1.08)); put(cyl(R * 0.14, R * 0.14, w * 1.14, 6).rotateZ(Math.PI / 2), V.steel, cx, cy, cz, 0, flat(1.3));
   for (let i = 0; i < 5; i++) { const a = ph + i * Math.PI * 0.4; put(bx(w * 1.08, R * 0.09, R * 0.09), V.steel, cx, cy + Math.cos(a) * R * 0.27, cz + Math.sin(a) * R * 0.27, 0, { rx: a, lo: 1.5, hi: 1.5 }); }
   put(bx(w * 0.9, R * 0.1, R * 0.05), 0xb8b4a8, cx, cy + Math.cos(ph + 1.1) * R * 0.52, cz + Math.sin(ph + 1.1) * R * 0.52, 0, { rx: ph + 1.1, lo: 1.2, hi: 1.2 });   // valve
@@ -956,18 +1013,29 @@ function furnishTent(x, z, a, h, top) {
 }
 // ---------- where the camp sleeps and eats ----------
 const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.4, 8.4] };
-function sleeper(b, i) {   // a man asleep under his blanket: a long shape and the top of a head
-  const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1, skin = [0xd3a07a, 0xc48f68, 0xb67b59, 0xe2b48f, 0xae7c54][i % 5], hair = [0x15110d, 0x2a1f16, 0x4a3523, 0x8a6a3c, 0x15110d, 0xb89a5a][(i * 7 + 3) % 6];
+// A sleeping man's head: round and smooth like the soldiers', with his own face painted on it, eyes shut. It is collected by look, since each look has its own sheet of paint.
+const sleepHeads = {};
+function sleepHead(key, hx, hy, hz, e, side) {
+  const H = sleepHeads[key] || (sleepHeads[key] = { pos: [], nor: [], uv: [] }), R = SLEEP_R, vmap = v => { const P = [[0, 0], [0.3, 0.2], [0.5, 0.5], [0.75, 0.8], [1, 1]]; let i = 0; while (i < 3 && v > P[i + 1][0]) i++; return P[i][1] + (P[i + 1][1] - P[i][1]) * (v - P[i][0]) / (P[i + 1][0] - P[i][0]); };
+  const geo = new THREE.SphereGeometry(1, 14, 10, -Math.PI / 2).scale(0.098, 0.128, 0.112).toNonIndexed(), q = geo.attributes, add = (g2) => { if (e < 0) g2.rotateY(Math.PI); g2.rotateX(e > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(side * 0.5).translate(hx, hy, hz); for (let i = 0; i < g2.attributes.position.count; i++) { H.pos.push(g2.attributes.position.getX(i), g2.attributes.position.getY(i), g2.attributes.position.getZ(i)); H.nor.push(g2.attributes.normal.getX(i), g2.attributes.normal.getY(i), g2.attributes.normal.getZ(i)); const u = clamp(g2.attributes.uv.getX(i), 0.02, 0.98), v = clamp(g2.attributes.uv.getY(i), 0.02, 0.98); H.uv.push((R[0] + u * R[2]) / 1024, 1 - (R[1] + (1 - v) * R[3]) / 1024); } };
+  for (let i = 0; i < q.uv.count; i++) q.uv.setY(i, vmap(q.uv.getY(i)));
+  add(geo);
+  const nose = new THREE.BufferGeometry(), T = [0, 0.03, 0.107], L = [-0.017, -0.024, 0.104], Rr = [0.017, -0.024, 0.104], P = [0, -0.014, 0.137], tT = [0.5, 0.56], tL = [0.455, 0.33], tR = [0.545, 0.33], tP = [0.5, 0.4];   // the nose stands up from the face
+  nose.setAttribute('position', new THREE.Float32BufferAttribute([...T, ...L, ...P, ...T, ...P, ...Rr, ...L, ...Rr, ...P], 3)); nose.setAttribute('uv', new THREE.Float32BufferAttribute([...tT, ...tL, ...tP, ...tT, ...tP, ...tR, ...tL, ...tR, ...tP], 2)); nose.computeVertexNormals(); add(nose);
+}
+function sleepHeadMeshes(parent) {   // turn the heads collected so far into one object per look, under `parent`
+  for (const key of Object.keys(sleepHeads)) { const H = sleepHeads[key]; if (!H.pos.length || !SKINS[key]) continue; const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(H.pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(H.nor, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(H.uv, 2)); const m = new THREE.Mesh(g2, SKINS[key]); m.castShadow = false; m.receiveShadow = true; parent.add(m); delete sleepHeads[key]; }
+}
+function sleeper(b, i, key) {   // a man asleep under his blanket: a long shape, and his head on the pillow
+  const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1;
   const R = (z, w, h, dx = 0) => [z, [[dx - w, 0], [dx - w * 0.88, h * 0.6], [dx - w * 0.45, h], [dx + w * 0.45, h], [dx + w * 0.88, h * 0.6], [dx + w, 0]]];
   put(loft([R(-0.57, 0.19, 0.09), R(-0.48, 0.27, 0.19), R(-0.24, 0.265, 0.21, side * 0.02), R(0.06, 0.23, 0.19, side * 0.05), R(0.38, 0.2, 0.15 + Math.abs(side) * 0.06, side * 0.09), R(0.72, 0.16, 0.12, side * 0.05), R(0.9, 0.13, 0.17), R(0.97, 0.1, 0.05)]), 0x5a5f3c, b.x, b.y + 0.035, b.z, ry, { lo: 0.82, hi: 1.1, jit: 0.14 });
-  const hz = b.z - e * 0.71, hx = b.x - e * side * 0.03;
-  put(new THREE.IcosahedronGeometry(0.1, 1).scale(0.94, 0.95, 1.12), skin, hx, b.y + 0.2, hz, 0, { lo: 0.86, hi: 1.05, jit: 0.05 });
-  put(new THREE.SphereGeometry(0.108, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(-e * (Math.PI / 2 - 0.55)), hair, hx, b.y + 0.2, hz - e * 0.012, 0, { lo: 0.9, hi: 1.1, jit: 0.1 });
+  sleepHead(key, b.x - e * side * 0.03, b.y + 0.205, b.z - e * 0.71, e, side);
 }
 function buildSleepers(nMates) {   // the platoon's own cots fill one by one as the men turn in; the rest of the company is simply asleep at lights out
   sleepers.spots = beds.filter(b => b.tent).slice(0, nMates);
-  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i)); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
-  let i = 0; sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20); }); sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
+  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
+  let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length]); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
 }
 function buildMess() {   // the company mess: a long canvas fly on posts, open on every side; three tables, a serving line, the cooks' range
   const { x, z } = MESS, L = 17, W = 8.4, H = 2.5, x0 = x - L / 2, CD = 0x8a8060, TIN = 0xb8b4a8, IRON = 0x2b2a28;
@@ -1077,6 +1145,7 @@ function buildCamp() {
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
 const UNI = { jacket: 0x7d7247, trousers: 0x746a42, helmet: 0x414a2a, boots: 0x4d301d, web: 0xb3a473, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
+const SLEEP_R = [864, 416, 160, 140];   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, cv = document.createElement('canvas'); cv.width = cv.height = AT; const g = cv.getContext('2d'); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   const css = (hex, k = 1) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
@@ -1094,7 +1163,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   };
   const region = (R, base, fn, mott = 26) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); fn(R[2], R[3]); g.restore(); };
   const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
-    web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48] };   // the layers that stand off the body
+    web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48], sleep: SLEEP_R };   // the layers that stand off the body; and his face asleep, for the man in his cot
   // torso: v runs up from the crotch (bottom) to the neck (top); the front is the middle of the strip
   region(A.torso, UNI.jacket, (w, h) => {
     if (o.tee) {   // physical training kit: a white undershirt tucked into the trousers
@@ -1193,20 +1262,21 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
       g.fillStyle = css(W, 0.48); g.fillRect(x - 12, 0, 3, h); g.fillRect(x + 9, 0, 3, h); line([[x - 7, 0], [x - 7, h]], css(W, 1.5), 1.3, 0.5);
       g.fillStyle = css(W, 0.62); g.fillRect(x - 12, h * 0.5, 24, 9); line([[x - 12, h * 0.5], [x + 12, h * 0.5]], css(W, 1.5), 1.4, 0.6); line([[x - 12, h * 0.5 + 9], [x + 12, h * 0.5 + 9]], css(W, 0.4), 1.6, 0.7); } g.restore(); } }
   // face: chin at the bottom, the crown (under the helmet) at the top, the nose down the middle
-  region(A.head, UNI.skin, (w, h) => {
+  const face = (w, h, asleep) => {
     const S = UNI.skin, Y = v => (1 - v) * h, cx = 128, F = o.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, bt = F.brow ?? 6.5, bk = F.browTilt ?? 0, nw = F.nose ?? 1, mw = F.mouth ?? 21, lipT = F.lipT ?? 3.4, lipC = F.lip || '#4a1f18', blush = F.blush ?? 0.2;
     band(0, 0, w, h, 'rgba(255,225,190,.14)', 'rgba(60,20,10,.22)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, 64, Y(0.3)); g.fillRect(w - 64, 0, 64, Y(0.3)); band(0, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); band(w - 64, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, w, Y(0.74));
     for (const s of [-1, 1]) { soft(cx + s * 44, Y(0.36), 26, '#c0392b', blush); soft(cx + s * 64, Y(0.5), 30, '#3a1408', 0.3, 2);   // cheek colour, temple shadow
       g.fillStyle = css(S, 0.9); g.beginPath(); g.ellipse(cx + s * 64, Y(0.44), 9, 17, 0, 0, 7); g.fill(); g.strokeStyle = css(S, 0.45); g.lineWidth = 2; g.stroke(); line([[cx + s * 64, Y(0.5)], [cx + s * 61, Y(0.42)]], css(S, 0.5), 2.4, 0.8);   // ear
       soft(cx + s * eg, Y(0.54), 20, '#3a1408', 0.36, 0.7);   // eye socket
+      if (asleep) { line([[cx + s * (eg - ew - 1), Y(0.525) - 1], [cx + s * eg, Y(0.525) + eh * 0.55], [cx + s * (eg + ew + 2), Y(0.525) - 1]], '#2a160c', 2.8); line([[cx + s * (eg - ew + 1), Y(0.525) - eh - 2], [cx + s * eg, Y(0.525) - eh - 4], [cx + s * (eg + ew), Y(0.525) - eh - 2]], css(S, 0.6), 1.6, 0.6); } else {   // eyes shut: the lashes in a low curve, a crease above
       g.fillStyle = '#efe9dc'; g.beginPath(); g.ellipse(cx + s * eg, Y(0.525), ew, eh, 0, 0, 7); g.fill(); g.fillStyle = o.eye || '#4a5f6e'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), Math.min(5.2, eh * 0.9), 0, 7); g.fill(); g.fillStyle = '#14100c'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), 2.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + s * eg - 1.8, Y(0.525) - 1.8, 1.3, 0, 7); g.fill();
-      line([[cx + s * (eg - ew - 1), Y(0.54) - 2], [cx + s * eg, Y(0.525) - eh - 1.5 + (F.lid || 0)], [cx + s * (eg + ew + 2), Y(0.535)]], '#2a160c', 3);   // upper lid
+      line([[cx + s * (eg - ew - 1), Y(0.54) - 2], [cx + s * eg, Y(0.525) - eh - 1.5 + (F.lid || 0)], [cx + s * (eg + ew + 2), Y(0.535)]], '#2a160c', 3); }   // upper lid
       line([[cx + s * (eg - 10), Y(0.5)], [cx + s * (eg + 1), Y(0.485)], [cx + s * (eg + 11), Y(0.5)]], css(S, 0.6), F.bags ? 3 : 1.6, 0.7);
       line([[cx + s * (eg - 17), Y(0.6) + 3 + bk], [cx + s * (eg + 1), Y(0.635)], [cx + s * (eg + 17), Y(0.6) - bk]], css(F.browC ?? UNI.hair, 0.9), bt);   // brow
       line([[cx + s * 9 * nw, Y(0.5)], [cx + s * 13 * nw, Y(0.4)], [cx + s * 15 * nw, Y(0.33)]], css(S, 0.55), 3, 0.6); g.fillStyle = css(S, 0.4); g.beginPath(); g.ellipse(cx + s * 9 * nw, Y(0.325), 4.4 * nw, 2.6 * nw, 0, 0, 7); g.fill();   // side of the nose, nostril
       line([[cx + s * 22, Y(0.34)], [cx + s * 30, Y(0.26)], [cx + s * (27.5), Y(0.19)]], css(S, 0.6), 2.4, F.old ? 0.95 : 0.55);   // the line from nose to mouth
       // chin strap running down to the chin cup
-      if (!o.bare && !o.cap) { line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 0.5), 10); line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 1.05), 7); }
+      if (!asleep && !o.bare && !o.cap) { line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 0.5), 10); line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 1.05), 7); }
     }
     line([[cx, Y(0.56)], [cx, Y(0.36)]], css(S, 1.5), 5, 0.5); soft(cx, Y(0.3), 16, '#3a1408', 0.3, 0.5);
     line([[cx - mw, Y(0.21) + (F.smile || 0)], [cx, Y(0.2)], [cx + mw, Y(0.21) + (F.smile || 0)]], lipC, lipT); line([[cx - mw * 0.62, Y(0.175)], [cx, Y(0.165)], [cx + mw * 0.62, Y(0.175)]], css(S, 1.4), lipT * 0.9, 0.5); soft(cx, Y(0.13), 20, '#3a1408', 0.26, 0.5);
@@ -1218,9 +1288,11 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     if (F.mole) { g.fillStyle = css(S, 0.4); g.beginPath(); g.arc(cx - 30, Y(0.27), 2.4, 0, 7); g.fill(); }
     if (F.beard) { band(0, Y(0.3), w, Y(0) - Y(0.3), 'rgba(0,0,0,0)', css(UNI.hair, 1)); g.globalAlpha = 0.55; g.fillStyle = css(UNI.hair); g.fillRect(0, Y(0.16), w, Y(0) - Y(0.16)); g.globalAlpha = 1; }
     if (o.stubble) band(0, Y(0.34), w, Y(0) - Y(0.34), 'rgba(30,30,40,0)', 'rgba(30,30,40,.34)');
-    if (!o.bare && !o.cap) { g.fillStyle = css(UNI.web, 0.5); rrect(cx - 24, Y(0.1), 48, 26, 8); g.fill(); g.fillStyle = css(UNI.web, 1.0); rrect(cx - 22, Y(0.1) + 2, 44, 21, 7); g.fill(); }   // chin cup
-    if (!o.bare) band(0, Y(0.76), w, 24, 'rgba(0,0,0,.75)', 'rgba(0,0,0,0)');   // the helmet's shadow across the brow
-  }, 18);
+    if (!asleep && !o.bare && !o.cap) { g.fillStyle = css(UNI.web, 0.5); rrect(cx - 24, Y(0.1), 48, 26, 8); g.fill(); g.fillStyle = css(UNI.web, 1.0); rrect(cx - 22, Y(0.1) + 2, 44, 21, 7); g.fill(); }   // chin cup
+    if (!o.bare && !asleep) band(0, Y(0.76), w, 24, 'rgba(0,0,0,.75)', 'rgba(0,0,0,0)');   // the helmet's shadow across the brow
+  };
+  region(A.head, UNI.skin, (w, h) => face(w, h, false), 18);
+  region(A.sleep, UNI.skin, (w, h) => { g.scale(w / 256, h / 224); face(256, 224, true); }, 8);
   region(A.neck, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(40,15,8,.5)', 'rgba(40,15,8,.1)'); }, 4);
   region(A.skin, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(255,225,190,.25)', 'rgba(60,20,10,.25)'); }, 2);
   region(A.strap, UNI.web, (w, h) => { band(0, 0, w, h, 'rgba(255,255,255,.12)', 'rgba(0,0,0,.2)'); }, 2);
@@ -1337,8 +1409,9 @@ function buildTrooper(gltf) {
     tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
     { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.11, 0.116], [th.L - 0.04, 0.092, 0.096]]);
       panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.019, A.cargo, { down: true }); panel(th, thigh, ao - 0.65, ao + 0.65, th.L * 0.27, th.L * 0.45, 0.027, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
-    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49, b2: B(s + 'Foot'), k2: 0.4 }], A.boot, { n: 12, down: true, caps: [true, false] });
-    { const lv = frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
+    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
+    // the boot is one stiff piece: its foot is carried by the lower leg like its shaft, with no joint at the ankle
+    { const lv = { ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
   }
   const g = new THREE.BufferGeometry(), inv = body.bindMatrix.clone().invert(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv);
@@ -1439,13 +1512,14 @@ const LOOKS = {
 };
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
+function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
-  if (!SKINS[key]) { let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
+  if (!SKINS[key]) makeSkin(key);
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
-  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true };   // eyes: he turns his face to you and blinks when you are near
+  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
   o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
@@ -1532,18 +1606,7 @@ function buildMen() {
   cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
   for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
   placeRoam();
-  // a platoon drilling on the parade ground, in step
-  const R = hi ? 3 : 2;
-  for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(OD[(r * 3 + c + 4) % 10], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  makeMan('nco', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  // another platoon at calisthenics inside the gate
-  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 20 + c * 2.3, -27 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
-  makeMan('nco', 24.6, -32, 0, 'hips');
-  // men going about their business along the company street
-  for (const [ax, az, bx2, bz] of [[-58, 27.5, 52, 27.5], [44, 26.2, -40, 26.2], [58, 27, 98, 30], [-30, 28.5, -74, 36], [16, 29.5, -8, 41.5], [-58, 33, -58, 4]].slice(0, hi ? 6 : 3)) {
-    const st = { k: lrnd(), dir: 1, len: Math.hypot(bx2 - ax, bz - az) };
-    makeMan(OD[(men.length * 3) % 10], ax, az, 0, 'walk', (s, dt) => { st.k += st.dir * 1.35 * dt / st.len; if (st.k > 1) st.dir = -1; if (st.k < 0) st.dir = 1; s.x = lerp(ax, bx2, st.k); s.z = lerp(az, bz, st.k); s.yaw = Math.atan2((bx2 - ax) * st.dir, (bz - az) * st.dir); s.speed = 1.35; });
-  }
+  buildRoutines(hi);   // the other platoons, the guard, and the men on errands
   // other platoons running the mountain, keeping to the right of the trail
   for (let q = 0, nq = hi ? 2 : 1; q < nq; q++) for (let k = 0; k < 3; k++) {
     const st = { d: clamp(TL * (0.3 + q * 0.4) - k * 1.9, 2, TL - 2), dir: q === 1 ? -1 : 1, lat: 1.2 + (k & 1) * 0.8, v: 4.3 + q * 0.25 };
@@ -2017,7 +2080,7 @@ function dayMate(m, dt) {
   if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
-  else if (b === 'drill') { const rows = Math.ceil(n / 3); tx = -drill.x + ((k / 3 | 0) - (rows - 1) / 2) * 1.25; tz = -5 + (k % 3 - 1) * 1.05; yaw = -drill.dir * Math.PI / 2; md = 'march'; moving = true; }
+  else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
   else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
@@ -2050,6 +2113,169 @@ function haleCtrl(s, dt) {   // the first sergeant takes the roll in front of th
 const napTime = () => inCamp() && DAY.t >= 330 && DAY.t < 1320;
 const bunkLabel = () => napTime() ? 'Rest on your bunk until ' + (nextCall().id === 'taps' ? 'lights out' : nextCall().name.toLowerCase()) : 'Sleep in your bunk';
 
+// ---------- the camp goes about its day ----------
+// Nobody walks in circles. The other platoons keep a timetable of their own: they fall in, march from one training ground to the next and do
+// what is done there. The guard at the gate is relieved every two hours. A few men are on errands, with somewhere to be and something to do there.
+
+// The camp's clear ways: named places, and which of them can be walked between in a straight line.
+const WAY = { gate: [2, -31], north: [2, -20], mid: [0, -8], west: [-36, -8], range: [-41.5, -15], east: [40, -6], courseW: [46.5, -4.5], sw: [-34, 12], s: [0, 14], se: [38, 12],
+  roadW: [-62, 21], roadSW: [-34, 21], roadC: [0, 21], roadSE: [40, 21], roadE: [64, 21], roadEE: [92, 21], stW: [-62, 27.6], stC: [0, 27.6], stE: [52, 27.6], tents: [70, 29],
+  mess: [54.6, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32], jump: [93, 2] };
+const wayAdj = {};
+for (const l of 'gate-north north-mid north-pt gate-guard north-guard mid-west mid-east mid-s mid-sw mid-se west-range west-sw east-courseW east-se east-pt sw-s s-se sw-roadSW s-roadC se-roadSE roadW-roadSW roadSW-roadC roadC-roadSE roadSE-roadE roadE-roadEE roadW-stW roadC-stC roadSE-stE roadE-tents stW-stC stC-stE stE-tents se-mess mess-courseW roadW-tower sw-tower stW-pool pool-poolIn courseW-jump'.split(' ')) {
+  const [a, b] = l.split('-'), d = Math.hypot(WAY[a][0] - WAY[b][0], WAY[a][1] - WAY[b][1]); (wayAdj[a] = wayAdj[a] || []).push([b, d]); (wayAdj[b] = wayAdj[b] || []).push([a, d]);
+}
+function wayPath(a, b) {   // the shortest way from one named place to another, as a list of points
+  const dist = { [a]: 0 }, prev = {}, open = new Set([a]);
+  while (open.size) { let u = null; for (const k of open) if (u === null || dist[k] < dist[u]) u = k; open.delete(u); if (u === b) break; for (const [v, d] of wayAdj[u] || []) if (dist[v] === undefined || dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; open.add(v); } }
+  const out = []; for (let k = b; k; k = prev[k]) out.unshift(WAY[k]); return out;
+}
+const nearWay = (x, z) => { let best = 'mid', bd = 1e9; for (const k in WAY) { const d = Math.hypot(WAY[k][0] - x, WAY[k][1] - z); if (d < bd) { bd = d; best = k; } } return best; };
+function marchLine(P, closed) {   // a line of march: its corners, and how far along each one lies
+  const Q = closed ? [...P, P[0]] : P, L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); return { Q, L, len: L[L.length - 1], closed };
+}
+function marchAt(Ln, d, o) {   // the point a distance d along a line of march (before its start or past its end, straight on)
+  const { Q, L, len } = Ln; if (Ln.closed) d = ((d % len) + len) % len; let i = 1; while (i < Q.length - 1 && d > L[i]) i++;
+  const a = Q[i - 1], b = Q[i], sl = (L[i] - L[i - 1]) || 1, k = (d - L[i - 1]) / sl; o.x = a[0] + (b[0] - a[0]) * k; o.z = a[1] + (b[1] - a[1]) * k; o.dx = (b[0] - a[0]) / sl; o.dz = (b[1] - a[1]) / sl; return o;
+}
+const RT = { frame: -1, clock: 0, lastT: -1, snap: true, stage: '', drillD: 0, drillV: 1.55 }, rA = {}, rB = {}, rC = {};
+const DRILL_N = marchLine([[-28, -13], [28, -13], [28, -3], [-28, -3]], true), DRILL_S = marchLine([[-30, 4], [30, 4], [30, 11], [-30, 11]], true), LAPS = marchLine([[-38, -22], [42, -22], [45, 15], [-38, 15.5]], true);
+function colSlot(Ln, d, back, lat, o) {   // a man's place in a column whose head is d along the line: `back` behind the head, `lat` to its right
+  marchAt(Ln, d - back, rA); marchAt(Ln, d - back + 0.9, rB); marchAt(Ln, d - back - 0.9, rC); const tx = rB.x - rC.x, tz = rB.z - rC.z, tl = Math.hypot(tx, tz) || 1;
+  o.x = rA.x - rA.dz * lat; o.z = rA.z + rA.dx * lat; o.yaw = Math.atan2(tx / tl, tz / tl); return o;
+}
+function keepPlace(s, tx, tz, yaw, v, dt, mode) {   // keep a man in his moving place: in it, he moves with it in step; out of it, he hurries to catch up
+  const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz); s.lift = 0;
+  if (d < 0.5) { s.x = tx; s.z = tz; turn(s, yaw, dt * 2.5); s.mode = v > 0.1 ? mode : 'stand'; s.speed = v; return true; }
+  const sp = d > 12 ? 4.6 : Math.max(v * 1.45, 1.9), st = Math.min(d, sp * dt); s.x += dx / d * st; s.z += dz / d * st; s.yaw = Math.atan2(dx, dz); s.mode = sp > 3 ? 'run' : 'walk'; s.speed = sp; s.ph += dt * 6; return false;
+}
+function rankSpot(c, f, j, cols, sx, sz, o) {   // a place in a block of men centred on its front rank at c, facing f
+  const col = j % cols - (cols - 1) / 2, row = j / cols | 0, fx = Math.sin(f), fz = Math.cos(f); o.x = c[0] + fz * col * sx - fx * row * sz; o.z = c[1] - fx * col * sx - fz * row * sz; o.yaw = f; return o;
+}
+
+// ---- platoons ----
+const units = [];
+// What a platoon does at a place. `spot` puts one man (j, or the sergeant when nco) in his place; `line` instead gives a line of march to go round.
+const ACTS = {
+  form: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.2; o.z += Math.cos(e[4]) * 3.2; o.yaw = e[4] + Math.PI; o.mode = 'stand'; } else { rankSpot(e[3], e[4], j, u.files, 1.15, 1.4, o); o.mode = 'stand'; } } },
+  pt: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 5; o.z += Math.cos(e[4]) * 5; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 2.3, 2.4, o); o.mode = RT.clock % 27 < 20 ? 'jacks' : 'hips'; } } },
+  class: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.4; o.z += Math.cos(e[4]) * 3.4; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 1.25, 1.35, o); o.mode = j % 4 === 1 ? 'hips' : 'stand'; } } },
+  range: { spot(u, j, nco, o) { if (nco) { o.x = -41.6; o.z = RZ; o.yaw = -Math.PI / 2; o.mode = 'hips'; } else { const [x, z] = rangeSlot(j); o.x = x; o.z = z; o.yaw = -Math.PI / 2; o.mode = 'aim'; } } },
+  mess: { spot(u, j, nco, o) { const i = nco ? u.n : j, table = MESS.tables[(i / 6 | 0) % 3], q = i % 6, sd = q & 1 ? 1 : -1, sz = MESS.seat0 + (q >> 1) * 1.9, aisle = table + sd * 1.5; o.x = table + sd * 0.72; o.z = sz; o.yaw = -sd * Math.PI / 2; o.mode = 'sit'; o.via = [[aisle, MESS.north], [aisle, sz]]; } },
+  free: { spot(u, j, nco, o, e) { const i = nco ? u.n : j, g = i / 3 | 0, a = (i % 3) * 2.094 + g, cx = e[3][0] - 6 + g * 4.2, cz = e[3][1] + (g % 2) * 0.9; o.x = cx + Math.cos(a) * 0.85; o.z = cz + Math.sin(a) * 0.85; o.yaw = Math.atan2(cx - o.x, cz - o.z); o.mode = i % 3 === 1 ? 'hips' : 'stand'; } },
+  turnin: { spot(u, j, nco, o, e) { const i = nco ? u.n : j; o.x = e[3][0] + (i % 3 - 1) * 0.75; o.z = e[3][1] - (i / 3 | 0) * 0.65; o.yaw = 0; o.mode = 'stand'; } },
+  drill: { line: DRILL_S, v: 1.55, mode: 'march', halts: true },
+  laps: { line: LAPS, v: 3.3, mode: 'run' },
+  course: { solo(u, j, nco, s, dt) {   // each man runs the course, jogs back along its fence and goes again, a few seconds behind the man ahead
+      if (nco) { if (!keepPlace(s, 47.4, CZ + 7.6, Math.PI / 2, 0, dt, 'walk')) return; s.mode = 'hips'; return; }
+      const lz = CZ + (j % 3 - 1) * 1.1; if (!s.rp) { s.rp = []; s.rw = j * 4.5; }
+      if (!s.rp.length) { if (Math.hypot(s.x - 48.4, s.z - lz) > 0.6 && !s.rq) { if (keepPlace(s, 48.4, lz, Math.PI / 2, 0, dt, 'walk')) s.rq = true; return; } if ((s.rw -= dt) > 0) { s.mode = 'stand'; s.speed = 0; turn(s, Math.PI / 2, dt); return; } s.rq = false; s.rw = 5 + (j % 3) * 2; s.rp = [[50.6, lz], [146.6, lz], [148.6, CZ + 6], [49.5, CZ + 6.2]]; }
+      follow(s, s.rp, dt, s.rp.length > 2 ? 6.4 : 3.1);
+    } },
+};
+function makeUnit(o) { const u = { files: 3, m: [], idx: -1, phase: 'do', d: 0, t: 0, lineIn: null, node: null, ...o }; units.push(u); return u; }
+function unitMan(u, look, nco) { const i = u.m.length, m = makeMan(look, 0, 0, 0, 'stand', (s, dt) => unitCtrl(u, i, s, dt)); m.nco = !!nco; m.j = nco ? -1 : u.n++; u.m.push(m); return m; }
+const planAt = (plan, t) => { let k = plan.length - 1; for (let i = 0; i < plan.length; i++) if (plan[i][0] <= t) k = i; return k; };
+function unitTick(u, dt) {
+  const t = game.stage === 'roam' ? DAY.t : 418, idx = planAt(u.plan, t), e = u.plan[idx], act = ACTS[e[2]];
+  if (idx !== u.idx || RT.snap) {
+    const first = u.idx < 0 || RT.snap; u.idx = idx; u.t = 0; for (const m of u.m) { m.rv = null; m.rp = null; m.rq = false; m.aim = false; m.arr = false; }
+    if (first) { u.phase = 'do'; u.d = 0; u.node = e[1]; u.place = true; }
+    else {   // fall in where they stand, then march by the camp's ways to the next place
+      let cx = 0, cz = 0; for (const m of u.m) { cx += m.x; cz += m.z; } cx /= u.m.length; cz /= u.m.length;
+      const pts = wayPath(u.node || nearWay(cx, cz), e[1]), end = act.line ? act.line.Q[0] : act.solo ? [47, CZ + 5] : e[3] || WAY[e[1]];
+      u.lineIn = marchLine([[cx, cz], ...pts.filter(p => Math.hypot(p[0] - cx, p[1] - cz) > 3), end]); u.phase = 'fall'; u.d = 0; u.node = e[1];
+    }
+  }
+  const double = e[2] === 'laps' || u.double, v = double ? 3.3 : 1.55;
+  if (u.phase === 'fall') { u.t += dt; let ready = true; for (const m of u.m) if (!m.arr) ready = false; if (ready || u.t > 16) { u.phase = 'move'; u.t = 0; } }
+  else if (u.phase === 'move') { u.d += v * dt; if (u.d >= u.lineIn.len) { u.phase = 'do'; u.d = 0; u.t = 0; for (const m of u.m) m.arr = false; } }
+  else if (act.line) { u.t += dt; u.halt = act.halts && u.t % 52 > 45; if (!u.halt) u.d += act.v * dt; }
+  u.v = u.phase === 'move' ? v : u.phase === 'do' && act.line && !u.halt ? act.v : 0; u.mv = u.phase === 'do' && act.line ? act.mode : double ? 'run' : 'march';
+}
+function unitCtrl(u, i, s, dt) {
+  if (i === 0) { if (RT.frame !== frameNo) routinesTick(dt); unitTick(u, dt); }
+  const e = u.plan[u.idx], act = ACTS[e[2]], o = rA2, back = s.nco ? 0.3 : (s.j / u.files | 0) * 1.25, lat = s.nco ? -((u.files - 1) / 2) * 1.05 - 1.1 : (s.j % u.files - (u.files - 1) / 2) * 1.05;
+  if (u.phase !== 'do' || act.line) {   // in the column: falling in, on the march, or going round at drill
+    colSlot(u.phase === 'do' ? act.line : u.lineIn, u.d, back, lat, o); if (u.place) { s.x = o.x; s.z = o.z; s.yaw = o.yaw; }
+    s.aim = false; s.arr = keepPlace(s, o.x, o.z, o.yaw, u.v, dt, u.mv); return;
+  }
+  if (act.solo) { if (u.place && !s.nco) { s.x = 48.4 - (s.j / 3 | 0) * 1.2; s.z = CZ + 4 + (s.j % 3) * 0.9; } act.solo(u, s.j, s.nco, s, dt); return; }
+  o.via = null; o.aim = false; act.spot(u, s.j, s.nco, o, e);
+  if (u.place) { s.x = o.x; s.z = o.z; s.yaw = o.yaw; s.arr = true; s.rv = []; }
+  if (!s.arr) { if (!s.rv) s.rv = o.via ? o.via.map(p => p.slice()) : []; s.aim = false; if (s.rv.length) { if (keepPlace(s, s.rv[0][0], s.rv[0][1], s.yaw, 0, dt, 'walk')) s.rv.shift(); else s.mode = s.speed > 3 ? 'run' : 'walk'; return; } if (!keepPlace(s, o.x, o.z, o.yaw, 0, dt, 'walk')) return; s.arr = true; }
+  s.x = o.x; s.z = o.z; turn(s, o.yaw, dt * 1.5); s.mode = o.mode; s.speed = 0; s.aim = o.mode === 'aim';
+  if (o.mode === 'jacks') { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; } else s.lift = 0;
+}
+const rA2 = {};
+function routinesTick(dt) {   // once a frame: the shared clock, and whether everyone must be dropped straight into place (a new day, a jump in time, the mission starting or ending)
+  RT.frame = frameNo; RT.clock += dt; for (const u of units) u.place = false;
+  const jump = Math.abs(DAY.t - RT.lastT) > 6 || RT.stage !== game.stage; RT.lastT = DAY.t; RT.stage = game.stage; RT.snap = jump || RT.first !== true; RT.first = true;
+  RT.halt = RT.clock % 52 > 45; if (!RT.halt) RT.drillD += RT.drillV * dt;   // your own platoon's drill circuit
+  guardTick(dt);
+}
+
+// ---- the guard at the gate ----
+const GUARD = { k: -1, stage: 0, t: 0, m: [], cpl: null, posts: [[-5.2, -36.2], [5.6, -36.2]], rest: [[-14.6, -33.3], [-13.3, -33.3]], cplHome: [-12, -31.4] };
+function guardTick(dt) {
+  const k = Math.floor(DAY.t / 120), G = GUARD;
+  if (k !== G.k) { if (G.k < 0 || RT.snap) { G.stage = 0; G.snapTo = true; } else { G.stage = 1; G.t = 0; } G.k = k; }
+  if (G.stage === 2 && (G.t += dt) > 5) G.stage = 3;
+}
+function guardCtrl(s, dt) {
+  const G = GUARD, on = (G.k & 1) === (s.pair), i = s.gi; let tx, tz, yaw, md = 'stand', v = 0;
+  if (s === G.cpl) {
+    if (G.stage === 1 || G.stage === 2) { tx = 0.4; tz = -33.6; yaw = Math.PI; } else { tx = G.cplHome[0]; tz = G.cplHome[1]; yaw = Math.PI / 2; md = 'hips'; }
+  } else if (on) {   // the relief: up behind the post, wait to take over, then onto it
+    if (G.stage === 1 || G.stage === 2) { tx = G.posts[i][0]; tz = G.posts[i][1] + 2.0; yaw = Math.PI; } else { tx = G.posts[i][0]; tz = G.posts[i][1]; yaw = Math.PI; }
+  } else {   // the old guard: holds the post until relieved, then back to the guard's corner
+    if (G.stage === 1) { tx = G.posts[i][0]; tz = G.posts[i][1]; yaw = Math.PI; } else if (G.stage === 2) { tx = G.posts[i][0]; tz = G.posts[i][1]; yaw = 0; } else { tx = G.rest[i][0]; tz = G.rest[i][1]; yaw = Math.PI / 2; md = i ? 'hips' : 'stand'; }
+  }
+  if (G.snapTo) { s.x = tx; s.z = tz; s.yaw = yaw; }
+  const there = keepPlace(s, tx, tz, yaw, 0, dt, 'march'); s.gThere = there; if (there) s.mode = md;
+  if (s === G.cpl) {   // the corporal of the guard watches the stages through
+    if (G.snapTo) G.snapTo = false;
+    if (G.stage === 1 && G.m.every(m => m.gThere) && there) { G.stage = 2; G.t = 0; }
+    if (G.stage === 3 && G.m.every(m => m.gThere) && there) G.stage = 0;
+  }
+}
+
+// ---- men on errands ----
+function errand(look, stops, v = 1.7, direct = false) {   // stops: [x, z, seconds to stay, how he stands there, which way he faces]
+  const st = { i: 0, path: [], wait: 0 };
+  return makeMan(look, stops[0][0], stops[0][1], stops[0][4] || 0, 'stand', (s, dt) => {
+    const p = stops[st.i];
+    if (st.path.length) { follow(s, st.path, dt, v); s.lift = 0; if (s.mode === 'crawl') s.mode = 'walk'; return; }
+    s.mode = p[3] || 'stand'; s.speed = 0; turn(s, p[4] || 0, dt * 2);
+    if ((st.wait += dt) > p[2]) { st.wait = 0; st.i = (st.i + 1) % stops.length; const q = stops[st.i]; st.path = direct ? [[q[0], q[1]]] : [...wayPath(nearWay(p[0], p[1]), nearWay(q[0], q[1])), [q[0], q[1]]]; }
+  });
+}
+
+function buildRoutines(hi) {
+  // 2nd Platoon, in field uniform: drill, the obstacle course, the range, meals at the first sitting
+  const p2 = makeUnit({ name: '2nd Platoon', n: 0, files: 3, plan: [[330, 'mid', 'form', [-22, -4], Math.PI], [360, 'mess', 'mess'], [415, 's', 'drill'], [505, 'courseW', 'course'], [660, 'mess', 'mess'], [742, 'range', 'range'], [925, 'mess', 'mess'], [1020, 'stC', 'free', [-16, 28.6]], [1290, 'stC', 'turnin', [-16, 30.5]]] });
+  for (let i = 0, n = hi ? 9 : 6; i < n; i++) unitMan(p2, OD[(i + 4) % 10]); unitMan(p2, 'nco', true);
+  // 3rd Platoon, in training kit: calisthenics inside the gate, double time round the parade ground, the jump tower, the course, meals after you
+  const p3 = makeUnit({ name: '3rd Platoon', n: 0, files: 2, double: true, plan: [[330, 'pt', 'pt', [24.5, -27], Math.PI], [420, 'north', 'laps'], [465, 'jump', 'class', [93, 4.5], 0], [525, 'mess', 'mess'], [600, 's', 'drill'], [690, 'pt', 'pt', [24.5, -27], Math.PI], [790, 'mess', 'mess'], [860, 'courseW', 'course'], [1000, 'north', 'laps'], [1090, 'mess', 'mess'], [1150, 'stC', 'free', [16, 28.6]], [1290, 'stC', 'turnin', [16, 30.5]]] });
+  for (let i = 0, n = hi ? 10 : 5; i < n; i++) unitMan(p3, PT[i % 4]); unitMan(p3, 'nco', true);
+  // the guard: two on the gate, two resting in the guard's corner, and the corporal who marches the relief out every two hours, day and night
+  for (let i = 0; i < 4; i++) { const m = makeMan(OD[(i * 3 + 1) % 10], 0, 0, 0, 'stand', guardCtrl); m.pair = i >> 1; m.gi = i & 1; m.keep = true; GUARD.m.push(m); }
+  GUARD.cpl = makeMan('od7', 0, 0, 0, 'hips', guardCtrl); GUARD.cpl.keep = true;
+  // the sentry on the motor pool walks his post
+  errand('od2', [[-100, 34.4, 5, 'stand', Math.PI], [-80, 34.4, 5, 'stand', Math.PI]], 1.3, true).keep = true;
+  // the company runner with messages: orderly room, the mess, the guard, the range
+  errand('od6', [[-48, 30.3, 10, 'stand', 0], [55.6, 12.6, 6, 'stand', Math.PI / 2], [-11, -30.4, 7, 'stand', -Math.PI / 2], [-40.4, -9, 6, 'stand', -Math.PI / 2]], 2.1);
+  // the duty sergeant on his rounds: the gate, the calisthenics field, the course, the mess, the flagpole, the range
+  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [-11.6, 6.4, 8, 'stand', -Math.PI / 2], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
+  if (hi) {
+    // the mail orderly goes door to door down the company street
+    errand('od9', [[-62, 27.8, 18, 'stand', Math.PI / 2], [-48, 30.2, 5, 'stand', 0], [-16, 30.2, 5, 'stand', 0], [16, 30.2, 5, 'stand', 0], [48, 30.2, 5, 'stand', 0], [70.5, 30.6, 6, 'stand', 0]], 1.6);
+    // a mechanic between the trucks and the supply hut
+    errand('od5', [[-84, 35.6, 14, 'hips', 0], [-96, 35.6, 10, 'hips', 0], [-32, 30.3, 8, 'stand', 0]], 1.6);
+    // the cook's helper fetching water for the kitchen
+    errand('pt1', [[72.6, 12.6, 8, 'stand', -Math.PI / 2], [48.3, 3.0, 10, 'hips', -Math.PI / 2]], 1.5, true);
+  }
+}
 // ---------- your things: what is in the footlocker and what you carry ----------
 const ITEMS = {
   tags: ['Identity tags', 'Two stamped discs on a chain. Mercer, Daniel. They stay around your neck.'],
@@ -2489,7 +2715,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
