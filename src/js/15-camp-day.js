@@ -10,7 +10,8 @@ const CALLS = [   // minutes after midnight
   { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
   { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks behind the flagpole.' },
 ];
-const DAY = { rate: 0.66, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };   // rate: game minutes to a real second, so reveille to lights out is 25 minutes
+const DAY_RATE = 0.825;   // game minutes to a real second: reveille to lights out (0530 to 2200) is 20 minutes, an hour about 73 seconds
+const DAY = { rate: DAY_RATE, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };
 const FORM = { x: 6, z: -5 }, POST = { x: FORM.x + 1.3, z: FORM.z - 5.2 };
 const hhmm = t => { const m = Math.floor(t) % 1440; return String(m / 60 | 0).padStart(2, '0') + String(m % 60).padStart(2, '0'); };
 const callIndex = t => { let i = CALLS.length - 1; for (let k = 0; k < CALLS.length; k++) if (CALLS[k].at <= t) i = k; return t < CALLS[0].at ? CALLS.length - 1 : i; };
