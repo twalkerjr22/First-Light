@@ -101,7 +101,7 @@ function update(dt) {
         after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, CZ + 5.4]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
       }
       if (game.brief === 2 && game.cp === 0) {
-        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Baker Company. Meet it.']];
+        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Dog Company. Meet it.']];
         if (game.demoStep < NARR.length && cap.x > NARR[game.demoStep][0]) { say('Capt. Rourke', NARR[game.demoStep][1], 4.5); game.demoStep++; if (game.demoStep === 2) { game.courseOpen = true; setObjective('Obstacle Course', 'Your turn. Start at the gate when ready.'); placeBeacon(courseCPs[0]); } }
       }
       if ((game.cp > 0 || game.courseOpen) && near(courseCPs[game.cp], 3.2)) advance();

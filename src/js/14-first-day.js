@@ -12,7 +12,7 @@ const LINES = {
   runExcellent: ['{t}. Hm. Perhaps the Army did not make a mistake with you.', '{t}. That is a time. Do it again tomorrow and I may believe it.'],
   runPass: ['{t}. Acceptable. Do not let it go to your head.', '{t}. You will not embarrass me. Barely.'],
   runSlow: ['{t}. I have seen pack mules climb faster. Do better, Lieutenant.', '{t}. Your platoon waited for you, Mercer. Think about that.'],
-  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Baker Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
+  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Dog Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
   coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I have seen worse from lieutenants.'],
   courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it is done. The mountain. Halfway and back. Then you run my course again.'],
   mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you will show me that log again.'],

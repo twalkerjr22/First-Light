@@ -22,7 +22,7 @@ function bugle(kind) {   // a bugle is three or four notes of one chord; each ca
   let t = 0; for (const [f, n] of fig) { tone(f, n * u * 0.92, 0.075, 'triangle', t); tone(f * 2, n * u * 0.9, 0.018, 'square', t); t += n * u; }
 }
 const CALL_LINE = {
-  reveille: ['assembly', 'Sgt. Hale', 'Baker Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
+  reveille: ['assembly', 'Sgt. Hale', 'Dog Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
   mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
   drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That is the duty day, sir. The men are on their own time until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
 };
