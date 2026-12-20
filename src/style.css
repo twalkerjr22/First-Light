@@ -64,13 +64,13 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 #mark{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;font-family:Oswald,sans-serif;font-size:12px;letter-spacing:.1em;text-shadow:0 1px 3px #000}#mark i{display:block;width:12px;height:12px;margin:0 auto 4px;border:2px solid var(--amber);transform:rotate(45deg);background:rgba(227,178,90,.25)}
 #tired{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.75) 100%)}
 #bFire{right:150px;bottom:44px;width:72px;height:72px;border-radius:50%;background:rgba(160,50,35,.5)}#bFire2{right:auto;left:150px;bottom:40px;width:64px;height:64px;border-radius:50%;background:rgba(160,50,35,.5)}
-#bAim{right:150px;bottom:126px;width:64px}#bAim.on{background:rgba(227,178,90,.85);color:#14150f}#bReload{right:104px;bottom:222px;width:70px}#bDrink{right:auto;left:26px;bottom:160px;width:70px}
-@media (orientation:portrait){#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}#hint{top:310px!important}}
+#bAim{right:150px;bottom:126px;width:64px}#bAim.on{background:rgba(227,178,90,.85);color:#14150f}#bSprint{right:104px;bottom:172px;width:70px}#bSprint.on{background:rgba(227,178,90,.85);color:#14150f;border-color:transparent}#bReload{right:104px;bottom:222px;width:70px}#bDrink{right:auto;left:26px;bottom:160px;width:70px}
+@media (orientation:portrait){#bSprint{right:146px;bottom:66px}#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}#hint{top:310px!important}}
 @media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}body.touch #hint{bottom:auto;top:46%}}
 @media (orientation:landscape) and (max-height:560px){
 #mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:115px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
 #sL,#sR{bottom:14px}#objective{max-width:44vw}#objV{font-size:16px}
-#bJump{right:150px;bottom:18px}#bCrouch{right:150px;bottom:72px}#bUse{right:22px;bottom:184px;max-width:40vw}
+#bJump{right:150px;bottom:18px}#bCrouch{right:150px;bottom:72px}#bSprint{right:236px;bottom:144px}#bUse{right:22px;bottom:184px;max-width:40vw}
 #bFire{right:236px;bottom:16px;width:64px;height:64px}#bAim{right:236px;bottom:90px}#bReload{right:150px;bottom:126px}
 #bFire2{left:150px;bottom:70px;width:58px;height:58px}#bDrink{left:150px;bottom:16px}
 }

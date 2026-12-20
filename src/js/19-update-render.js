@@ -48,7 +48,9 @@ function update(dt) {
     if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;
     const sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), dx = fx * cs - fz * sn, dz = -fx * sn - fz * cs;
-    const sprint = (keys.ShiftLeft || keys.ShiftRight || joyMag > 0.93 || padS.run) && moving && fz > 0 && !low && p.grounded && game.ads < 0.3;
+    if (sprintOn && (!moving || fz <= 0 || low || game.ads >= 0.3)) { if ((sprintIdle += dt) > 0.35) setSprint(false); } else sprintIdle = 0;   // a sprint switched on by the button or a click of the stick ends when you stop, crouch or aim...
+    if (sprintOn && p.stamina <= 1) setSprint(false);   // ...or when you are spent: it never runs you into the red by itself (holding the key still can)
+    const sprint = (keys.ShiftLeft || keys.ShiftRight || padS.run || sprintOn) && moving && fz > 0 && !low && p.grounded && game.ads < 0.3;   // pushing the stick all the way is a jog, which costs nothing
     const redlining = sprint && p.stamina <= 0, strolling = !(keys.KeyW || keys.ArrowUp) && ((joyMag > 0.18 && joyMag < 0.55) || (padMag > 0.18 && padMag < 0.55)), inside = floorAt(p.x, p.z) > -1e8;
     p.sprinting = sprint;
     let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? 2.4 : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog

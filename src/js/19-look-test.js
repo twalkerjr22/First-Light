@@ -18,7 +18,7 @@ function lookBuild() {
 }
 function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); const p = player; LT.at = where; if (p.seat) mealRise(); if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */
   if (where === 'mess' && DAY.block !== 'mess') { DAY.t = (DAY.t < 450 ? 450 : DAY.t < 720 ? 720 : DAY.t < 1020 ? 1020 : 450) + 14; daySnap(); }   /* straight to the next meal, with the men already at table */
-  Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) d.open = true; }
+  Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) setDoor(d, true); }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];

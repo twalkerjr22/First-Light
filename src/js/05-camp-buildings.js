@@ -21,7 +21,8 @@ function piece(fn) {   // build a few painted parts as their own object, for thi
   const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
 }
 const doors = [], usables = [], OFF = [1e9, 1e9, 1e9, 1e9], home = { bed: null, chest: null, lid: null, wake: null };   // things you can use; where your own bunk and footlocker are
-function toggleDoor(d) { d.open = !d.open; sfx.door(); d.closed.splice(0, 4, ...(d.open ? OFF : d.closedRect)); d.openB.splice(0, 4, ...(d.open ? d.openRect : OFF)); }
+function setDoor(d, open) { d.open = open; d.closed.splice(0, 4, ...(open ? OFF : d.closedRect)); d.openB.splice(0, 4, ...(open ? d.openRect : OFF)); }   // the leaf and the thing that blocks your way move together, always
+function toggleDoor(d) { setDoor(d, !d.open); sfx.door(); }
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 7) => new THREE.CylinderGeometry(r0, r1, h, n);
 const C = { wall: 0x8a7658, wallD: 0x6f5e45, trim: 0xd9d0b4, roof: 0x3b3a36, foot: 0x5a5146, glass: 0x26323a, canvas: 0xa59a72, wood: 0x7a6245, pole: 0xe6e2d4, drab: 0x4f5632, steel: 0x3c3f42, crate: 0x8b7146 };
 const floors = [], footprints = [];   // raised floors you can stand on [x0, x1, z0, z1, y]; ground where no grass grows [x0, x1, z0, z1]

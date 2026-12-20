@@ -19,7 +19,9 @@ $('c').addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { dragLook = false; if (e.button === 2) game.wantAds = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 function setStick(el, s) { el.firstElementChild.style.transform = `translate(${s.x * 32}px,${s.y * 32}px)`; }
-const TB = ['sL', 'sR', 'bJump', 'bCrouch'], TBALL = ['sL', 'sR', 'bJump', 'bCrouch', 'bUse', 'bFire', 'bFire2', 'bAim', 'bReload', 'bDrink'];
+const TB = ['sL', 'sR', 'bJump', 'bCrouch', 'bSprint'], TBALL = ['sL', 'sR', 'bJump', 'bCrouch', 'bSprint', 'bUse', 'bFire', 'bFire2', 'bAim', 'bReload', 'bDrink'];
+let sprintOn = false, sprintIdle = 0;   // sprint as a switch: the Sprint button on a touch screen, a click of the left stick on a controller (Shift is held, as before)
+function setSprint(on) { if (on && (player.stamina < 12 || player.crouch)) on = false; if (on === sprintOn) return; sprintOn = on; sprintIdle = 0; $('bSprint').classList.toggle('on', on); }
 const showTouch = () => { if (TOUCH && !padS.on) { for (const id of TB) $(id).classList.remove('hidden'); touchKit(true); } }, hideTouch = () => { for (const id of TBALL) $(id).classList.add('hidden'); };
 let kitState = '';
 function touchKit(force) {   // the rifle's buttons show only while you hold it, the canteen's only while you carry it
@@ -35,14 +37,14 @@ if (TOUCH) {
   c.addEventListener('touchend', end); c.addEventListener('touchcancel', end);
   const tap = (id, fn) => $(id).addEventListener('touchstart', e => { e.preventDefault(); audioInit(); fn(); }, { passive: false });
   $('bJump').addEventListener('touchstart', e => { e.preventDefault(); keys.Space = true; }, { passive: false }); $('bJump').addEventListener('touchend', () => { keys.Space = false; });
-  tap('bCrouch', () => { player.crouch = !player.crouch; }); tap('bUse', () => useFocus()); tap('bFire', fire); tap('bFire2', fire); tap('bAim', () => { game.wantAds = !game.wantAds; }); tap('bReload', reload); tap('bDrink', drink);
+  tap('bCrouch', () => { player.crouch = !player.crouch; }); tap('bSprint', () => setSprint(!sprintOn)); tap('bUse', () => useFocus()); tap('bFire', fire); tap('bFire2', fire); tap('bAim', () => { game.wantAds = !game.wantAds; }); tap('bReload', reload); tap('bDrink', drink);
   $('sub').addEventListener('touchstart', () => { $('sub').style.opacity = 0; });
 }
 function pollPad() {
   const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected); padS.lx = padS.ly = padS.rx = padS.ry = 0; padS.run = padS.jump = padS.ads = false; if (!gp) return;
   const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84; padS.lx = dz(gp.axes[0] || 0); padS.ly = dz(gp.axes[1] || 0); padS.rx = dz(gp.axes[2] || 0); padS.ry = dz(gp.axes[3] || 0);
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
-  padS.run = down(5) || down(10); padS.jump = down(0); padS.ads = down(6);
+  padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
   if (mode === 'chest' && (b || xb)) return $('chClose').onclick();
   if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
@@ -85,7 +87,7 @@ $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || documen
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 $('dRoam').onclick = () => { beginRoam(); start(); };
 $('back').onclick = toMenu;
-$('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to sprint \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
+$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
     if (LOOK || !window.claude || !window.claude.use) return;
