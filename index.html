@@ -523,7 +523,7 @@ function leafMaterial(map, far) {
 }
 const KINDS = {   // preset and target height in metres
   pineA: { preset: 'Pine Large', h: 27, seed: 11 }, pineB: { preset: 'Pine Large', h: 23, seed: 4242 },
-  oak: { preset: 'Oak Large', h: 17, seed: 77 }, ash: { preset: 'Ash Large', h: 15, seed: 31 }, aspen: { preset: 'Aspen Medium', h: 11, seed: 5, tint: 0x9db36a },
+  oak: { preset: 'Oak Large', h: 13.5, seed: 77 }, ash: { preset: 'Ash Large', h: 12, seed: 31 }, aspen: { preset: 'Aspen Medium', h: 9.5, seed: 5, tint: 0x9db36a },   /* the leafy trees were a fifth taller: Troy found them too large beside the pines */
   bush: { preset: 'Bush 1', h: 1.9, seed: 3, bush: true } };
 // three versions of every tree: full detail beside you, a lighter one across the clearing, a sketch on the far slope
 const LODS = ['near', 'mid', 'far'], RANGE = SCULPT ? (LOW ? { near: 28, mid: 100, far: 340, bushMid: 50, bushFar: 120 } : { near: 46, mid: 150, far: 440, bushMid: 75, bushFar: 175 }) : LOW ? { near: 0, mid: 62, far: 200, bushMid: 48 } : { near: 30, mid: 112, far: 300, bushMid: 80 };
@@ -626,6 +626,22 @@ function addBlob(F, c, r, detail, shade, sd, cc) {   // a soft round mass of lea
     F.tri(v[0], v[1], v[2], out, cs[0], cs[1], cs[2], LEAF_ROUND, rd[0], rd[1], rd[2]);
   }
 }
+function leafClump(F, c, r, tiers, M, seed, shade) {   // a round clump of leaves, shingled: rings of leaf-fans lapping one over the next up and round a ball, each ring with a ragged hem, light on top and dark beneath.
+  // Troy (2026-12-20) loves the pines and found faceted balls, then smooth balls, wrong for the leafy trees. These are cut by the same hand as the pines' boughs, but round, in separate clumps on branches you can see between.
+  let sd = seed >>> 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const U = tiers >= 4 ? [-0.5, -0.05, 0.4, 0.74] : tiers === 3 ? [-0.45, 0.1, 0.62] : [-0.35, 0.4], SQ = 0.86, under = new THREE.Vector3(), out = new THREE.Vector3(), mid = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0), apex = new THREE.Vector3();
+  const rad = u => r * Math.sqrt(Math.max(0.04, 1 - u * u));
+  for (let i = 0; i < U.length; i++) {
+    const u = U[i], un = i + 1 < U.length ? U[i + 1] : 1, off = rng() * 6.283, sh = shade * (0.78 + 0.26 * (i / U.length) + rng() * 0.08), last = i === U.length - 1, hem = [], up = [];
+    for (let k = 0; k < M; k++) { const ang = off + k / M * 6.283 + (rng() - 0.5) * 0.3, tip = k % 2 === 0, rr = rad(u) * (tip ? 1.14 : 0.9) * (0.92 + rng() * 0.18), ca = Math.cos(ang), sa = Math.sin(ang);
+      hem.push({ v: new THREE.Vector3(c.x + ca * rr, c.y + r * SQ * (u - (tip ? 0.2 : 0.04)) + (rng() - 0.5) * r * 0.06, c.z + sa * rr), c: (tip ? 1.0 : 0.78) * sh });
+      up.push(new THREE.Vector3(c.x + ca * rad(un) * 0.82, c.y + r * SQ * (un + 0.06), c.z + sa * rad(un) * 0.82)); }
+    apex.set(c.x + (rng() - 0.5) * r * 0.1, c.y + r * SQ * 1.02, c.z + (rng() - 0.5) * r * 0.1); under.set(c.x, c.y + r * SQ * (u + 0.1), c.z);
+    for (let k = 0; k < M; k++) { const p = hem[k], q = hem[(k + 1) % M], a = up[k], b = up[(k + 1) % M]; mid.addVectors(p.v, q.v).multiplyScalar(0.5); out.set(mid.x - c.x, r * (0.25 + 0.6 * Math.max(0, un)), mid.z - c.z);
+      if (last) F.tri(apex, p.v, q.v, out, 0.7 * sh, p.c, q.c); else { F.tri(a, p.v, q.v, out, 0.62 * sh, p.c, q.c); F.tri(a, q.v, b, out, 0.62 * sh, q.c, 0.62 * sh); }
+      F.tri(under, p.v, q.v, down, 0.32, 0.5, 0.5); }
+  }
+}
 function clusters(pts, N) {   // gather the leaf positions of a grown tree into N masses
   const seeds = [pts[0]]; const dmin = new Float32Array(pts.length).fill(1e9);
   while (seeds.length < N) { let bi = 0, bd = -1; const s = seeds[seeds.length - 1]; for (let i = 0; i < pts.length; i++) { const d = pts[i].distanceToSquared(s); if (d < dmin[i]) dmin[i] = d; if (dmin[i] > bd) { bd = dmin[i]; bi = i; } } seeds.push(pts[bi]); }
@@ -634,7 +650,7 @@ function clusters(pts, N) {   // gather the leaf positions of a grown tree into 
   for (const a of acc) a.c.multiplyScalar(1 / Math.max(1, a.n)); for (let i = 0; i < pts.length; i++) acc[own[i]].r += pts[i].distanceToSquared(acc[own[i]].c);
   for (const a of acc) a.r = Math.sqrt(a.r / Math.max(1, a.n)); return acc.filter(a => a.n > 0);
 }
-const SCULPT_COL = { pineA: 0x35532c, pineB: 0x3d5a2e, oak: 0x55702c, ash: 0x64802f, aspen: 0x8b9440, bush: 0x4a6329 }, BLOBS = { oak: 9, ash: 8, aspen: 6 };   // few, broad masses: a crown is a handful of big shapes
+const SCULPT_COL = { pineA: 0x35532c, pineB: 0x3d5a2e, oak: 0x4f7a2c, ash: 0x5f8a30, aspen: 0x86993c, bush: 0x486a29 }, BLOBS = { oak: 10, ash: 9, aspen: 7 };   // few, broad masses: a crown is a handful of big shapes
 function growSculpt(name) {
   const K = KINDS[name], out = {}, leaf = sculptMaterial(SCULPT_COL[name]), bark = paintedBark(name); let sd = K.seed, pts = null, cl = null, top = 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   LODS.forEach((lod, li) => {
@@ -643,7 +659,7 @@ function growSculpt(name) {
       if (li) { out[lod] = { ...out.near, bg: paintTrunk(pineTrunk(K.h, li === 1 ? 6 : 4, li === 1 ? 5 : 3), K.h) }; out[lod].tris = triCount(out[lod].bg) + triCount(out[lod].lg); return; }
       sd = K.seed; bg = paintTrunk(pineTrunk(K.h, 7, 8), K.h); lg = pineFoliage(K.h, 11, 11, rng);
     } else if (K.bush) {
-      sd = K.seed; const F = facets(); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; addBlob(F, new THREE.Vector3(Math.cos(a) * d, 0.42 + rng() * 0.3, Math.sin(a) * d), 0.55 + rng() * 0.3, li === 0 ? 2 : 1, 0.82 + rng() * 0.24, i + 3); }
+      sd = K.seed; const F = facets(); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; leafClump(F, new THREE.Vector3(Math.cos(a) * d, 0.5 + rng() * 0.3, Math.sin(a) * d), 0.6 + rng() * 0.3, li === 2 ? 2 : 3, li === 2 ? 6 : 8, i * 977 + 5, 0.84 + rng() * 0.2); }
       lg = F.build(); bg = new THREE.CylinderGeometry(0.03, 0.05, 0.5, 3); bg.translate(0, 0.2, 0); paintTrunk(bg, 4);
     } else {
       const t = new Tree(); t.loadPreset(K.preset); const o = t.options, lv = o.branch.levels; o.seed = K.seed;
@@ -655,13 +671,9 @@ function growSculpt(name) {
       const sc = K.h / top; bg.scale(sc, sc, sc); paintTrunk(bg, K.h);
       // the same masses of leaves at every distance, only cut more coarsely far away
       const F = facets(); sd = K.seed;
-      // A crown is a big soft ball at its heart with rounder puffs gathered close about it, like a cloud on a stick. Near you each puff is cut fine enough to be round;
-      // far away the heart and the four largest puffs stand for the whole crown.
-      const C0 = new THREE.Vector3(); let wsum = 0, ext = 0; for (const c of cl) { C0.addScaledVector(c.c, c.n); wsum += c.n; } C0.multiplyScalar(sc / wsum); for (const c of cl) ext = Math.max(ext, c.c.clone().multiplyScalar(sc).distanceTo(C0));
-      const puffs = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc).lerp(C0, 0.2), r: clamp(c.r * sc * 1.95, K.h * 0.15, K.h * 0.27) * (0.94 + rng() * 0.14), sh: (0.8 + 0.24 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.95 + rng() * 0.1), i: i + 1 }));
-      puffs.push({ p: C0.clone().setY(C0.y + ext * 0.08), r: Math.max(ext * 0.8, K.h * 0.2), sh: 0.92, i: 41 });
-      const use = li === 2 ? [...puffs.slice(0, -1).sort((a, b) => b.r - a.r).slice(0, 4).map(q => ({ ...q, r: q.r * 1.15 })), puffs[puffs.length - 1]] : puffs;
-      for (const q of use) addBlob(F, q.p, q.r, li === 0 ? 2 : 1, q.sh, q.i, C0);
+      // The crown: a clump of leaves wherever the tree bore them, kept small enough that sky and branches show between. The same clumps at every distance, only cut more coarsely far away.
+      const list = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc), r: clamp(c.r * sc * 1.7, K.h * 0.125, K.h * 0.21) * (0.92 + rng() * 0.2), sh: (0.84 + 0.22 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.94 + rng() * 0.12), i }));
+      for (const q of list) leafClump(F, q.p, q.r, li === 2 ? 2 : 4, li === 2 ? 6 : 8, K.seed * 131 + q.i * 7919 + 17, q.sh);
       lg = F.build();
     }
     out[lod] = { bg, lg, bark, leaf, tris: triCount(bg) + triCount(lg) };
