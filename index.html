@@ -1988,7 +1988,7 @@ const LINES = {
 };
 const line = (k, v = {}) => pick(LINES[k]).replace('{t}', v.t ?? '').replace('{h}', v.h ?? '');
 const beacon = new THREE.Group();
-{ const col = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 34, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.y = 17;
+{ const col = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 34, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.y = 17; col.visible = false;   /* the beam is gone: the diamond marker with its distance points the way, and the ring on the ground shows the exact spot */
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); ring.position.y = 0.06; beacon.add(col, ring); beacon.visible = false; scene.add(beacon); }
 function placeBeacon(p) { beacon.position.set(p.x, heightAt(p.x, p.z), p.z); beacon.visible = true; }
 function buildCairn() {   // the pile of stones every man touches at the top
@@ -2801,7 +2801,6 @@ function update(dt) {
     $('tired').style.opacity = p.stamina < 30 ? ((30 - p.stamina) / 60).toFixed(2) : 0;
     $('red').style.opacity = clamp(p.red * (0.75 + 0.25 * Math.sin(time.value * 9)), 0, 1).toFixed(3); $('black').style.opacity = downed ? clamp(Math.min(4.2 - p.down, p.down) * 1.6, 0, 0.92).toFixed(3) : 0;
     $('cross').style.opacity = lerp(0.8, 0, game.ads).toFixed(2); $('cross').classList.toggle('on', !!focus);
-    beacon.children[0].material.opacity = 0.075 + 0.03 * Math.sin(time.value * 2.4);
     touchKit();
   }
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
