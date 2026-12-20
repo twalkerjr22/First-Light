@@ -62,7 +62,7 @@ function growPhoto(name) {
 
 // ---------- sculpted foliage: the low-poly idea, built with more care and lit like the real thing ----------
 function sculptMaterial(hex) {
-  const m = new THREE.MeshStandardMaterial({ color: hex, vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.85 });
+  const m = new THREE.MeshStandardMaterial({ color: hex, vertexColors: true, flatShading: false, roughness: 0.86, metalness: 0, envMapIntensity: 0.85 });   /* each face brings its own normal: flat for the pines, rounded for the leaf masses */
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time; sh.uniforms.uSunV = sunVU;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -91,9 +91,11 @@ function paintTrunk(g, h) {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
 function facets() {   // a growing list of flat triangles, each wound to face outward
-  const pos = [], col = [], a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
-  return { pos, col, tri(p, q, r, out, cp, cq, cr) { a.subVectors(q, p); b.subVectors(r, p); n.crossVectors(a, b); const flip = n.dot(out) < 0, v = flip ? [p, r, q] : [p, q, r], c = flip ? [cp, cr, cq] : [cp, cq, cr]; for (let i = 0; i < 3; i++) { pos.push(v[i].x, v[i].y, v[i].z); col.push(c[i], c[i], c[i]); } },
-    build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; } };
+  const pos = [], col = [], nor = [], a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
+  // round: 0 leaves each face flat; above 0, each corner's light leans that far toward the direction given for it (rp, rq, rr), so a mass of leaves reads as one rounded form and not as a pile of chips
+  return { pos, col, tri(p, q, r, out, cp, cq, cr, round = 0, rp, rq, rr) { a.subVectors(q, p); b.subVectors(r, p); n.crossVectors(a, b); const flip = n.dot(out) < 0, v = flip ? [p, r, q] : [p, q, r], c = flip ? [cp, cr, cq] : [cp, cq, cr], rs = flip ? [rp, rr, rq] : [rp, rq, rr]; if (flip) n.negate(); n.normalize();
+      for (let i = 0; i < 3; i++) { pos.push(v[i].x, v[i].y, v[i].z); col.push(c[i], c[i], c[i]); if (round) { const d = rs[i], x = n.x * (1 - round) + d.x * round, y = n.y * (1 - round) + d.y * round, z = n.z * (1 - round) + d.z * round, l = Math.hypot(x, y, z) || 1; nor.push(x / l, y / l, z / l); } else nor.push(n.x, n.y, n.z); } },
+    build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.computeBoundingSphere(); return g; } };
 }
 function pineTrunk(h, seg, rows) {
   const pts = [], r0 = h * 0.0125 + 0.06; for (let i = 0; i <= rows; i++) { const t = i / rows; pts.push(new THREE.Vector2(r0 * (1 - 0.9 * t) + r0 * 0.55 * Math.exp(-t * 34), t * h * 0.97)); }
@@ -111,12 +113,13 @@ function pineFoliage(h, tiers, M, rng) {   // overlapping skirts of boughs, each
   return F.build();
 }
 const ICO = [new THREE.IcosahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 1)];
+const LEAF_ROUND = 0.62;   // how far a leaf mass is lit as one round form (0: every facet stands out; 1: a smooth ball)
 function addBlob(F, c, r, detail, shade, sd) {   // a rounded, slightly lumpy mass of leaves
-  const p = ICO[detail].attributes.position, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], cs = [0, 0, 0], out = new THREE.Vector3();
+  const p = ICO[detail].attributes.position, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], rd = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], cs = [0, 0, 0], out = new THREE.Vector3();
   for (let i = 0; i < p.count; i += 3) {
     out.set(0, 0, 0);
-    for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), f = 0.8 + 0.42 * hash(Math.round(x * 9) + sd * 131, Math.round(y * 9) * 31 + Math.round(z * 9) * 57 + sd); v[k].set(c.x + x * r * f, c.y + y * r * f * 0.8, c.z + z * r * f); cs[k] = shade * (0.64 + 0.36 * smooth(-0.7, 0.9, y)); out.x += x; out.y += y; out.z += z; }
-    F.tri(v[0], v[1], v[2], out, cs[0], cs[1], cs[2]);
+    for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), f = 0.88 + 0.26 * hash(Math.round(x * 9) + sd * 131, Math.round(y * 9) * 31 + Math.round(z * 9) * 57 + sd); v[k].set(c.x + x * r * f, c.y + y * r * f * 0.8, c.z + z * r * f); rd[k].set(x, y, z); cs[k] = shade * (0.66 + 0.34 * smooth(-0.7, 0.9, y)); out.x += x; out.y += y; out.z += z; }
+    F.tri(v[0], v[1], v[2], out, cs[0], cs[1], cs[2], LEAF_ROUND, rd[0], rd[1], rd[2]);
   }
 }
 function clusters(pts, N) {   // gather the leaf positions of a grown tree into N masses
@@ -127,7 +130,7 @@ function clusters(pts, N) {   // gather the leaf positions of a grown tree into 
   for (const a of acc) a.c.multiplyScalar(1 / Math.max(1, a.n)); for (let i = 0; i < pts.length; i++) acc[own[i]].r += pts[i].distanceToSquared(acc[own[i]].c);
   for (const a of acc) a.r = Math.sqrt(a.r / Math.max(1, a.n)); return acc.filter(a => a.n > 0);
 }
-const SCULPT_COL = { pineA: 0x35532c, pineB: 0x3d5a2e, oak: 0x55702c, ash: 0x64802f, aspen: 0x8b9440, bush: 0x4a6329 }, BLOBS = { oak: 17, ash: 15, aspen: 11 };
+const SCULPT_COL = { pineA: 0x35532c, pineB: 0x3d5a2e, oak: 0x55702c, ash: 0x64802f, aspen: 0x8b9440, bush: 0x4a6329 }, BLOBS = { oak: 9, ash: 8, aspen: 6 };   // few, broad masses: a crown is a handful of big shapes
 function growSculpt(name) {
   const K = KINDS[name], out = {}, leaf = sculptMaterial(SCULPT_COL[name]), bark = paintedBark(name); let sd = K.seed, pts = null, cl = null, top = 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   LODS.forEach((lod, li) => {
@@ -148,7 +151,7 @@ function growSculpt(name) {
       const sc = K.h / top; bg.scale(sc, sc, sc); paintTrunk(bg, K.h);
       // the same masses of leaves at every distance, only cut more coarsely far away
       const F = facets(); sd = K.seed;
-      cl.forEach((c, i) => { const r = clamp(c.r * sc * 1.45, K.h * 0.085, K.h * 0.2) * (0.92 + rng() * 0.2); addBlob(F, c.c.clone().multiplyScalar(sc), r, li === 2 ? 0 : 1, (0.78 + 0.26 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.92 + rng() * 0.16), i + 1); });
+      cl.forEach((c, i) => { const r = clamp(c.r * sc * 1.75, K.h * 0.125, K.h * 0.25) * (0.92 + rng() * 0.2); addBlob(F, c.c.clone().multiplyScalar(sc), r, li === 2 ? 0 : 1, (0.78 + 0.26 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.92 + rng() * 0.16), i + 1); });
       lg = F.build();
     }
     out[lod] = { bg, lg, bark, leaf, tris: triCount(bg) + triCount(lg) };
@@ -311,9 +314,10 @@ function buildRocks(gltfs) {
 
 // ---------- the far distance: three ranks of wooded mountains, each with its own slopes, spurs and gullies, fading into the haze ----------
 function buildRidges() {
-  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x35522b, 0x73803f, 0.44, 1, 1100], [540, 155, 0x425c3b, 0x7c8658, 0.36, 2, 650], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
+  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x33502a, 0x66783a, 0.44, 1, 5200], [540, 155, 0x3f593a, 0x758257, 0.36, 2, 3000], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
     const N = 220, R = 7, pos = [], col = [], lo = new THREE.Color(lowHex), hi = new THREE.Color(highHex), c = new THREE.Color();
-    const at = (i, j) => {   // a point on the mountain: i round the horizon, j from its foot (0) up its face to the crest and a little down behind
+    const memo = new Map(), at = (i, j) => { const key = (((i % N) + N) % N) * 16 + j; let v = memo.get(key); if (!v) memo.set(key, v = at0(i, j)); return v; };
+    const at0 = (i, j) => {   // a point on the mountain: i round the horizon, j from its foot (0) up its face to the crest and a little down behind
       const k = ((i % N) + N) % N, a = k / N * 6.2832, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), f = j / (R - 1), wrap = Math.sin(k / N * Math.PI);   // wrap: 0 at the seam, so both ends meet
       const peak = hgt * (0.38 + 0.82 * lerp(fbm(k * 0.05 * seedK + seedK * 11, seedK * 3.7, 3), fbm(seedK * 11, seedK * 3.7, 3), 1 - Math.min(1, wrap * 8)));
       const face = Math.sin(Math.min(1, f / 0.82) * Math.PI * 0.5), prof = f < 0.82 ? Math.pow(face, 1.15) : 1 - (f - 0.82) / 0.18 * 0.22;
@@ -323,11 +327,17 @@ function buildRidges() {
     };
     const tri = (p, q, s, n) => { const hf = ((p[1] + q[1] + s[1]) / 3 + 45) / (hgt * 1.15 + 45), j = 0.9 + 0.2 * hash(n * 7 + seedK, seedK * 3); c.lerpColors(lo, hi, smooth(0.42, 1.0, hf)); for (const v of [p, q, s]) { pos.push(v[0], v[1], v[2]); col.push(c.r * j, c.g * j, c.b * j); } };
     for (let i = 0; i < N; i++) for (let j = 0; j < R - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) & 1) { tri(a, b, d, i * 31 + j); tri(b, e, d, i * 31 + j + 500); } else { tri(a, b, e, i * 31 + j); tri(a, e, d, i * 31 + j + 500); } }
-    for (let n = 0; n < trees; n++) {   // the nearer ranks carry trees you can pick out: small dark firs standing on the slopes
-      const i = hash(n, seedK * 17) * N, j = 0.6 + hash(n * 3 + 1, seedK * 5) * (R - 2.6), i0 = Math.floor(i), j0 = Math.floor(j), fi = i - i0, fj = j - j0, A = at(i0, j0), B = at(i0 + 1, j0), D = at(i0, j0 + 1), E = at(i0 + 1, j0 + 1);
-      const x = lerp(lerp(A[0], B[0], fi), lerp(D[0], E[0], fi), fj), y = Math.min(A[1], B[1], D[1], E[1]) + (Math.max(A[1], B[1], D[1], E[1]) - Math.min(A[1], B[1], D[1], E[1])) * 0.35, z = lerp(lerp(A[2], B[2], fi), lerp(D[2], E[2], fi), fj);
-      const s = (9 + hash(n * 5, seedK) * 9) * (seedK === 1 ? 1 : 1.25), rad = s * 0.3, a0 = hash(n * 9, 3) * 6.28, k = 0.5 + 0.22 * hash(n * 11, seedK);
-      for (let q = 0; q < 3; q++) { const a1 = a0 + q * 2.094, a2 = a0 + (q + 1) * 2.094, kk = k * (q === 0 ? 1.25 : q === 1 ? 0.95 : 0.75); for (const v of [[x + Math.cos(a1) * rad, y, z + Math.sin(a1) * rad], [x + Math.cos(a2) * rad, y, z + Math.sin(a2) * rad], [x, y + s, z]]) { pos.push(v[0], v[1], v[2]); col.push(lo.r * kk, lo.g * kk, lo.b * kk); } }
+    {   // the nearer ranks are wooded: firs in tiers, standing in woods with open shoulders between, each on the slope itself
+      const on = (i, j) => { const i0 = Math.floor(i), j0 = Math.floor(j), u = i - i0, v = j - j0, a = at(i0, j0), b = at(i0 + 1, j0), d = at(i0, j0 + 1), e = at(i0 + 1, j0 + 1), o = [0, 0, 0];
+        for (let k = 0; k < 3; k++) o[k] = (i0 + j0) & 1 ? (u + v <= 1 ? a[k] + u * (b[k] - a[k]) + v * (d[k] - a[k]) : e[k] + (1 - u) * (d[k] - e[k]) + (1 - v) * (b[k] - e[k])) : (u >= v ? a[k] + u * (b[k] - a[k]) + v * (e[k] - b[k]) : a[k] + u * (e[k] - d[k]) + v * (d[k] - a[k])); return o; };
+      const tiers = seedK === 1 ? 3 : 2, sides = seedK === 1 ? 5 : 4, dark = new THREE.Color(0x24402a), lite = new THREE.Color(0x4c6a34), tc = new THREE.Color(), jTop = seedK === 1 ? 4.7 : 4.3;
+      for (let n = 0; n < (LOW ? trees * 0.55 : trees); n++) {
+        const i = hash(n, seedK * 17) * N, j = 0.25 + hash(n * 3 + 1, seedK * 5) * (jTop - 0.25);
+        const wood = fbm(i * 0.11 + seedK * 3, j * 0.6 + 7, 3) + (hash(n * 13, 5) - 0.5) * 0.16 - Math.max(0, j - jTop + 1.2) * 0.12; if (wood < 0.44) continue;   // glades and bare shoulders
+        const [x, y0, z] = on(i, j), s = (16 + hash(n * 5, seedK) * 12) * (seedK === 1 ? 1 : 1.25), rad = s * 0.21, a0 = hash(n * 9, 3) * 6.28, y = y0 - s * 0.06; tc.lerpColors(dark, lite, hash(n * 11, seedK) * 0.8 + (wood - 0.44) * 0.5);
+        for (let t = 0; t < tiers; t++) { const yb = y + s * (0.1 + t * (tiers === 3 ? 0.27 : 0.38)), ya = yb + s * (tiers === 3 ? 0.44 : 0.56), rr = rad * (1 - t * (tiers === 3 ? 0.27 : 0.36)), kk = 0.8 + t * 0.16;
+          for (let q = 0; q < sides; q++) { const a1 = a0 + q / sides * 6.2832, a2 = a0 + (q + 1) / sides * 6.2832; for (const v of [[x + Math.cos(a1) * rr, yb, z + Math.sin(a1) * rr], [x + Math.cos(a2) * rr, yb, z + Math.sin(a2) * rr], [x, ya, z]]) { pos.push(v[0], v[1], v[2]); col.push(tc.r * kk, tc.g * kk, tc.b * kk); } } }
+      }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });

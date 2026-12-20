@@ -55,7 +55,7 @@ const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'n
 function refreshMenu() {   // the title has Continue, New game and Load game; once you are playing it is a pause screen
   if ($('go').disabled) return; const l = latest(), paused = game.started;
   $('go').textContent = paused ? 'Resume' : l >= 0 ? 'Continue' : 'New game';
-  if (LOOK) { $('go').textContent = paused ? 'Resume' : 'Start the look test'; $('again').classList.add('hidden'); $('load').classList.add('hidden'); $('slots').classList.add('hidden'); $('note').textContent = 'A side-by-side comparison. Nothing here is saved, and the real game is untouched.'; return; }
+  if (LOOK) { $('go').textContent = paused ? 'Resume' : 'Start the look test'; $('again').classList.add('hidden'); $('load').classList.add('hidden'); $('slots').classList.add('hidden'); $('note').textContent = 'Free roam of the camp for judging the look. The clock runs through the day; the buttons move time on or take you to a place. Nothing here is saved.'; return; }
   $('again').textContent = paused ? 'Save and quit' : 'New game'; $('again').classList.toggle('hidden', !paused && l < 0);
   $('load').classList.toggle('hidden', paused || l < 0); $('slots').classList.add('hidden');
   $('mus').textContent = 'Music: ' + (music.isOn() ? 'on' : 'off');

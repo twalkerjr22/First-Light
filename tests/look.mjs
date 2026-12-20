@@ -21,12 +21,16 @@ if (!only || only === 'faces') {
   await q.evaluate(()=>{__g.player.crouch=false;});
   await shot('faceBoth', "p.x=61.2;p.z=27.6;p.yaw=Math.PI;p.pitch=0.0;", 40);
 }
-if (!only || only === 'tents') {
-  await shot('calm', "[...document.querySelectorAll('#lookbar button')][1].click()", 10);
-  await shot('old', "[...document.querySelectorAll('#lookbar button')][2].click()", 10);
-  await shot('calmNight', "[...document.querySelectorAll('#lookbar button')][3].click(); [...document.querySelectorAll('#lookbar button')][1].click()", 120);
-  await shot('calmNightOut', "p.x=77.5;p.z=29;p.yaw=2.6;p.pitch=-0.02", 10);
-  await shot('oldNight', "[...document.querySelectorAll('#lookbar button')][2].click()", 10);
-  await shot('facesNight', "[...document.querySelectorAll('#lookbar button')][0].click()", 10);
+if (!only || only === 'roam') {   // the free-roam buttons: +1 hour, Fast clock, Mess, Bunk, Faces
+  const btn = n => `[...document.querySelectorAll('#lookbar button')][${n}].click()`, state = () => q.evaluate(() => ({ t: Math.round(__g.DAY.t), block: __g.DAY.block, rate: __g.DAY.rate, clock: document.getElementById('clockT').textContent, bar: [...document.querySelectorAll('#lookbar button')].map(b => b.textContent).join('|'), barTop: document.getElementById('lookbar').style.top, toast: document.getElementById('toast').textContent, prompt: document.getElementById('prompt').textContent + '/' + document.getElementById('bUse').textContent }));
+  console.log('start', JSON.stringify(await state()));
+  await shot('hour', btn(0), 6); console.log('hour', JSON.stringify(await state()));
+  await shot('fast', btn(1), 30); console.log('fast', JSON.stringify(await state()));
+  await shot('fastOff', btn(1), 2); console.log('fastOff', JSON.stringify(await state()));
+  await shot('mess', btn(2), 60); console.log('mess', JSON.stringify(await state()));
+  await shot('messSeat', "p.yaw=-Math.PI/2", 4); console.log('messSeat', JSON.stringify(await state()));
+  await shot('bunk', btn(3), 20); console.log('bunk', JSON.stringify(await state()));
+  await shot('dusk', "g.DAY.t=1190;g.daySnap();p.x=-10;p.z=8;p.yaw=2.2;p.pitch=0.12", 6); console.log('dusk', JSON.stringify(await state()));
+  await shot('facesBack', btn(4), 10);
 }
 await b.close();

@@ -40,7 +40,7 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
     if (u < 0.17) { kind = 'bush'; r = 1.1; }
     else if (u < 0.24) { kind = 'pineB'; r = 1.3; young = true; }
     else if (grove > 0.5) { kind = rnd() < 0.82 ? (rnd() < 0.5 ? 'pineA' : 'pineB') : 'oak'; r = 2.6; }
-    else { const w = rnd(); kind = w < 0.4 ? 'oak' : w < 0.7 ? 'ash' : w < 0.85 ? 'aspen' : 'pineA'; r = 3.1; }
+    else { const w = rnd(); kind = w < 0.24 ? 'oak' : w < 0.44 ? 'ash' : w < 0.58 ? 'aspen' : w < 0.8 ? 'pineA' : 'pineB';   /* pines stand among the leafy trees too */ r = 3.1; }
     if (!free(x, z, r)) continue; take(x, z, r);
     spots[kind].push({ x, z, s: young ? 0.2 + rnd() * 0.22 : 0.78 + rnd() * 0.5, yaw: rnd() * 6.283 });
   }

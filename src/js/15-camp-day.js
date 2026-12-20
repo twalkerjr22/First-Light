@@ -31,13 +31,13 @@ const DAY_TALK = {
   drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
 };
 function dayHud() {
-  if (LOOK) return lookCaption();
-  const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
+  const c = CALLS[DAY.idx], n = nextCall(), k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
   if ($('objK').textContent !== k) $('objK').textContent = k;
   if (c.id !== 'mess' && $('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
   mealHud();
-  const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); }
+  const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); if (LOOK) lookBarPos(); }
 }
+function clockHud() { const k = hhmm(DAY.t), e = $('clockT'); if (e.textContent !== k) { e.textContent = k; $('clock').classList.toggle('night', DAY.t < 250 || DAY.t >= 1225); } }   // the time of day, under the map
 function dayState() {
   const t = DAY.t, camp = inCamp(); DAY.since = ((t - CALLS[DAY.idx].at + 1440) % 1440) / DAY.rate;
   DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);

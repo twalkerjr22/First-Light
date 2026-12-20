@@ -65,8 +65,13 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
-  else if (md === 'sit') { const eat = Math.max(0, Math.sin(m.ph + m.seed * 3));   // on a bench: thighs level, shins down, forearms on the table, one hand going to his mouth now and then
-    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.22, -0.8, 0.46); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.34, 0.1 + (s > 0 ? eat * 0.95 : 0), 0.9 - (s > 0 ? eat * 0.5 : 0)); } }
+  else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
+    const T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, v = (T / (17 + (m.seed * 3 % 1) * 9) + m.seed * 0.37) % 1;
+    const drink = v < 0.11 ? smooth(0, 0.3, v / 0.11) * (1 - smooth(0.7, 1, v / 0.11)) : 0, bite = drink > 0 ? 0 : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), lean = Math.max(bite, drink * 0.25);
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : drink;   // at rest the forearm lies along the board with the hand by the plate; raised, the hand comes in to the mouth
+      point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
+      point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
+    point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34); }
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
 function courseStep(o, x, z) {

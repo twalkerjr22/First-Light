@@ -81,7 +81,7 @@ def main():
     write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
     # the look test: the same game with the flag set, under its own title
     look = once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>')
-    look = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="A side-by-side look test for First Light, an original WWII soldier game in a painted low-poly style. Walk a 3D army camp and compare two soldiers, one who turns his face to you and blinks, and two squad tents, one with calmer surfaces and a lantern that lights at night. Buttons switch between the faces, the tents, and day or night. Nothing is saved.">', look, count=1)
+    look = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="The look test for First Light, an original WWII soldier game in a painted low-poly style. Free roam of a 3D army training camp in 1942 with a running day and night cycle, a clock, and buttons to move time on or jump to the mess and the barracks. Nothing is saved.">', look, count=1)
     write(os.path.join(dist, 'look', 'index.html'), look)
     for f in ASSETS:
         shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, 'look', f))

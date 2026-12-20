@@ -90,7 +90,7 @@ function unitCtrl(u, i, s, dt) {
   if (u.place) { s.x = o.x; s.z = o.z; s.yaw = o.yaw; s.arr = true; s.rv = []; }
   if (!s.arr) { if (!s.rv) s.rv = o.via ? o.via.map(p => p.slice()) : []; s.aim = false; if (s.rv.length) { if (keepPlace(s, s.rv[0][0], s.rv[0][1], s.yaw, 0, dt, 'walk')) s.rv.shift(); else s.mode = s.speed > 3 ? 'run' : 'walk'; return; } if (!keepPlace(s, o.x, o.z, o.yaw, 0, dt, 'walk')) return; s.arr = true; }
   s.x = o.x; s.z = o.z; turn(s, o.yaw, dt * 1.5); s.mode = o.mode; s.speed = 0; s.aim = o.mode === 'aim';
-  if (o.mode === 'jacks') { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; } else s.lift = 0;
+  if (o.mode === 'jacks') { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; } else if (o.mode === 'sit') { s.ph += dt * 2.2; s.lift = -0.43; } else s.lift = 0;
 }
 const rA2 = {};
 function routinesTick(dt) {   // once a frame: the shared clock, and whether everyone must be dropped straight into place (a new day, a jump in time, the mission starting or ending)
