@@ -149,7 +149,7 @@ function leafAtlas() {
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx + px, my + py, tx, ty); g.quadraticCurveTo(mx - px, my - py, x, y); g.closePath(); const v = tone; g.fillStyle = `rgb(${(168 + 80 * v) | 0},${(200 + 55 * v) | 0},${(140 + 62 * v) | 0})`; g.fill();
     g.strokeStyle = `rgba(92,128,70,${0.35 + 0.3 * (1 - v)})`; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + ca * L * 0.86, y + sa * L * 0.86); g.stroke(); };
   for (let cell = 0; cell < 4; cell++) { const cx = (cell & 1) * 256 + 128, cy = (cell >> 1) * 256 + 128; g.fillStyle = 'rgb(186,212,160)'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();   /* a spray of many small leaves, lying every way, thick at the middle and ragged at the rim */
-    for (const [n, d0, d1, l0, l1] of [[26, 62, 96, 24, 34], [24, 32, 66, 26, 36], [22, 4, 38, 24, 34]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.9 + cell, d = d0 + r() * (d1 - d0), L = Math.min(l0 + r() * (l1 - l0), 123 - d); leaf(cx + Math.cos(a) * d, cy + Math.sin(a) * d, a + (r() - 0.5) * 2.2, L, r()); } }
+    for (const [n, d0, d1, l0, l1] of [[30, 66, 88, 26, 32], [24, 36, 64, 26, 34], [22, 4, 36, 24, 32]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.35 + cell, d = d0 + r() * (d1 - d0), L = Math.min(l0 + r() * (l1 - l0), 123 - d); leaf(cx + Math.cos(a) * d, cy + Math.sin(a) * d, a + (r() - 0.5) * 0.9, L, r()); } }
   const im = g.getImageData(0, 0, S, S), d = im.data;   // carry each leaf's colour out past its edge, so that no dark rim shows where the picture is smoothed
   for (let pass = 0; pass < 7; pass++) { const src = new Uint8ClampedArray(d), seen = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) seen[i] = src[i * 4 + 3] > 0 || (pass && (src[i * 4] | src[i * 4 + 1] | src[i * 4 + 2])) ? 1 : 0;
     for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (seen[i]) continue; let R = 0, G = 0, B = 0, k = 0; for (const o of [-1, 1, -S, S]) if (seen[i + o]) { R += src[(i + o) * 4]; G += src[(i + o) * 4 + 1]; B += src[(i + o) * 4 + 2]; k++; } if (k) { d[i * 4] = R / k; d[i * 4 + 1] = G / k; d[i * 4 + 2] = B / k; } } }
@@ -158,17 +158,17 @@ function leafAtlas() {
 }
 function leafCards(list, per, size, coreK, seed) {   // list: the clumps [{ p, r, sh }]; per: cards to a clump; size: a card's half-width as a share of the clump's radius; coreK: the dark heart's size
   const pos = [], nor = [], col = [], uv = []; let sd = seed >>> 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-  const n = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [0, 1, 2, 3].map(() => new THREE.Vector3()), ip = ICO[0].attributes.position;
+  const n = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [0, 1, 2, 3].map(() => new THREE.Vector3()), ip = ICO[per > 30 ? 1 : 0].attributes.position;   /* the dark heart is cut rounder near you, so no corner of it shows under the leaves */
   const push = (v, nn, c, u, w) => { pos.push(v.x, v.y, v.z); nor.push(nn.x, nn.y, nn.z); col.push(c[0], c[1], c[2]); uv.push(u, w); };
   for (const cl of list) {
     for (let i = 0; i < ip.count; i++) { const x = ip.getX(i), y = ip.getY(i), z = ip.getZ(i), k = cl.sh * (0.3 + 0.16 * smooth(-0.5, 0.8, y)); q.set(cl.p.x + x * cl.r * coreK, cl.p.y + y * cl.r * coreK * 0.82, cl.p.z + z * cl.r * coreK); N.set(x, y, z); push(q, N, [k * 0.82, k, k * 0.8], 0.25, 0.25); }
     for (let k = 0; k < per; k++) {
-      const yy = 1 - (k + 0.5) / per * 1.74, rad = Math.sqrt(Math.max(0, 1 - yy * yy)), ang = k * 2.39996 + rng() * 0.7; n.set(Math.cos(ang) * rad, yy, Math.sin(ang) * rad);
-      const dd = 0.78 + rng() * 0.3; q.set(cl.p.x + n.x * cl.r * dd, cl.p.y + n.y * cl.r * dd * 0.84, cl.p.z + n.z * cl.r * dd);
-      m.set(n.x + (rng() - 0.5) * 1.1, n.y + (rng() - 0.5) * 1.1 + 0.2, n.z + (rng() - 0.5) * 1.1).normalize(); t.set(-m.z, 0, m.x); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize(); b.crossVectors(m, t);
-      const ro = rng() * 6.283, cr = Math.cos(ro), sr = Math.sin(ro), s = size * cl.r * (0.85 + rng() * 0.4); A.copy(t).multiplyScalar(cr * s).addScaledVector(b, sr * s); B.copy(t).multiplyScalar(-sr * s).addScaledVector(b, cr * s);
+      const yy = 1 - (k + 0.5) / per * 1.9, rad = Math.sqrt(Math.max(0, 1 - yy * yy)), ang = k * 2.39996 + rng() * 0.25; n.set(Math.cos(ang) * rad, yy, Math.sin(ang) * rad);
+      const dd = 0.88 + rng() * 0.1; q.set(cl.p.x + n.x * cl.r * dd, cl.p.y + n.y * cl.r * dd * 0.84, cl.p.z + n.z * cl.r * dd);
+      m.set(n.x + (rng() - 0.5) * 0.5, n.y + (rng() - 0.5) * 0.5 + 0.12, n.z + (rng() - 0.5) * 0.5).normalize();   /* tidy: each card lies close to the clump's own surface */ t.set(-m.z, 0, m.x); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize(); b.crossVectors(m, t);
+      const ro = rng() * 6.283, cr = Math.cos(ro), sr = Math.sin(ro), s = size * cl.r * (0.92 + rng() * 0.16); A.copy(t).multiplyScalar(cr * s).addScaledVector(b, sr * s); B.copy(t).multiplyScalar(-sr * s).addScaledVector(b, cr * s);
       N.set(n.x * 0.8, n.y * 0.8 + 0.42, n.z * 0.8).normalize();
-      const lit = smooth(-0.6, 0.85, n.y), v = cl.sh * (0.9 + rng() * 0.2), c = [v * lerp(0.44, 1.06, lit), v * lerp(0.6, 1.04, lit), v * lerp(0.54, 0.72, lit)];   // warm and bright on top, cool and deep beneath
+      const lit = smooth(-0.6, 0.85, n.y), v = cl.sh * (0.95 + rng() * 0.1), c = [v * lerp(0.44, 1.06, lit), v * lerp(0.6, 1.04, lit), v * lerp(0.54, 0.72, lit)];   // warm and bright on top, cool and deep beneath
       const cell = (rng() * 4) | 0, u0 = (cell & 1) * 0.5 + 0.006, v0 = (cell >> 1) * 0.5 + 0.006, e = 0.488, U = [[u0, v0], [u0 + e, v0], [u0 + e, v0 + e], [u0, v0 + e]];
       P[0].copy(q).sub(A).sub(B); P[1].copy(q).add(A).sub(B); P[2].copy(q).add(A).add(B); P[3].copy(q).sub(A).add(B);
       for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) push(P[j], N, c, U[j][0], U[j][1]);   // both faces, lit alike
@@ -205,8 +205,9 @@ function growSculpt(name) {
       const sc = K.h / top; bg.scale(sc, sc, sc); paintTrunk(bg, K.h);
       // the same masses of leaves at every distance, only cut more coarsely far away
       sd = K.seed;   // the crown: a clump of leaves wherever the tree bore them, kept small enough that sky and branches show between; the same clumps at every distance, fewer and larger cards far away
-      const list = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc), r: clamp(c.r * sc * 1.75, K.h * 0.13, K.h * 0.22) * (0.92 + rng() * 0.2), sh: (0.86 + 0.2 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.94 + rng() * 0.12), i }));
-      lg = leafCards(list, [44, 20, 8][li], [0.5, 0.72, 1.0][li], [0.7, 0.76, 0.86][li], K.seed * 131 + 17);
+      const C0 = new THREE.Vector3(); let wsum = 0; for (const c of cl) { C0.addScaledVector(c.c, c.n); wsum += c.n; } C0.multiplyScalar(sc / wsum);
+      const list = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc).lerp(C0, 0.14), r: clamp(c.r * sc * 1.75, K.h * 0.15, K.h * 0.21) * (0.96 + rng() * 0.1), sh: (0.86 + 0.2 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.94 + rng() * 0.12), i }));
+      lg = leafCards(list, [48, 22, 9][li], [0.46, 0.66, 0.95][li], [0.74, 0.8, 0.88][li], K.seed * 131 + 17);
     }
     out[lod] = { bg, lg, bark, leaf, tris: triCount(bg) + triCount(lg) };
   });
