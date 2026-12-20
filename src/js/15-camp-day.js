@@ -43,8 +43,8 @@ function dayState() {
   DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
   if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
 }
-function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
-  if (LOOK) return;   // the look test lights its own night
+function dayTint() {   // the day is lit by the sun and the night by the moon now (see the sky); nothing is washed over the picture any more
+  if (DAY.tint) { DAY.tint = ''; $('night').style.background = 'transparent'; } return;
   const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
   const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
   if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }

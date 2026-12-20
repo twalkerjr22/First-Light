@@ -309,13 +309,26 @@ function buildRocks(gltfs) {
   });
 }
 
-// ---------- the far distance: three ranks of forested ridges fading into the haze ----------
+// ---------- the far distance: three ranks of wooded mountains, each with its own slopes, spurs and gullies, fading into the haze ----------
 function buildRidges() {
-  for (const [half, hgt, hex, fogK, seedK] of [[372, 96, 0x3f5a30, 0.62, 1], [540, 135, 0x4c6140, 0.5, 2], [800, 250, 0x566650, 0.4, 3]]) {
-    const N = 120, pos = [], col = [], c = new THREE.Color(hex), pt = (i, y) => { const a = i / N * 6.2832, r = half / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
-    const top = i => { const k = ((i % N) + N) % N; return hgt * (0.42 + 0.75 * fbm(k * 0.09 * seedK + seedK * 11, seedK * 3.7, 3)) + ((k & 1) ? hgt * 0.07 : 0); };
-    for (let i = 0; i < N; i++) { const a0 = pt(i, -45), a1 = pt(i + 1, -45), m0 = pt(i, top(i) * 0.55), m1 = pt(i + 1, top(i + 1) * 0.55), t0 = pt(i, top(i)), t1 = pt(i + 1, top(i + 1)); m0[0] *= 1.03; m0[2] *= 1.03; m1[0] *= 1.03; m1[2] *= 1.03; t0[0] *= 1.08; t0[2] *= 1.08; t1[0] *= 1.08; t1[2] *= 1.08;
-      for (const [q, k] of [[a0, 0.7], [m0, 0.85], [a1, 0.7], [a1, 0.7], [m0, 0.85], [m1, 0.85], [m0, 0.85], [t0, 1.05], [m1, 0.85], [m1, 0.85], [t0, 1.05], [t1, 1.05]]) { pos.push(q[0], q[1], q[2]); const j = k * (0.94 + 0.12 * hash(i * 13 + seedK, seedK * 7)); col.push(c.r * j, c.g * j, c.b * j); } }
+  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x35522b, 0x73803f, 0.44, 1, 1100], [540, 155, 0x425c3b, 0x7c8658, 0.36, 2, 650], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
+    const N = 220, R = 7, pos = [], col = [], lo = new THREE.Color(lowHex), hi = new THREE.Color(highHex), c = new THREE.Color();
+    const at = (i, j) => {   // a point on the mountain: i round the horizon, j from its foot (0) up its face to the crest and a little down behind
+      const k = ((i % N) + N) % N, a = k / N * 6.2832, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), f = j / (R - 1), wrap = Math.sin(k / N * Math.PI);   // wrap: 0 at the seam, so both ends meet
+      const peak = hgt * (0.38 + 0.82 * lerp(fbm(k * 0.05 * seedK + seedK * 11, seedK * 3.7, 3), fbm(seedK * 11, seedK * 3.7, 3), 1 - Math.min(1, wrap * 8)));
+      const face = Math.sin(Math.min(1, f / 0.82) * Math.PI * 0.5), prof = f < 0.82 ? Math.pow(face, 1.15) : 1 - (f - 0.82) / 0.18 * 0.22;
+      const spur = (fbm(k * 0.36 + seedK * 5, j * 0.8 + seedK, 2) - 0.5) * hgt * 0.42 * Math.sin(f * Math.PI) * Math.min(1, wrap * 8);
+      const r = half * sq * (0.93 + f * 0.4) + (fbm(k * 0.27 + 9, j * 1.2 + seedK * 2, 2) - 0.5) * half * 0.06 * Math.sin(f * Math.PI) * Math.min(1, wrap * 8);
+      return [Math.cos(a) * r, -45 + (peak + 45) * prof + spur, Math.sin(a) * r];
+    };
+    const tri = (p, q, s, n) => { const hf = ((p[1] + q[1] + s[1]) / 3 + 45) / (hgt * 1.15 + 45), j = 0.9 + 0.2 * hash(n * 7 + seedK, seedK * 3); c.lerpColors(lo, hi, smooth(0.42, 1.0, hf)); for (const v of [p, q, s]) { pos.push(v[0], v[1], v[2]); col.push(c.r * j, c.g * j, c.b * j); } };
+    for (let i = 0; i < N; i++) for (let j = 0; j < R - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) & 1) { tri(a, b, d, i * 31 + j); tri(b, e, d, i * 31 + j + 500); } else { tri(a, b, e, i * 31 + j); tri(a, e, d, i * 31 + j + 500); } }
+    for (let n = 0; n < trees; n++) {   // the nearer ranks carry trees you can pick out: small dark firs standing on the slopes
+      const i = hash(n, seedK * 17) * N, j = 0.6 + hash(n * 3 + 1, seedK * 5) * (R - 2.6), i0 = Math.floor(i), j0 = Math.floor(j), fi = i - i0, fj = j - j0, A = at(i0, j0), B = at(i0 + 1, j0), D = at(i0, j0 + 1), E = at(i0 + 1, j0 + 1);
+      const x = lerp(lerp(A[0], B[0], fi), lerp(D[0], E[0], fi), fj), y = Math.min(A[1], B[1], D[1], E[1]) + (Math.max(A[1], B[1], D[1], E[1]) - Math.min(A[1], B[1], D[1], E[1])) * 0.35, z = lerp(lerp(A[2], B[2], fi), lerp(D[2], E[2], fi), fj);
+      const s = (9 + hash(n * 5, seedK) * 9) * (seedK === 1 ? 1 : 1.25), rad = s * 0.3, a0 = hash(n * 9, 3) * 6.28, k = 0.5 + 0.22 * hash(n * 11, seedK);
+      for (let q = 0; q < 3; q++) { const a1 = a0 + q * 2.094, a2 = a0 + (q + 1) * 2.094, kk = k * (q === 0 ? 1.25 : q === 1 ? 0.95 : 0.75); for (const v of [[x + Math.cos(a1) * rad, y, z + Math.sin(a1) * rad], [x + Math.cos(a2) * rad, y, z + Math.sin(a2) * rad], [x, y + s, z]]) { pos.push(v[0], v[1], v[2]); col.push(lo.r * kk, lo.g * kk, lo.b * kk); } }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= ' + fogK.toFixed(2) + ';\n#endif'); };

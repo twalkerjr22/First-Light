@@ -34,7 +34,7 @@ function update(dt) {
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = -d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
-  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); if (LOOK) lookStep(dt);
+  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
   if (mode === 'play') {
@@ -121,6 +121,7 @@ function update(dt) {
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
   updateMen(dt);
 }
+const homeTag = document.createElement('div'); homeTag.className = 'ntag hidden'; homeTag.textContent = 'Your bunk'; $('tags').appendChild(homeTag);
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });
 function render() {
   const p = player, hs = Math.hypot(p.vx, p.vz);
@@ -133,10 +134,10 @@ function render() {
     gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
   camera.updateMatrixWorld(); camP.copy(camera.position);
-  followShadow(camP); sunDisc.position.copy(camP).addScaledVector(SUN, 1100);
+  followShadow(camP, LIGHT);
   updateGrass(camP.x, camP.z);
   updateForest(camera);
-  sunVU.value.copy(SUN).transformDirection(camera.matrixWorldInverse);
+  sunVU.value.copy(LIGHT).transformDirection(camera.matrixWorldInverse);
   // the marker over the objective, and name tags over the men standing close in front of you
   const mk = $('mark');
   if (beacon.visible && mode === 'play') {
@@ -150,6 +151,9 @@ function render() {
     const el = tagPool[nt++]; if (el.textContent !== s.name) el.textContent = s.name; el.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; el.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; el.classList.remove('hidden');
   }
   for (; nt < 6; nt++) tagPool[nt].classList.add('hidden');
+  { const h = home.bed, t = homeTag; let on = false;   // your own bunk is labelled when you are in the room with it
+    if (h && mode === 'play' && Math.hypot(h.x - p.x, h.z - p.z) < 9 && Math.abs(floorAt(p.x, p.z) - floorAt(h.x, h.z)) < 0.5) { tmpV.set(h.x, floorAt(h.x, h.z) + 1.05, h.z).project(camera); if (tmpV.z < 1 && Math.abs(tmpV.x) < 0.96 && Math.abs(tmpV.y) < 0.92) { on = true; t.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; t.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; } }
+    t.classList.toggle('hidden', !on); }
   if (composer) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
 }
 

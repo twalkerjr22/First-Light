@@ -1,5 +1,5 @@
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
-const UNI = { jacket: 0x7d7247, trousers: 0x746a42, helmet: 0x414a2a, boots: 0x4d301d, web: 0xb3a473, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
+const UNI = { jacket: 0x80754a, trousers: 0x6d633d, helmet: 0x414a2a, boots: 0x55341f, web: 0xc0b27e, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
 const SLEEP_R = [864, 416, 160, 140];   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
@@ -8,8 +8,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   const line = (pts, col, lw, alpha = 1) => { g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); if (pts.length === 3) g.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]); else for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); g.globalAlpha = 1; };
   const soft = (x, y, r, col, alpha, sy = 1) => { g.save(); g.translate(x, y); g.scale(1, sy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = alpha; g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); g.globalAlpha = 1; };
   const band = (x, y, w, h, c0, c1, vertical = true) => { const gr = vertical ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(x, y, w, h); };
-  const seam = (pts, base, lw = 2.4) => { line(pts, css(base, 0.42), lw, 0.9); line(pts.map(([x, y]) => [x + 1.6, y + 1.6]), css(base, 1.45), lw * 0.5, 0.55); };
-  const fold = (x0, y0, x1, y1, bend, base, lw = 5) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend; line([[x0, y0], [mx, my], [x1, y1]], css(base, 0.5), lw, 0.5); line([[x0 + 2, y0 + lw * 0.8], [mx + 2, my + lw * 0.8], [x1 + 2, y1 + lw * 0.8]], css(base, 1.5), lw * 0.6, 0.35); };
+  const seam = (pts, base, lw = 2.4) => { line(pts.map(([x, y]) => [x - 1, y + 2.4]), '#000', lw * 2.6, 0.13); line(pts, css(base, 0.38), lw, 0.95); line(pts.map(([x, y]) => [x + 1.6, y + 1.6]), css(base, 1.45), lw * 0.5, 0.55); };
+  const fold = (x0, y0, x1, y1, bend, base, lw = 5) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend; line([[x0, y0 - lw * 0.5], [mx, my - lw * 0.5], [x1, y1 - lw * 0.5]], '#000', lw * 2.4, 0.12); line([[x0, y0], [mx, my], [x1, y1]], css(base, 0.42), lw, 0.62); line([[x0 + 2, y0 + lw * 0.85], [mx + 2, my + lw * 0.85], [x1 + 2, y1 + lw * 0.85]], css(base, 1.62), lw * 0.62, 0.5); };
   const button = (x, y, r, base) => { g.fillStyle = css(base, 0.4); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = css(base, 1.7); g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.4, 0, 7); g.fill(); };
   const rrect = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const pocket = (x, y, w, h, base, flap = 0.34) => {   // a bellows pocket: body, shadow beneath, flap with a snap
@@ -17,6 +17,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     band(x, y + h * 0.55, w, h * 0.45, 'rgba(0,0,0,0)', 'rgba(0,0,0,.22)'); g.strokeStyle = css(base, 0.42); g.lineWidth = 2.2; rrect(x, y, w, h, 6); g.stroke(); line([[x + w / 2, y + h * flap], [x + w / 2, y + h - 4]], css(base, 0.6), 1.6, 0.6);
     g.fillStyle = css(base, 1.16); g.beginPath(); g.moveTo(x - 2, y - 2); g.lineTo(x + w + 2, y - 2); g.lineTo(x + w + 2, y + h * flap * 0.8); g.lineTo(x + w / 2, y + h * flap * 1.15); g.lineTo(x - 2, y + h * flap * 0.8); g.closePath(); g.fill(); g.strokeStyle = css(base, 0.42); g.lineWidth = 2; g.stroke(); button(x + w / 2, y + h * flap * 0.72, 3.4, base);
   };
+  const punch = (R, a = 0.5) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.drawImage(cv, R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3]); g.globalCompositeOperation = 'screen'; g.globalAlpha = a * 0.09; g.fillStyle = '#ffe9c0'; g.fillRect(R[0], R[1], R[2], R[3]); g.restore(); };
   const region = (R, base, fn, mott = 26) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); fn(R[2], R[3]); g.restore(); };
   const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
     web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48], sleep: SLEEP_R };   // the layers that stand off the body; and his face asleep, for the man in his cot
@@ -37,7 +38,9 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     band(0, 0, w, h * 0.5, 'rgba(255,240,200,.2)', 'rgba(255,240,200,0)'); band(0, Y(0.62), w, Y(0.19) - Y(0.62), 'rgba(0,0,0,0)', 'rgba(0,0,0,.2)');
     for (const x of [128, 384]) { soft(x, Y(0.72), 70, '#000', 0.34, 1.8); for (let i = 0; i < 4; i++) fold(x - 34 + i * 6, Y(0.8) + i * 16, x + 30, Y(0.76) + i * 22, 0.18, J, 4); }
     for (let i = 0; i < 5; i++) { const y = Y(0.4) - i * 9, x0 = 150 + rr() * 30; fold(x0, y, x0 + 80 + rr() * 50, y + 4 - rr() * 8, 0.1 * (i % 2 ? 1 : -1), J, 4); const x1 = 30 + rr() * 40; fold(x1, y - 3, x1 + 70, y + 3, 0.08, J, 4); fold(512 - x1 - 70, y - 3, 512 - x1, y + 3, -0.08, J, 4); }
-    seam([[256, Y(0.2)], [256, Y(0.9)]], J, 3); for (let i = 0; i < 5; i++) button(256, Y(0.36 + i * 0.105), 4, J);
+    band(0, 0, w, h * 0.34, 'rgba(255,240,200,.16)', 'rgba(255,240,200,0)'); for (const x of [128, 384]) soft(x, Y(0.5), 64, '#000', 0.26, 2.6);   // light on the shoulders and chest, shade down the flanks
+    for (let x = 14; x < w; x += 20 + rr() * 12) { const x1 = x + (rr() - 0.5) * 9; fold(x, Y(0.345), x1, Y(0.345) - 30 - rr() * 22, 0.04, J, 4); }   // the jacket gathered by the belt
+    g.fillStyle = css(J, 1.13); g.fillRect(256 - 9, Y(0.9), 18, Y(0.2) - Y(0.9)); line([[256 - 9, Y(0.9)], [256 - 9, Y(0.2)]], css(J, 0.4), 2.6, 0.95); line([[256 + 9, Y(0.9)], [256 + 9, Y(0.2)]], css(J, 0.4), 2.6, 0.95); line([[256 + 12, Y(0.9)], [256 + 12, Y(0.2)]], '#000', 6, 0.16); line([[256 - 6, Y(0.9)], [256 - 6, Y(0.2)]], css(J, 1.6), 1.6, 0.5); for (let i = 0; i < 5; i++) button(256, Y(0.36 + i * 0.105), 4.6, J);
     for (const s of [-1, 1]) { g.fillStyle = 'rgba(0,0,0,.16)'; rrect(256 + s * 28 - 21, 70, 42, 90, 7); g.fill(); soft(256 + s * 28, 152, 30, '#000', 0.26, 0.6); }   // the chest pockets stand off the jacket: their shadow lies on it
     seam([[0, Y(0.2)], [512, Y(0.2)]], J, 3);
     // collar and the undershirt at the throat
@@ -58,7 +61,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (let i = 0; i < 5; i++) fold(70 + rr() * 14, 150 + i * 12, 154 - rr() * 14, 146 + i * 13, 0.22 * (i % 2 ? 1 : -1), J, 4.5); for (let i = 0; i < 3; i++) fold(88, 262 + i * 14, 140, 268 + i * 13, -0.2, J, 4);
     for (const x of [0, w]) { g.fillStyle = css(UNI.patch, 1.05); g.beginPath(); g.ellipse(x, 182, 34, 50, 0, 0, 7); g.fill(); g.strokeStyle = css(UNI.patch, 0.5); g.lineWidth = 2.2; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = css(UNI.patch, 1.5); g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, 182, 28, 44, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     if (o.rank !== 'none') { const n = o.rank === 'sgt' ? 3 : o.rank === 'cpl' ? 2 : 1; g.fillStyle = css(0x3c4426); rrect(56 - 24, 96 - n * 13 - 8, 48, n * 13 + 24, 5); g.fill(); for (let i = 0; i < n; i++) line([[56 - 15, 104 - i * 13], [56, 90 - i * 13], [56, 90 - i * 13], [56 + 15, 104 - i * 13]], css(0xcfc48f), 4, 1); }   // rank on the sleeve
-    g.fillStyle = css(J, 0.8); g.fillRect(0, h - 44, w, 44); seam([[0, h - 44], [w, h - 44]], J, 2.6); button(40, h - 22, 4, J); band(0, h - 12, w, 12, 'rgba(0,0,0,0)', 'rgba(0,0,0,.4)');
+    for (let i = 0; i < 3; i++) fold(-4, 196 + i * 17, w + 4, 200 + i * 16, 0.05 * (i % 2 ? 1 : -1), J, 5.5); band(0, h - 74, w, 30, 'rgba(0,0,0,0)', 'rgba(0,0,0,.34)');   // the sleeve bunched at the elbow, and its shadow where the cuff grips it
+    g.fillStyle = css(J, 0.86); g.fillRect(0, h - 44, w, 44); band(0, h - 44, w, 44, 'rgba(255,240,200,.2)', 'rgba(0,0,0,.2)'); seam([[0, h - 44], [w, h - 44]], J, 3); line([[0, h - 40], [w, h - 40]], css(J, 1.65), 2, 0.6); button(40, h - 22, 4.4, J); band(0, h - 12, w, 12, 'rgba(0,0,0,0)', 'rgba(0,0,0,.5)');
   });
   // trouser leg: hip at the top, bloused into the boot at the bottom; cargo pocket on the outer side, a canvas patch on the knee
   region(A.leg, UNI.trousers, (w, h) => {
@@ -69,7 +73,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (const x of [0, w]) for (let i = 0; i < 4; i++) fold(x - 50, 300 + i * 13, x + 50, 304 + i * 12, 0.1 * (i % 2 ? 1 : -1), T, 4.5);
     for (let i = 0; i < 4; i++) fold(100 + rr() * 20, 60 + i * 22, 190 - rr() * 20, 52 + i * 24, 0.16, T, 4.5); for (let i = 0; i < 3; i++) fold(104, 420 + i * 20, 186, 430 + i * 18, -0.14, T, 4);
     for (let x = 8; x < w; x += 15) { const y0 = h * 0.82 + rr() * 10; line([[x, y0], [x + (rr() - 0.5) * 6, h * 0.94]], css(T, 0.5), 3, 0.55); line([[x + 4, y0 + 4], [x + 4, h * 0.94]], css(T, 1.4), 1.6, 0.3); }
-    band(0, h * 0.9, w, h * 0.1, 'rgba(0,0,0,.1)', 'rgba(0,0,0,.6)');
+    soft(144, 150, 60, '#ffe9c0', 0.16, 2.6); for (let i = 0; i < 3; i++) fold(-4, 262 + i * 16, w + 4, 266 + i * 15, 0.04 * (i % 2 ? 1 : -1), T, 5.5); band(0, h * 0.74, w, h * 0.1, 'rgba(0,0,0,0)', 'rgba(255,240,200,.14)');   // light on the thigh, the cloth bunched at the knee, the blouse swelling over the boot
+    band(0, h * 0.9, w, h * 0.1, 'rgba(0,0,0,.1)', 'rgba(0,0,0,.66)');
   }, 34);
   // jump boot: the laced shaft in the top half, the foot (toe cap, sole) below
   region(A.boot, UNI.boots, (w, h) => {
@@ -81,6 +86,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     line([[40, hh + hh * 0.7], [112, hh + hh * 0.6], [w - 40, hh + hh * 0.7]], css(B, 0.42), 3); line([[42, hh + hh * 0.7 + 4], [112, hh + hh * 0.6 + 4], [w - 42, hh + hh * 0.7 + 4]], css(B, 1.6), 1.6, 0.5); soft(112, hh + hh * 0.86, 44, '#fff', 0.2, 0.6);
     for (let y = hh + 8; y < hh + hh * 0.5; y += 15) { line([[112 - 14, y], [112 + 14, y + 10]], css(0x2a1c12), 2.4); line([[112 + 14, y], [112 - 14, y + 10]], css(0xb49a72), 2, 0.9); }
   });
+  for (const R of [A.torso, A.arm, A.leg]) punch(R, 0.5); punch(A.boot, 0.4); punch(A.pack, 0.35); punch(A.pouch, 0.35); punch(A.helmet, 0.3);
   // ---- the layers that stand off the body: each is painted lit from above, with the shadow it throws painted beneath it ----
   const pocketFace = (R, base, deep) => region(R, base, (w, h) => {
     const fh = h * 0.4; g.fillStyle = css(base, 1.06); g.fillRect(0, 0, w, h); band(0, fh, w, h - fh, 'rgba(255,240,200,.1)', 'rgba(0,0,0,.3)');
@@ -111,6 +117,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (const s of [-1, 1]) { line([[c + s * 15, 0], [c + s * 5, h]], css(J, 0.4), 3, 0.9); line([[c + s * 34, 4], [c + s * 20, h - 5]], css(J, 0.5), 1.6, 0.5); }
     g.setLineDash([4, 4]); line([[0, h - 8], [w, h - 8]], css(J, 1.5), 1.2, 0.5); g.setLineDash([]); g.fillStyle = css(J, 0.5); g.fillRect(0, h - 4, w, 4); line([[0, 2], [w, 2]], css(J, 1.6), 2, 0.5);
   }, 8);
+  for (const R of [A.skirt, A.cpocket, A.cargo, A.collar, A.belt]) punch(R, 0.45);
   { const R = A.web, W = UNI.web, [x0, y0, w, h] = R;   // the suspenders, on a clear layer that rides just off the jacket: only the straps are there
     g.fillStyle = css(UNI.jacket); g.fillRect(x0 - 16, y0 - 16, w + 32, h + 32); g.clearRect(x0, y0, w, h);
     if (o.web !== false && !o.tee) { g.save(); g.translate(x0, y0); for (const u of [(256 - 58) / 512, (256 + 58) / 512, 70 / 512, (512 - 70) / 512]) { const x = u * w;
@@ -227,19 +234,19 @@ function buildTrooper(gltf) {
   if (shape !== 'bare') {   // the jacket's own layers: its skirt hanging over the trousers, the belt cinching it, the collar, the chest and skirt pockets
     const legW = q => { const lat = gA.subVectors(q, hips.o).dot(right) / U, yv = gA.dot(hips.Y) / U; return [B(lat > 0 ? 'RightUpLeg' : 'LeftUpLeg'), 0.62 * clamp(Math.abs(lat) / 0.06, 0, 1) * clamp((0.03 - yv) / 0.14, 0, 1)]; };   // the skirt swings with the thigh beneath it
     tube([{ f: hips, y: -0.112, w: 0.232, d: 0.165, v: 0, wk: legW }, { f: hips, y: -0.117, w: 0.25, d: 0.181, v: 0.05, wk: legW }, { f: hips, y: -0.04, w: 0.24, d: 0.171, v: 0.6, wk: legW }, { f: hips, y: 0.03, w: 0.221, d: 0.157, v: 1, b2: B('Spine'), k2: 0.2 }], A.skirt, { n: 16, caps: [false, false] });
-    tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.231, d: 0.166, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.228, d: 0.164, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
+    tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.238, d: 0.172, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.235, d: 0.17, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
     const NK = { b2: B('Neck'), k2: 0.4, oz: -0.012 };
-    tube([{ f: sp2, y: sp2.L + 0.012, w: 0.13, d: 0.114, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.05, w: 0.1, d: 0.1, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.064, w: 0.091, d: 0.093, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.06, w: 0.074, d: 0.079, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
+    tube([{ f: sp2, y: sp2.L + 0.008, w: 0.142, d: 0.122, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.052, w: 0.106, d: 0.104, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.07, w: 0.095, d: 0.097, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.066, w: 0.075, d: 0.08, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
     const chest = lerpWD([[-0.09, 0.228, 0.155], [0, 0.256, 0.166], [sp2.L * 0.5, 0.282, 0.17], [sp2.L * 0.92, 0.262, 0.142]]), skirt = lerpWD([[-0.117, 0.25, 0.181], [-0.04, 0.24, 0.171], [0.03, 0.221, 0.157]]);
     for (const s of [-1, 1]) { const a = (x) => Math.PI + s * x;
-      panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.013, A.cpocket); panel(sp2, chest, a(0.115), a(0.565), 0.052, 0.094, 0.021, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
-      panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.014, A.cargo, { wk: legW }); panel(hips, skirt, a(0.185), a(0.715), -0.054, -0.018, 0.022, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
+      panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.021, A.cpocket); panel(sp2, chest, a(0.11), a(0.57), 0.05, 0.095, 0.032, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
+      panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.023, A.cargo, { wk: legW }); panel(hips, skirt, a(0.18), a(0.72), -0.054, -0.017, 0.034, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
   }
   if (shape === 'helmet') {
   // the suspenders: a second skin a finger's width off the jacket, clear except for the straps
-  { const off = 0.011, T = (f, y, w, d, v, x = {}) => ({ f, y, w: w + off, d: d + off, v: (v - 0.3) / 0.7, ...x });
+  { const off = 0.017, T = (f, y, w, d, v, x = {}) => ({ f, y, w: w + off, d: d + off, v: (v - 0.3) / 0.7, ...x });
     tube([T(hips, 0.06, 0.212, 0.15, 0.3, { b2: B('Spine'), k2: 0.3 }), T(sp0, 0.04, 0.2, 0.145, 0.4, { b2: B('Spine1'), k2: 0.3 }), T(sp1, 0.03, 0.228, 0.155, 0.52, { b2: B('Spine2'), k2: 0.3 }), T(sp2, 0, 0.256, 0.166, 0.64), T(sp2, sp2.L * 0.5, 0.282, 0.17, 0.78), T(sp2, sp2.L * 0.92, 0.262, 0.142, 0.9), T(sp2, sp2.L + 0.03, 0.15, 0.11, 0.98)], A.web, { n: 16, caps: [false, false] }); }
-  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.184, 0.066, 0.1, 0.044, A.pouch);
+  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.19, 0.066, 0.1, 0.044, A.pouch);
   tube([{ f: hips, y: -0.1, w: 0.03, d: 0.03, v: 1, ox: 0.226, oz: 0.085 }, { f: hips, y: -0.085, w: 0.056, d: 0.044, v: 0.85, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.04, w: 0.062, d: 0.048, v: 0.2, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.065, w: 0.036, d: 0.034, v: 0.12, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.09, w: 0.022, d: 0.022, v: 0.04, ox: 0.226, oz: 0.085 }], A.canteen, { n: 8, down: true });
   block(sp2, 0, sp2.L * 0.02, 0.215, 0.28, 0.27, 0.12, A.pack, { taper: 0.92 });
   }
@@ -255,17 +262,17 @@ function buildTrooper(gltf) {
   // arms: shoulder to cuff in one piece, bending at the elbow; big hands
   for (const s of ['Left', 'Right']) {
     const ua = frame(s + 'Arm', s + 'ForeArm'), fa = frame(s + 'ForeArm', s + 'Hand'), hd = frame(s + 'Hand', bi[s + 'HandMiddle1'] !== undefined ? s + 'HandMiddle1' : J(s + 'Hand').add(fa.Y.clone().multiplyScalar(U * 0.09))), m = s === 'Right';
-    tube([{ f: ua, y: -0.085, w: 0.06, d: 0.06, v: 0 }, { f: ua, y: -0.015, w: 0.108, d: 0.108, v: 0.07 }, { f: ua, y: 0.08, w: 0.098, d: 0.098, v: 0.2 }, { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.084, d: 0.084, v: 0.6 }, { f: fa, y: fa.L - 0.065, w: 0.064, d: 0.064, v: 0.86 }, { f: fa, y: fa.L - 0.06, w: 0.073, d: 0.073, v: 0.88 }, { f: fa, y: fa.L + 0.005, w: 0.071, d: 0.071, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
+    tube([{ f: ua, y: -0.085, w: 0.06, d: 0.06, v: 0 }, { f: ua, y: -0.015, w: 0.114, d: 0.114, v: 0.07 }, { f: ua, y: 0.08, w: 0.102, d: 0.102, v: 0.2 }, { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.09, d: 0.09, v: 0.6 }, { f: fa, y: fa.L - 0.09, w: 0.068, d: 0.068, v: 0.855 }, { f: fa, y: fa.L - 0.084, w: 0.083, d: 0.083, v: 0.88 }, { f: fa, y: fa.L + 0.004, w: 0.08, d: 0.08, v: 0.985, b2: B(s + 'Hand'), k2: 0.3 }, { f: fa, y: fa.L + 0.008, w: 0.06, d: 0.06, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
     tube([{ f: hd, y: -0.02, w: 0.032, d: 0.052, v: 0 }, { f: hd, y: 0.085, w: 0.036, d: 0.07, v: 0.4 }, { f: hd, y: 0.17, w: 0.03, d: 0.064, v: 0.8 }, { f: hd, y: 0.225, w: 0.017, d: 0.042, v: 1 }], A.hand, { n: 10, down: true });
     tube([{ f: hd, y: 0.03, w: 0.02, d: 0.022, v: 0.1, oz: -0.062 }, { f: hd, y: 0.085, w: 0.019, d: 0.02, v: 0.5, oz: -0.082 }, { f: hd, y: 0.13, w: 0.012, d: 0.013, v: 0.9, oz: -0.09 }], A.skin, { n: 6 });
   }
   // legs: hip to the bloused cuff in one piece, bending at the knee; heavy jump boots
   for (const s of ['Left', 'Right']) {
     const th = frame(s + 'UpLeg', s + 'Leg'), sh = frame(s + 'Leg', s + 'Foot'), ft = frame(s + 'Foot', s + 'ToeBase', up), toe = frame(s + 'ToeBase', bi[s + 'Toe_End'] !== undefined ? s + 'Toe_End' : J(s + 'ToeBase').add(fwd.clone().multiplyScalar(U * 0.08)), up), m = s === 'Right';
-    tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
-    { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.11, 0.116], [th.L - 0.04, 0.092, 0.096]]);
-      panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.019, A.cargo, { down: true }); panel(th, thigh, ao - 0.65, ao + 0.65, th.L * 0.27, th.L * 0.45, 0.027, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
-    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
+    tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.116, d: 0.122, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.096, d: 0.1, v: 0.46 }, { f: sh, y: 0, w: 0.09, d: 0.096, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.096, d: 0.104, v: 0.6 }, { f: sh, y: sh.L * 0.36, w: 0.104, d: 0.11, v: 0.78 }, { f: sh, y: sh.L * 0.46, w: 0.114, d: 0.12, v: 0.88 }, { f: sh, y: sh.L * 0.515, w: 0.1, d: 0.104, v: 0.94 }, { f: sh, y: sh.L * 0.535, w: 0.072, d: 0.076, v: 0.97 }], A.leg, { n: 14, down: true, mirror: m });
+    { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.116, 0.122], [th.L - 0.04, 0.096, 0.1]]);
+      panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.03, A.cargo, { down: true }); panel(th, thigh, ao - 0.66, ao + 0.66, th.L * 0.27, th.L * 0.45, 0.042, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
+    tube([{ f: sh, y: sh.L * 0.5, w: 0.074, d: 0.078, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.09, d: 0.094, v: 0.03 }, { f: sh, y: sh.L * 0.585, w: 0.088, d: 0.092, v: 0.085 }, { f: sh, y: sh.L * 0.595, w: 0.078, d: 0.083, v: 0.1 }, { f: sh, y: sh.L * 0.8, w: 0.07, d: 0.076, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
     // the boot is one stiff piece: its foot is carried by the lower leg like its shaft, with no joint at the ankle
     { const lv = { ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }

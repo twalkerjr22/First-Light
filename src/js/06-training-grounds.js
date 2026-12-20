@@ -150,9 +150,10 @@ function bedding(cx, y, cz, e, o = {}) {   // a made bed on a surface at height 
   put(PILLOW, 0xe9e4d2, cx, y + 0.075, cz - e * 0.7, e * 0.07, { lo: 0.82, hi: 1.05, jit: 0.07 });
   if (o.red) put(cbox(0.83, 0.066, 0.2, 0.02), 0x8a2f26, cx, y + 0.031, cz + e * 0.62, 0, flat(1));
 }
-function locker(x, y, z, ry = 0) {   // a footlocker: lid, steel straps and corners, a brass hasp, a rope handle each end
+function locker(x, y, z, ry = 0) {   // a footlocker: a plain wooden box with a lid, iron straps, a brass hasp, a rope handle each end, the owner's card on the front
   const c = Math.cos(ry), s = Math.sin(ry), P = (g, hex, lx, ly, lz, o) => put(g, hex, x + lx * c + lz * s, y + ly, z - lx * s + lz * c, ry, o);
-  P(cbox(0.78, 0.28, 0.42, 0.02), 0x4d5433, 0, 0.14, 0, { lo: 0.8, hi: 1.04 }); P(cbox(0.8, 0.085, 0.44, 0.022), 0x586039, 0, 0.325, 0, { lo: 0.95, hi: 1.08 }); P(bx(0.79, 0.012, 0.43), 0x23261a, 0, 0.281, 0, flat(1));
+  P(cbox(0.78, 0.28, 0.42, 0.02), 0x8b6f48, 0, 0.14, 0, { lo: 0.8, hi: 1.06 }); P(cbox(0.8, 0.085, 0.44, 0.022), 0x9a7c52, 0, 0.325, 0, { lo: 0.95, hi: 1.1 }); P(bx(0.79, 0.012, 0.43), 0x3a2c1c, 0, 0.281, 0, flat(1));
+  for (const ly of [0.095, 0.19]) P(bx(0.785, 0.008, 0.425), 0x5e4a2f, 0, ly, 0, flat(1));   // the joins between its boards
   for (const sx of [-0.26, 0.26]) { P(bx(0.05, 0.375, 0.45), 0x2f3326, sx, 0.186, 0, flat(1)); P(bx(0.05, 0.012, 0.45), 0x2f3326, sx, 0.372, 0, flat(1.2)); }
   P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, -0.222, flat(1.1)); P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, 0.222, flat(1.1)); for (const sd of [-1, 1]) P(bx(0.02, 0.035, 0.2), 0x2a261e, sd * 0.4, 0.2, 0, flat(1));
   P(bx(0.3, 0.07, 0.008), 0xd8d2b8, -0.02, 0.13, -0.213, flat(1)); P(bx(0.3, 0.07, 0.008), 0xd8d2b8, 0.02, 0.13, 0.213, flat(1));

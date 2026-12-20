@@ -12,15 +12,16 @@ const SUN_AZ = 0.785, SUN_EL = THREE.MathUtils.degToRad(13);
 const SUN = new THREE.Vector3(Math.cos(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), Math.sin(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 const FOG = new THREE.Color(0x8d8599), FOG_SUN = new THREE.Color(0xe7b08e);
 scene.fog = new THREE.FogExp2(FOG, 0.0054);
-// haze warms toward the sunrise and cools away from it
 const v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
-THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\n varying vec3 vFogDir;\n#endif\n';
-THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\n vFogDir = mvPosition.xyz * mat3(viewMatrix);\n#endif\n';
-THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\n varying vec3 vFogDir;\n#endif\n';
+// haze takes the colour of the light toward the sun (or moon) and cools away from it; it reads the light itself, so it follows the day
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
-  vec3 fd = normalize(vFogDir); float sunward = pow(max(dot(fd, vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})), 0.0), 5.0);
-  vec3 fc = mix(fogColor, ${v3(FOG_SUN)}, sunward * 0.7);
+  vec3 fc = fogColor;
+  #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0
+    float sunward = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0);
+    vec3 sc = directionalLights[0].color; float sm = max(max(sc.r, sc.g), max(sc.b, 0.0001)); sc /= sm;
+    fc = mix(fc, mix(sc, vec3(dot(sc, vec3(0.3, 0.6, 0.1))), 0.2) * (0.3 + 0.55 * clamp(sm / 4.0, 0.0, 1.0)) + fogColor * 0.25, sunward * 0.7);
+  #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );
 #endif`;
 
@@ -30,12 +31,12 @@ sunLight.castShadow = true; sunLight.shadow.mapSize.set(SH_MAP, SH_MAP);
 Object.assign(sunLight.shadow.camera, { left: -SH_HALF, right: SH_HALF, top: SH_HALF, bottom: -SH_HALF, near: 1, far: 520 }); sunLight.shadow.camera.updateProjectionMatrix();
 sunLight.shadow.bias = -0.00042; sunLight.shadow.normalBias = 0.07; sunLight.shadow.radius = 2.2;
 scene.add(sunLight, sunLight.target);
-if (SCULPT) scene.add(new THREE.HemisphereLight(0x9a9cc0, 0x6b6a44, 0.75));   // light bounced up off the ground into the undersides of the crowns
-const shR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize(), shU = new THREE.Vector3().crossVectors(SUN, shR).normalize();
-function followShadow(p) {   // the shadow box follows you in whole texels so shadows never crawl
-  const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(SUN);
-  sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(SUN, c);
-  sunLight.position.copy(sunLight.target.position).addScaledVector(SUN, 260); sunLight.target.updateMatrixWorld();
+const shR = new THREE.Vector3(), shU = new THREE.Vector3(), shUp = new THREE.Vector3(0, 1, 0);
+function followShadow(p, L) {   // the shadow box follows you in whole texels of the light's own view, so shadows do not crawl as you move
+  shR.crossVectors(shUp, L).normalize(); shU.crossVectors(L, shR).normalize();
+  const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(L);
+  sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(L, c);
+  sunLight.position.copy(sunLight.target.position).addScaledVector(L, 260); sunLight.target.updateMatrixWorld();
 }
 // the sun's disc and its glare
 function glowTex(stops) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [o, col] of stops) r.addColorStop(o, col); g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
