@@ -133,7 +133,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
   <div class="card">
     <div class="tag">Georgia · Summer 1942</div>
     <h1>First Light</h1>
-    <p>You are Lt. Daniel Mercer, a new platoon leader in Baker Company, parachute infantry. Before Normandy there is the mountain, the obstacle course and the rifle range. An original campaign drawn from the real history of the American airborne.</p>
+    <p>You are Lt. Daniel Mercer, a new platoon leader in Dog Company, parachute infantry. Before Normandy there is the mountain, the obstacle course and the rifle range. An original campaign drawn from the real history of the American airborne.</p>
     <p id="note"></p>
     <button id="go" disabled>Growing the forest…</button><button id="again" class="ghost hidden">New game</button><button id="load" class="ghost hidden">Load game</button><button id="roam" class="hidden"></button>
     <div id="slots" class="hidden"></div><button id="mus" class="ghost sm">Music: on</button><button id="q" class="ghost sm">Quality</button><button id="fs" class="ghost sm">Full screen</button>
@@ -1389,7 +1389,7 @@ function buildClutter() {
     put(bx(4.7, 0.16, 4.7), C.wood, X, 9.0, Z); put(cyl(2.7, 2.7, 3.4, 12), 0x8a6c48, X, 10.8, Z, 0, { lo: 0.78, hi: 1.05 }); put(new THREE.ConeGeometry(3.0, 1.3, 12), C.roof, X, 13.15, Z, 0, { lo: 0.9, hi: 1.25 }); for (const y of [9.7, 10.8, 11.9]) put(cyl(2.74, 2.74, 0.07, 12), C.steel, X, y, Z);
     addBox(X - 2.1, X + 2.1, Z - 2.1, Z + 2.1); }
   for (let x = -105; x <= 135; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); if (x < 135) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
-  for (const [x, z, yaw, text] of [[46.5, CZ - 5.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-123.2, 12.2, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [5.6, 27.2, Math.PI, 'BAKER CO.'], [-51, -6.5, Math.PI / 2, 'JUMP TOWER'], [39.4, 27, Math.PI, 'TENT CITY']]) {   // painted signposts
+  for (const [x, z, yaw, text] of [[46.5, CZ - 5.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-123.2, 12.2, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [5.6, 27.2, Math.PI, 'DOG CO.'], [-51, -6.5, Math.PI / 2, 'JUMP TOWER'], [39.4, 27, Math.PI, 'TENT CITY']]) {   // painted signposts
     put(bx(0.1, 1.56, 0.1), C.wood, x, 0.78, z, yaw, WD); put(bx(1.66, 0.46, 0.05), C.wallD, x, 1.75, z, yaw);   /* the post stops under the board, so it never stands across the lettering */ const m = textPlane(text); m.position.set(x + Math.sin(yaw) * 0.032, 1.75, z + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
   const st = glowTex([[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
   for (let i = 0, n = LOW ? 5 : 9; i < n; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: 0xc9c2b4, transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.age = i / n; scene.add(sp); smoke.push(sp); }
@@ -1541,7 +1541,7 @@ function buildCamp() {
   // the gate, its sign, and a rail fence running out from it
   for (const sd of [-1, 1]) { put(cyl(0.2, 0.27, 5.8, 7), C.wood, sd * 4.2, 2.9, -38); addBox(sd * 4.2 - 0.27, sd * 4.2 + 0.27, -38.27, -37.73); }
   put(bx(9, 1.5, 0.16), C.wood, 0, 5.15, -38, 0, { lo: 0.85, hi: 1.05 });
-  { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#d8cfb4'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#1b1c15'; g.textAlign = 'center'; g.font = '600 84px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('CAMP TOCCOA', 512, 84, 900); g.font = '400 34px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('PARACHUTE INFANTRY  \u00B7  BAKER COMPANY', 512, 134, 900);
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#d8cfb4'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#1b1c15'; g.textAlign = 'center'; g.font = '600 84px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('CAMP TOCCOA', 512, 84, 900); g.font = '400 34px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('PARACHUTE INFANTRY  \u00B7  DOG COMPANY', 512, 134, 900);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.3), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xb9b4a6 })); m.position.set(0, 5.15, -37.91); m.receiveShadow = true; scene.add(m); }
   for (const sd of [-1, 1]) for (let i = 0; i < 28; i++) { const x = sd * (7.2 + i * 3); put(cyl(0.07, 0.09, 1.3, 5), C.wood, x, 0.65, -38); if (i < 27) for (const h of [0.5, 1.05]) put(bx(3, 0.09, 0.06), C.wood, x + sd * 1.5, h, -38); }
   addBox(4.4, 90, -38.2, -37.8); addBox(-90, -4.4, -38.2, -37.8);
@@ -2299,7 +2299,7 @@ const LINES = {
   runExcellent: ['{t}. Hm. Perhaps the Army did not make a mistake with you.', '{t}. That is a time. Do it again tomorrow and I may believe it.'],
   runPass: ['{t}. Acceptable. Do not let it go to your head.', '{t}. You will not embarrass me. Barely.'],
   runSlow: ['{t}. I have seen pack mules climb faster. Do better, Lieutenant.', '{t}. Your platoon waited for you, Mercer. Think about that.'],
-  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Baker Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
+  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Dog Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
   coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I have seen worse from lieutenants.'],
   courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it is done. The mountain. Halfway and back. Then you run my course again.'],
   mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you will show me that log again.'],
@@ -2437,7 +2437,7 @@ function bugle(kind) {   // a bugle is three or four notes of one chord; each ca
   let t = 0; for (const [f, n] of fig) { tone(f, n * u * 0.92, 0.075, 'triangle', t); tone(f * 2, n * u * 0.9, 0.018, 'square', t); t += n * u; }
 }
 const CALL_LINE = {
-  reveille: ['assembly', 'Sgt. Hale', 'Baker Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
+  reveille: ['assembly', 'Sgt. Hale', 'Dog Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
   mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
   drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That is the duty day, sir. The men are on their own time until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
 };
@@ -3136,7 +3136,7 @@ function update(dt) {
         after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, CZ + 5.4]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
       }
       if (game.brief === 2 && game.cp === 0) {
-        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Baker Company. Meet it.']];
+        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Dog Company. Meet it.']];
         if (game.demoStep < NARR.length && cap.x > NARR[game.demoStep][0]) { say('Capt. Rourke', NARR[game.demoStep][1], 4.5); game.demoStep++; if (game.demoStep === 2) { game.courseOpen = true; setObjective('Obstacle Course', 'Your turn. Start at the gate when ready.'); placeBeacon(courseCPs[0]); } }
       }
       if ((game.cp > 0 || game.courseOpen) && near(courseCPs[game.cp], 3.2)) advance();
