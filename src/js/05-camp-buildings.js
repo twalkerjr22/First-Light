@@ -52,6 +52,26 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
 function lamp(x, y, z) { SKY.lamps.push([x, y - 0.12, z]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
+// the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
+function hutLining(b, st) {
+  const { x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins } = b, top = yb + H, BW = 0.19, DADO = fy + BW * 6, D = 0.085, tone = (k, j) => flat(0.9 + hash(k * 7 + 3, j * 13 + 1) * 0.15);
+  const boards = (a0, a1, fixed, along, inn, ops) => {   // courses of boards from the floor up, cut round the openings, their ends staggered
+    for (let y = fy, k = 0; y < top - 0.03; y += BW, k++) { const h = Math.min(BW, top - y) - 0.012, yc = y + h / 2 + 0.006, hex = y < DADO - 0.01 ? st.lower : st.upper, spans = []; let cur = a0;
+      for (const op of ops) if (y + BW > op.y0 + 0.02 && y < op.y1 - 0.02) { const a = op.cx - op.w / 2, c = op.cx + op.w / 2; if (a - cur > 0.03) spans.push([cur, a]); cur = Math.max(cur, c); } if (a1 - cur > 0.03) spans.push([cur, a1]);
+      for (const [a, c] of spans) { let p = a; const first = a0 + ((k * 0.37) % 1) * 2.8; for (let q = first, j = 0; p < c - 0.02; q += 2.8, j++) { if (q <= p + 0.25) continue; const e = Math.min(c, q), len = e - p - 0.008, mid = (p + e) / 2; if (len > 0.03) { if (along === 'x') put(bx(len, h, 0.014), hex, mid, yc, fixed + inn * 0.009, 0, tone(k, j)); else put(bx(0.014, h, len), hex, fixed + inn * 0.009, yc, mid, 0, tone(k, j)); } p = e; } } } };
+  const stud = (px, pz, y0, y1, along) => put(along === 'x' ? bx(0.05, y1 - y0, D) : bx(D, y1 - y0, 0.05), st.wood, px, (y0 + y1) / 2, pz, 0, { lo: 0.86, hi: 1.06, jit: 0.03 });
+  for (const [zc, front] of [[zf, true], [zb, false]]) { const inn = Math.sign(z - zc), face = zc + inn * T / 2, zs = face + inn * (D / 2 + 0.016), x0 = x - L / 2 + T, x1 = x + L / 2 - T, ops = [...wins(front ? s : -s), ...(front ? [{ cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }] : [])].sort((p, q) => p.cx - q.cx);
+    boards(x0, x1, face, 'x', inn, ops);
+    const jacks = []; for (const op of ops) for (const sd of [-1, 1]) jacks.push(op.cx + sd * (op.w / 2 + 0.035)); for (const jx of jacks) stud(jx, zs, fy, top, 'x');   // a stud each side of every opening, then the rest at even spacing
+    for (let px = x0 + 0.05; px < x1; px += 0.6) { if (jacks.some(j => Math.abs(j - px) < 0.2) || ops.some(op => Math.abs(px - op.cx) < op.w / 2)) continue; stud(px, zs, fy, top, 'x'); }
+    for (const op of ops) if (!op.door) for (const dx of [-0.26, 0.26]) { stud(op.cx + dx, zs, fy, op.y0 - 0.1, 'x'); stud(op.cx + dx, zs, op.y1 + 0.1, top, 'x'); }   // short studs under and over each window
+    const run = (y, h, d, k) => { let cur = x0; for (const op of ops.filter(op => op.door || (y > op.y0 - 0.12 && y < op.y1 + 0.12))) { const a = op.cx - op.w / 2 - 0.06; if (a - cur > 0.05) put(bx(a - cur, h, d), st.wood, (cur + a) / 2, y, face + inn * (d / 2 + 0.016), 0, flat(k)); cur = op.cx + op.w / 2 + 0.06; } if (x1 - cur > 0.05) put(bx(x1 - cur, h, d), st.wood, (cur + x1) / 2, y, face + inn * (d / 2 + 0.016), 0, flat(k)); };
+    run(fy + 0.045, 0.09, D + 0.01, 0.9); run(DADO + 0.035, 0.07, D + 0.02, 1.05); put(bx(x1 - x0, 0.1, D + 0.01), st.wood, x, top - 0.05, face + inn * ((D + 0.01) / 2 + 0.016), 0, flat(0.92));   // sole plate, the rail at sill height, top plate
+    put(bx(1.5, 0.1, D + 0.01), st.wood, door, 2.5, front ? face + inn * ((D + 0.01) / 2 + 0.016) : -999, 0, flat(1)); }
+  for (const sd of [-1, 1]) { const xc = x + sd * (L / 2 - T / 2), inn = -sd, face = xc + inn * T / 2, xs = face + inn * (D / 2 + 0.016), z0 = z - W / 2 + T, z1 = z + W / 2 - T;
+    boards(z0, z1, face, 'z', inn, []); for (let pz = z0 + 0.05; pz < z1 + 0.02; pz += (z1 - z0 - 0.1) / 9) stud(xs, pz, fy, top, 'z');
+    for (const [y, h, k] of [[fy + 0.045, 0.09, 0.9], [DADO + 0.035, 0.07, 1.05], [top - 0.05, 0.1, 0.92]]) put(bx(D + 0.015, h, z1 - z0), st.wood, face + inn * ((D + 0.015) / 2 + 0.016), y, z, 0, flat(k)); }
+}
 function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
   const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit;
   const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
@@ -75,6 +95,7 @@ function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both 
   if (!fit) for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
   { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
   for (const dx of [-5, 0.6, 6.2]) lamp(x + dx, H - 0.25, z);
+  if (o.lining) hutLining({ x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins }, o.lining);
   if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door });
 }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
