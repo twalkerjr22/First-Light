@@ -115,7 +115,6 @@ function update(dt) {
     $('tired').style.opacity = p.stamina < 30 ? ((30 - p.stamina) / 60).toFixed(2) : 0;
     $('red').style.opacity = clamp(p.red * (0.75 + 0.25 * Math.sin(time.value * 9)), 0, 1).toFixed(3); $('black').style.opacity = downed ? clamp(Math.min(4.2 - p.down, p.down) * 1.6, 0, 0.92).toFixed(3) : 0;
     $('cross').style.opacity = lerp(0.8, 0, game.ads).toFixed(2); $('cross').classList.toggle('on', !!focus);
-    beacon.children[0].material.opacity = 0.075 + 0.03 * Math.sin(time.value * 2.4);
     touchKit();
   }
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think

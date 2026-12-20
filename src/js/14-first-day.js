@@ -24,7 +24,7 @@ const LINES = {
 };
 const line = (k, v = {}) => pick(LINES[k]).replace('{t}', v.t ?? '').replace('{h}', v.h ?? '');
 const beacon = new THREE.Group();
-{ const col = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 34, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.y = 17;
+{ const col = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 34, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.y = 17; col.visible = false;   /* the beam is gone: the diamond marker with its distance points the way, and the ring on the ground shows the exact spot */
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); ring.position.y = 0.06; beacon.add(col, ring); beacon.visible = false; scene.add(beacon); }
 function placeBeacon(p) { beacon.position.set(p.x, heightAt(p.x, p.z), p.z); beacon.visible = true; }
 function buildCairn() {   // the pile of stones every man touches at the top
