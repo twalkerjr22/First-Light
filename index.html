@@ -47,9 +47,9 @@ button:disabled{opacity:.5;cursor:default}
 #black{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#050403}
 .tb{position:fixed;z-index:4;right:22px;width:74px;height:46px;margin:0;padding:0;font-size:11px;letter-spacing:.12em;background:rgba(14,15,11,.4);color:var(--ink);border:1.5px solid rgba(241,234,216,.45);border-radius:23px;touch-action:none}
 #bJump{bottom:164px}#bCrouch{bottom:222px}#bUse{bottom:280px;width:auto;min-width:74px;padding:0 14px;background:rgba(227,178,90,.85);color:#14150f;border-color:transparent;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mini{position:absolute;right:14px;top:12px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(241,234,216,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#2a3020}
-#back{top:172px!important;right:36px!important}
-#clock{position:absolute;right:14px;top:135px;width:136px;text-align:center;pointer-events:none}#clock span{display:inline-flex;align-items:center;gap:7px;background:rgba(14,15,11,.82);border:1px solid rgba(241,234,216,.5);border-radius:13px;padding:2px 11px 3px}#clock b{font-family:Oswald,sans-serif;font-weight:500;font-size:15px;letter-spacing:.16em;color:var(--ink)}#clockD{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(227,178,90,.8)}#clock.night #clockD{background:#aebcf0;box-shadow:0 0 6px rgba(150,170,255,.8)}
+#mini{position:absolute;right:14px;top:12px;width:132px;height:132px;border-radius:50%;opacity:.66;border:2px solid rgba(241,234,216,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#2a3020}
+#back{top:180px!important;right:36px!important}
+#clock{position:absolute;right:14px;top:153px;width:136px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;color:#fff;opacity:.92;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}#clock b{font-family:Oswald,sans-serif;font-weight:500;font-size:13px;letter-spacing:.16em}#clock svg{width:15px;height:15px;display:none}#clock.rise .i-rise,#clock.day .i-day,#clock.set .i-set,#clock.night .i-night{display:block}
 #prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);font-size:13px;background:rgba(12,13,10,.62);padding:7px 13px;opacity:0;transition:opacity .15s;white-space:nowrap}#prompt b{font-family:Oswald,sans-serif;font-weight:600;color:#14150f;background:var(--amber);padding:1px 7px;margin-right:8px;border-radius:3px}
 body.touch #prompt{display:none}
 #black{display:flex;align-items:center;justify-content:center}#sleepText{font-family:Oswald,sans-serif;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);text-align:center;line-height:1.7;opacity:0;transition:opacity .6s}#sleepText small{display:block;font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.06em;text-transform:none;color:var(--dim)}
@@ -61,7 +61,7 @@ body.touch #prompt{display:none}
 #chest h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#chest h3 span{color:var(--dim);letter-spacing:.06em}
 .items{min-height:150px;border:1px solid rgba(241,234,216,.2);padding:4px}.items div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px;font-size:12.5px;border-bottom:1px solid rgba(241,234,216,.1);cursor:pointer}.items div.sel{background:rgba(227,178,90,.16)}
 .items button{margin:0;padding:4px 9px;font-size:10px;letter-spacing:.1em}#chDesc{min-height:3.2em;text-align:left;font-size:12.5px}
-@media (orientation:portrait){#mini{width:104px;height:104px}#back{top:142px!important;right:22px!important}#clock{top:107px;width:108px}}
+@media (orientation:portrait){#mini{width:104px;height:104px}#back{top:150px!important;right:22px!important}#clock{top:124px;width:108px}}
 #done{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,12,10,.78);padding:24px;z-index:5}
 #done table{margin:14px auto 6px;border-collapse:collapse;font-size:13px}#done td{padding:5px 14px;border-bottom:1px solid rgba(241,234,216,.16);text-align:left}#done td+td{text-align:right;color:var(--ink)}#done td:first-child{color:var(--dim)}
 @media (orientation:portrait){#timer{top:92px}#sub{bottom:auto;top:138px;width:90vw;max-width:90vw;font-size:12.5px;padding:7px 10px}#stam{bottom:170px}#toast{top:34%}#hint{bottom:auto;top:250px;padding:0 16px}}
@@ -79,7 +79,7 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 @media (orientation:portrait){#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}#hint{top:310px!important}}
 @media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}body.touch #hint{bottom:auto;top:46%}}
 @media (orientation:landscape) and (max-height:560px){
-#mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:99px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
+#mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:115px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
 #sL,#sR{bottom:14px}#objective{max-width:44vw}#objV{font-size:16px}
 #bJump{right:150px;bottom:18px}#bCrouch{right:150px;bottom:72px}#bUse{right:22px;bottom:184px;max-width:40vw}
 #bFire{right:236px;bottom:16px;width:64px;height:64px}#bAim{right:236px;bottom:90px}#bReload{right:150px;bottom:126px}
@@ -110,7 +110,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
   <div id="mark" class="hidden"><i></i><span id="markV"></span></div>
   <div id="sub"></div><div id="toast"></div>
   <canvas id="mini" width="280" height="280"></canvas>
-  <div id="clock"><span><i id="clockD"></i><b id="clockT">0530</b></span></div>
+  <div id="clock" class="day"><svg class="i-rise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M7 19a5 5 0 0 1 10 0M12 11V4M9.3 6.7 12 4l2.7 2.7M4.4 11.4l1.9 1.9M19.6 11.4l-1.9 1.9"/></svg><svg class="i-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M4.9 19.1l1.9-1.9M17.2 6.8l1.9-1.9"/></svg><svg class="i-set" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M7 19a5 5 0 0 1 10 0M12 4v7M9.3 8.3 12 11l2.7-2.7M4.4 11.4l1.9 1.9M19.6 11.4l-1.9 1.9"/></svg><svg class="i-night" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></svg><b id="clockT">0530</b></div>
   <div id="prompt"></div>
 </div>
 <button id="bUse" class="tb hidden">Use</button>
@@ -2129,7 +2129,7 @@ function dayHud() {
   mealHud();
   const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); if (LOOK) lookBarPos(); }
 }
-function clockHud() { const k = hhmm(DAY.t), e = $('clockT'); if (e.textContent !== k) { e.textContent = k; $('clock').classList.toggle('night', DAY.t < 250 || DAY.t >= 1225); } }   // the time of day, under the map
+function clockHud() { const t = DAY.t, k = hhmm(t), e = $('clockT'); if (e.textContent !== k) { e.textContent = k; const ph = t < 240 || t >= 1245 ? 'night' : t < 420 ? 'rise' : t < 1095 ? 'day' : 'set', c = $('clock'); if (c.className !== ph) c.className = ph; } }   /* its mark follows the sun: up at 0400, full day from 0700, going down from 1815, night from 2045 */   // the time of day, under the map
 function dayState() {
   const t = DAY.t, camp = inCamp(); DAY.since = ((t - CALLS[DAY.idx].at + 1440) % 1440) / DAY.rate;
   DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
@@ -2178,7 +2178,7 @@ function dayTick(dt) {
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
     if (camp && DAY.block === 'mess') mealBlockEnd();
-    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(true); save.clock = DAY.t; persist();
+    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(DAY.rate < 4); /* no bugles or shouting while the clock is being run fast */ save.clock = DAY.t; persist();
   }
   dayState();
   if (camp) {
@@ -2651,7 +2651,7 @@ $('hint').textContent = TOUCH ? 'Left thumb to move, push it all the way to spri
 // ---------- the look test: a few exhibits side by side, to choose a direction before anything changes in the real game ----------
 // Only built when LOOK is set (dist/look, or ?look on the test page). The same soldier stands twice, once turning his face to you
 // and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
-const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: false };
+const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: 0 };
 const LOOK_SPOTS = {   // where each button drops you, and what it says: x, z, yaw, pitch, note
   faces: () => [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'],
   mess: () => [68.9, MESS.z, -Math.PI / 2, -0.12, 'Mess call. Take a plate here, then sit at the marked seat behind you. The men are already at table.'],
@@ -2671,10 +2671,11 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
   Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) d.open = true; }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
-function lookFast(b) { LT.fast = !LT.fast; DAY.rate = LT.fast ? 8 : 0.66; b.textContent = LT.fast ? 'Normal clock' : 'Fast clock'; toast(LT.fast ? 'Fast clock: an hour passes in about eight seconds' : 'Normal clock: an hour passes in about a minute and a half'); }
+const LOOK_RATES = [[0.66, 'Clock: normal', 'Normal clock: an hour passes in about a minute and a half'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
+function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
-  save = fixSave(blank()); DAY.rate = 0.66; DAY.t = 600; beginRoam(); start(); daySnap(); lookGo('faces');
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Fast clock', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', () => lookGo('faces')]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  save = fixSave(blank()); DAY.rate = 0.66; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); lookGo('faces');
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', () => lookGo('faces')]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookGo('faces'); });
