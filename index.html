@@ -853,7 +853,48 @@ function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer
   cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex);
   for (let i = 0; i < p.count; i++) { const t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t); cv3.fromBufferAttribute(p, i).applyMatrix4(cm); calmParts.pos.push(cv3.x, cv3.y, cv3.z); cv3.fromBufferAttribute(n, i).applyQuaternion(cq); calmParts.nor.push(cv3.x, cv3.y, cv3.z); calmParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
 }
+// Painted pieces that also carry a drawn surface: opt.tex 'wood' (grain, running the long way of each face) or 'block' (courses of cinder block, the top edge on a course line).
+// Troy's rule (2026-12-20): a wooden surface is never a plain brown block; it shows its grain.
+const texParts = { wood: { pos: [], col: [], uv: [] }, block: { pos: [], col: [], uv: [] } }; let texHold = false;
+function putTex(geo, hex, x, y, z, ry, opt) {
+  const T = texParts[opt.tex], blk = opt.tex === 'block', g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const bb = g.boundingBox, y0 = bb.min.y, y1 = bb.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06, ext = [bb.max.x - bb.min.x, y1 - y0, bb.max.z - bb.min.z], jit = opt.jit ?? 0.04;
+  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = T.pos.length, ou = blk ? 0 : hash(seed, 7), ov = blk ? 0 : hash(seed, 13), V = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < p.count; i += 3) {
+    for (let k = 0; k < 3; k++) { V[k][0] = p.getX(i + k); V[k][1] = p.getY(i + k); V[k][2] = p.getZ(i + k); }
+    const e1 = [V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]], e2 = [V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]], n = [Math.abs(e1[1] * e2[2] - e1[2] * e2[1]), Math.abs(e1[2] * e2[0] - e1[0] * e2[2]), Math.abs(e1[0] * e2[1] - e1[1] * e2[0])], k = n[0] >= n[1] && n[0] >= n[2] ? 0 : n[1] >= n[2] ? 1 : 2;
+    let a = (k + 1) % 3, b = (k + 2) % 3; if (blk) { if (k !== 1) { a = k === 0 ? 2 : 0; b = 1; } } else if (ext[a] < ext[b]) [a, b] = [b, a];   /* blocks: courses level. Wood: grain the long way */
+    const f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023);
+    for (let q = 0; q < 3; q++) { const t = y1 > y0 ? (V[q][1] - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.set(V[q][0], V[q][1], V[q][2]).applyMatrix4(cm); T.pos.push(cv3.x, cv3.y, cv3.z); T.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); if (blk) T.uv.push(V[q][a] / 1.6, b === 1 ? (V[q][1] - y1) / 0.8 : V[q][b] / 0.8); else T.uv.push(V[q][a] / 1.2 + ou, V[q][b] / 0.3 + ov); }
+  }
+}
+function texRng(seed) { let a = seed; return () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function grainTexture() {   // pale sawn wood, the grain running across the picture; the piece's own colour is laid over it. One picture is 1.2 m of board by 0.3 m
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = texRng(4217); g.fillStyle = '#f1eadb'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 7; k++) { const y = r() * H, h = 14 + r() * 40; g.fillStyle = r() < 0.5 ? `rgba(120,84,44,${0.05 + r() * 0.07})` : `rgba(255,250,236,${0.1 + r() * 0.12})`; for (const o of [-H, 0, H]) g.fillRect(0, y + o, W, h); }   // broad bands of tone
+  for (let k = 0; k < 44; k++) { const gy = r() * H, a = 0.6 + r() * 3.2, f = (1 + (r() * 3 | 0)) * 6.2832 / W, ph = r() * 6; g.strokeStyle = r() < 0.68 ? `rgba(84,52,24,${0.1 + r() * 0.22})` : `rgba(255,246,224,${0.12 + r() * 0.2})`; g.lineWidth = 0.8 + r() * 2.2; for (const o of [-H, 0, H]) { g.beginPath(); for (let x = 0; x <= W; x += 16) { const yy = gy + o + Math.sin(x * f + ph) * a; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); } }   // the grain
+  for (let k = 0; k < 2; k++) { const kx = 60 + r() * (W - 120), ky = 40 + r() * (H - 80); for (let q = 4; q >= 1; q--) { g.strokeStyle = `rgba(84,52,24,${0.3 - q * 0.05})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(kx, ky, 5 + q * 7, 2.5 + q * 3.2, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(70,42,20,.6)'; g.beginPath(); g.ellipse(kx, ky, 5, 3, 0, 0, 7); g.fill(); }   // a knot or two
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+function blockTexture() {   // cinder block laid in running bond: four courses of 0.2 m, blocks 0.4 m long. One picture is 1.6 m by 0.8 m
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = texRng(977); g.fillStyle = '#6f6c64'; g.fillRect(0, 0, W, H);
+  for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) { const bx0 = i * 128 + (j & 1) * 64, by = j * 64, l = 172 + r() * 30; for (const o of [0, W]) { const X = bx0 + o;
+    g.fillStyle = `rgb(${l | 0},${l - 3 | 0},${l - 11 | 0})`; g.fillRect(X + 2.5, by + 2.5, 123, 59);
+    for (let q = 0; q < 3; q++) { g.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.05 + r() * 0.07})` : `rgba(60,56,48,${0.04 + r() * 0.06})`; g.fillRect(X + 4 + r() * 70, by + 5 + r() * 36, 26 + r() * 46, 6 + r() * 14); }   /* brush marks */
+    for (let q = 0; q < 16; q++) { g.fillStyle = `rgba(50,46,40,${0.1 + r() * 0.16})`; g.fillRect(X + 5 + r() * 116, by + 5 + r() * 52, 1.5 + r() * 2, 1.5 + r() * 2); }   /* pits */
+    g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(X + 2.5, by + 2.5, 123, 2.5); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(X + 2.5, by + 58, 123, 3.5); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+function buildTexParts() {   // one mesh for all the grained wood and one for all the blockwork
+  for (const [kind, tex] of [['wood', grainTexture], ['block', blockTexture]]) { const T = texParts[kind]; if (!T.pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); stats.texTris = (stats.texTris || 0) + T.pos.length / 9; }
+}
+function stoop(cx, cz, turned) {   // the step at a hut's door, built of boards on a closed frame that stands on the ground (turned: its width runs along z)
+  const B = (w, h, d, dx, y, dz, hex, o) => turned ? put(bx(d, h, w), hex, cx + dz, y, cz + dx, 0, o) : put(bx(w, h, d), hex, cx + dx, y, cz + dz, 0, o);
+  B(1.8, 0.45, 0.93, 0, 0.025, 0, C.wood, { tex: 'wood', lo: 0.6, hi: 0.86 });   // the frame, boarded in, from below the turf to under the treads
+  for (let i = 0; i < 4; i++) { const k = 0.94 + 0.16 * hash(i * 7 + (cx | 0), cz | 0); B(1.9, 0.05, 0.236, 0, 0.275, i * 0.25 - 0.375, C.wood, { tex: 'wood', lo: k, hi: k + 0.06 }); }   // four treads with a gap between
+}
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
+  if (opt.tex && !texHold) return putTex(geo, hex, x, y, z, ry, opt);
   if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
   cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = campParts.pos.length;
@@ -861,7 +902,7 @@ function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker
 }
 const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
 function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
-  const kp = campParts.pos, kc = campParts.col, kx = XF; campParts.pos = []; campParts.col = []; XF = null; fn(); XF = kx;   /* a moving part is built about its own hinge, never turned with its building */
+  const kp = campParts.pos, kc = campParts.col, kx = XF, kt = texHold; campParts.pos = []; campParts.col = []; XF = null; texHold = true; fn(); XF = kx; texHold = kt;   /* a moving part is built about its own hinge, never turned with its building */
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals(); campParts.pos = kp; campParts.col = kc;
   const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
 }
@@ -921,7 +962,7 @@ function barracks(x, z, o = {}) { const kx = XF; if (o.rot) XF = { cx: x, cz: z,
 function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts the door in the gable end, as the camp's real huts had it): bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
   const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit, ED = !!o.endDoor;
   const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
-  put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
+  put(bx(L + 0.3, 0.5, W + 0.3), 0xc6c7c4, x, 0.05, z, 0, { tex: 'block', lo: 0.86, hi: 1.0, jit: 0.02 });   /* the footing: courses of cinder block, as the camp's huts stood on */ put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
   floors.push(xfR([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy]), xfR(ED ? [x - L / 2 - 1.0, x - L / 2, z - 0.95, z + 0.95, 0.3] : [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3])); footprints.push(xfR(ED ? [x - L / 2 - 1.3, x + L / 2 + 0.7, z - W / 2 - 0.7, z + W / 2 + 0.7] : [x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]));
   const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (!ED && sd === s && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
   wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, ED ? wins(s) : [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
@@ -929,7 +970,7 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
     else { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); } for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
   for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), WALLD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
-  if (ED) { put(bx(0.24, 0.12, 1.54), C.trim, xe, 2.5, z); put(bx(1, 0.16, 1.9), C.wood, x - L / 2 - 0.5, 0.22, z); for (const k of [-1, 1]) put(bx(0.2, 2.2, 0.1), C.trim, xe, yb + 1.1, z + k * 0.7, 0, flat(0.95)); } else { put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z + s * (W / 2 + 0.5)); }
+  if (ED) { put(bx(0.24, 0.12, 1.54), C.trim, xe, 2.5, z); stoop(x - L / 2 - 0.62, z, true); for (const k of [-1, 1]) put(bx(0.2, 2.2, 0.1), C.trim, xe, yb + 1.1, z + k * 0.7, 0, flat(0.95)); } else { put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); stoop(door, z + s * (W / 2 + 0.62), false); }
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
     const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
     const [hx, hz] = ED ? xfP(xe, z - 0.64) : xfP(door - 0.64, zf), yaw0 = (ED ? -Math.PI / 2 : 0) + (XF ? XF.a : 0), [ux, uz] = ED ? xfP(xe, z) : xfP(door, zf);   // the hinge, the way the shut leaf lies, and where you stand to work it
@@ -1361,6 +1402,7 @@ function buildCamp() {
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   if (calmParts.pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(calmParts.pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(calmParts.col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(calmParts.nor, 3)); const cm2 = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); cm2.castShadow = cm2.receiveShadow = true; scene.add(cm2); }
   stats.campTris = campParts.pos.length / 9;
+  buildTexParts();
 }
 
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
