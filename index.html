@@ -523,7 +523,7 @@ function leafMaterial(map, far) {
 }
 const KINDS = {   // preset and target height in metres
   pineA: { preset: 'Pine Large', h: 27, seed: 11 }, pineB: { preset: 'Pine Large', h: 23, seed: 4242 },
-  oak: { preset: 'Oak Large', h: 13.5, seed: 77 }, ash: { preset: 'Ash Large', h: 12, seed: 31 }, aspen: { preset: 'Aspen Medium', h: 9.5, seed: 5, tint: 0x9db36a },   /* the leafy trees were a fifth taller: Troy found them too large beside the pines */
+  oak: { preset: 'Oak Large', h: 12.5, seed: 77, cw: 0.92, ch: 0.56, tr: 0.04, limbs: 5 }, ash: { preset: 'Ash Large', h: 13.5, seed: 31, cw: 0.5, ch: 0.64, tr: 0.027, limbs: 3 }, aspen: { preset: 'Aspen Medium', h: 9, seed: 5, tint: 0x9db36a, cw: 0.42, ch: 0.6, tr: 0.022, limbs: 2 },   // cw, ch: the crown's width and height as shares of the tree's height; tr: the trunk's foot; three shapes: a broad spreading oak, a tall egg-shaped ash, a slim small aspen   /* the leafy trees were a fifth taller: Troy found them too large beside the pines */
   bush: { preset: 'Bush 1', h: 1.9, seed: 3, bush: true } };
 // three versions of every tree: full detail beside you, a lighter one across the clearing, a sketch on the far slope
 const LODS = ['near', 'mid', 'far'], RANGE = SCULPT ? (LOW ? { near: 28, mid: 100, far: 340, bushMid: 50, bushFar: 120 } : { near: 46, mid: 150, far: 440, bushMid: 75, bushFar: 175 }) : LOW ? { near: 0, mid: 62, far: 200, bushMid: 48 } : { near: 30, mid: 112, far: 300, bushMid: 80 };
@@ -662,23 +662,41 @@ function leafAtlas() {
 }
 function leafCards(list, per, size, coreK, seed) {   // list: the clumps [{ p, r, sh }]; per: cards to a clump; size: a card's half-width as a share of the clump's radius; coreK: the dark heart's size
   const pos = [], nor = [], col = [], uv = []; let sd = seed >>> 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-  const n = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [0, 1, 2, 3].map(() => new THREE.Vector3()), ip = ICO[per > 30 ? 1 : 0].attributes.position;   /* the dark heart is cut rounder near you, so no corner of it shows under the leaves */
+  const n = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [0, 1, 2, 3].map(() => new THREE.Vector3()), ip = ICO[per > 34 ? 1 : 0].attributes.position;   /* the dark heart is cut rounder near you, so no corner of it shows under the leaves */
   const push = (v, nn, c, u, w) => { pos.push(v.x, v.y, v.z); nor.push(nn.x, nn.y, nn.z); col.push(c[0], c[1], c[2]); uv.push(u, w); };
   for (const cl of list) {
-    for (let i = 0; i < ip.count; i++) { const x = ip.getX(i), y = ip.getY(i), z = ip.getZ(i), k = cl.sh * (0.3 + 0.16 * smooth(-0.5, 0.8, y)); q.set(cl.p.x + x * cl.r * coreK, cl.p.y + y * cl.r * coreK * 0.82, cl.p.z + z * cl.r * coreK); N.set(x, y, z); push(q, N, [k * 0.82, k, k * 0.8], 0.25, 0.25); }
-    for (let k = 0; k < per; k++) {
+    if (coreK > 0 || cl.fill) for (let i = 0; i < ip.count; i++) { const x = ip.getX(i), y = ip.getY(i), z = ip.getZ(i), k = cl.sh * (0.3 + 0.16 * smooth(-0.5, 0.8, y)); const ck = cl.fill ? 1 : coreK; q.set(cl.p.x + x * cl.r * ck, cl.p.y + y * cl.r * ck * (cl.fill ? 1 : 0.82), cl.p.z + z * cl.r * ck); N.set(x, y, z); push(q, N, [k * 0.82, k, k * 0.8], 0.25, 0.25); }
+    for (let k = 0; k < (cl.fill ? 0 : per); k++) {   /* a clump marked fill is only a dark heart, deep inside the crown, where no leaf would be seen */
       const yy = 1 - (k + 0.5) / per * 1.9, rad = Math.sqrt(Math.max(0, 1 - yy * yy)), ang = k * 2.39996 + rng() * 0.25; n.set(Math.cos(ang) * rad, yy, Math.sin(ang) * rad);
       const dd = 0.88 + rng() * 0.1; q.set(cl.p.x + n.x * cl.r * dd, cl.p.y + n.y * cl.r * dd * 0.84, cl.p.z + n.z * cl.r * dd);
       m.set(n.x + (rng() - 0.5) * 0.5, n.y + (rng() - 0.5) * 0.5 + 0.12, n.z + (rng() - 0.5) * 0.5).normalize();   /* tidy: each card lies close to the clump's own surface */ t.set(-m.z, 0, m.x); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize(); b.crossVectors(m, t);
       const ro = rng() * 6.283, cr = Math.cos(ro), sr = Math.sin(ro), s = size * cl.r * (0.92 + rng() * 0.16); A.copy(t).multiplyScalar(cr * s).addScaledVector(b, sr * s); B.copy(t).multiplyScalar(-sr * s).addScaledVector(b, cr * s);
       N.set(n.x * 0.8, n.y * 0.8 + 0.42, n.z * 0.8).normalize();
-      const lit = smooth(-0.6, 0.85, n.y), v = cl.sh * (0.95 + rng() * 0.1), c = [v * lerp(0.44, 1.06, lit), v * lerp(0.6, 1.04, lit), v * lerp(0.54, 0.72, lit)];   // warm and bright on top, cool and deep beneath
+      const lit = smooth(-0.6, 0.85, n.y), v = cl.sh * (0.95 + rng() * 0.1), c = [v * lerp(0.56, 1.06, lit), v * lerp(0.7, 1.04, lit), v * lerp(0.6, 0.72, lit)];   // warm and bright on top, cool and deep beneath
       const cell = (rng() * 4) | 0, u0 = (cell & 1) * 0.5 + 0.006, v0 = (cell >> 1) * 0.5 + 0.006, e = 0.488, U = [[u0, v0], [u0 + e, v0], [u0 + e, v0 + e], [u0, v0 + e]];
       P[0].copy(q).sub(A).sub(B); P[1].copy(q).add(A).sub(B); P[2].copy(q).add(A).add(B); P[3].copy(q).sub(A).add(B);
       for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) push(P[j], N, c, U[j][0], U[j][1]);   // both faces, lit alike
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeBoundingSphere(); return g;
+}
+// A tidy broadleaved tree, after the picture Troy sent (2026-12-20): one straight trunk clear of branches for the lower third, a few limbs forking into the crown, and the crown one
+// compact, seamless mass built of leaf clumps that overlap, with no gaps and nothing straggling. Its proportions come from the kind (K.cw, K.ch, K.tr, K.limbs).
+function broadleaf(K, li) {
+  let sd = K.seed * 2654435761 >>> 0; const rng = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const h = K.h, chh = h * K.ch / 2, cy = h - chh, cw = h * K.cw / 2, r0 = h * K.tr + 0.05, yT = cy + chh * 0.1, P = [], seg = [7, 5, 4][li], rows = [8, 5, 3][li];
+  const pts = []; for (let i = 0; i <= rows; i++) { const t = i / rows; pts.push(new THREE.Vector2(r0 * (1 - 0.6 * t) + r0 * 0.75 * Math.exp(-t * 15), t * yT)); }
+  const add = g => { const q = (g.index ? g.toNonIndexed() : g).attributes.position; for (let i = 0; i < q.count; i++) P.push(q.getX(i), q.getY(i), q.getZ(i)); };
+  add(new THREE.LatheGeometry(pts, seg)); const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), qt = new THREE.Quaternion();
+  for (let k = 0; k < K.limbs; k++) { const a = k / K.limbs * 6.283 + rng() * 0.8, y0 = cy - chh * (1.0 - 0.3 * rng()), x1 = Math.cos(a) * cw * 0.62, z1 = Math.sin(a) * cw * 0.62, y1 = cy - chh * (0.35 - 0.3 * rng()); d.set(x1, y1 - y0, z1); const len = d.length(); if (li === 2) continue;
+    const g = new THREE.CylinderGeometry(r0 * 0.14, r0 * 0.4, len, li ? 4 : 5, 1, true); g.translate(0, len / 2, 0); g.applyQuaternion(qt.setFromUnitVectors(up, d.normalize())); g.translate(0, y0, 0); add(g); }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bg.computeVertexNormals();
+  // the crown: rings of clumps round an egg, each reaching just to its surface, and dark hearts within
+  const rc = Math.min(cw, chh) * 0.62, list = [];
+  for (const v of [0.86, 0.44, -0.04, -0.52]) { const R = Math.max(0, cw - rc * 0.62) * Math.sqrt(1 - v * v), y = cy + v * (chh - rc * 0.55), n = R < rc * 1.15 ? 1 : Math.max(3, Math.round(6.283 * R / (rc * 1.7))), a0 = rng() * 6.283;
+    for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.25, rr = n === 1 ? 0 : R * (0.94 + rng() * 0.12); list.push({ p: new THREE.Vector3(Math.cos(a) * rr, y + (rng() - 0.5) * rc * 0.2, Math.sin(a) * rr), r: rc * (v < -0.3 ? 0.86 : 0.98) * (0.94 + rng() * 0.14), sh: (0.82 + 0.22 * (v * 0.5 + 0.5)) * (0.96 + rng() * 0.08) }); } }
+  list.push({ p: new THREE.Vector3(0, cy + chh * 0.05, 0), r: Math.min(cw, chh) * 0.6, sh: 0.9, fill: true }); if (cw > chh * 1.25) for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.6; list.push({ p: new THREE.Vector3(Math.cos(a) * cw * 0.36, cy + chh * 0.05, Math.sin(a) * cw * 0.36), r: chh * 0.48, sh: 0.9, fill: true }); }   /* kept well inside the leaves, so no flat face of a heart ever shows */
+  return { bg, list };
 }
 function clusters(pts, N) {   // gather the leaf positions of a grown tree into N masses
   const seeds = [pts[0]]; const dmin = new Float32Array(pts.length).fill(1e9);
@@ -700,18 +718,7 @@ function growSculpt(name) {
       sd = K.seed; const bl = []; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; bl.push({ p: new THREE.Vector3(Math.cos(a) * d, 0.5 + rng() * 0.3, Math.sin(a) * d), r: 0.6 + rng() * 0.3, sh: 0.84 + rng() * 0.2 }); }
       lg = leafCards(bl, [16, 9, 5][li], [0.62, 0.8, 1.0][li], [0.66, 0.74, 0.84][li], K.seed * 7 + 3); bg = new THREE.CylinderGeometry(0.03, 0.05, 0.5, 3); bg.translate(0, 0.2, 0); paintTrunk(bg, 4);
     } else {
-      const t = new Tree(); t.loadPreset(K.preset); const o = t.options, lv = o.branch.levels; o.seed = K.seed;
-      const each = (obj, f) => { for (const k in obj) obj[k] = f(obj[k], +k); };
-      each(o.branch.sections, v => Math.max(li ? 2 : 3, Math.round(v * [0.6, 0.4, 0.3][li]))); each(o.branch.segments, v => Math.max(li === 2 ? 3 : 4, Math.round(v * [0.62, 0.5, 0.4][li])));
-      if (li === 0) { t.generate(); const lp = t.leavesMesh.geometry.attributes.position; pts = []; for (let i = 0; i + 3 < lp.count; i += 4) pts.push(new THREE.Vector3((lp.getX(i) + lp.getX(i + 2)) / 2, (lp.getY(i) + lp.getY(i + 2)) / 2, (lp.getZ(i) + lp.getZ(i + 2)) / 2)); cl = clusters(pts, BLOBS[name]); }
-      o.branch.levels = Math.max(1, lv - (li === 0 ? 1 : 2)); o.leaves.count = 1; t.generate();   // fine twigs are hidden inside the foliage, so they are left out
-      bg = t.branchesMesh.geometry; bg.computeBoundingBox(); if (li === 0) { top = bg.boundingBox.max.y; for (const q of pts) top = Math.max(top, q.y); }
-      const sc = K.h / top; bg.scale(sc, sc, sc); paintTrunk(bg, K.h);
-      // the same masses of leaves at every distance, only cut more coarsely far away
-      sd = K.seed;   // the crown: a clump of leaves wherever the tree bore them, kept small enough that sky and branches show between; the same clumps at every distance, fewer and larger cards far away
-      const C0 = new THREE.Vector3(); let wsum = 0; for (const c of cl) { C0.addScaledVector(c.c, c.n); wsum += c.n; } C0.multiplyScalar(sc / wsum);
-      const list = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc).lerp(C0, 0.14), r: clamp(c.r * sc * 1.75, K.h * 0.15, K.h * 0.21) * (0.96 + rng() * 0.1), sh: (0.86 + 0.2 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.94 + rng() * 0.12), i }));
-      lg = leafCards(list, [48, 22, 9][li], [0.46, 0.66, 0.95][li], [0.74, 0.8, 0.88][li], K.seed * 131 + 17);
+      const B = broadleaf(K, li); bg = paintTrunk(B.bg, K.h); lg = leafCards(B.list, [30, 14, 6][li], [0.5, 0.7, 1.0][li], [0.74, 0, 0][li], K.seed * 131 + 17);   // away from you the clumps are leaves only: the dark hearts deep in the crown do the rest
     }
     out[lod] = { bg, lg, bark, leaf, tris: triCount(bg) + triCount(lg) };
   });
