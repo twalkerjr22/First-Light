@@ -404,7 +404,7 @@ function buildRidges() {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-    m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= ' + fogK.toFixed(2) + ';\n#endif'); };
+    /* the ranges once had a weaker haze of their own (fogK), which left the woods in front of them paler than they were: the one rule in the renderer now does for both */
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh);
   }
 }

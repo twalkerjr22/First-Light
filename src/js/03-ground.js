@@ -52,6 +52,13 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
     if (!free(x, z, r)) continue; take(x, z, r);
     spots[kind].push({ x, z, s: young ? 0.2 + rnd() * 0.22 : 0.78 + rnd() * 0.5, yaw: rnd() * 6.283 });
   }
+  // more leafy trees among them (Troy, 2026-12-20: the leafy trees looked a tad sparse), most within sight of the camp. They draw their own numbers, so every tree and plant placed before keeps its place.
+  { let sd = 20261220; const r2 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0, n = LOW ? 1900 : 3800; i < n; i++) {
+      const nearCamp = r2() < 0.7, x = nearCamp ? -330 + r2() * 570 : (r2() - 0.5) * 690, z = nearCamp ? -130 + r2() * 300 : (r2() - 0.5) * 690, d = trailD(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z), w = r2(), s = 0.78 + r2() * 0.5, yaw = r2() * 6.283;
+      if (d < 4.2 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7 || dp < 45 || fbm(x * 0.02 + 5, z * 0.02 + 70, 2) > 0.62 || !free(x, z, 2.5)) continue;
+      take(x, z, 2.5); spots[w < 0.36 ? 'oak' : w < 0.76 ? 'ash' : 'aspen'].push({ x, z, s, yaw });
+    } }
 }
 
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------

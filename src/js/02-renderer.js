@@ -15,7 +15,8 @@ scene.fog = new THREE.FogExp2(FOG, 0.0054);
 const v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
 // haze takes the colour of the light toward the sun (or moon) and cools away from it; it reads the light itself, so it follows the day
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+  float fd = 95.0 * (1.0 - exp(-vFogDepth / 80.0)) + 0.19 * vFogDepth;   /* one rule of haze for everything: it thickens quickly near you, then slowly, so that nothing nearer is ever paler than what stands behind it */
+  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );
   vec3 fc = fogColor;
   #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0
     float sunward = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0);
