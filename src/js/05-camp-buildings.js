@@ -61,7 +61,7 @@ function hutLining(b, st) {
       for (const [a, c] of spans) { let p = a; const first = a0 + ((k * 0.37) % 1) * 2.8; for (let q = first, j = 0; p < c - 0.02; q += 2.8, j++) { if (q <= p + 0.25) continue; const e = Math.min(c, q), len = e - p - 0.008, mid = (p + e) / 2; if (len > 0.03) { if (along === 'x') put(bx(len, h, 0.014), hex, mid, yc, fixed + inn * 0.009, 0, tone(k, j)); else put(bx(0.014, h, len), hex, fixed + inn * 0.009, yc, mid, 0, tone(k, j)); } p = e; } } } };
   const stud = (px, pz, y0, y1, along) => put(along === 'x' ? bx(0.05, y1 - y0, D) : bx(D, y1 - y0, 0.05), st.wood, px, (y0 + y1) / 2, pz, 0, { lo: 0.86, hi: 1.06, jit: 0.03 });
   for (const [zc, front] of [[zf, true], [zb, false]]) { const inn = Math.sign(z - zc), face = zc + inn * T / 2, zs = face + inn * (D / 2 + 0.016), x0 = x - L / 2 + T, x1 = x + L / 2 - T, ops = [...wins(front ? s : -s), ...(front ? [{ cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }] : [])].sort((p, q) => p.cx - q.cx);
-    boards(x0, x1, face, 'x', inn, ops);
+    boards(x0, x1, face, 'x', inn, ops); if (!st.frame) continue;   // the timber frame is drawn only where asked for: on its own the boarding reads cleaner
     const jacks = []; for (const op of ops) for (const sd of [-1, 1]) jacks.push(op.cx + sd * (op.w / 2 + 0.035)); for (const jx of jacks) stud(jx, zs, fy, top, 'x');   // a stud each side of every opening, then the rest at even spacing
     for (let px = x0 + 0.05; px < x1; px += 0.6) { if (jacks.some(j => Math.abs(j - px) < 0.2) || ops.some(op => Math.abs(px - op.cx) < op.w / 2)) continue; stud(px, zs, fy, top, 'x'); }
     for (const op of ops) if (!op.door) for (const dx of [-0.26, 0.26]) { stud(op.cx + dx, zs, fy, op.y0 - 0.1, 'x'); stud(op.cx + dx, zs, op.y1 + 0.1, top, 'x'); }   // short studs under and over each window
@@ -69,7 +69,7 @@ function hutLining(b, st) {
     run(fy + 0.045, 0.09, D + 0.01, 0.9); run(DADO + 0.035, 0.07, D + 0.02, 1.05); put(bx(x1 - x0, 0.1, D + 0.01), st.wood, x, top - 0.05, face + inn * ((D + 0.01) / 2 + 0.016), 0, flat(0.92));   // sole plate, the rail at sill height, top plate
     put(bx(1.5, 0.1, D + 0.01), st.wood, door, 2.5, front ? face + inn * ((D + 0.01) / 2 + 0.016) : -999, 0, flat(1)); }
   for (const sd of [-1, 1]) { const xc = x + sd * (L / 2 - T / 2), inn = -sd, face = xc + inn * T / 2, xs = face + inn * (D / 2 + 0.016), z0 = z - W / 2 + T, z1 = z + W / 2 - T;
-    boards(z0, z1, face, 'z', inn, []); for (let pz = z0 + 0.05; pz < z1 + 0.02; pz += (z1 - z0 - 0.1) / 9) stud(xs, pz, fy, top, 'z');
+    boards(z0, z1, face, 'z', inn, []); if (!st.frame) continue; for (let pz = z0 + 0.05; pz < z1 + 0.02; pz += (z1 - z0 - 0.1) / 9) stud(xs, pz, fy, top, 'z');
     for (const [y, h, k] of [[fy + 0.045, 0.09, 0.9], [DADO + 0.035, 0.07, 1.05], [top - 0.05, 0.1, 0.92]]) put(bx(D + 0.015, h, z1 - z0), st.wood, face + inn * ((D + 0.015) / 2 + 0.016), y, z, 0, flat(k)); }
 }
 function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
