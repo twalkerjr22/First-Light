@@ -98,7 +98,7 @@ function update(dt) {
       if (game.cp === 0 && !game.courseOpen && game.brief === 0 && capt.idle() && near(cap, 10)) {   // the captain briefs the platoon, then runs the course himself to show how it is done
         game.brief = 1; beacon.visible = false; setObjective('Obstacle Course', 'Listen to the captain');
         const T = seq([['Capt. Rourke', line('brief'), 6], ['Capt. Rourke', 'Watch closely. I will show you this once.', 3.5]]), id = game.seq;
-        after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, -4.6]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
+        after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, CZ + 5.4]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
       }
       if (game.brief === 2 && game.cp === 0) {
         const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Baker Company. Meet it.']];
@@ -106,7 +106,7 @@ function update(dt) {
       }
       if ((game.cp > 0 || game.courseOpen) && near(courseCPs[game.cp], 3.2)) advance();
       if (game.stage === 'course' && game.cp > 0 && p.grounded && p.y < 0.3 && p.x > 121 && p.x < 135 && Math.abs(p.z - CZ) < 3.1) { p.x = 118; p.z = CZ; p.vx = p.vz = 0; game.mud++; say('Cpl. Baines', line('mud'), 4); }
-    } else if (st === 'range' && game.cp === 0 && game.brief === 0 && near({ x: -44.6, z: RZ }, 3.6)) {
+    } else if (st === 'range' && game.cp === 0 && game.brief === 0 && near({ x: RXO - 44.6, z: RZ }, 3.6)) {
       game.brief = 1; beacon.visible = false; setObjective('Rifle Range', 'Pick up your rifle from the sandbags');
       say('S/Sgt. Tolliver', `Your rifle is against the bags, sir. M1, .30 caliber, eight rounds. Look at it and ${TOUCH ? 'tap the amber button' : 'press E'} to pick it up.`, 7);
     } else if (st === 'roam' && game.rifle) { if (targets.every(t => !t.up)) { if ((downT += dt) > 3) { downT = 0; for (const t of targets) t.up = true; } } else downT = 0; }

@@ -3,11 +3,12 @@
 // what is done there. The guard at the gate is relieved every two hours. A few men are on errands, with somewhere to be and something to do there.
 
 // The camp's clear ways: named places, and which of them can be walked between in a straight line.
-const WAY = { gate: [2, -31], north: [2, -20], mid: [0, -8], west: [-36, -8], range: [-41.5, -15], east: [40, -6], courseW: [46.5, -4.5], sw: [-34, 12], s: [0, 14], se: [38, 12],
-  roadW: [-62, 21], roadSW: [-34, 21], roadC: [0, 21], roadSE: [40, 21], roadE: [64, 21], roadEE: [92, 21], stW: [-62, 27.6], stC: [0, 27.6], stE: [52, 27.6], tents: [70, 29],
-  mess: [54.6, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32], jump: [93, 2] };
+const WAY = { gate: [2, -31], north: [2, -20], mid: [0, -8], west: [-36, -8], east: [40, CZ + 4], courseW: [46.5, CZ + 5.5], sw: [-34, 12], s: [0, 14], se: [38, 12],
+  roadWW: [-110, 21], roadW: [-62, 21], roadSW: [-34, 21], roadC: [0, 21], roadSE: [40, 21], roadE: [64, 21], roadEE: [92, 21], hq: [HQ.x + 1.6, 16.6], stW: [-62, 27.6],
+  st1: [0, 29], st2: [0, 50], st3: [0, 67], tents: [39.4, 28], tentsS: [39.4, 50], mess: [54.6, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32],
+  jump: [-52, -4], gateW: [-119, 19.4], rangeIn: [-124.6, 16.4], rangeS: [RXO - 40.5, 3], range: [RXO - 41.5, -15] };
 const wayAdj = {};
-for (const l of 'gate-north north-mid north-pt gate-guard north-guard mid-west mid-east mid-s mid-sw mid-se west-range west-sw east-courseW east-se east-pt sw-s s-se sw-roadSW s-roadC se-roadSE roadW-roadSW roadSW-roadC roadC-roadSE roadSE-roadE roadE-roadEE roadW-stW roadC-stC roadSE-stE roadE-tents stW-stC stC-stE stE-tents se-mess mess-courseW roadW-tower sw-tower stW-pool pool-poolIn courseW-jump'.split(' ')) {
+for (const l of 'gate-north north-mid north-pt gate-guard north-guard mid-west mid-east mid-s mid-sw mid-se west-sw west-jump jump-sw east-courseW east-se east-pt sw-s s-se sw-roadSW s-roadC se-roadSE roadWW-roadW roadW-roadSW roadSW-roadC roadC-roadSE roadSE-roadE roadE-roadEE roadEE-hq roadW-stW roadC-st1 st1-st2 st2-st3 roadSE-tents tents-tentsS se-mess mess-courseW roadW-tower sw-tower stW-pool pool-poolIn roadWW-gateW gateW-rangeIn rangeIn-rangeS rangeS-range'.split(' ')) {
   const [a, b] = l.split('-'), d = Math.hypot(WAY[a][0] - WAY[b][0], WAY[a][1] - WAY[b][1]); (wayAdj[a] = wayAdj[a] || []).push([b, d]); (wayAdj[b] = wayAdj[b] || []).push([a, d]);
 }
 function wayPath(a, b) {   // the shortest way from one named place to another, as a list of points
@@ -45,10 +46,10 @@ const ACTS = {
   form: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.2; o.z += Math.cos(e[4]) * 3.2; o.yaw = e[4] + Math.PI; o.mode = 'stand'; } else { rankSpot(e[3], e[4], j, u.files, 1.15, 1.4, o); o.mode = 'stand'; } } },
   pt: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 5; o.z += Math.cos(e[4]) * 5; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 2.3, 2.4, o); o.mode = RT.clock % 27 < 20 ? 'jacks' : 'hips'; } } },
   class: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.4; o.z += Math.cos(e[4]) * 3.4; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 1.25, 1.35, o); o.mode = j % 4 === 1 ? 'hips' : 'stand'; } } },
-  range: { spot(u, j, nco, o) { if (nco) { o.x = -41.6; o.z = RZ; o.yaw = -Math.PI / 2; o.mode = 'hips'; } else { const [x, z] = rangeSlot(j); o.x = x; o.z = z; o.yaw = -Math.PI / 2; o.mode = 'aim'; } } },
+  range: { spot(u, j, nco, o) { if (nco) { o.x = RXO - 41.6; o.z = RZ; o.yaw = -Math.PI / 2; o.mode = 'hips'; } else { const [x, z] = rangeSlot(j); o.x = x; o.z = z; o.yaw = -Math.PI / 2; o.mode = 'aim'; } } },
   mess: { spot(u, j, nco, o) { const i = nco ? u.n : j, table = MESS.tables[(i / 6 | 0) % 3], q = i % 6, sd = q & 1 ? 1 : -1, sz = MESS.seat0 + (q >> 1) * 1.9, aisle = table + sd * 1.5; o.x = table + sd * 0.72; o.z = sz; o.yaw = -sd * Math.PI / 2; o.mode = 'sit'; o.via = [[aisle, MESS.north], [aisle, sz]]; } },
   free: { spot(u, j, nco, o, e) { const i = nco ? u.n : j, g = i / 3 | 0, a = (i % 3) * 2.094 + g, cx = e[3][0] - 6 + g * 4.2, cz = e[3][1] + (g % 2) * 0.9; o.x = cx + Math.cos(a) * 0.85; o.z = cz + Math.sin(a) * 0.85; o.yaw = Math.atan2(cx - o.x, cz - o.z); o.mode = i % 3 === 1 ? 'hips' : 'stand'; } },
-  turnin: { spot(u, j, nco, o, e) { const i = nco ? u.n : j; o.x = e[3][0] + (i % 3 - 1) * 0.75; o.z = e[3][1] - (i / 3 | 0) * 0.65; o.yaw = 0; o.mode = 'stand'; } },
+  turnin: { spot(u, j, nco, o, e) { rankSpot(e[3], e[4], nco ? u.n : j, 3, 0.75, 0.65, o); o.mode = 'stand'; } },   // gathered at their hut door, waiting to go in
   drill: { line: DRILL_S, v: 1.55, mode: 'march', halts: true },
   laps: { line: LAPS, v: 3.3, mode: 'run' },
   course: { solo(u, j, nco, s, dt) {   // each man runs the course, jogs back along its fence and goes again, a few seconds behind the man ahead
@@ -72,7 +73,7 @@ function unitTick(u, dt) {
       u.lineIn = marchLine([[cx, cz], ...pts.filter(p => Math.hypot(p[0] - cx, p[1] - cz) > 3), end]); u.phase = 'fall'; u.d = 0; u.node = e[1];
     }
   }
-  const double = e[2] === 'laps' || u.double, v = double ? 3.3 : 1.55;
+  const double = e[2] === 'laps' || u.double || (u.phase !== 'do' && u.lineIn && u.lineIn.len > 150), v = double ? 3.3 : 1.55;   // a long way to go (the range is outside the west gate) is covered at the double
   if (u.phase === 'fall') { u.t += dt; let ready = true; for (const m of u.m) if (!m.arr) ready = false; if (ready || u.t > 16) { u.phase = 'move'; u.t = 0; } }
   else if (u.phase === 'move') { u.d += v * dt; if (u.d >= u.lineIn.len) { u.phase = 'do'; u.d = 0; u.t = 0; for (const m of u.m) m.arr = false; } }
   else if (act.line) { u.t += dt; u.halt = act.halts && u.t % 52 > 45; if (!u.halt) u.d += act.v * dt; }
@@ -138,10 +139,10 @@ function errand(look, stops, v = 1.7, direct = false) {   // stops: [x, z, secon
 
 function buildRoutines(hi) {
   // 2nd Platoon, in field uniform: drill, the obstacle course, the range, meals at the first sitting
-  const p2 = makeUnit({ name: '2nd Platoon', n: 0, files: 3, plan: [[330, 'mid', 'form', [-22, -4], Math.PI], [360, 'mess', 'mess'], [415, 's', 'drill'], [505, 'courseW', 'course'], [660, 'mess', 'mess'], [742, 'range', 'range'], [925, 'mess', 'mess'], [1020, 'stC', 'free', [-16, 28.6]], [1290, 'stC', 'turnin', [-16, 30.5]]] });
+  const p2 = makeUnit({ name: '2nd Platoon', n: 0, files: 3, plan: [[330, 'mid', 'form', [-22, -4], Math.PI], [360, 'mess', 'mess'], [415, 's', 'drill'], [505, 'courseW', 'course'], [660, 'mess', 'mess'], [742, 'range', 'range'], [925, 'mess', 'mess'], [1020, 'st1', 'free', [-14, 27.6]], [1290, 'st2', 'turnin', [-3.1, 45], -Math.PI / 2]] });
   for (let i = 0, n = hi ? 9 : 6; i < n; i++) unitMan(p2, OD[(i + 4) % 10]); unitMan(p2, 'nco', true);
   // 3rd Platoon, in training kit: calisthenics inside the gate, double time round the parade ground, the jump tower, the course, meals after you
-  const p3 = makeUnit({ name: '3rd Platoon', n: 0, files: 2, double: true, plan: [[330, 'pt', 'pt', [24.5, -27], Math.PI], [420, 'north', 'laps'], [465, 'jump', 'class', [93, 4.5], 0], [525, 'mess', 'mess'], [600, 's', 'drill'], [690, 'pt', 'pt', [24.5, -27], Math.PI], [790, 'mess', 'mess'], [860, 'courseW', 'course'], [1000, 'north', 'laps'], [1090, 'mess', 'mess'], [1150, 'stC', 'free', [16, 28.6]], [1290, 'stC', 'turnin', [16, 30.5]]] });
+  const p3 = makeUnit({ name: '3rd Platoon', n: 0, files: 2, double: true, plan: [[330, 'pt', 'pt', [24.5, -27], Math.PI], [420, 'north', 'laps'], [465, 'jump', 'class', [-60, -5.4], Math.PI], [525, 'mess', 'mess'], [600, 's', 'drill'], [690, 'pt', 'pt', [24.5, -27], Math.PI], [790, 'mess', 'mess'], [860, 'courseW', 'course'], [1000, 'north', 'laps'], [1090, 'mess', 'mess'], [1150, 'st1', 'free', [18, 27.6]], [1290, 'st2', 'turnin', [3.1, 56], Math.PI / 2]] });
   for (let i = 0, n = hi ? 10 : 5; i < n; i++) unitMan(p3, PT[i % 4]); unitMan(p3, 'nco', true);
   // the guard: two on the gate, two resting in the guard's corner, and the corporal who marches the relief out every two hours, day and night
   for (let i = 0; i < 4; i++) { const m = makeMan(OD[(i * 3 + 1) % 10], 0, 0, 0, 'stand', guardCtrl); m.pair = i >> 1; m.gi = i & 1; m.keep = true; GUARD.m.push(m); }
@@ -149,14 +150,14 @@ function buildRoutines(hi) {
   // the sentry on the motor pool walks his post
   errand('od2', [[-100, 34.4, 5, 'stand', Math.PI], [-80, 34.4, 5, 'stand', Math.PI]], 1.3, true).keep = true;
   // the company runner with messages: orderly room, the mess, the guard, the range
-  errand('od6', [[-48, 30.3, 10, 'stand', 0], [55.6, 12.6, 6, 'stand', Math.PI / 2], [-11, -30.4, 7, 'stand', -Math.PI / 2], [-40.4, -9, 6, 'stand', -Math.PI / 2]], 2.1);
+  errand('od6', [[HQ.x - 1.3, HQ.z + 11.4, 10, 'stand', Math.PI], [55.6, 12.6, 6, 'stand', Math.PI / 2], [-11, -30.4, 7, 'stand', -Math.PI / 2], [RXO - 40.4, -9, 6, 'stand', -Math.PI / 2]], 2.1);
   // the duty sergeant on his rounds: the gate, the calisthenics field, the course, the mess, headquarters, the range
-  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [HQ.x + 1.9, HQ.z + 11, 8, 'stand', Math.PI], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
+  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, CZ + 8.8, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [HQ.x + 1.9, HQ.z + 11, 8, 'stand', Math.PI], [-54, -7.5, 7, 'hips', -Math.PI / 2], [RXO - 40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
   if (hi) {
     // the mail orderly goes door to door down the company street
-    errand('od9', [[-62, 27.8, 18, 'stand', Math.PI / 2], [-48, 30.2, 5, 'stand', 0], [-16, 30.2, 5, 'stand', 0], [16, 30.2, 5, 'stand', 0], [48, 30.2, 5, 'stand', 0], [70.5, 30.6, 6, 'stand', 0]], 1.6);
+    errand('od9', [[-62, 27.8, 18, 'stand', Math.PI / 2], [-3.2, 34, 5, 'stand', -Math.PI / 2], [3.2, 45, 5, 'stand', Math.PI / 2], [-3.2, 56, 5, 'stand', -Math.PI / 2], [3.2, 67, 5, 'stand', Math.PI / 2], [41, 30.4, 6, 'stand', Math.PI / 2]], 1.6);
     // a mechanic between the trucks and the supply hut
-    errand('od5', [[-84, 35.6, 14, 'hips', 0], [-96, 35.6, 10, 'hips', 0], [-32, 30.3, 8, 'stand', 0]], 1.6);
+    errand('od5', [[-84, 35.6, 14, 'hips', 0], [-96, 35.6, 10, 'hips', 0], [-28, 31.2, 8, 'hips', 0]], 1.6);
     // the cook's helper fetching water for the kitchen
     errand('pt1', [[72.6, 12.6, 8, 'stand', -Math.PI / 2], [48.3, 3.0, 10, 'hips', -Math.PI / 2]], 1.5, true);
   }

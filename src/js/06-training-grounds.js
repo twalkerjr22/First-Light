@@ -1,5 +1,5 @@
 // ---------- the training grounds and the life of the camp ----------
-const CZ = -10, RZ = -15, solids = [], targets = [], targetBoards = [], waterPoints = [[-7.5, -29.5], [47.5, 2.2], [-39.5, -1.5]], plankFloors = [], movers = [], smoke = [];
+const solids = [], targets = [], targetBoards = [], waterPoints = [[-7.5, -29.5], [47.5, 2.2], [RXO - 36, -9]], plankFloors = [], movers = [], smoke = [];
 const addSolid = (x0, x1, z0, z1, y0, y1) => solids.push([x0, x1, z0, z1, y0, y1]);   // an obstacle with a height: you can jump it, duck it or stand on it
 const topAt = (x, z, feet) => { let t = -1e9; for (const s of solids) if (x > s[0] - 0.1 && x < s[1] + 0.1 && z > s[2] - 0.1 && z < s[3] + 0.1 && feet >= s[5] - 0.35 && s[5] > t) t = s[5]; return t; };
 let lseed = 9731; const lrnd = () => { lseed = (lseed * 1664525 + 1013904223) >>> 0; return lseed / 4294967296; };
@@ -43,17 +43,17 @@ function buildCourse() {   // the obstacle course: a roped lane running east fro
 }
 function buildRange() {   // the rifle range: a sandbag firing line, ten falling targets out to a hundred yards
   const bag = new THREE.CapsuleGeometry(0.17, 0.42, 2, 6).rotateX(Math.PI / 2); bag.scale(1.25, 0.95, 1);
-  for (let row = 0; row < 3; row++) for (let i = 0; i < 30; i++) { const z = RZ - 13.5 + i * 0.93 + (row % 2) * 0.46; if (Math.abs(((z - RZ + 100) % 6) - 3) < 0.55 && row === 2) continue; put(bag, 0xb3a37a, -47.4 + (lrnd() - 0.5) * 0.05, 0.16 + row * 0.3, z, (lrnd() - 0.5) * 0.15, { lo: 0.76, hi: 1.08 }); }
-  addBox(-47.7, -47.1, RZ - 16, RZ + 16);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 30; i++) { const z = RZ - 13.5 + i * 0.93 + (row % 2) * 0.46; if (Math.abs(((z - RZ + 100) % 6) - 3) < 0.55 && row === 2) continue; put(bag, 0xb3a37a, RXO - 47.4 + (lrnd() - 0.5) * 0.05, 0.16 + row * 0.3, z, (lrnd() - 0.5) * 0.15, { lo: 0.76, hi: 1.08 }); }
+  addBox(RXO - 47.7, RXO - 47.1, RZ - 16, RZ + 16);
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e6dfc9'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#17170f'; g.beginPath(); g.arc(128, 86, 34, 0, 7); g.fill(); g.beginPath(); g.moveTo(52, 256); g.quadraticCurveTo(54, 128, 128, 124); g.quadraticCurveTo(202, 128, 204, 256); g.fill(); g.strokeStyle = '#6b5a3c'; g.lineWidth = 10; g.strokeRect(0, 0, 256, 256);
   const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 8;
   const boardMat = new THREE.MeshStandardMaterial({ map: tt, roughness: 0.9, side: THREE.DoubleSide }), postGeo = new THREE.BoxGeometry(0.07, 0.7, 0.1).translate(0, 0.35, 0), postMat = new THREE.MeshStandardMaterial({ color: C.wood, roughness: 0.9 }), boardGeo = new THREE.PlaneGeometry(0.62, 0.9);
-  for (const [x, z] of [[-76, -24], [-78, -8], [-92, -17], [-96, -27], [-106, -4], [-112, -14], [-124, -23], [-128, -9], [-143, -18], [-147, -5]]) {
+  for (const [x0, z] of [[-76, -24], [-78, -8], [-92, -17], [-96, -27], [-106, -4], [-112, -14], [-124, -23], [-128, -9], [-143, -18], [-147, -5]]) { const x = x0 + RXO;
     const hinge = new THREE.Group(); hinge.position.set(x, heightAt(x, z), z); hinge.rotation.z = 1.5; scene.add(hinge); hinge.add(new THREE.Mesh(postGeo, postMat));
     const b = new THREE.Mesh(boardGeo, boardMat); b.rotation.y = Math.PI / 2; b.position.set(0.04, 1.15, 0); b.castShadow = true; hinge.add(b);
     const t = { hinge, board: b, up: false, angle: 1.5, x, z }; b.userData.target = t; targets.push(t); targetBoards.push(b);
   }
-  for (const z of [RZ - 17, RZ + 17]) { put(cyl(0.04, 0.05, 4.2, 6), C.wood, -47, 2.1, z); put(bx(0.03, 0.5, 0.8), 0xa3261f, -47, 3.9, z + 0.42, 0, flat(1)); }
+  for (const z of [RZ - 17, RZ + 17]) { put(cyl(0.04, 0.05, 4.2, 6), C.wood, RXO - 47, 2.1, z); put(bx(0.03, 0.5, 0.8), 0xa3261f, RXO - 47, 3.9, z + 0.42, 0, flat(1)); }
 }
 function buildWater() {   // water points: a canvas bag slung from a tripod
   for (const [x, z] of waterPoints) {

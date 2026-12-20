@@ -3,7 +3,9 @@ const WORLD = 720, SEG = LOW ? 200 : 300, EDGE = 322;
 const PEAK = { x: 10, z: -265 };
 const trailCurve = new THREE.CatmullRomCurve3([[0, -38], [24, -82], [-16, -122], [30, -162], [-6, -202], [34, -236], [10, -262]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
 const TR = trailCurve.getSpacedPoints(420).map(p => ({ x: p.x, z: p.z, h: 0 }));
-const flatMask = (x, z) => smooth(0, 70, Math.hypot(Math.max(Math.abs(x) - 150, 0), Math.max(Math.abs(z - 10) - 45, 0)));   // 0 on the camp's level ground
+const CZ = -16, RZ = -15, RXO = -88;   // the obstacle course's lane (z), the middle of the firing line (z), and how far west of its old place in camp the rifle range now lies (it is outside the west gate)
+const campD = (x, z) => Math.hypot(Math.max(Math.abs(x) - 150, 0), Math.max(Math.abs(z - 21.5) - 56.5, 0)), rangeD = (x, z) => Math.hypot(Math.max(Math.abs(x + 198) - 50, 0), Math.max(Math.abs(z + 15) - 20, 0));
+const flatMask = (x, z) => Math.min(smooth(0, 70, campD(x, z)), smooth(0, 42, rangeD(x, z)));   // 0 on level ground: the camp, and the lane of the rifle range cut into the woods west of it
 const rawH = (x, z) => { const m = flatMask(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z); return m * ((fbm(x / 120 + 3, z / 120 + 9) - 0.45) * 24 + 86 * Math.exp(-(dp * dp) / (2 * 95 * 95)) * (0.9 + 0.2 * vnoise(x / 40, z / 40)) + 42 * smooth(255, 350, Math.max(Math.abs(x), Math.abs(z))) + (fbm(x * 0.03 + 7, z * 0.03 + 2) - 0.5) * 5); };
 for (const p of TR) p.h = rawH(p.x, p.z);
 for (let pass = 0; pass < 6; pass++) for (let i = 1; i < TR.length - 1; i++) TR[i].h = (TR[i - 1].h + TR[i].h * 2 + TR[i + 1].h) / 4;
@@ -15,9 +17,13 @@ function clayAt(x, z) {
   let c = 1 - smooth(1.6, 4.2, trailD(x, z)); const wob = (vnoise(x / 9, z / 9) - 0.5) * 6;
   c = Math.max(c, 1 - smooth(0.85, 1.1, Math.hypot(x / (46 + wob), (z - 2) / (20 + wob * 0.5))));
   c = Math.max(c, (1 - smooth(2.5, 4.5, Math.abs(x))) * smooth(-44, -38, z) * (1 - smooth(-20, -12, z)));
-  c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z + 10))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
+  c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z - CZ))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
   c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth under the mess fly
-  c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45))) * (1 - smooth(15, 17.5, Math.abs(z + 15))));   // the firing line
+  c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45 - RXO))) * (1 - smooth(15, 17.5, Math.abs(z - RZ))));   // the firing line
+  c = Math.max(c, 0.9 * (1 - smooth(1.1, 2.2, Math.abs(x + 128.5 - (z < 4 ? 0 : (z - 4) * 0.6)))) * smooth(-3, 0, z) * (1 - smooth(15, 18, z)));   // the path from the west gate round to the range
+  c = Math.max(c, (1 - smooth(3.3, 4.7, Math.abs(x))) * smooth(23, 26, z) * (1 - smooth(70.5, 72.5, z)));   // the company street, running south from the main street between the barracks
+  if (x > 37 && x < 90 && z > 24) { c = Math.max(c, 0.8 * (1 - smooth(0.9, 1.9, Math.abs(x - 39.4))) * (1 - smooth(66, 68, z))); for (const lz of [39.6, 49.6, 59.6]) c = Math.max(c, 0.75 * (1 - smooth(0.8, 1.7, Math.abs(z - lz))) * smooth(38, 40, x) * (1 - smooth(86.5, 88.5, x))); }   // the tent city: an alley down its west side and a lane before each row
+  c = Math.max(c, 0.85 * (1 - smooth(4.2, 6.2, Math.hypot(x + 58, z + 14))));   // trodden ground under the jump tower
   c = Math.max(c, (1 - smooth(1.3, 2.3, Math.abs(x - HQ.x))) * smooth(HQ.z + 9.2, HQ.z + 9.8, z) * (1 - smooth(15, 17, z)));   // trodden earth from the road to the headquarters step
   return Math.max(c, 1 - smooth(3.3, 5.4, Math.abs(z - 20)));
 }

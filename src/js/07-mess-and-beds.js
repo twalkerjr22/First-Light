@@ -75,11 +75,11 @@ function buildVehicles() {
   jeep.position.set(11.6, 0, -29.4); jeep.rotation.y = 2.5; scene.add(jeep); addBox(10.2, 13.0, -31.1, -27.7);
 }
 function buildClutter() {
-  for (const [x, z, k] of [[-76, 33, 5], [-72, 44, 4], [-58.6, 30, 3], [-10, 29.4, 2], [22, 29.4, 4], [54, 29.6, 5], [66, 30.5, 3], [-41.5, 3.4, 4], [-41.5, -33.8, 3], [104, 24.8, 5], [12, 43, 3], [-20, 41, 2], [40, 41, 3]]) { for (let i = 0; i < k; i++) { const lv = i < 3 ? 0 : 1; crate(x + (i % 3) * 1.25 + (lv ? 0.6 : 0), 0.4 + lv * 0.8, z + (lv ? 0.1 : 0), (lrnd() - 0.5) * 0.3, (x * 7 + z | 0) & 1); } addBox(x - 0.6, x + Math.min(k, 3) * 1.25 - 0.6, z - 0.45, z + 0.45); }
-  for (const [x, z, k] of [[-80, 46, 6], [-100, 38, 5], [-62, 44, 3], [70, 24.8, 4], [36, 29.5, 3], [-44, 29.5, 2]]) { for (let i = 0; i < k; i++) { const dx = x + (i % 3) * 0.62, dz = z + (i / 3 | 0) * 0.62; drum(dx, 0, dz, i % 4 === 3 ? 0x6b3a2c : V.od); } addBox(x - 0.3, x + 1.55, z - 0.3, z + (k > 3 ? 0.92 : 0.3)); }
+  for (const [x, z, k] of [[-76, 33, 5], [-72, 44, 4], [-58.6, 30, 3], [-28.5, 33, 2], [26, 33, 4], [91.5, 34, 5], [91.5, 44, 3], [RXO - 38.5, -31, 4], [RXO - 41.5, -33.8, 3], [104, 24.8, 5], [26, 45, 3], [-20, 39.5, 2], [33, 50, 3]]) { for (let i = 0; i < k; i++) { const lv = i < 3 ? 0 : 1; crate(x + (i % 3) * 1.25 + (lv ? 0.6 : 0), 0.4 + lv * 0.8, z + (lv ? 0.1 : 0), (lrnd() - 0.5) * 0.3, (x * 7 + z | 0) & 1); } addBox(x - 0.6, x + Math.min(k, 3) * 1.25 - 0.6, z - 0.45, z + 0.45); }
+  for (const [x, z, k] of [[-80, 46, 6], [-100, 38, 5], [-62, 44, 3], [96, 25.2, 4], [33, 29.5, 3], [-44, 29.5, 2]]) { for (let i = 0; i < k; i++) { const dx = x + (i % 3) * 0.62, dz = z + (i / 3 | 0) * 0.62; drum(dx, 0, dz, i % 4 === 3 ? 0x6b3a2c : V.od); } addBox(x - 0.3, x + 1.55, z - 0.3, z + (k > 3 ? 0.92 : 0.3)); }
   const duf = new THREE.CapsuleGeometry(0.19, 0.55, 2, 6).rotateZ(Math.PI / 2);
-  for (const [x, z] of [[-86, 36.2], [-92, 36.4], [0, 29.4], [36, 44], [-32, 29.4], [76, 31], [94, 32]]) for (let i = 0; i < 4; i++) put(duf, 0x6b6b45, x + (lrnd() - 0.5) * 1.6, 0.2 + (i === 3 ? 0.34 : 0), z + (lrnd() - 0.5) * 0.9, lrnd() * 3, { lo: 0.8, hi: 1.05 });
-  for (const [x, z, r] of [[26, 41, 1.57], [-6, 41, 1.57], [-24, 28.9, 0]]) {   // benches between the huts
+  for (const [x, z] of [[-86, 36.2], [-92, 36.4], [-27.5, 44.6], [33, 44], [-32, 29.4], [72, 34], [89.5, 54]]) for (let i = 0; i < 4; i++) put(duf, 0x6b6b45, x + (lrnd() - 0.5) * 1.6, 0.2 + (i === 3 ? 0.34 : 0), z + (lrnd() - 0.5) * 0.9, lrnd() * 3, { lo: 0.8, hi: 1.05 });
+  for (const [x, z, r] of [[13, 39.5, 0], [-13, 50.5, 0], [13, 61.5, 0]]) {   // benches between the huts
     const c = Math.cos(r), s = Math.sin(r), P = (g, hex, lx, y, lz) => put(g, hex, x + lx * c + lz * s, y, z - lx * s + lz * c, r);
     P(bx(2.2, 0.07, 0.8), C.wood, 0, 0.76, 0); for (const sd of [-1, 1]) { P(bx(2.2, 0.06, 0.26), C.wood, 0, 0.45, sd * 0.72); P(bx(0.08, 0.76, 1.6), C.wallD, sd * 0.9, 0.38, 0); } addBox(x - 1.2, x + 1.2, z - 1.2, z + 1.2);
   }
@@ -88,9 +88,9 @@ function buildClutter() {
     for (const y of [2.6, 5.6]) for (const sd of [-1, 1]) { put(bx(4, 0.12, 0.12), C.wood, X, y, Z + sd * 1.9); put(bx(0.12, 0.12, 4), C.wood, X + sd * 1.9, y, Z); }
     put(bx(4.7, 0.16, 4.7), C.wood, X, 9.0, Z); put(cyl(2.7, 2.7, 3.4, 12), 0x8a6c48, X, 10.8, Z, 0, { lo: 0.78, hi: 1.05 }); put(new THREE.ConeGeometry(3.0, 1.3, 12), C.roof, X, 13.15, Z, 0, { lo: 0.9, hi: 1.25 }); for (const y of [9.7, 10.8, 11.9]) put(cyl(2.74, 2.74, 0.07, 12), C.steel, X, y, Z);
     addBox(X - 2.1, X + 2.1, Z - 2.1, Z + 2.1); }
-  for (let x = -120; x <= 120; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); if (x < 120) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
-  for (const [x, z, yaw, text] of [[46.5, -15.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-39.5, -31, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [8, 29.6, Math.PI, 'BAKER CO.']]) {   // painted signposts
-    put(bx(0.1, 1.9, 0.1), C.wood, x, 0.95, z, yaw); put(bx(1.66, 0.46, 0.05), C.wallD, x, 1.75, z, yaw); const m = textPlane(text); m.position.set(x + Math.sin(yaw) * 0.032, 1.75, z + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
+  for (let x = -105; x <= 135; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); if (x < 135) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
+  for (const [x, z, yaw, text] of [[46.5, CZ - 5.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-123.2, 12.2, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [5.6, 27.2, Math.PI, 'BAKER CO.'], [-51, -6.5, Math.PI / 2, 'JUMP TOWER'], [39.4, 27, Math.PI, 'TENT CITY']]) {   // painted signposts
+    put(bx(0.1, 1.56, 0.1), C.wood, x, 0.78, z, yaw, WD); put(bx(1.66, 0.46, 0.05), C.wallD, x, 1.75, z, yaw);   /* the post stops under the board, so it never stands across the lettering */ const m = textPlane(text); m.position.set(x + Math.sin(yaw) * 0.032, 1.75, z + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
   const st = glowTex([[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
   for (let i = 0, n = LOW ? 5 : 9; i < n; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: 0xc9c2b4, transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.age = i / n; scene.add(sp); smoke.push(sp); }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.18, 0, 0, -0.12, 0.55, 0.16, -0.05, 0, 0, -0.12, 0, 0, 0.18, -0.55, 0.16, -0.05], 3));   // birds wheeling over camp
@@ -177,10 +177,50 @@ function buildHQ() {   // it stands end-on to the main street, as the camp's bui
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xb2ad9f, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); for (const f of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), mat); m.position.set(sx, 1.45, sz + f * 0.075);   /* held clear of the board so the lettering stays crisp */ m.rotation.y = f > 0 ? 0 : Math.PI; m.receiveShadow = true; scene.add(m); } }
   for (const dx of [-1.35, 1.35]) for (let i = 0; i < 3; i++) put(new THREE.IcosahedronGeometry(0.16, 0), 0xe8e3d4, x + dx, 0.1, zf + 1.3 + i * 0.95, i * 1.3, { lo: 0.85, hi: 1.05 });   // whitewashed stones either side of the way in
 }
+// ---------- where things stand, after the real camp ----------
+const BARRACKS = { x: 14, rows: [34, 45, 56, 67] };   // the huts stand in two files either side of the company street (x = 0), a row at each of these z
+const TENTS = { x: 44, z: 34, dx: 8, dz: 10, cols: 6, rows: 4 };   // the tent city: a grid, the first row along the main street
+const JUMP = { x: -58, z: -14 };   // the jump tower, on the west edge of the PT field; its cable runs down to the west
+const WD = { tex: 'wood' };
+function jumpTower(X, Z, dir) {   // the 34-foot tower: a braced timber frame, a boarded cabin on top open on the cable side, and the cable down to a post
+  for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(cyl(0.14, 0.18, 11, 6), C.wood, X + px, 5.5, Z + pz, 0, WD);
+  for (let y = 2.2; y < 11; y += 2.9) for (const sd of [-2, 2]) { put(bx(4.4, 0.16, 0.16), C.wood, X, y, Z + sd, 0, WD); put(bx(0.16, 0.16, 4.4), C.wood, X + sd, y, Z, 0, WD); }
+  for (let y = 0.8; y < 9; y += 2.9) for (const sd of [-2, 2]) put(bx(4.9, 0.12, 0.12), C.wood, X, y + 1.45, Z + sd, 0, { rz: 0.63, tex: 'wood' });
+  put(bx(5, 0.2, 5), C.wood, X, 10.4, Z, 0, WD); put(bx(5, 2.2, 0.12), C.wall, X, 11.6, Z + 2.5, 0, WD); put(bx(0.12, 2.2, 5), C.wall, X - dir * 2.5, 11.6, Z, 0, WD); put(bx(5.6, 0.14, 5.6), C.roof, X, 13.4, Z); for (const [px, pz] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) put(bx(0.12, 2.9, 0.12), C.wood, X + px, 11.95, Z + pz, 0, WD);
+  for (let k = 0; k < 14; k++) put(bx(0.9, 0.05, 0.22), C.wood, X - dir * 3.1, 0.7 + k * 0.72, Z - 1.2, 0, WD); for (const sd of [-0.45, 0.45]) put(bx(0.08, 10.6, 0.08), C.wood, X - dir * 3.1 + sd, 5.3, Z - 1.2 - 0.1, 0, WD);   // the ladder up the back
+  put(cyl(0.025, 0.025, 46, 4), C.steel, X + dir * 22, 7.4, Z, 0, { rz: dir * (Math.PI / 2 - 0.2) }); put(cyl(0.12, 0.16, 4, 6), C.wood, X + dir * 44, 2, Z, 0, WD); put(bx(0.9, 0.5, 2.6), 0xb7a777, X + dir * 41, 0.25, Z, 0, { lo: 0.8, hi: 1 });   // the cable, its post, and the sawdust bank you land against
+  addBox(X - 2.3, X + 2.3, Z - 2.3, Z + 2.3); addBox(X + dir * 44 - 0.2, X + dir * 44 + 0.2, Z - 0.2, Z + 0.2); addBox(X - dir * 3.1 - 0.5, X - dir * 3.1 + 0.5, Z - 1.5, Z - 1.0);
+}
+function mockPlane(x, z) {   // a mock aircraft body: a length of boarded fuselage on trestles, a door in its side to practise the exit from, a pit of sawdust to land in
+  const Ln = 7, W = 2.1, fy = 1.15, H = 1.75, OD = 0x5d6744, ODD = 0x4a5236;
+  for (const sx of [-2.6, 0, 2.6]) for (const sz of [-0.8, 0.8]) put(bx(0.16, fy, 0.16), C.wood, x + sx, fy / 2, z + sz, 0, WD); for (const sx of [-2.6, 0, 2.6]) put(bx(0.12, 0.12, 2.3), C.wood, x + sx, fy * 0.45, z, 0, WD);
+  put(bx(Ln, 0.12, W), C.wood, x, fy + 0.06, z, 0, WD);   // the floor
+  put(bx(Ln, H, 0.08), OD, x, fy + 0.12 + H / 2, z - W / 2 + 0.04, 0, { lo: 0.82, hi: 1.04 });   // the far side, whole
+  { const d0 = -1.9, dw = 0.95; put(bx(Ln / 2 + d0 - dw / 2, H, 0.08), OD, x - Ln / 2 + (Ln / 2 + d0 - dw / 2) / 2, fy + 0.12 + H / 2, z + W / 2 - 0.04, 0, { lo: 0.82, hi: 1.04 }); put(bx(Ln / 2 - d0 - dw / 2, H, 0.08), OD, x + d0 + dw / 2 + (Ln / 2 - d0 - dw / 2) / 2, fy + 0.12 + H / 2, z + W / 2 - 0.04, 0, { lo: 0.82, hi: 1.04 }); put(bx(dw, 0.2, 0.08), OD, x + d0, fy + 0.12 + H - 0.1, z + W / 2 - 0.04, 0, flat(0.95));   // the near side, with the door cut in it toward the tail
+    for (const k of [-1, 1]) put(bx(0.07, H - 0.2, 0.1), ODD, x + d0 + k * (dw / 2 + 0.03), fy + 0.12 + (H - 0.2) / 2, z + W / 2 - 0.02, 0, flat(0.9));
+    put(bx(3.4, 0.24, 2.6), 0xc9b17a, x + d0, 0.12, z + W / 2 + 1.7, 0, { lo: 0.9, hi: 1.02, jit: 0.12 }); for (const k of [-1, 1]) { put(bx(3.5, 0.3, 0.07), C.wood, x + d0, 0.15, z + W / 2 + 1.7 + k * 1.33, 0, WD); put(bx(0.07, 0.3, 2.7), C.wood, x + d0 + k * 1.73, 0.15, z + W / 2 + 1.7, 0, WD); } }   // the sawdust pit, boarded round
+  for (const k of [-1, 1]) put(bx(0.08, H, W), OD, x + k * (Ln / 2 - 0.04), fy + 0.12 + H / 2, z, 0, { lo: 0.82, hi: 1.02 });
+  put(new THREE.CylinderGeometry(W / 2, W / 2, Ln, 10, 1, true, 0, Math.PI), OD, x, fy + 0.12 + H, z, 0, { rz: Math.PI / 2, lo: 0.9, hi: 1.12 }); for (const sx of [-2.3, 0, 2.3]) put(new THREE.CylinderGeometry(W / 2 + 0.02, W / 2 + 0.02, 0.1, 10, 1, true, 0, Math.PI), ODD, x + sx, fy + 0.12 + H, z, 0, { rz: Math.PI / 2, lo: 1, hi: 1 });   // the rounded top, with its ribs
+  for (let k = 0; k < 4; k++) put(bx(0.6, 0.05, 0.16), C.wood, x + Ln / 2 + 0.2, 0.25 + k * 0.28, z, 0, WD); for (const sd of [-0.3, 0.3]) put(bx(0.07, 1.4, 0.07), C.wood, x + Ln / 2 + 0.2, 0.7, z + sd, 0, { rz: -0.12, tex: 'wood' });   // a ladder at the nose end
+  addBox(x - Ln / 2 - 0.1, x + Ln / 2 + 0.45, z - W / 2 - 0.1, z + W / 2 + 0.1); footprints.push([x - Ln / 2 - 0.3, x + Ln / 2 + 0.3, z - W / 2 - 0.3, z + W / 2 + 3.2]);
+}
+function latrine(x, z) {   // the company latrine at the foot of the street: a small boarded hut on block footings, high windows, its door to the street
+  const L = 8, W = 4.2, H = 2.5, yb = 0.3;
+  put(bx(L + 0.3, 0.5, W + 0.3), 0xc6c7c4, x, 0.05, z, 0, { tex: 'block', lo: 0.86, hi: 1.0, jit: 0.02 }); put(bx(L, H, W), C.wall, x, yb + H / 2, z, 0, { lo: 0.82, hi: 1.02 });
+  for (let i = -2; i <= 2; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), C.wallD, x + i * 2, yb + H / 2, z + sd * (W / 2 + 0.03)); for (const sd of [-1, 1]) for (const k of [-1, 1]) put(bx(0.07, H, 0.16), C.wallD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4);
+  for (const wx of [-3, -1, 1, 3]) for (const sd of [-1, 1]) { if (sd < 0 && Math.abs(wx) === 1) continue; put(bx(0.9, 0.5, 0.06), C.glass, x + wx, yb + 2.0, z + sd * (W / 2 + 0.01), 0, flat(1)); put(bx(1.05, 0.08, 0.12), C.trim, x + wx, yb + 1.72, z + sd * (W / 2 + 0.03), 0, flat(1)); put(bx(1.05, 0.08, 0.12), C.trim, x + wx, yb + 2.28, z + sd * (W / 2 + 0.03), 0, flat(1)); }
+  put(bx(1.1, 2.05, 0.07), C.wallD, x, yb + 1.03, z - W / 2 - 0.02, 0, { tex: 'wood', lo: 0.86, hi: 1 }); put(bx(1.34, 0.12, 0.2), C.trim, x, yb + 2.14, z - W / 2 - 0.03, 0, flat(1)); for (const k of [-1, 1]) put(bx(0.12, 2.1, 0.14), C.trim, x + k * 0.61, yb + 1.05, z - W / 2 - 0.03, 0, flat(0.96));
+  stoop(x, z - W / 2 - 0.62, false);
+  const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.45, 0); tri.lineTo(W / 2 + 0.45, 0); tri.lineTo(0, 1.35); tri.closePath(); put(new THREE.ExtrudeGeometry(tri, { depth: L + 0.6, bevelEnabled: false }), C.roof, x - L / 2 - 0.3, yb + H, z, Math.PI / 2, { lo: 0.9, hi: 1.25 });
+  const sg = textPlane('LATRINE', 1.2, 0.28); sg.position.set(x + 1.55, yb + 1.55, z - W / 2 - 0.045); sg.rotation.y = Math.PI; scene.add(sg);
+  addBox(x - L / 2, x + L / 2, z - W / 2, z + W / 2); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - 1.3, z + W / 2 + 0.7]);
+}
 function buildCamp() {
-  for (const b of [-48, -16, 16, 48]) barracks(b, 34);
-  for (const b of [-32, 0, 32]) barracks(b, 48);
-  for (let i = 0; i < 7; i++) { calmOn = LOOK && i === 0; tent(72 + i * 9, 36 + (i % 2) * 9); calmOn = false; }   // squad tents (in the look test the first is built in the calmer look)
+  // The living area, laid out after the real camp: a company street runs south from the main street with the barracks standing end-on down both sides of it,
+  // every door in a gable end facing the street; east of them the tent city in straight rows.
+  for (const bz of BARRACKS.rows) { barracks(BARRACKS.x, bz, { endDoor: true, mine: bz === BARRACKS.rows[0] ? 3 : -1 }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI }); }
+  latrine(0, 73);
+  for (let r = 0; r < TENTS.rows; r++) for (let c = 0; c < TENTS.cols; c++) { calmOn = LOOK && r === 0 && c === 0; tent(TENTS.x + c * TENTS.dx, TENTS.z + r * TENTS.dz); calmOn = false; }   // squad tents, row by row from the main street back (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
   for (const sd of [-1, 1]) { put(cyl(0.2, 0.27, 5.8, 7), C.wood, sd * 4.2, 2.9, -38); addBox(sd * 4.2 - 0.27, sd * 4.2 + 0.27, -38.27, -37.73); }
   put(bx(9, 1.5, 0.16), C.wood, 0, 5.15, -38, 0, { lo: 0.85, hi: 1.05 });
@@ -189,21 +229,17 @@ function buildCamp() {
   for (const sd of [-1, 1]) for (let i = 0; i < 28; i++) { const x = sd * (7.2 + i * 3); put(cyl(0.07, 0.09, 1.3, 5), C.wood, x, 0.65, -38); if (i < 27) for (const h of [0.5, 1.05]) put(bx(3, 0.09, 0.06), C.wood, x + sd * 1.5, h, -38); }
   addBox(4.4, 90, -38.2, -37.8); addBox(-90, -4.4, -38.2, -37.8);
   campGate(-120, false); campGate(156, true);   // the gates on the camp road, west and east
+  fenceRun(-120, 76, 156, 76);   // and the fence closed along the south side
   buildHQ();
   // flagpole and flag
   const FX = HQ.x - 6.4, FZ = HQ.z + 9.4;   /* in front of headquarters, where a camp's flag flies */ put(cyl(0.06, 0.1, 12, 7), C.pole, FX, 6, FZ); put(cyl(0.5, 0.6, 0.3, 8), C.foot, FX, 0.15, FZ); for (let i = 0; i < 8; i++) put(new THREE.IcosahedronGeometry(0.15, 0), 0xe8e3d4, FX + Math.cos(i * 0.785) * 1.15, 0.09, FZ + Math.sin(i * 0.785) * 1.15, i, { lo: 0.85, hi: 1.05 }); addBox(FX - 0.5, FX + 0.5, FZ - 0.5, FZ + 0.5);
   { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#e9e4d6' : '#9c2b2b'; g.fillRect(0, i * 256 / 13, 256, 256 / 13 + 1); } g.fillStyle = '#27335c'; g.fillRect(0, 0, 104, 138); g.fillStyle = '#e9e4d6'; for (let r = 0; r < 6; r++) for (let q = 0; q < 8; q++) { g.beginPath(); g.arc(9 + q * 12.4, 13 + r * 22, 3, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const fg = new THREE.PlaneGeometry(2.9, 1.6, 7, 2), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const u = (fp.getX(i) + 1.45) / 2.9; fp.setZ(i, Math.sin(u * 7) * 0.16 * u); fp.setY(i, fp.getY(i) - u * u * 0.35); }
     const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(FX + 1.5, 11, FZ); m.castShadow = true; scene.add(m); }
-  // jump tower
-  { const X = 96, Z = 14; for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(cyl(0.14, 0.18, 11, 6), C.wood, X + px, 5.5, Z + pz);
-    for (let y = 2.2; y < 11; y += 2.9) for (const sd of [-2, 2]) { put(bx(4.4, 0.16, 0.16), C.wood, X, y, Z + sd); put(bx(0.16, 0.16, 4.4), C.wood, X + sd, y, Z); }
-    for (let y = 0.8; y < 9; y += 2.9) for (const sd of [-2, 2]) put(bx(4.9, 0.12, 0.12), C.wood, X, y + 1.45, Z + sd, 0, { rz: 0.63 });
-    put(bx(5, 0.2, 5), C.wood, X, 10.4, Z); put(bx(5, 2.2, 0.12), C.wall, X, 11.6, Z + 2.5); put(bx(0.12, 2.2, 5), C.wall, X - 2.5, 11.6, Z); put(bx(5.6, 0.14, 5.6), C.roof, X, 13.4, Z); for (const [px, pz] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) put(bx(0.12, 2.9, 0.12), C.wood, X + px, 11.95, Z + pz);
-    put(cyl(0.025, 0.025, 46, 4), C.steel, X + 22, 7.4, Z, 0, { rz: Math.PI / 2 - 0.2 }); put(cyl(0.12, 0.16, 4, 6), C.wood, X + 44, 2, Z); addBox(X - 2.3, X + 2.3, Z - 2.3, Z + 2.3); }
+  jumpTower(JUMP.x, JUMP.z, -1); mockPlane(-72, -27); mockPlane(-86, -27);   // jump training at the edge of the PT field: the tower, and two mock aircraft bodies for practising the exit
   // crates and drums
-  for (const [x, z, r, up] of [[-36, -4, 0.2, 0], [-37.4, -3.6, 1.1, 0], [-36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44, -4, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
-  for (const [x, z] of [[-34, -6], [-33.1, -6.3], [46, -5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
+  for (const [x, z, r, up] of [[RXO - 36, -4, 0.2, 0], [RXO - 37.4, -3.6, 1.1, 0], [RXO - 36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44.6, CZ - 5.2, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
+  for (const [x, z] of [[RXO - 36, -6.2], [RXO - 35.1, -6.5], [43.3, CZ - 5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
   buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);

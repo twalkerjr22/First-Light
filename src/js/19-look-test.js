@@ -3,15 +3,15 @@
 // and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
 const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: 0 };
 const LOOK_SPOTS = {   // where each button drops you, and what it says: x, z, yaw, pitch, note
-  faces: () => [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'],
+  faces: () => [65.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'],
   mess: () => [68.9, MESS.z, -Math.PI / 2, -0.12, 'Mess call. Take a plate here, then sit at the marked seat behind you. The men are already at table.'],
   bunk: () => { const h = home.bed, t = home.lidDir; return [h.x + 2.4, h.z + t * 1.9, Math.atan2(2.4, t * 1.3), -0.18, 'Your barracks. Your bunk is the one with the red blanket.']; } };
 function lookBuild() {
-  const a = makeMan('od4', 62.0, 29.4, Math.PI, 'stand'), b = makeMan('od4', 60.4, 29.4, Math.PI, 'stand'); a.name = 'New'; b.name = 'Current'; a.keep = b.keep = true; b.eyes = false;
-  const lx = 72.22, ly = 2.12, lz = 36;   // the lantern in the first tent, and the glow of its canvas from outside
+  const a = makeMan('od4', 66.0, 29.4, Math.PI, 'stand'), b = makeMan('od4', 64.4, 29.4, Math.PI, 'stand');   /* on the grass between two tents of the first row */ a.name = 'New'; b.name = 'Current'; a.keep = b.keep = true; b.eyes = false;
+  const lx = TENTS.x + 0.22, ly = 2.12, lz = TENTS.z;   // the lantern in the first tent, and the glow of its canvas from outside
   LT.lamp = new THREE.PointLight(0xffc48a, 0, 11, 1.6); LT.lamp.position.set(lx, ly, lz); scene.add(LT.lamp);
   LT.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd08a).multiplyScalar(9), fog: false })); LT.bulb.position.set(lx, ly - 0.07, lz); LT.bulb.visible = false; scene.add(LT.bulb);
-  const A = 2.36, H = 1.86, T = 4.02, v = [], quad = (p, q, r, s) => v.push(...p, ...q, ...r, ...p, ...r, ...s), X = 72, Z = 36;
+  const A = 2.36, H = 1.86, T = 4.02, v = [], quad = (p, q, r, s) => v.push(...p, ...q, ...r, ...p, ...r, ...s), X = TENTS.x, Z = TENTS.z;
   for (const [sx, sz, tx, tz] of [[-1, 1, 1, 1], [1, 1, 1, -1], [-1, -1, -1, 1], [1, -1, -1, -1]]) { const p = [X + sx * A, 0.05, Z + sz * A], q = [X + tx * A, 0.05, Z + tz * A]; quad(p, q, [q[0], H, q[2]], [p[0], H, p[2]]); v.push(p[0], H, p[2], q[0], H, q[2], X, T, Z); }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   LT.glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a3c).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); LT.glow.renderOrder = 3; scene.add(LT.glow);
@@ -30,7 +30,7 @@ function lookStart() {   // straight into camp at mid-morning, the clock running
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookGo('faces'); });
 function lookStep(dt) {   // the first tent's lantern and the glow of its canvas come up with the game's own night
-  if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - 72) < 2.5 && Math.abs(camP.z - 36) < 2.5;   // the canvas only glows for someone outside it
+  if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   LT.bar.classList.toggle('hidden', mode !== 'play');
 }

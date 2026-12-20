@@ -57,7 +57,9 @@ function dayWake(snap) {   // every man up and out of his blankets
 function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
   const b = DAY.block, p = player;
   if (b !== 'taps') dayWake(false);
-  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (!m.via || !m.via.length) m.via = m.x > 56.5 && m.x < 69.6 && Math.abs(m.z - MESS.z) < 4.4 && b !== 'mess' ? [[m.aisle || 68.2, m.z], [m.aisle || 68.2, MESS.north], [55.4, MESS.north]] : null; if (seated) m.mode = 'stand'; });
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (!m.via || !m.via.length) m.via = m.x > 56.5 && m.x < 69.6 && Math.abs(m.z - MESS.z) < 4.4 && b !== 'mess' ? [[m.aisle || 68.2, m.z], [m.aisle || 68.2, MESS.north], [55.4, MESS.north]] : null; if (seated) m.mode = 'stand';
+    const end = m.via && m.via.length ? { x: m.via[m.via.length - 1][0], z: m.via[m.via.length - 1][1] } : m;   // the range is outside the west gate: go and come by the gate, not through the fence
+    if (b === 'range' && end.x > -121) m.via = [...(m.via || []), ...toRange(end)]; else if (b !== 'range' && end.x < -121) m.via = [...(m.via || []), ...fromRange()]; });
   DAY.was = b; DAY.present = false; DAY.live = true;
   if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
 }
@@ -114,7 +116,7 @@ function dayMate(m, dt) {
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
-    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; m.via = m.x < 68 ? [[Math.min(m.x, 55.4), MESS.north], [68.3, MESS.north]] : null; } }
+    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...(e2[0] < 68 ? [[Math.min(Math.max(e2[0], 38), 55.4), MESS.north], [68.3, MESS.north]] : [])]; if (!m.via.length) m.via = null; } }   /* a way already being walked (back in from the range) is finished first */
     if (m.task === 0) { tx = MESS.cx - 0.95; tz = MESS.z + (k % 3 - 1) * 1.7 - 0.6; yaw = Math.PI / 2; if (m.locked && (m.wait = (m.wait || 0) + dt) > 2.0) { m.task = 2; m.wait = 0; m.locked = false; m.via = [[68.3, MESS.north], [m.aisle, MESS.north], [m.aisle, sz]]; } }
     if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
   } else {   // lights out: to his tent, to his cot, and under the blanket

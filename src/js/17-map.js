@@ -7,9 +7,9 @@ function buildMap() {   // a painted map of the whole area: forest, earth, the l
     const r = lerp(lerp(126, 62, tree), 205, earth), gg = lerp(lerp(158, 96, tree), 172, earth), b = lerp(lerp(74, 50, tree), 120, earth); d[k] = clamp(r * lit, 0, 255); d[k + 1] = clamp(gg * lit, 0, 255); d[k + 2] = clamp(b * lit, 0, 255); d[k + 3] = 255; }
   g.putImageData(im, 0, 0); const m = S / WORLD, X = x => (x + WORLD / 2) * m;
   for (const f of footprints) { const tentLike = f[1] - f[0] < 8; g.fillStyle = tentLike ? '#cdbf8c' : '#4a3a2e'; g.fillRect(X(f[0] + 0.7), X(f[2] + (tentLike ? 0.8 : 1.3)), (f[1] - f[0] - 1.4) * m, (f[3] - f[2] - (tentLike ? 1.5 : 2)) * m); g.strokeStyle = 'rgba(20,18,12,.8)'; g.lineWidth = 1; g.strokeRect(X(f[0] + 0.7), X(f[2] + (tentLike ? 0.8 : 1.3)), (f[1] - f[0] - 1.4) * m, (f[3] - f[2] - (tentLike ? 1.5 : 2)) * m); }
-  g.strokeStyle = 'rgba(70,50,30,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(-88), X(-38)); g.lineTo(X(-4.4), X(-38)); g.moveTo(X(4.4), X(-38)); g.lineTo(X(88), X(-38)); g.stroke();
+  g.strokeStyle = 'rgba(70,50,30,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(-120), X(13.9)); g.lineTo(X(-120), X(-38)); g.lineTo(X(-4.4), X(-38)); g.moveTo(X(4.4), X(-38)); g.lineTo(X(156), X(-38)); g.lineTo(X(156), X(13.9)); g.moveTo(X(156), X(26.1)); g.lineTo(X(156), X(76)); g.lineTo(X(-120), X(76)); g.lineTo(X(-120), X(26.1)); g.stroke();   /* the fence right round the camp, open at the three gates */
   g.fillStyle = '#4a3524'; g.fillRect(X(121), X(CZ - 3.1), 14 * m, 6.2 * m); g.strokeStyle = 'rgba(40,30,20,.9)'; g.lineWidth = 1; for (const hx of [61, 69, 77, 110]) { g.beginPath(); g.moveTo(X(hx), X(CZ - 3.2)); g.lineTo(X(hx), X(CZ + 3.2)); g.stroke(); }
-  g.fillStyle = '#b3a37a'; g.fillRect(X(-47.9), X(RZ - 14), 0.9 * m + 1, 28 * m);
+  g.fillStyle = '#b3a37a'; g.fillRect(X(RXO - 47.9), X(RZ - 14), 0.9 * m + 1, 28 * m);
   mapCv = c;
 }
 const GLYPH = {   // little pictures for the map, drawn around (0,0) at about 16 px
@@ -27,8 +27,8 @@ const GLYPH = {   // little pictures for the map, drawn around (0,0) at about 16
   hale(g) { g.fillStyle = '#ffd34d'; g.strokeStyle = '#1b1c15'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#1b1c15'; g.fillRect(-1.2, -4.5, 2.4, 5.6); g.fillRect(-1.2, 2.4, 2.4, 2.4); },
 };
 function mapMarks() {   // everything worth an icon, with its name for the big map
-  const a = [{ t: 'gate', x: 0, z: -38, n: 'Camp gate' }, { t: 'flag', x: -14, z: 4 }, { t: 'tower', x: 96, z: 14, n: 'Jump tower' }, { t: 'peak', x: PEAK.x, z: PEAK.z, n: 'Currahee summit' }];
-  a.push({ t: 'course', x: 52, z: CZ, n: 'Obstacle course', up: true }, { t: 'range', x: -45, z: RZ, n: 'Rifle range', up: true }); for (const [x, z] of waterPoints) a.push({ t: 'water', x, z, small: true });
+  const a = [{ t: 'gate', x: 0, z: -38, n: 'Camp gate' }, { t: 'flag', x: HQ.x - 6.4, z: HQ.z + 9.4, n: 'Headquarters' }, { t: 'tower', x: JUMP.x, z: JUMP.z, n: 'Jump tower' }, { t: 'gate', x: 156, z: 20, n: 'Main gate', small: true }, { t: 'gate', x: -120, z: 20, n: 'West gate', small: true }, { t: 'peak', x: PEAK.x, z: PEAK.z, n: 'Currahee summit' }];
+  a.push({ t: 'course', x: 52, z: CZ, n: 'Obstacle course', up: true }, { t: 'range', x: RXO - 45, z: RZ, n: 'Rifle range', up: true }); for (const [x, z] of waterPoints) a.push({ t: 'water', x, z, small: true });
   if (cadre.rourke) a.push({ t: 'capt', x: cadre.rourke.x, z: cadre.rourke.z }, { t: 'hale', x: cadre.hale.x, z: cadre.hale.z });
   if (home.chest) a.push({ t: 'chest', x: home.chest.x, z: home.chest.z, pin: true, off: [9, 5], small: true }, { t: 'bed', x: home.bed.x, z: home.bed.z, n: 'Your bunk and footlocker', pin: true, off: [-7, -5] });
   if (beacon.visible) a.push({ t: 'goal', x: beacon.position.x, z: beacon.position.z, pin: true });

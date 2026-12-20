@@ -95,12 +95,15 @@ function follow(s, path, dt, speed) {   // walk a list of waypoints; true once t
   if (dist < 0.35) path.shift();
   return false;
 }
-const exitLane = s => (inLane(s) || (s.x > 146 && s.x < 153 && Math.abs(s.z - CZ) < 3.4)) ? [[151.8, s.z], [152.6, -3.4]] : [];
+const exitLane = s => (inLane(s) || (s.x > 146 && s.x < 153 && Math.abs(s.z - CZ) < 3.4)) ? [[151.8, s.z], [152.6, CZ + 6.6]] : [];
 const watch = (s, dt) => { const dx = player.x - s.x, dz = player.z - s.z, near = dx * dx + dz * dz < 900 && mode !== 'menu'; turn(s, near ? Math.atan2(dx, dz) : s.home, dt); };
 // the captain walks to each event, briefs the platoon and shows how it is done
 const capt = { path: [], speed: 5.6, go(pts, speed = 5.6) { capt.path = pts.map(p => p.slice()); capt.speed = speed; }, idle: () => capt.path.length === 0 };
 const LANE_OFF = [2.5, -2, 4.2, -3.6, 6, -5.2, 7.6, -6.8, 9.2, -8.4, 10.8, -10];
-const STATION = k => [38 + (k % 6) * 1.5, -1.6 + (k / 6 | 0) * 1.5], rangeSlot = k => [-45.4, RZ + (k < 6 ? -(k + 1) : k - 5) * 2.15];
+const STATION = k => [38 + (k % 6) * 1.5, CZ + 8.4 + (k / 6 | 0) * 1.5], rangeSlot = k => [RXO - 45.4, RZ + (k < 6 ? -(k + 1) : k - 5) * 2.15];
+// the way to the rifle range from anywhere in camp: along the north verge of the main street, out by the west gate, and round to the right
+const fromRange = () => [[RXO - 40.5, 3], [-124.5, 16.5], [-119, 19.2], [-106, 17]];
+const toRange = s => { const P = []; if (s.x > 40 && s.z < 2) P.push([44, CZ + 7.8]); if (s.x > -106) P.push([clamp(s.x, -100, 38), 16], [-108, 16]); if (s.x > -121) P.push([-119, 19.2], [-124.5, 16.5]); P.push([RXO - 40.5, 3]); return P; };
 const ROAM = [[-10, -26.5], [30, -9], [-13, 27.4]];
 const roamSpot = k => { const c = ROAM[k % 3], a = (k / 3 | 0) * 1.571 + (k % 3) * 0.7; return [c[0] + Math.sin(a) * 1.35, c[1] + Math.cos(a) * 1.35, Math.atan2(-Math.sin(a), -Math.cos(a))]; };
 function squadMode(m) { squadState = m; if (m === 'gate') mates.forEach(q => { q.s = -(2.4 + q.row * 1.9); q.v = 0; q.dir = 1; q.path = null; lineAt(q.s, tp); q.x = tp.x - tp.dz * q.lat; q.z = tp.z + tp.dx * q.lat; q.yaw = Math.PI; q.lift = 0; }); }
@@ -123,7 +126,7 @@ function mateCtrl(m, dt) {
   }
   if (m.path && m.path.length) { follow(m, m.path, dt, 5.8); return; }
   m.lift = 0; m.speed = 0; m.mode = 'stand';
-  if (st === 'range') { turn(m, -Math.PI / 2, dt); if (game.cp === 1 && mode === 'play' && m.x < -40) { m.mode = 'aim'; m.aim = true; } }
+  if (st === 'range') { turn(m, -Math.PI / 2, dt); if (game.cp === 1 && mode === 'play' && m.x < RXO - 40) { m.mode = 'aim'; m.aim = true; } }
   else if (st === 'course') turn(m, Math.PI, dt);
   else if (st === 'roam' || !game.started) { m.mode = m.rest || 'stand'; if (m.face !== undefined) turn(m, m.face, dt); }
 }
@@ -133,8 +136,8 @@ function buildMen() {
   const named = (m, n) => { m.name = n; return m; };
   cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
   cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
-  cadre.baines = named(makeMan('baines', 48.6, -5.4, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
-  cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
+  cadre.baines = named(makeMan('baines', 48.6, CZ + 4.6, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
+  cadre.tolliver = named(makeMan('tolliver', RXO - 42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
   for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
   placeRoam();
   buildRoutines(hi);   // the other platoons, the guard, and the men on errands
@@ -143,7 +146,7 @@ function buildMen() {
     const st = { d: clamp(TL * (0.3 + q * 0.4) - k * 1.9, 2, TL - 2), dir: q === 1 ? -1 : 1, lat: 1.2 + (k & 1) * 0.8, v: 4.3 + q * 0.25 };
     makeMan(PT[(q * 3 + k) % 4], 0, 0, 0, 'run', (s, dt) => { st.d += st.dir * st.v * dt; if (st.d > TL - 2.5) st.dir = -1; if (st.d < 2.5) st.dir = 1; trailAt(st.d, tp); const fx = tp.dx * st.dir, fz = tp.dz * st.dir; s.x = tp.x - fz * st.lat; s.z = tp.z + fx * st.lat; s.yaw = Math.atan2(fx, fz); s.speed = st.v; });
   }
-  if (hi) { makeMan('od3', -40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', -41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
+  if (hi) { makeMan('od3', RXO - 40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', RXO - 41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
   makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
   if (LOOK) lookBuild();
   for (const m of men) if (!m.mate && !m.keep) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
@@ -155,9 +158,9 @@ function resetMen() { squadMode('gate'); const r = cadre.rourke, h = cadre.hale;
 function onStage(stage) {
   const r = cadre.rourke;
   if (stage === 'run') capt.go(Math.hypot(r.x - 3, r.z + 33.6) > 1 ? [...exitLane(r), [3, -33.6]] : []);
-  if (stage === 'course') capt.go(game.retry.course ? [...exitLane(r), [148.6, -4.6]] : [...(r.z < -20 ? [[6, -27]] : exitLane(r)), [41.75, -6.4]]);
-  if (stage === 'range') capt.go([...exitLane(r), ...(r.x > 0 ? [[44, -2.2], [-30, -12]] : []), [-41.2, -15.6]]);
-  mates.forEach((m, k) => { m.path = null; if (stage === 'course') m.path = [...exitLane(m), ...(m.x > 60 ? [[47, -3.4]] : []), STATION(k)]; if (stage === 'range') m.path = [...exitLane(m), ...(m.x > 0 ? [[44, -2.2], [-30, -12]] : []), rangeSlot(k)]; });
+  if (stage === 'course') capt.go(game.retry.course ? [...exitLane(r), [148.6, CZ + 5.4]] : [...(r.z < -24 ? [[6, -27]] : exitLane(r)), [41.75, CZ + 3.6]]);
+  if (stage === 'range') capt.go([...exitLane(r), ...toRange(r), [RXO - 41.2, -15.6]]);
+  mates.forEach((m, k) => { m.path = null; if (stage === 'course') m.path = [...exitLane(m), ...(m.x > 60 ? [[47, CZ + 6.6]] : []), STATION(k)]; if (stage === 'range') m.path = [...exitLane(m), ...toRange(m), rangeSlot(k)]; });
 }
 const camP = new THREE.Vector3(), tmpV = new THREE.Vector3();
 function updateMen(dt) {

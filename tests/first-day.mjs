@@ -18,12 +18,12 @@ console.log('== run'); out.run = await q.evaluate(()=>{ const g=__g, p=g.player,
   g.keys.KeyW=false; r.log=log; r.after={stage:g.game.stage, obj:T.obj(), sub:T.sub().slice(0,90), results:g.game.results, save:g.getSave().stage}; return r; });
 // ---- the obstacle course
 console.log('== course'); out.course = await q.evaluate(()=>{ const g=__g, p=g.player, r={};
-  T.goto(0,-33,{r:1.5}); r.n1=T.goto(41,-3.6,{r:1.2}); r.atStation={pos:[+p.x.toFixed(1),+p.z.toFixed(1)],capIdle:g.capt.idle(), cap:[+g.cadre.rourke.x.toFixed(1),+g.cadre.rourke.z.toFixed(1)], mates:g.mates.slice(0,3).map(m=>[+m.x.toFixed(1),+m.z.toFixed(1),m.mode])};
+  T.goto(0,-33,{r:1.5}); r.n1=T.goto(41,g.CZ+6.4,{r:1.2}); r.atStation={pos:[+p.x.toFixed(1),+p.z.toFixed(1)],capIdle:g.capt.idle(), cap:[+g.cadre.rourke.x.toFixed(1),+g.cadre.rourke.z.toFixed(1)], mates:g.mates.slice(0,3).map(m=>[+m.x.toFixed(1),+m.z.toFixed(1),m.mode])};
   r.waitBrief=T.wait(40,()=>g.game.brief>=1); r.brief=[g.game.brief,T.obj(),T.sub().slice(0,50)];
   r.waitDemo=T.wait(60,()=>g.game.courseOpen); r.demo={step:g.game.demoStep, cap:[+g.cadre.rourke.x.toFixed(1), g.cadre.rourke.mode, +g.cadre.rourke.lift.toFixed(2)], obj:T.obj()};
   window.__capMid = null; return r; });
 await shot('demo');
-console.log('== course2'); out.course2 = await q.evaluate(()=>{ const g=__g, p=g.player, r={}, CZ=-10;
+console.log('== course2'); out.course2 = await q.evaluate(()=>{ const g=__g, p=g.player, r={}, CZ=g.CZ;
   T.goto(50.5,CZ,{r:0.6}); p.yaw=-Math.PI/2; g.keys.KeyW=true; let n=0, ev=[], maxY=0, crouched=false; const jumpAt=[59.6,67.6,75.6,108.3,118.6];
   while(g.game.stage==='course' && n++<30*90){ p.yaw=Math.atan2(-(200-p.x),-(CZ-p.z)*(p.x>112&&p.x<137?6:1)); // hold the centre line on the log
     const x0=p.x; g.keys.Space = jumpAt.some(j=>p.x>j&&p.x<j+0.5) ; if(p.x>86.6&&p.x<101.9){ if(!p.crouch){p.crouch=true;} } else if(p.crouch) p.crouch=false;
@@ -31,8 +31,8 @@ console.log('== course2'); out.course2 = await q.evaluate(()=>{ const g=__g, p=g
   g.keys.KeyW=false; g.keys.Space=false; r.ev=ev; r.maxY=+maxY.toFixed(2); r.mud=g.game.mud; r.after={stage:g.game.stage,obj:T.obj(),sub:T.sub().slice(0,80),results:g.game.results,regen:p.regenMul,x:+p.x.toFixed(1)}; return r; });
 // ---- the rifle range
 console.log('== range'); out.range = await q.evaluate(()=>{ const g=__g, p=g.player, r={};
-  T.goto(151.6,-10,{r:0.8}); T.goto(152.4,-2.6,{r:1}); r.walk=T.goto(44,-2.2,{r:1.5}); r.pos=[+p.x.toFixed(1),+p.z.toFixed(1)]; T.goto(-30,-12,{r:2}); T.goto(-44.4,-15,{r:1.2,until:()=>g.game.brief===1}); T.wait(0.5); r.brief=[g.game.brief,T.obj(),T.sub().slice(0,60)];
-  T.goto(-45.6,-14.7,{r:0.4,max:200}); p.yaw=Math.PI/2+0.25; p.pitch=-0.5; T.wait(0.3); r.focus=g.getFocus()&&g.getFocus().label(); g.useFocus(); T.wait(0.3); r.start={cp:g.game.cp,rifle:g.game.rifle,obj:T.obj(),ammo:document.getElementById('ammo').innerText.replace(/\n/g,' '),up:g.targets.filter(t=>t.up).length};
+  T.goto(151.6,g.CZ,{r:0.8}); T.goto(152.4,g.CZ+7.4,{r:1}); r.walk=T.goto(44,g.CZ+7.8,{r:1.5}); r.pos=[+p.x.toFixed(1),+p.z.toFixed(1)]; T.goto(38,16,{r:2}); T.goto(-108,16,{r:2}); T.goto(-119,19.4,{r:1.2}); T.goto(-124.6,16.4,{r:1.2}); T.goto(g.RXO-40.5,3,{r:1.5}); r.gate=[+p.x.toFixed(1),+p.z.toFixed(1)]; T.goto(g.RXO-44.4,-15,{r:1.2,until:()=>g.game.brief===1}); T.wait(0.5); r.brief=[g.game.brief,T.obj(),T.sub().slice(0,60)];
+  T.goto(g.RXO-45.6,-14.7,{r:0.4,max:200}); p.yaw=Math.PI/2+0.25; p.pitch=-0.5; T.wait(0.3); r.focus=g.getFocus()&&g.getFocus().label(); g.useFocus(); T.wait(0.3); r.start={cp:g.game.cp,rifle:g.game.rifle,obj:T.obj(),ammo:document.getElementById('ammo').innerText.replace(/\n/g,' '),up:g.targets.filter(t=>t.up).length};
   T.wait(8); r.mates=g.mates.map(m=>m.mode+(m.gun?'+gun':'')).join(','); return r; });
 await q.evaluate(()=>{ const g=__g,p=g.player; p.yaw=Math.PI/2-0.5; p.pitch=-0.05; T.wait(0.2); }); await shot('line');
 await q.evaluate(()=>{ const g=__g,p=g.player,t=g.targets[2]; const dx=t.x+0.04-p.x,dy=g.heightAt(t.x,t.z)+1.15-(p.y+p.eye),dz=t.z-p.z,L=Math.hypot(dx,dy,dz); p.yaw=Math.atan2(-dx,-dz); p.pitch=Math.asin(dy/L); g.game.wantAds=true; T.wait(1); }); await shot('ads');
@@ -43,7 +43,7 @@ await q.waitForTimeout(300); await q.screenshot({path:'f_done.jpg',type:'jpeg',q
 console.log('== roam'); out.roam = await q.evaluate(()=>{ const g=__g,p=g.player; document.getElementById('dRoam').onclick(); T.wait(0.5); const r={stage:g.game.stage,obj:T.obj(),rifle:g.game.rifle,reserve:g.game.reserve,up:g.targets.filter(t=>t.up).length};
   // canteen and talk
   p.stamina=20; g.drink(); T.wait(1.5); r.drink={water:g.game.water,stam:+p.stamina.toFixed(0),cant:document.getElementById('cant').textContent}; g.game.water=0; g.drink(); r.empty=T.toast();
-  Object.assign(p,{x:-39.5,z:-0.2,yaw:0,pitch:-0.3}); T.wait(0.2); r.wp=g.getFocus()&&g.getFocus().label(); g.useFocus(); r.filled=[g.game.water,T.toast()];
+  Object.assign(p,{x:g.RXO-36,z:-7.7,yaw:0,pitch:-0.3}); T.wait(0.2); r.wp=g.getFocus()&&g.getFocus().label(); g.useFocus(); r.filled=[g.game.water,T.toast()];
   const m=g.mates[0]; Object.assign(p,{x:m.x,z:m.z+2.2,yaw:0,pitch:0}); T.wait(0.3); r.talk=g.getFocus()&&g.getFocus().label(); g.useFocus(); r.said=T.sub().slice(0,70); return r; });
 await q.reload(); await q.waitForFunction(()=>window.__g,null,{timeout:150000}); await inject();
 console.log('== reload'); out.reload = await q.evaluate(()=>({go:document.getElementById('go').textContent, note:document.getElementById('note').textContent}));

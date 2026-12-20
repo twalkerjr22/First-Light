@@ -25,9 +25,9 @@ function buildGuns() {
   const ft = glowTex([[0, 'rgba(255,246,214,1)'], [0.3, 'rgba(255,190,90,.75)'], [1, 'rgba(255,120,20,0)']]);
   flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, color: new THREE.Color(5, 4, 2.6) })); flash.position.set(0, 0.03, -0.78); flash.visible = false; gun.add(flash);
   if (!LOW) { flashLight = new THREE.PointLight(0xffb060, 0, 14); flashLight.position.set(0, 0.05, -0.85); gun.add(flashLight); }
-  rifleProp = new THREE.Group(); { const r = garand(); r.castShadow = true; r.rotation.x = Math.PI / 2; r.position.y = 0.46; rifleProp.add(r); } rifleProp.rotation.z = 0.3; rifleProp.position.set(-46.72, 0, RZ + 0.6); rifleProp.visible = false; scene.add(rifleProp);
+  rifleProp = new THREE.Group(); { const r = garand(); r.castShadow = true; r.rotation.x = Math.PI / 2; r.position.y = 0.46; rifleProp.add(r); } rifleProp.rotation.z = 0.3; rifleProp.position.set(RXO - 46.72, 0, RZ + 0.6); rifleProp.visible = false; scene.add(rifleProp);
   mflash = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, color: new THREE.Color(5, 4, 2.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mflash.scale.setScalar(0.55); mflash.visible = false; scene.add(mflash);
-  usables.push({ x: -46.72, z: RZ + 0.6, reach: 3.2, when: () => (rifleProp.visible && ((game.stage === 'range' && game.cp === 0) || game.stage === 'roam')) || (game.rifle && game.stage === 'roam'),
+  usables.push({ x: RXO - 46.72, z: RZ + 0.6, reach: 3.2, when: () => (rifleProp.visible && ((game.stage === 'range' && game.cp === 0) || game.stage === 'roam')) || (game.rifle && game.stage === 'roam'),
     label: () => game.rifle ? 'Put the rifle back' : 'Pick up the rifle', act: () => { if (game.rifle) { equip(false); rifleProp.visible = true; } else { rifleProp.visible = false; if (game.stage === 'range') startRange(); else { equip(true); game.clip = 8; game.reserve = 96; updateAmmo(); sfx.bolt(); for (const t of targets) t.up = true; } } } });
 }
 function equip(on) { game.rifle = on; if (gun) gun.visible = on; $('ammo').classList.toggle('hidden', !on); game.wantAds = false; updateAmmo(); }

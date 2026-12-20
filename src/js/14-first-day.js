@@ -41,9 +41,9 @@ function enterStage(stage) {
   if (stage === 'course') {
     equip(false); squadMode('hold');
     if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the course again. Start at the gate.'); placeBeacon(courseCPs[0]); }
-    else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: -3.4 }); }
+    else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: CZ + 6.6 }); }
   }
-  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the firing line'); placeBeacon({ x: -44.6, z: RZ }); }
+  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the firing line'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
   if (stage === 'penalty') { equip(false); setObjective("Captain's orders", penLabels[0]); placeBeacon(penCPs[0]); }
   onStage(stage);
   if (STAGE_NAME[stage]) saveStage(stage); else if (stage === 'penalty' && game.penalty) saveStage(game.penalty);
@@ -111,7 +111,7 @@ function finishMission() {
   game.stage = 'done'; mode = 'done'; $('done').classList.remove('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
 }
 function begin(stage = 'run', keep = false) {
-  const p = player, at = stage === 'course' ? [30, -3, -Math.PI / 2] : stage === 'range' ? [-28, -13, Math.PI / 2] : [0, -22, 0];
+  const p = player, at = stage === 'course' ? [30, CZ + 7, -Math.PI / 2] : stage === 'range' ? [RXO - 38, -11, Math.PI / 2] : [0, -22, 0];
   Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
   for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
