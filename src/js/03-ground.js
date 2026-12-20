@@ -9,7 +9,7 @@ for (const p of TR) p.h = rawH(p.x, p.z);
 for (let pass = 0; pass < 6; pass++) for (let i = 1; i < TR.length - 1; i++) TR[i].h = (TR[i - 1].h + TR[i].h * 2 + TR[i + 1].h) / 4;
 function nearTrail(x, z) { let bd = 1e9, bi = 0; for (let i = 0; i < TR.length; i += 3) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } for (let i = Math.max(0, bi - 3); i <= Math.min(TR.length - 1, bi + 3); i++) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [Math.sqrt(bd), bi]; }
 const trailD = (x, z) => z > -24 ? 999 : nearTrail(x, z)[0];
-const HQ = { x: 128, z: 6 };   // headquarters, inside the main gate on the right of the road
+const HQ = { x: 128, z: 4.4 };   // headquarters, inside the main gate on the right of the road, its gable end and door to the street
 // how much bare earth shows (0 grass, 1 earth): the trail, the parade ground, the gate road, the camp road
 function clayAt(x, z) {
   let c = 1 - smooth(1.6, 4.2, trailD(x, z)); const wob = (vnoise(x / 9, z / 9) - 0.5) * 6;
@@ -18,7 +18,7 @@ function clayAt(x, z) {
   c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z + 10))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
   c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth under the mess fly
   c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45))) * (1 - smooth(15, 17.5, Math.abs(z + 15))));   // the firing line
-  c = Math.max(c, (1 - smooth(1.0, 1.9, Math.abs(x - (HQ.x - 1.1)))) * smooth(HQ.z + 3.4, HQ.z + 4.4, z) * (1 - smooth(15, 17, z)));   // the path from the road to the headquarters door
+  c = Math.max(c, (1 - smooth(1.3, 2.3, Math.abs(x - HQ.x))) * smooth(HQ.z + 9.2, HQ.z + 9.8, z) * (1 - smooth(15, 17, z)));   // trodden earth from the road to the headquarters step
   return Math.max(c, 1 - smooth(3.3, 5.4, Math.abs(z - 20)));
 }
 const N1 = SEG + 1, HM = new Float32Array(N1 * N1);

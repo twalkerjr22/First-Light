@@ -1,22 +1,25 @@
 // ---------- camp: painted timber, canvas and steel, cut from a few big planes ----------
 const boxes = [];   // what you cannot walk through: [minX, maxX, minZ, maxZ]
-const addBox = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
+let XF = null;   // set while a building is being put up turned about its middle: { cx, cz, a, q }. Everything placed with put, addBox and lamp turns with it
+const xfP = (x, z) => { if (!XF) return [x, z]; const dx = x - XF.cx, dz = z - XF.cz, c = Math.cos(XF.a), s = Math.sin(XF.a); return [XF.cx + dx * c + dz * s, XF.cz - dx * s + dz * c]; };
+const xfR = r => { if (!XF) return r; const [ax, az] = xfP(r[0], r[2]), [cx, cz] = xfP(r[1], r[3]); return [Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), ...r.slice(4)]; };
+const addBox = (x0, x1, z0, z1) => boxes.push(xfR([x0, x1, z0, z1]));
 const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
 const calmParts = { pos: [], col: [], nor: [] }; let calmOn = false;
 function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer look: no flicker from facet to facet, round things shaded round, a gentler fall of light
   const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = lerp(opt.lo ?? 0.76, 1, 0.3), hi = lerp(opt.hi ?? 1.06, 1, 0.3);
-  cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex);
+  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex);
   for (let i = 0; i < p.count; i++) { const t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t); cv3.fromBufferAttribute(p, i).applyMatrix4(cm); calmParts.pos.push(cv3.x, cv3.y, cv3.z); cv3.fromBufferAttribute(n, i).applyQuaternion(cq); calmParts.nor.push(cv3.x, cv3.y, cv3.z); calmParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
 }
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
   if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
-  cm.compose(cv3.set(x, y, z), cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)), cone1); ccol.set(hex); const seed = campParts.pos.length;
+  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = campParts.pos.length;
   for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); campParts.pos.push(cv3.x, cv3.y, cv3.z); campParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
 }
 const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
 function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
-  const kp = campParts.pos, kc = campParts.col; campParts.pos = []; campParts.col = []; fn();
+  const kp = campParts.pos, kc = campParts.col, kx = XF; campParts.pos = []; campParts.col = []; XF = null; fn(); XF = kx;   /* a moving part is built about its own hinge, never turned with its building */
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals(); campParts.pos = kp; campParts.col = kc;
   const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
 }
@@ -51,16 +54,16 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   } else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
-function lamp(x, y, z) { SKY.lamps.push([x, y - 0.12, z]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
+function lamp(x, y, z) { const [lx, lz] = xfP(x, z); SKY.lamps.push([lx, y - 0.12, lz]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 // the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
 function hutLining(b, st) {
-  const { x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins } = b, top = yb + H, BW = 0.19, DADO = fy + BW * 6, D = 0.085, tone = (k, j) => flat(0.9 + hash(k * 7 + 3, j * 13 + 1) * 0.15);
+  const { x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins, ED } = b, top = yb + H, BW = 0.19, DADO = fy + BW * 6, D = 0.085, tone = (k, j) => flat(0.9 + hash(k * 7 + 3, j * 13 + 1) * 0.15);
   const boards = (a0, a1, fixed, along, inn, ops) => {   // courses of boards from the floor up, cut round the openings, their ends staggered
     for (let y = fy, k = 0; y < top - 0.03; y += BW, k++) { const h = Math.min(BW, top - y) - 0.012, yc = y + h / 2 + 0.006, hex = y < DADO - 0.01 ? st.lower : st.upper, spans = []; let cur = a0;
       for (const op of ops) if (y + BW > op.y0 + 0.02 && y < op.y1 - 0.02) { const a = op.cx - op.w / 2, c = op.cx + op.w / 2; if (a - cur > 0.03) spans.push([cur, a]); cur = Math.max(cur, c); } if (a1 - cur > 0.03) spans.push([cur, a1]);
       for (const [a, c] of spans) { let p = a; const first = a0 + ((k * 0.37) % 1) * 2.8; for (let q = first, j = 0; p < c - 0.02; q += 2.8, j++) { if (q <= p + 0.25) continue; const e = Math.min(c, q), len = e - p - 0.008, mid = (p + e) / 2; if (len > 0.03) { if (along === 'x') put(bx(len, h, 0.014), hex, mid, yc, fixed + inn * 0.009, 0, tone(k, j)); else put(bx(0.014, h, len), hex, fixed + inn * 0.009, yc, mid, 0, tone(k, j)); } p = e; } } } };
   const stud = (px, pz, y0, y1, along) => put(along === 'x' ? bx(0.05, y1 - y0, D) : bx(D, y1 - y0, 0.05), st.wood, px, (y0 + y1) / 2, pz, 0, { lo: 0.86, hi: 1.06, jit: 0.03 });
-  for (const [zc, front] of [[zf, true], [zb, false]]) { const inn = Math.sign(z - zc), face = zc + inn * T / 2, zs = face + inn * (D / 2 + 0.016), x0 = x - L / 2 + T, x1 = x + L / 2 - T, ops = [...wins(front ? s : -s), ...(front ? [{ cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }] : [])].sort((p, q) => p.cx - q.cx);
+  for (const [zc, front] of [[zf, true], [zb, false]]) { const inn = Math.sign(z - zc), face = zc + inn * T / 2, zs = face + inn * (D / 2 + 0.016), x0 = x - L / 2 + T, x1 = x + L / 2 - T, ops = [...wins(front ? s : -s), ...(front && !ED ? [{ cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }] : [])].sort((p, q) => p.cx - q.cx);
     boards(x0, x1, face, 'x', inn, ops); if (!st.frame) continue;   // the timber frame is drawn only where asked for: on its own the boarding reads cleaner
     const jacks = []; for (const op of ops) for (const sd of [-1, 1]) jacks.push(op.cx + sd * (op.w / 2 + 0.035)); for (const jx of jacks) stud(jx, zs, fy, top, 'x');   // a stud each side of every opening, then the rest at even spacing
     for (let px = x0 + 0.05; px < x1; px += 0.6) { if (jacks.some(j => Math.abs(j - px) < 0.2) || ops.some(op => Math.abs(px - op.cx) < op.w / 2)) continue; stud(px, zs, fy, top, 'x'); }
@@ -69,34 +72,40 @@ function hutLining(b, st) {
     run(fy + 0.045, 0.09, D + 0.01, 0.9); run(DADO + 0.035, 0.07, D + 0.02, 1.05); put(bx(x1 - x0, 0.1, D + 0.01), st.wood, x, top - 0.05, face + inn * ((D + 0.01) / 2 + 0.016), 0, flat(0.92));   // sole plate, the rail at sill height, top plate
     put(bx(1.5, 0.1, D + 0.01), st.wood, door, 2.5, front ? face + inn * ((D + 0.01) / 2 + 0.016) : -999, 0, flat(1)); }
   for (const sd of [-1, 1]) { const xc = x + sd * (L / 2 - T / 2), inn = -sd, face = xc + inn * T / 2, xs = face + inn * (D / 2 + 0.016), z0 = z - W / 2 + T, z1 = z + W / 2 - T;
-    boards(z0, z1, face, 'z', inn, []); if (!st.frame) continue; for (let pz = z0 + 0.05; pz < z1 + 0.02; pz += (z1 - z0 - 0.1) / 9) stud(xs, pz, fy, top, 'z');
+    boards(z0, z1, face, 'z', inn, ED && sd < 0 ? [{ cx: z, w: 1.42, y0: yb, y1: 2.45 }] : []); if (!st.frame) continue; for (let pz = z0 + 0.05; pz < z1 + 0.02; pz += (z1 - z0 - 0.1) / 9) stud(xs, pz, fy, top, 'z');
     for (const [y, h, k] of [[fy + 0.045, 0.09, 0.9], [DADO + 0.035, 0.07, 1.05], [top - 0.05, 0.1, 0.92]]) put(bx(D + 0.015, h, z1 - z0), st.wood, face + inn * ((D + 0.015) / 2 + 0.016), y, z, 0, flat(k)); }
 }
-function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
-  const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit;
+function barracks(x, z, o = {}) { const kx = XF; if (o.rot) XF = { cx: x, cz: z, a: o.rot, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.rot) }; hutBody(x, z, o); XF = kx; }   // o.rot turns the whole hut about its middle (a quarter turn or a half)
+function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts the door in the gable end, as the camp's real huts had it): bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
+  const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit, ED = !!o.endDoor;
   const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
-  put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy]);
-  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]);
-  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd === s && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
-  wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
-  for (const sd of [-1, 1]) { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
+  put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
+  floors.push(xfR([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy]), xfR(ED ? [x - L / 2 - 1.0, x - L / 2, z - 0.95, z + 0.95, 0.3] : [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3])); footprints.push(xfR(ED ? [x - L / 2 - 1.3, x + L / 2 + 0.7, z - W / 2 - 0.7, z + W / 2 + 0.7] : [x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]));
+  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (!ED && sd === s && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
+  wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, ED ? wins(s) : [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
+  for (const sd of [-1, 1]) { if (ED && sd < 0) { const g = (W - 1.3) / 2; for (const k of [-1, 1]) { put(bx(T, H, g), WALL, xe, yb + H / 2, z + k * (0.65 + g / 2), 0, flat(0.93)); addBox(xe - T / 2, xe + T / 2, Math.min(z + k * 0.65, z + k * W / 2), Math.max(z + k * 0.65, z + k * W / 2)); } put(bx(T, yb + H - 2.45, 1.3), WALL, xe, (2.45 + yb + H) / 2, z, 0, flat(0.96)); }   /* the gable end with the doorway in it */
+    else { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); } for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
   for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), WALLD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
-  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z + s * (W / 2 + 0.5));
+  if (ED) { put(bx(0.24, 0.12, 1.54), C.trim, xe, 2.5, z); put(bx(1, 0.16, 1.9), C.wood, x - L / 2 - 0.5, 0.22, z); for (const k of [-1, 1]) put(bx(0.2, 2.2, 0.1), C.trim, xe, yb + 1.1, z + k * 0.7, 0, flat(0.95)); } else { put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z + s * (W / 2 + 0.5)); }
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
     const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
-    const pivot = new THREE.Group(); pivot.position.set(door - 0.64, fy, zf); pivot.add(leaf); scene.add(pivot);
-    const d = { pivot, a: 0, open: false, swing: s, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
-    usables.push({ x: door, z: zf, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d) });
+    const [hx, hz] = ED ? xfP(xe, z - 0.64) : xfP(door - 0.64, zf), yaw0 = (ED ? -Math.PI / 2 : 0) + (XF ? XF.a : 0), [ux, uz] = ED ? xfP(xe, z) : xfP(door, zf);   // the hinge, the way the shut leaf lies, and where you stand to work it
+    const pivot = new THREE.Group(); pivot.position.set(hx, fy, hz); pivot.rotation.y = yaw0; pivot.add(leaf); scene.add(pivot);
+    const d = { pivot, a: 0, open: false, swing: ED ? 1 : s, yaw0, closedRect: xfR(ED ? [xe - 0.07, xe + 0.07, z - 0.64, z + 0.64] : [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07]), openRect: xfR(ED ? [xe, xe + 1.34, z - 0.84, z - 0.58] : [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)]) }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
+    usables.push({ x: ux, z: uz, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d) });
   }
   const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.55, 0); tri.lineTo(W / 2 + 0.55, 0); tri.lineTo(0, 1.95); tri.closePath();
-  put(new THREE.ExtrudeGeometry(tri, { depth: L + 1, bevelEnabled: false }), C.roof, x - (L + 1) / 2, H + 0.3, z, Math.PI / 2, { lo: 0.9, hi: 1.25 }); put(bx(L + 1.04, 0.1, 0.5), C.roof, x, H + 2.28, z, 0, flat(1.28));
+  const OH = ED ? 0.16 : 0.5;   // how far the roof sails past the gable: short on an end-door hut, whose gable is boarded to the peak like the wall under it
+  put(new THREE.ExtrudeGeometry(tri, { depth: L + OH * 2, bevelEnabled: false }), C.roof, x - L / 2 - OH, H + 0.3, z, Math.PI / 2, { lo: 0.9, hi: 1.25 }); put(bx(L + OH * 2 + 0.04, 0.1, 0.5), C.roof, x, H + 2.28, z, 0, flat(1.28));
+  if (ED) { const gw = W / 2 + 0.24, gh = 1.95 * gw / (W / 2 + 0.55), gab = new THREE.Shape(); gab.moveTo(-gw, 0); gab.lineTo(gw, 0); gab.lineTo(0, gh); gab.closePath(); const gg = new THREE.ExtrudeGeometry(gab, { depth: 0.03, bevelEnabled: false });
+    for (const sd of [-1, 1]) { const gx = sd < 0 ? x - L / 2 - OH - 0.03 : x + L / 2 + OH; put(gg, WALL, gx, H + 0.3, z, Math.PI / 2, { lo: 0.93, hi: 1.02, jit: 0.03 }); const fx = gx + (sd < 0 ? -0.012 : 0.042); put(bx(0.03, 0.5, 0.56), C.trim, fx, H + 0.3 + gh * 0.46, z, 0, flat(0.95)); for (let k = 0; k < 4; k++) put(bx(0.04, 0.07, 0.44), 0x4a463a, fx + sd * 0.012, H + 0.3 + gh * 0.46 - 0.17 + k * 0.113, z, 0, flat(0.9)); put(bx(0.05, 0.07, 2 * gw + 0.3), WALLD, gx + (sd < 0 ? 0 : 0.03), H + 0.3, z, 0, flat(0.95)); } }   // the boarded gable at each end, with a slatted vent under the peak
   put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
   if (!fit) for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
   { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
   for (const dx of [-5, 0.6, 6.2]) lamp(x + dx, H - 0.25, z);
-  if (o.lining) hutLining({ x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins }, o.lining);
-  if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door });
+  if (o.lining) hutLining({ x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins, ED }, o.lining);
+  if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door, ED });
 }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
   const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };

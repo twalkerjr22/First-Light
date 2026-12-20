@@ -151,7 +151,7 @@ function buildRoutines(hi) {
   // the company runner with messages: orderly room, the mess, the guard, the range
   errand('od6', [[-48, 30.3, 10, 'stand', 0], [55.6, 12.6, 6, 'stand', Math.PI / 2], [-11, -30.4, 7, 'stand', -Math.PI / 2], [-40.4, -9, 6, 'stand', -Math.PI / 2]], 2.1);
   // the duty sergeant on his rounds: the gate, the calisthenics field, the course, the mess, headquarters, the range
-  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [HQ.x - 1.1, HQ.z + 6.2, 8, 'stand', Math.PI], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
+  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [HQ.x + 1.9, HQ.z + 11, 8, 'stand', Math.PI], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
   if (hi) {
     // the mail orderly goes door to door down the company street
     errand('od9', [[-62, 27.8, 18, 'stand', Math.PI / 2], [-48, 30.2, 5, 'stand', 0], [-16, 30.2, 5, 'stand', 0], [16, 30.2, 5, 'stand', 0], [48, 30.2, 5, 'stand', 0], [70.5, 30.6, 6, 'stand', 0]], 1.6);
