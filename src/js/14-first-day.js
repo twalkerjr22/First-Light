@@ -118,7 +118,7 @@ function begin(stage = 'run', keep = false) {
 }
 function beginRoam(load = false) {
   if (load) {   // coming back to a save: where you stood, as fit as you were
-    const p = player, at = Array.isArray(save.pos) ? save.pos : [0, -22, 0]; Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
+    const p = player, at = Array.isArray(save.pos) && save.lay === 2 ? save.pos : [0, -22, 0];   /* a place saved before the camp was laid out afresh may now be inside a wall: start on the parade ground instead */ Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
     Object.assign(game, { results: { ...(save.results || {}) }, retry: {}, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true }); equip(false); resetMen();
   }
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
