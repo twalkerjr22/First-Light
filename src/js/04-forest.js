@@ -192,9 +192,13 @@ function updateForest(cam) {
 }
 
 // ---------- grass: a carpet of clumps that follows you ----------
-let grassMesh = null; const GC = 14, GN = LOW ? 5 : 7, GPER = SCULPT ? (LOW ? 440 : 820) : LOW ? 420 : 900, grassCells = [];
+let grassMesh = null, grassB = null; const GC = 14, GN = LOW ? 5 : 7, GPER = SCULPT ? (LOW ? 440 : 820) : LOW ? 420 : 900, GA = SCULPT ? Math.round(GPER * 0.64) : GPER, GB = GPER - GA, grassCells = [], PLANTS = [];   // GA fine tufts and GB broad ones to a cell
+function plantGeo(build) {   // a small plant from flat coloured faces; tri(a, b, c, colourA[, colourB, colourC])
+  const pos = [], col = [], nor = [], tri = (a, b, c, ca, cb = ca, cc = ca) => { for (const [p, q] of [[a, ca], [b, cb], [c, cc]]) { pos.push(p[0], p[1], p[2]); col.push(q[0], q[1], q[2]); nor.push(0, 1, 0); } }; build(tri);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
 async function buildGrass(gltf) {
-  let geo, mat;
+  let geo, geoB, mat;
   if (SCULPT) {   // tufts of pointed blades, cut in flat faces like the trees: dark at the root, the ground's green in the body, a warmer green at the tip
     const pos = [], col = [], nor = []; let sd = 7; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     const ROOT = [0.5, 0.58, 0.5], BODY = [0.94, 1.0, 0.82], TIP = [1.26, 1.22, 0.72];
@@ -206,6 +210,35 @@ async function buildGrass(gltf) {
       V(mx - cx * 0.8, my, mz - cz * 0.8, BODY, k); V(mx + cx * 0.8, my, mz + cz * 0.8, BODY, k); V(tx, hh, tz, TIP, k); }
     geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.9 });
+    // a second grass: a low, broad-bladed clump, cooler and darker, so the ground is not one plant repeated
+    geoB = plantGeo(tri => { const ROOT2 = [0.46, 0.56, 0.5], BODY2 = [0.78, 0.96, 0.8], TIP2 = [1.05, 1.16, 0.74];
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + r(), w = 0.1 + r() * 0.05, hh = 0.42 + r() * 0.4, lean = 0.45 + r() * 0.4, fa = a + 1.57, cx = Math.cos(fa) * w, cz = Math.sin(fa) * w, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean, k = 0.88 + r() * 0.24, T = c => c.map(v => v * k), U2 = c => c.map(v => v * k * 0.84);
+        tri([-cx, 0, -cz], [cx, 0, cz], [lx * 0.5, hh * 0.62, lz * 0.5], T(ROOT2), T(ROOT2), T(BODY2)); tri([-cx, 0, -cz], [lx * 0.5, hh * 0.62, lz * 0.5], [lx, hh, lz], U2(ROOT2), U2(BODY2), U2(TIP2)); tri([cx, 0, cz], [lx, hh, lz], [lx * 0.5, hh * 0.62, lz * 0.5], T(ROOT2), T(TIP2), T(BODY2)); } });
+    // and the small things that grow in it. Each is a few flat faces; its colours are its own, so only light and shade are laid over them.
+    const LC = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, dim = (c, k) => c.map(v => v * k);
+    const kinds = [
+      { name: 'dandelion', per: LOW ? 14 : 22, camp: 0.5, size: [1.2, 1.8], geo: plantGeo(tri => { const D = LC(0x3e6a25), M = LC(0x5f8a2e), S = LC(0x86a34a), Y = LC(0xf2c41a), O = LC(0xd98a12);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + r() * 0.6, len = 0.1 + r() * 0.05, c = Math.cos(a), s2 = Math.sin(a), w = 0.027, m1 = [c * len * 0.55 - s2 * w, 0.028, s2 * len * 0.55 + c * w], m2 = [c * len * 0.55 + s2 * w, 0.028, s2 * len * 0.55 - c * w]; tri([0, 0.004, 0], m1, m2, D, M, M); tri(m1, [c * len, 0.012, s2 * len], m2, M, S, D); }
+          const hx = 0.012, hz = -0.008, hy = 0.15, R = 0.03; tri([-0.005, 0, 0], [0.005, 0, 0], [hx, hy, hz], S);
+          for (let i = 0; i < 6; i++) { const a0 = i / 6 * 6.283, a1 = (i + 1) / 6 * 6.283; tri([hx, hy + 0.014, hz], [hx + Math.cos(a0) * R, hy, hz + Math.sin(a0) * R], [hx + Math.cos(a1) * R, hy, hz + Math.sin(a1) * R], O, Y, Y); }
+          tri([hx - R, hy, hz], [hx + R, hy, hz], [hx, hy + 0.03, hz], Y, Y, O); tri([hx, hy, hz - R], [hx, hy, hz + R], [hx, hy + 0.03, hz], Y, Y, O); }) },
+      { name: 'clover', per: LOW ? 16 : 26, camp: 0.6, size: [1.3, 2.0], geo: plantGeo(tri => { const C1 = LC(0x2f5e2a), C2 = LC(0x4f8236), W = LC(0xece5d4), Pk = LC(0xd9b5c0);
+          for (let i = 0; i < 9; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.15, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.022 + r() * 0.03, rot = r() * 6.283, R = 0.021 + r() * 0.009, k = 0.85 + r() * 0.3; for (let q = 0; q < 3; q++) { const b = rot + q * 2.094; tri([x, y, z], [x + Math.cos(b - 0.62) * R, y + 0.005, z + Math.sin(b - 0.62) * R], [x + Math.cos(b + 0.62) * R, y + 0.005, z + Math.sin(b + 0.62) * R], dim(C2, k), dim(C1, k), dim(C1, k)); } }
+          for (let i = 0; i < 2; i++) { const x = (r() - 0.5) * 0.18, z = (r() - 0.5) * 0.18, y = 0.062; tri([x - 0.002, 0, z], [x + 0.002, 0, z], [x, y, z], C1); tri([x - 0.013, y, z], [x + 0.013, y, z], [x, y + 0.026, z], Pk, Pk, W); tri([x, y, z - 0.013], [x, y, z + 0.013], [x, y + 0.026, z], Pk, Pk, W); } }) },
+      { name: 'plantain', per: LOW ? 9 : 14, camp: 0.4, size: [1.2, 1.9], geo: plantGeo(tri => { const P1 = LC(0x789c3a), P2 = LC(0x55782b), Br = LC(0x6b5a34);
+          for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + r() * 0.7, len = 0.12 + r() * 0.05, w = 0.04, c = Math.cos(a), s2 = Math.sin(a), l = [c * len * 0.5 - s2 * w, 0.028, s2 * len * 0.5 + c * w], rr = [c * len * 0.5 + s2 * w, 0.028, s2 * len * 0.5 - c * w], mid = [c * len * 0.55, 0.046, s2 * len * 0.55], t = [c * len, 0.018, s2 * len];
+            tri([0, 0, 0], l, mid, P2, P1, P1); tri(l, t, mid, P1, dim(P1, 1.12), P1); tri([0, 0, 0], mid, rr, dim(P2, 0.85), dim(P1, 0.85), dim(P2, 0.85)); tri(mid, t, rr, dim(P1, 0.85), dim(P1, 0.95), dim(P2, 0.85)); }
+          tri([-0.004, 0, 0], [0.004, 0, 0], [0.01, 0.17, 0.005], P1, P1, Br); tri([0.003, 0.11, 0.003], [0.017, 0.12, 0.007], [0.012, 0.21, 0.006], Br); }) },
+      { name: 'daisy', per: LOW ? 26 : 40, camp: 0.75, drift: [0.045, 0.5], size: [1.3, 1.9], geo: plantGeo(tri => { const Wt = LC(0xf4f1e6), Sh = LC(0xcfd2c4), Yc = LC(0xe9b820), St = LC(0x5f8a2e), Sd = LC(0x41682a);
+          for (let i = 0; i < 3; i++) { const a = i * 2.094 + r() * 1.2, d = 0.03 + r() * 0.07, bx = Math.cos(a) * d, bz = Math.sin(a) * d, h = 0.085 + r() * 0.07, tx = bx + Math.cos(a) * 0.03, tz = bz + Math.sin(a) * 0.03, R = 0.027 + r() * 0.008;
+            tri([bx - 0.004, 0, bz], [bx + 0.004, 0, bz], [tx, h, tz], Sd, Sd, St); tri([bx - 0.02, 0, bz + 0.01], [bx + 0.01, 0, bz - 0.01], [bx - 0.03, 0.05, bz - 0.02], Sd, Sd, St);
+            const lift = q => h + Math.cos(q - a) * 0.008; for (let q = 0; q < 5; q++) { const b = q * 1.2566 + a; tri([tx + Math.cos(b - 0.5) * 0.009, h + 0.003, tz + Math.sin(b - 0.5) * 0.009], [tx + Math.cos(b + 0.5) * 0.009, h + 0.003, tz + Math.sin(b + 0.5) * 0.009], [tx + Math.cos(b) * R, lift(b), tz + Math.sin(b) * R], q % 2 ? Sh : Wt, q % 2 ? Sh : Wt, Wt); }
+            tri([tx - 0.009, h + 0.004, tz - 0.005], [tx + 0.009, h + 0.004, tz - 0.005], [tx, h + 0.006, tz + 0.01], Yc); } }) },
+      { name: 'seedgrass', per: LOW ? 12 : 20, wild: true, size: [0.85, 1.3], geo: plantGeo(tri => { const G1 = LC(0x5f7f30), Sw = LC(0xa9a055), Hd = LC(0xc7b26c);
+          for (let i = 0; i < 5; i++) { const a = r() * 6.283, d = r() * 0.08, bx = Math.cos(a) * d, bz = Math.sin(a) * d, lean = 0.08 + r() * 0.2, h = 0.55 + r() * 0.45, tx = bx + Math.cos(a) * lean, tz = bz + Math.sin(a) * lean, px = -Math.sin(a) * 0.012, pz = Math.cos(a) * 0.012;
+            tri([bx - px, 0, bz - pz], [bx + px, 0, bz + pz], [tx, h, tz], G1, G1, Sw); tri([tx - px * 1.3, h - 0.09, tz - pz * 1.3], [tx + px * 1.3, h - 0.08, tz + pz * 1.3], [tx + Math.cos(a) * 0.03, h + 0.07, tz + Math.sin(a) * 0.03], Hd, Hd, Sw); } }) },
+    ];
+    for (const K of kinds) PLANTS.push(K);
   } else {
     const src = gltf.scene.getObjectByProperty('isMesh', true) || gltf.scene.children[0]; geo = src.geometry.clone();
     { const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
@@ -219,27 +252,32 @@ async function buildGrass(gltf) {
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
-  grassMesh = new THREE.InstancedMesh(geo, mat, GN * GN * GPER); grassMesh.frustumCulled = false; grassMesh.receiveShadow = true;
-  grassMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GN * GN * GPER * 3), 3);
+  const inst = (g2, n) => { const m = new THREE.InstancedMesh(g2, mat, GN * GN * n); m.frustumCulled = false; m.receiveShadow = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GN * GN * n * 3), 3); scene.add(m); return m; };
+  grassMesh = inst(geo, GA); if (GB) grassB = inst(geoB, GB); for (const K of PLANTS) K.mesh = inst(K.geo, K.per);
   for (let i = 0; i < GN * GN; i++) grassCells.push({ cx: 1e9, cz: 1e9 });
-  scene.add(grassMesh);
 }
 const GK = 1, gcol = new THREE.Color(), gA = new THREE.Color(GRASS_A), gB = new THREE.Color(GRASS_B), gDry = new THREE.Color(0xa39a4c), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function fillGrassCell(slot, cx, cz) {
   const base = slot * GPER; let s = ((cx * 73856093) ^ (cz * 19349663)) >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = 0; i < GPER; i++) {
+    const GM = i < GA ? grassMesh : grassB, gi = i < GA ? slot * GA + i : slot * GB + i - GA;
     const x = (cx + r()) * GC, z = (cz + r()) * GC, sc = 0.24 + r() * 0.2, yaw = r() * 6.283, shade = r();
     const patch = fbm(x * 0.06 + 31, z * 0.06 + 17, 3), fm = flatMask(x, z), camp = fm < 0.05, wild = smooth(0.04, 0.45, fm);   // wild: 0 on the camp's mown ground, 1 out in the open country
-    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { grassMesh.setMatrixAt(base + i, ZERO); continue; }
-    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = sc * lerp(1.15, 1.55, wild); dummy.scale.set(wide, lerp(0.1 + hr * 0.035, sc * (0.6 + hr * 0.7), wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); grassMesh.setMatrixAt(base + i, dummy.matrix);
-    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.84 + shade * 0.3) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.5, 0, 1)).multiplyScalar(k); if (r() < 0.06) gcol.lerp(gDry, 0.55); grassMesh.setColorAt(base + i, gcol); }   // every tuft its own green; a few gone to straw, never to white
-    else { const dry = r() < 0.16; grassMesh.setColorAt(base + i, dry ? gcol.setRGB(0.46 + shade * 0.12, 0.38 + shade * 0.1, 0.15).multiplyScalar(GK) : gcol.setRGB(0.22 + shade * 0.12, 0.33 + shade * 0.14, 0.07 + shade * 0.04).multiplyScalar(GK)); }
+    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { GM.setMatrixAt(gi, ZERO); continue; }
+    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = sc * lerp(1.15, 1.55, wild); dummy.scale.set(wide, lerp(0.1 + hr * 0.035, sc * (0.6 + hr * 0.7), wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); GM.setMatrixAt(gi, dummy.matrix);
+    if (SCULPT) { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.84 + shade * 0.3) * lerp(0.6, 1, shadeAt(x, z)); gcol.copy(gA).lerp(gB, clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.5, 0, 1)).multiplyScalar(k); if (r() < 0.06) gcol.lerp(gDry, 0.55); GM.setColorAt(gi, gcol); }   // every tuft its own green; a few gone to straw, never to white
+    else { const dry = r() < 0.16; GM.setColorAt(gi, dry ? gcol.setRGB(0.46 + shade * 0.12, 0.38 + shade * 0.1, 0.15).multiplyScalar(GK) : gcol.setRGB(0.22 + shade * 0.12, 0.33 + shade * 0.14, 0.07 + shade * 0.04).multiplyScalar(GK)); }
   }
+  // the small plants: dandelions, clover, plantain, daisies in drifts; seed grass only out in the long grass
+  for (const K of PLANTS) for (let i = 0; i < K.per; i++) { const gi = slot * K.per + i, x = (cx + r()) * GC, z = (cz + r()) * GC, yaw = r() * 6.283, q = r(), keep = r(), k0 = r(), wild = smooth(0.04, 0.45, flatMask(x, z));
+    if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.22 || (wild < 0.05 && inFootprint(x, z)) || (K.wild ? wild < 0.7 : keep > lerp(K.camp, 1, wild)) || (K.drift && fbm(x * K.drift[0] + 51, z * K.drift[0] + 23, 2) < K.drift[1])) { K.mesh.setMatrixAt(gi, ZERO); continue; }
+    const sc = lerp(K.size[0], K.size[1], q); dummy.position.set(x, heightAt(x, z) - 0.004, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sc, sc * (K.wild ? 1 : lerp(0.8, 1.15, wild)), sc); dummy.updateMatrix(); K.mesh.setMatrixAt(gi, dummy.matrix);
+    const k = (0.9 + k0 * 0.2) * lerp(0.6, 1, shadeAt(x, z)); K.mesh.setColorAt(gi, gcol.setRGB(k, k, k)); }
 }
 function updateGrass(px, pz) {
   if (!grassMesh) return; const c0x = Math.floor(px / GC) - (GN >> 1), c0z = Math.floor(pz / GC) - (GN >> 1); let dirty = false;
   for (let a = 0; a < GN; a++) for (let b = 0; b < GN; b++) { const cx = c0x + a, cz = c0z + b, slot = (((cx % GN) + GN) % GN) * GN + (((cz % GN) + GN) % GN), c = grassCells[slot]; if (c.cx !== cx || c.cz !== cz) { c.cx = cx; c.cz = cz; fillGrassCell(slot, cx, cz); dirty = true; } }
-  if (dirty) { grassMesh.instanceMatrix.needsUpdate = true; grassMesh.instanceColor.needsUpdate = true; }
+  if (dirty) for (const m of [grassMesh, grassB, ...PLANTS.map(K => K.mesh)]) if (m) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 }
 
 // ---------- rocks ----------

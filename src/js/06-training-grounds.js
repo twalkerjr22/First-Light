@@ -83,13 +83,10 @@ const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0
 function moved(fn, to) { const k = campParts.pos.length; fn(); const q = campParts.pos; for (let i = k; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   // build something at the origin, then carry it to where it belongs
 function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre on a dished hub; the axle runs across the vehicle
   // Evenly spaced lugs strobe: at phone frame rates they seem to crawl or run backwards. So the tread is fine and quiet,
-  // and what catches the eye is uneven: three splashes of dried mud, a valve, five nuts. Those can only be read turning the right way.
+  // and what catches the eye is on the hub: the valve and five nuts. Those can only be read turning the right way.
   const tyre = new THREE.LatheGeometry([[R * 0.58, -w / 2], [R * 0.9, -w / 2], [R, -w * 0.3], [R, w * 0.3], [R * 0.9, w / 2], [R * 0.58, w / 2]].map(q => new THREE.Vector2(q[0], q[1])), 18).rotateY(ph).rotateZ(Math.PI / 2);
   put(tyre, V.tyre, cx, cy, cz, 0, { lo: 0.85, hi: 1.2, jit: 0.1 });
   for (let i = 0; i < 24; i++) { const a = ph + i * Math.PI / 12; put(bx(w * 0.62, R * 0.035, R * 0.09), V.tyre, cx + (i % 2 ? 1 : -1) * w * 0.14, cy + Math.cos(a) * R * 1.0, cz + Math.sin(a) * R * 1.0, 0, { rx: a, lo: 1.12, hi: 1.12 }); }
-  for (const [a0, len, r, k] of [[0.4, 0.62, 0.8, 1], [2.5, 0.36, 0.84, 0.8], [4.3, 0.8, 0.78, 1.15]]) { const a = ph + a0;
-    for (const sd of [-1, 1]) put(bx(0.012, R * 0.15 * k, R * len), 0x7a6a4c, cx + sd * w * 0.503, cy + Math.cos(a) * R * r, cz + Math.sin(a) * R * r, 0, { rx: a, lo: 1, hi: 1, jit: 0.2 });
-    put(bx(w * 0.7 * k, R * 0.022, R * len * 0.9), 0x7a6a4c, cx, cy + Math.cos(a + 0.5) * R * 1.012, cz + Math.sin(a + 0.5) * R * 1.012, 0, { rx: a + 0.5, lo: 1, hi: 1 }); }
   put(cyl(R * 0.6, R * 0.6, w * 0.82, 12).rotateZ(Math.PI / 2), V.odD, cx, cy, cz, 0, flat(0.95)); put(cyl(R * 0.36, R * 0.44, w * 1.02, 10).rotateZ(Math.PI / 2), V.od, cx, cy, cz, 0, flat(1.08)); put(cyl(R * 0.14, R * 0.14, w * 1.14, 6).rotateZ(Math.PI / 2), V.steel, cx, cy, cz, 0, flat(1.3));
   for (let i = 0; i < 5; i++) { const a = ph + i * Math.PI * 0.4; put(bx(w * 1.08, R * 0.09, R * 0.09), V.steel, cx, cy + Math.cos(a) * R * 0.27, cz + Math.sin(a) * R * 0.27, 0, { rx: a, lo: 1.5, hi: 1.5 }); }
   put(bx(w * 0.9, R * 0.1, R * 0.05), 0xb8b4a8, cx, cy + Math.cos(ph + 1.1) * R * 0.52, cz + Math.sin(ph + 1.1) * R * 0.52, 0, { rx: ph + 1.1, lo: 1.2, hi: 1.2 });   // valve

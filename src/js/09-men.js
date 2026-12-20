@@ -38,13 +38,14 @@ const LOOKS = {
 };
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
+function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
-  if (!SKINS[key]) { let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
+  if (!SKINS[key]) makeSkin(key);
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
-  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true };   // eyes: he turns his face to you and blinks when you are near
+  const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
   o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
@@ -131,18 +132,7 @@ function buildMen() {
   cadre.tolliver = named(makeMan('tolliver', -42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');
   for (let k = 0, n = hi ? 12 : 8; k < n; k++) { const m = named(makeMan(k === 0 ? 'whitlock' : OD[(k - 1) % 10], 0, 0, 0, 'stand', mateCtrl), NAMES[k]); Object.assign(m, { mate: true, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * (k < 2 ? 1.5 : 0.85), s: 0, v: 0, dir: 1, path: null }); mates.push(m); }
   placeRoam();
-  // a platoon drilling on the parade ground, in step
-  const R = hi ? 3 : 2;
-  for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) makeMan(OD[(r * 3 + c + 4) % 10], 0, 0, 0, 'march', s => { s.x = drill.x + (r - (R - 1) / 2) * 1.25; s.z = 11 + (c - 1) * 1.05; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  makeMan('nco', 0, 0, 0, 'march', s => { s.x = drill.x + 0.6; s.z = 14.2; s.yaw = drill.dir * Math.PI / 2; s.speed = 1.55; });
-  // another platoon at calisthenics inside the gate
-  for (let r = 0; r < 2; r++) for (let c = 0, n = hi ? 5 : 3; c < n; c++) makeMan(PT[(r * 3 + c) % 4], 20 + c * 2.3, -27 + r * 2.4, Math.PI, 'jacks', (s, dt) => { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; });
-  makeMan('nco', 24.6, -32, 0, 'hips');
-  // men going about their business along the company street
-  for (const [ax, az, bx2, bz] of [[-58, 27.5, 52, 27.5], [44, 26.2, -40, 26.2], [58, 27, 98, 30], [-30, 28.5, -74, 36], [16, 29.5, -8, 41.5], [-58, 33, -58, 4]].slice(0, hi ? 6 : 3)) {
-    const st = { k: lrnd(), dir: 1, len: Math.hypot(bx2 - ax, bz - az) };
-    makeMan(OD[(men.length * 3) % 10], ax, az, 0, 'walk', (s, dt) => { st.k += st.dir * 1.35 * dt / st.len; if (st.k > 1) st.dir = -1; if (st.k < 0) st.dir = 1; s.x = lerp(ax, bx2, st.k); s.z = lerp(az, bz, st.k); s.yaw = Math.atan2((bx2 - ax) * st.dir, (bz - az) * st.dir); s.speed = 1.35; });
-  }
+  buildRoutines(hi);   // the other platoons, the guard, and the men on errands
   // other platoons running the mountain, keeping to the right of the trail
   for (let q = 0, nq = hi ? 2 : 1; q < nq; q++) for (let k = 0; k < 3; k++) {
     const st = { d: clamp(TL * (0.3 + q * 0.4) - k * 1.9, 2, TL - 2), dir: q === 1 ? -1 : 1, lat: 1.2 + (k & 1) * 0.8, v: 4.3 + q * 0.25 };

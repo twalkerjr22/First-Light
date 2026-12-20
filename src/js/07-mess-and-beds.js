@@ -1,17 +1,28 @@
 // ---------- where the camp sleeps and eats ----------
 const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.4, 8.4] };
-function sleeper(b, i) {   // a man asleep under his blanket: a long shape and the top of a head
-  const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1, skin = [0xd3a07a, 0xc48f68, 0xb67b59, 0xe2b48f, 0xae7c54][i % 5], hair = [0x15110d, 0x2a1f16, 0x4a3523, 0x8a6a3c, 0x15110d, 0xb89a5a][(i * 7 + 3) % 6];
+// A sleeping man's head: round and smooth like the soldiers', with his own face painted on it, eyes shut. It is collected by look, since each look has its own sheet of paint.
+const sleepHeads = {};
+function sleepHead(key, hx, hy, hz, e, side) {
+  const H = sleepHeads[key] || (sleepHeads[key] = { pos: [], nor: [], uv: [] }), R = SLEEP_R, vmap = v => { const P = [[0, 0], [0.3, 0.2], [0.5, 0.5], [0.75, 0.8], [1, 1]]; let i = 0; while (i < 3 && v > P[i + 1][0]) i++; return P[i][1] + (P[i + 1][1] - P[i][1]) * (v - P[i][0]) / (P[i + 1][0] - P[i][0]); };
+  const geo = new THREE.SphereGeometry(1, 14, 10, -Math.PI / 2).scale(0.098, 0.128, 0.112).toNonIndexed(), q = geo.attributes, add = (g2) => { if (e < 0) g2.rotateY(Math.PI); g2.rotateX(e > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(side * 0.5).translate(hx, hy, hz); for (let i = 0; i < g2.attributes.position.count; i++) { H.pos.push(g2.attributes.position.getX(i), g2.attributes.position.getY(i), g2.attributes.position.getZ(i)); H.nor.push(g2.attributes.normal.getX(i), g2.attributes.normal.getY(i), g2.attributes.normal.getZ(i)); const u = clamp(g2.attributes.uv.getX(i), 0.02, 0.98), v = clamp(g2.attributes.uv.getY(i), 0.02, 0.98); H.uv.push((R[0] + u * R[2]) / 1024, 1 - (R[1] + (1 - v) * R[3]) / 1024); } };
+  for (let i = 0; i < q.uv.count; i++) q.uv.setY(i, vmap(q.uv.getY(i)));
+  add(geo);
+  const nose = new THREE.BufferGeometry(), T = [0, 0.03, 0.107], L = [-0.017, -0.024, 0.104], Rr = [0.017, -0.024, 0.104], P = [0, -0.014, 0.137], tT = [0.5, 0.56], tL = [0.455, 0.33], tR = [0.545, 0.33], tP = [0.5, 0.4];   // the nose stands up from the face
+  nose.setAttribute('position', new THREE.Float32BufferAttribute([...T, ...L, ...P, ...T, ...P, ...Rr, ...L, ...Rr, ...P], 3)); nose.setAttribute('uv', new THREE.Float32BufferAttribute([...tT, ...tL, ...tP, ...tT, ...tP, ...tR, ...tL, ...tR, ...tP], 2)); nose.computeVertexNormals(); add(nose);
+}
+function sleepHeadMeshes(parent) {   // turn the heads collected so far into one object per look, under `parent`
+  for (const key of Object.keys(sleepHeads)) { const H = sleepHeads[key]; if (!H.pos.length || !SKINS[key]) continue; const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(H.pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(H.nor, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(H.uv, 2)); const m = new THREE.Mesh(g2, SKINS[key]); m.castShadow = false; m.receiveShadow = true; parent.add(m); delete sleepHeads[key]; }
+}
+function sleeper(b, i, key) {   // a man asleep under his blanket: a long shape, and his head on the pillow
+  const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1;
   const R = (z, w, h, dx = 0) => [z, [[dx - w, 0], [dx - w * 0.88, h * 0.6], [dx - w * 0.45, h], [dx + w * 0.45, h], [dx + w * 0.88, h * 0.6], [dx + w, 0]]];
   put(loft([R(-0.57, 0.19, 0.09), R(-0.48, 0.27, 0.19), R(-0.24, 0.265, 0.21, side * 0.02), R(0.06, 0.23, 0.19, side * 0.05), R(0.38, 0.2, 0.15 + Math.abs(side) * 0.06, side * 0.09), R(0.72, 0.16, 0.12, side * 0.05), R(0.9, 0.13, 0.17), R(0.97, 0.1, 0.05)]), 0x5a5f3c, b.x, b.y + 0.035, b.z, ry, { lo: 0.82, hi: 1.1, jit: 0.14 });
-  const hz = b.z - e * 0.71, hx = b.x - e * side * 0.03;
-  put(new THREE.IcosahedronGeometry(0.1, 1).scale(0.94, 0.95, 1.12), skin, hx, b.y + 0.2, hz, 0, { lo: 0.86, hi: 1.05, jit: 0.05 });
-  put(new THREE.SphereGeometry(0.108, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(-e * (Math.PI / 2 - 0.55)), hair, hx, b.y + 0.2, hz - e * 0.012, 0, { lo: 0.9, hi: 1.1, jit: 0.1 });
+  sleepHead(key, b.x - e * side * 0.03, b.y + 0.205, b.z - e * 0.71, e, side);
 }
 function buildSleepers(nMates) {   // the platoon's own cots fill one by one as the men turn in; the rest of the company is simply asleep at lights out
   sleepers.spots = beds.filter(b => b.tent).slice(0, nMates);
-  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i)); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
-  let i = 0; sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20); }); sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
+  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
+  let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length]); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
 }
 function buildMess() {   // the company mess: a long canvas fly on posts, open on every side; three tables, a serving line, the cooks' range
   const { x, z } = MESS, L = 17, W = 8.4, H = 2.5, x0 = x - L / 2, CD = 0x8a8060, TIN = 0xb8b4a8, IRON = 0x2b2a28;

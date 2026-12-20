@@ -104,7 +104,7 @@ function dayMate(m, dt) {
   if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
-  else if (b === 'drill') { const rows = Math.ceil(n / 3); tx = -drill.x + ((k / 3 | 0) - (rows - 1) / 2) * 1.25; tz = -5 + (k % 3 - 1) * 1.05; yaw = -drill.dir * Math.PI / 2; md = 'march'; moving = true; }
+  else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
   else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;

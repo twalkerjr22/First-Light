@@ -1,6 +1,7 @@
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
 const UNI = { jacket: 0x7d7247, trousers: 0x746a42, helmet: 0x414a2a, boots: 0x4d301d, web: 0xb3a473, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
+const SLEEP_R = [864, 416, 160, 140];   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, cv = document.createElement('canvas'); cv.width = cv.height = AT; const g = cv.getContext('2d'); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   const css = (hex, k = 1) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
@@ -18,7 +19,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   };
   const region = (R, base, fn, mott = 26) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); fn(R[2], R[3]); g.restore(); };
   const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
-    web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48] };   // the layers that stand off the body
+    web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48], sleep: SLEEP_R };   // the layers that stand off the body; and his face asleep, for the man in his cot
   // torso: v runs up from the crotch (bottom) to the neck (top); the front is the middle of the strip
   region(A.torso, UNI.jacket, (w, h) => {
     if (o.tee) {   // physical training kit: a white undershirt tucked into the trousers
@@ -117,20 +118,21 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
       g.fillStyle = css(W, 0.48); g.fillRect(x - 12, 0, 3, h); g.fillRect(x + 9, 0, 3, h); line([[x - 7, 0], [x - 7, h]], css(W, 1.5), 1.3, 0.5);
       g.fillStyle = css(W, 0.62); g.fillRect(x - 12, h * 0.5, 24, 9); line([[x - 12, h * 0.5], [x + 12, h * 0.5]], css(W, 1.5), 1.4, 0.6); line([[x - 12, h * 0.5 + 9], [x + 12, h * 0.5 + 9]], css(W, 0.4), 1.6, 0.7); } g.restore(); } }
   // face: chin at the bottom, the crown (under the helmet) at the top, the nose down the middle
-  region(A.head, UNI.skin, (w, h) => {
+  const face = (w, h, asleep) => {
     const S = UNI.skin, Y = v => (1 - v) * h, cx = 128, F = o.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, bt = F.brow ?? 6.5, bk = F.browTilt ?? 0, nw = F.nose ?? 1, mw = F.mouth ?? 21, lipT = F.lipT ?? 3.4, lipC = F.lip || '#4a1f18', blush = F.blush ?? 0.2;
     band(0, 0, w, h, 'rgba(255,225,190,.14)', 'rgba(60,20,10,.22)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, 64, Y(0.3)); g.fillRect(w - 64, 0, 64, Y(0.3)); band(0, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); band(w - 64, Y(0.3), 64, 14, css(UNI.hair), 'rgba(0,0,0,0)'); g.fillStyle = css(UNI.hair); g.fillRect(0, 0, w, Y(0.74));
     for (const s of [-1, 1]) { soft(cx + s * 44, Y(0.36), 26, '#c0392b', blush); soft(cx + s * 64, Y(0.5), 30, '#3a1408', 0.3, 2);   // cheek colour, temple shadow
       g.fillStyle = css(S, 0.9); g.beginPath(); g.ellipse(cx + s * 64, Y(0.44), 9, 17, 0, 0, 7); g.fill(); g.strokeStyle = css(S, 0.45); g.lineWidth = 2; g.stroke(); line([[cx + s * 64, Y(0.5)], [cx + s * 61, Y(0.42)]], css(S, 0.5), 2.4, 0.8);   // ear
       soft(cx + s * eg, Y(0.54), 20, '#3a1408', 0.36, 0.7);   // eye socket
+      if (asleep) { line([[cx + s * (eg - ew - 1), Y(0.525) - 1], [cx + s * eg, Y(0.525) + eh * 0.55], [cx + s * (eg + ew + 2), Y(0.525) - 1]], '#2a160c', 2.8); line([[cx + s * (eg - ew + 1), Y(0.525) - eh - 2], [cx + s * eg, Y(0.525) - eh - 4], [cx + s * (eg + ew), Y(0.525) - eh - 2]], css(S, 0.6), 1.6, 0.6); } else {   // eyes shut: the lashes in a low curve, a crease above
       g.fillStyle = '#efe9dc'; g.beginPath(); g.ellipse(cx + s * eg, Y(0.525), ew, eh, 0, 0, 7); g.fill(); g.fillStyle = o.eye || '#4a5f6e'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), Math.min(5.2, eh * 0.9), 0, 7); g.fill(); g.fillStyle = '#14100c'; g.beginPath(); g.arc(cx + s * eg, Y(0.525), 2.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + s * eg - 1.8, Y(0.525) - 1.8, 1.3, 0, 7); g.fill();
-      line([[cx + s * (eg - ew - 1), Y(0.54) - 2], [cx + s * eg, Y(0.525) - eh - 1.5 + (F.lid || 0)], [cx + s * (eg + ew + 2), Y(0.535)]], '#2a160c', 3);   // upper lid
+      line([[cx + s * (eg - ew - 1), Y(0.54) - 2], [cx + s * eg, Y(0.525) - eh - 1.5 + (F.lid || 0)], [cx + s * (eg + ew + 2), Y(0.535)]], '#2a160c', 3); }   // upper lid
       line([[cx + s * (eg - 10), Y(0.5)], [cx + s * (eg + 1), Y(0.485)], [cx + s * (eg + 11), Y(0.5)]], css(S, 0.6), F.bags ? 3 : 1.6, 0.7);
       line([[cx + s * (eg - 17), Y(0.6) + 3 + bk], [cx + s * (eg + 1), Y(0.635)], [cx + s * (eg + 17), Y(0.6) - bk]], css(F.browC ?? UNI.hair, 0.9), bt);   // brow
       line([[cx + s * 9 * nw, Y(0.5)], [cx + s * 13 * nw, Y(0.4)], [cx + s * 15 * nw, Y(0.33)]], css(S, 0.55), 3, 0.6); g.fillStyle = css(S, 0.4); g.beginPath(); g.ellipse(cx + s * 9 * nw, Y(0.325), 4.4 * nw, 2.6 * nw, 0, 0, 7); g.fill();   // side of the nose, nostril
       line([[cx + s * 22, Y(0.34)], [cx + s * 30, Y(0.26)], [cx + s * (27.5), Y(0.19)]], css(S, 0.6), 2.4, F.old ? 0.95 : 0.55);   // the line from nose to mouth
       // chin strap running down to the chin cup
-      if (!o.bare && !o.cap) { line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 0.5), 10); line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 1.05), 7); }
+      if (!asleep && !o.bare && !o.cap) { line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 0.5), 10); line([[cx + s * 70, Y(0.74)], [cx + s * 58, Y(0.4)], [cx + s * 20, Y(0.06)]], css(UNI.web, 1.05), 7); }
     }
     line([[cx, Y(0.56)], [cx, Y(0.36)]], css(S, 1.5), 5, 0.5); soft(cx, Y(0.3), 16, '#3a1408', 0.3, 0.5);
     line([[cx - mw, Y(0.21) + (F.smile || 0)], [cx, Y(0.2)], [cx + mw, Y(0.21) + (F.smile || 0)]], lipC, lipT); line([[cx - mw * 0.62, Y(0.175)], [cx, Y(0.165)], [cx + mw * 0.62, Y(0.175)]], css(S, 1.4), lipT * 0.9, 0.5); soft(cx, Y(0.13), 20, '#3a1408', 0.26, 0.5);
@@ -142,9 +144,11 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     if (F.mole) { g.fillStyle = css(S, 0.4); g.beginPath(); g.arc(cx - 30, Y(0.27), 2.4, 0, 7); g.fill(); }
     if (F.beard) { band(0, Y(0.3), w, Y(0) - Y(0.3), 'rgba(0,0,0,0)', css(UNI.hair, 1)); g.globalAlpha = 0.55; g.fillStyle = css(UNI.hair); g.fillRect(0, Y(0.16), w, Y(0) - Y(0.16)); g.globalAlpha = 1; }
     if (o.stubble) band(0, Y(0.34), w, Y(0) - Y(0.34), 'rgba(30,30,40,0)', 'rgba(30,30,40,.34)');
-    if (!o.bare && !o.cap) { g.fillStyle = css(UNI.web, 0.5); rrect(cx - 24, Y(0.1), 48, 26, 8); g.fill(); g.fillStyle = css(UNI.web, 1.0); rrect(cx - 22, Y(0.1) + 2, 44, 21, 7); g.fill(); }   // chin cup
-    if (!o.bare) band(0, Y(0.76), w, 24, 'rgba(0,0,0,.75)', 'rgba(0,0,0,0)');   // the helmet's shadow across the brow
-  }, 18);
+    if (!asleep && !o.bare && !o.cap) { g.fillStyle = css(UNI.web, 0.5); rrect(cx - 24, Y(0.1), 48, 26, 8); g.fill(); g.fillStyle = css(UNI.web, 1.0); rrect(cx - 22, Y(0.1) + 2, 44, 21, 7); g.fill(); }   // chin cup
+    if (!o.bare && !asleep) band(0, Y(0.76), w, 24, 'rgba(0,0,0,.75)', 'rgba(0,0,0,0)');   // the helmet's shadow across the brow
+  };
+  region(A.head, UNI.skin, (w, h) => face(w, h, false), 18);
+  region(A.sleep, UNI.skin, (w, h) => { g.scale(w / 256, h / 224); face(256, 224, true); }, 8);
   region(A.neck, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(40,15,8,.5)', 'rgba(40,15,8,.1)'); }, 4);
   region(A.skin, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(255,225,190,.25)', 'rgba(60,20,10,.25)'); }, 2);
   region(A.strap, UNI.web, (w, h) => { band(0, 0, w, h, 'rgba(255,255,255,.12)', 'rgba(0,0,0,.2)'); }, 2);
@@ -261,8 +265,9 @@ function buildTrooper(gltf) {
     tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
     { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.11, 0.116], [th.L - 0.04, 0.092, 0.096]]);
       panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.019, A.cargo, { down: true }); panel(th, thigh, ao - 0.65, ao + 0.65, th.L * 0.27, th.L * 0.45, 0.027, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
-    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49, b2: B(s + 'Foot'), k2: 0.4 }], A.boot, { n: 12, down: true, caps: [true, false] });
-    { const lv = frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
+    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
+    // the boot is one stiff piece: its foot is carried by the lower leg like its shaft, with no joint at the ankle
+    { const lv = { ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
   }
   const g = new THREE.BufferGeometry(), inv = body.bindMatrix.clone().invert(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv);

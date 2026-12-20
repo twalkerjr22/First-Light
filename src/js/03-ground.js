@@ -88,11 +88,30 @@ function paintDirt() {
   const tex = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t; };
   return [tex(cv), tex(nc)];
 }
+// The grass underfoot is painted too: clumps of pointed blades in lighter and darker green, fanned like the tufts that stand in it,
+// with drifts of warmer and cooler colour. Red lightens or darkens the ground's green, green warms or cools it; 128 leaves it alone.
+function paintTurf() {
+  const P = 1024, N = LOW ? 512 : 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.scale(N / P, N / P);
+  let sd = 90210; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
+  const blob = (rad, c0, c1) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(-rad, -rad, rad * 2, rad * 2); };
+  g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, P, P);
+  for (let i = 0; i < 70; i++) { const x = r() * P, y = r() * P, rad = 50 + r() * 110, v = r() < 0.5 ? 255 : 0, al = 0.08 + r() * 0.12; wrap(x, y, rad, () => blob(rad, `rgba(${v},128,128,${al})`, `rgba(${v},128,128,0)`)); }
+  for (let i = 0; i < 46; i++) { const x = r() * P, y = r() * P, rad = 60 + r() * 120, v = r() < 0.55 ? 255 : 0, al = 0.12 + r() * 0.16; wrap(x, y, rad, () => blob(rad, `rgba(128,${v},128,${al})`, `rgba(128,${v},128,0)`)); }
+  for (let i = 0; i < 1700; i++) {   // a clump: a dark pool at its foot, then a fan of blades, some catching the light and some in shade
+    const x = r() * P, y = r() * P, dir = r() * 6.283, n = 4 + ((r() * 5) | 0), spread = 0.7 + r() * 0.9, big = 0.75 + r() * 0.7, warm = r() < 0.25 ? 168 + r() * 60 : 128;
+    wrap(x, y, 46, () => { blob(15 * big, 'rgba(0,128,128,.24)', 'rgba(0,128,128,0)');
+      for (let k = 0; k < n; k++) { const a = dir + (n > 1 ? k / (n - 1) - 0.5 : 0) * spread + (r() - 0.5) * 0.25, len = (13 + r() * 20) * big, w = (1.5 + r() * 1.3) * big, c = Math.cos(a), s2 = Math.sin(a), lit = r() < 0.58;
+        g.fillStyle = `rgba(${lit ? 208 + ((r() * 47) | 0) : 44 + ((r() * 40) | 0)},${Math.round(warm)},128,${0.5 + r() * 0.35})`; g.beginPath(); g.moveTo(-s2 * w, c * w); g.lineTo(s2 * w, -c * w); g.lineTo(c * len, s2 * len); g.closePath(); g.fill(); } }); }
+  for (let i = 0; i < 260; i++) { const x = r() * P, y = r() * P, a = r() * 6.283, len = 5 + r() * 6, v = r() < 0.5 ? 60 : 200; wrap(x, y, 14, () => { g.rotate(a); g.fillStyle = `rgba(${v},90,128,.55)`; g.beginPath(); g.ellipse(0, 0, len, len * 0.55, 0, 0, 7); g.fill(); }); }   // small round leaves low in the grass
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t;
+}
 const DIRT_S = 0.105;   // one painted tile covers about nine and a half metres
 async function buildGround() {
   let grass, dirt, dirtN;
   if (!SCULPT) { [grass, dirt, dirtN] = await Promise.all([texLoader.loadAsync('grass.jpg'), texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(grass, true); rep(dirt, true); rep(dirtN, false); }
-  else { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
+  const turf = SCULPT ? paintTurf() : null;
+  if (SCULPT) { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
   // splat map: R = bare earth, G = light reaching the ground, B = broad colour variation
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
@@ -118,12 +137,15 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt };
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
+        // painted turf: blades at two sizes and two headings, so the eye finds no repeat
+        vec3 tA = texture2D(uTurf, wp * 0.26).rgb; float tB = texture2D(uTurf, vec2(wp.y, -wp.x) * 0.117 + 0.3).r;
+        grassC *= mix(1.0, (tA.r * 0.7 + tB * 0.3) * 2.0, 0.8) * mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.05, 0.86), tA.g);
         vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.38, 0.62, p2)) * (0.9 + p1 * 0.2);
         // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
         vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
