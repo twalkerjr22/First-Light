@@ -59,6 +59,20 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
       if (d < 4.2 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7 || dp < 45 || fbm(x * 0.02 + 5, z * 0.02 + 70, 2) > 0.62 || !free(x, z, 2.5)) continue;
       take(x, z, 2.5); spots[w < 0.36 ? 'oak' : w < 0.76 ? 'ash' : 'aspen'].push({ x, z, s, yaw });
     } }
+  // thick forest round the camp (Troy, 2026-12-20: Toccoa stood in thick woods, and from inside the camp the ground among the trees should not show). A belt about 150 m deep outside the fence and the range's lane is planted close, with no glades,
+  // and smaller trees stand in under the big ones. The trail, the road outside the gates and the lane stay clear. Its own numbers again, so nothing placed before it moves.
+  { let sd = 19420715; const r3 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, out = (x, z, x0, x1, z0, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+    for (let i = 0, n = LOW ? 20000 : 30000; i < n; i++) {
+      const x = -340 + r3() * 640, z = -190 + r3() * 420, w = r3(), u = r3(), yaw = r3() * 6.283, keep = r3(), dOut = Math.min(out(x, z, -150, 150, -35, 78), out(x, z, -248, -148, -35, 5));
+      if (dOut > 150 || keep < smooth(105, 150, dOut) || trailD(x, z) < 4.2 || flatMask(x, z) < 0.05 || Math.abs(z - 20) < 7 || Math.hypot(x - PEAK.x, z - PEAK.z) < 45) continue;   /* the woods come up to within a few yards of the fence */
+      const small = w > 0.84 || (i > n * 0.6 && dOut < 75), r = small ? 1.3 : 2.1; if (!free(x, z, r)) continue; take(x, z, r);   /* the last tries go to young trees near the camp, standing in under the tall ones where you would otherwise see the ground between the trunks */
+      spots[small ? 'pineB' : w < 0.3 ? 'pineA' : w < 0.58 ? 'pineB' : w < 0.67 ? 'oak' : w < 0.78 ? 'ash' : 'aspen'].push({ x, z, s: small ? 0.36 + u * 0.3 : 0.74 + u * 0.5, yaw });
+    }
+    for (let i = 0, n = LOW ? 5000 : 7000; i < n; i++) {   /* brush along the edge of the wood, so its foot is closed too */
+      const x = -300 + r3() * 480, z = -100 + r3() * 245, u = r3(), yaw = r3() * 6.283, dOut = Math.min(out(x, z, -150, 150, -35, 78), out(x, z, -248, -148, -35, 5));
+      if (dOut > 48 || trailD(x, z) < 3.4 || flatMask(x, z) < 0.03 || Math.abs(z - 20) < 6 || !free(x, z, 0.8)) continue;
+      take(x, z, 0.8); spots.bush.push({ x, z, s: 0.9 + u * 0.9, yaw });
+    } }
 }
 
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------
@@ -131,7 +145,9 @@ async function buildGround() {
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
   g.globalCompositeOperation = 'multiply';   // shade pooled under each crown
-  for (const kind in spots) if (kind !== 'bush') for (const p of spots[kind]) { if (p.s < 0.5) continue; const r = (LOW ? 22 : 17) * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, LOW ? '#ff98ff' : '#ffb4ff');   /* phone quality has half the trees, so each dims more ground */ gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }   /* where trees stand close the whole floor of the wood is dim, so from far off a wood reads as a wood and not as trees dotted on a lawn; glades and the camp stay bright */
+  g.globalCompositeOperation = 'darken';   /* the darkest of them, not their product, or close woods would go black */
+  for (const kind in spots) if (kind !== 'bush') for (const p of spots[kind]) { if (p.s < 0.5) continue; const r = 15 * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, '#ff3cff'); gr.addColorStop(0.5, '#ff5cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }   /* where trees stand close the whole floor of the wood is dim, so from far off a wood reads as a wood and not as trees dotted on a lawn; glades and the camp stay bright */
+  g.globalCompositeOperation = 'multiply';
   for (const kind in spots) for (const p of spots[kind]) { const big = kind !== 'bush', r = (big ? 6.5 : 2) * p.s * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, big ? '#ff58ff' : '#ff90ff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }
   g.globalCompositeOperation = 'lighter';    // litter under conifers, then the trail itself
   for (const kind of ['pineA', 'pineB']) for (const p of spots[kind]) { const r = 5 * p.s * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, 'rgba(255,0,0,.5)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }
@@ -169,7 +185,7 @@ async function buildGround() {
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
-        diffuseColor.rgb *= col * mix(0.6, 1.0, sp.g);`);
+        diffuseColor.rgb *= col * mix(0.42, 1.0, sp.g);`);
     };
   } else groundMat = new THREE.MeshStandardMaterial({ map: grass, normalMap: dirtN, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.94, metalness: 0 });
   if (!SCULPT) groundMat.onBeforeCompile = (sh) => {
