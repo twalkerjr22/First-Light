@@ -616,13 +616,13 @@ function pineFoliage(h, tiers, M, rng) {   // overlapping skirts of boughs, each
   }
   return F.build();
 }
-const ICO = [new THREE.IcosahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 1)];
-const LEAF_ROUND = 0.62;   // how far a leaf mass is lit as one round form (0: every facet stands out; 1: a smooth ball)
-function addBlob(F, c, r, detail, shade, sd) {   // a rounded, slightly lumpy mass of leaves
-  const p = ICO[detail].attributes.position, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], rd = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], cs = [0, 0, 0], out = new THREE.Vector3();
+const ICO = [new THREE.IcosahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 1), new THREE.IcosahedronGeometry(1, 2)];
+const LEAF_ROUND = 1;   // how far a leaf mass is lit as one round form (0: every facet stands out; 1: a smooth ball). Troy (2026-12-20): the leafy trees read as boxy; he wants soft round crowns like a child's drawing of a tree, so they are smooth balls now
+function addBlob(F, c, r, detail, shade, sd, cc) {   // a soft round mass of leaves; cc, the middle of the whole crown, lets the masses be lit together as one canopy
+  const p = ICO[detail].attributes.position, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], rd = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], cs = [0, 0, 0], out = new THREE.Vector3(), w = new THREE.Vector3();
   for (let i = 0; i < p.count; i += 3) {
     out.set(0, 0, 0);
-    for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), f = 0.88 + 0.26 * hash(Math.round(x * 9) + sd * 131, Math.round(y * 9) * 31 + Math.round(z * 9) * 57 + sd); v[k].set(c.x + x * r * f, c.y + y * r * f * 0.8, c.z + z * r * f); rd[k].set(x, y, z); cs[k] = shade * (0.66 + 0.34 * smooth(-0.7, 0.9, y)); out.x += x; out.y += y; out.z += z; }
+    for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), f = 0.965 + 0.07 * hash(Math.round(x * 5) + sd * 131, Math.round(y * 5) * 31 + Math.round(z * 5) * 57 + sd); v[k].set(c.x + x * r * f, c.y + y * r * f * 0.9, c.z + z * r * f); rd[k].set(x, y, z); if (cc) { w.subVectors(v[k], cc).normalize(); rd[k].multiplyScalar(0.62).addScaledVector(w, 0.38).normalize(); } cs[k] = shade * (0.7 + 0.3 * smooth(-0.8, 0.9, y)); out.x += x; out.y += y; out.z += z; }
     F.tri(v[0], v[1], v[2], out, cs[0], cs[1], cs[2], LEAF_ROUND, rd[0], rd[1], rd[2]);
   }
 }
@@ -643,7 +643,7 @@ function growSculpt(name) {
       if (li) { out[lod] = { ...out.near, bg: paintTrunk(pineTrunk(K.h, li === 1 ? 6 : 4, li === 1 ? 5 : 3), K.h) }; out[lod].tris = triCount(out[lod].bg) + triCount(out[lod].lg); return; }
       sd = K.seed; bg = paintTrunk(pineTrunk(K.h, 7, 8), K.h); lg = pineFoliage(K.h, 11, 11, rng);
     } else if (K.bush) {
-      sd = K.seed; const F = facets(); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; addBlob(F, new THREE.Vector3(Math.cos(a) * d, 0.42 + rng() * 0.3, Math.sin(a) * d), 0.55 + rng() * 0.3, li === 0 ? 1 : 0, 0.82 + rng() * 0.24, i + 3); }
+      sd = K.seed; const F = facets(); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; addBlob(F, new THREE.Vector3(Math.cos(a) * d, 0.42 + rng() * 0.3, Math.sin(a) * d), 0.55 + rng() * 0.3, li === 0 ? 2 : 1, 0.82 + rng() * 0.24, i + 3); }
       lg = F.build(); bg = new THREE.CylinderGeometry(0.03, 0.05, 0.5, 3); bg.translate(0, 0.2, 0); paintTrunk(bg, 4);
     } else {
       const t = new Tree(); t.loadPreset(K.preset); const o = t.options, lv = o.branch.levels; o.seed = K.seed;
@@ -655,7 +655,13 @@ function growSculpt(name) {
       const sc = K.h / top; bg.scale(sc, sc, sc); paintTrunk(bg, K.h);
       // the same masses of leaves at every distance, only cut more coarsely far away
       const F = facets(); sd = K.seed;
-      cl.forEach((c, i) => { const r = clamp(c.r * sc * 1.75, K.h * 0.125, K.h * 0.25) * (0.92 + rng() * 0.2); addBlob(F, c.c.clone().multiplyScalar(sc), r, li === 2 ? 0 : 1, (0.78 + 0.26 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.92 + rng() * 0.16), i + 1); });
+      // A crown is a big soft ball at its heart with rounder puffs gathered close about it, like a cloud on a stick. Near you each puff is cut fine enough to be round;
+      // far away the heart and the four largest puffs stand for the whole crown.
+      const C0 = new THREE.Vector3(); let wsum = 0, ext = 0; for (const c of cl) { C0.addScaledVector(c.c, c.n); wsum += c.n; } C0.multiplyScalar(sc / wsum); for (const c of cl) ext = Math.max(ext, c.c.clone().multiplyScalar(sc).distanceTo(C0));
+      const puffs = cl.map((c, i) => ({ p: c.c.clone().multiplyScalar(sc).lerp(C0, 0.2), r: clamp(c.r * sc * 1.95, K.h * 0.15, K.h * 0.27) * (0.94 + rng() * 0.14), sh: (0.8 + 0.24 * clamp(c.c.y * sc / K.h, 0, 1)) * (0.95 + rng() * 0.1), i: i + 1 }));
+      puffs.push({ p: C0.clone().setY(C0.y + ext * 0.08), r: Math.max(ext * 0.8, K.h * 0.2), sh: 0.92, i: 41 });
+      const use = li === 2 ? [...puffs.slice(0, -1).sort((a, b) => b.r - a.r).slice(0, 4).map(q => ({ ...q, r: q.r * 1.15 })), puffs[puffs.length - 1]] : puffs;
+      for (const q of use) addBlob(F, q.p, q.r, li === 0 ? 2 : 1, q.sh, q.i, C0);
       lg = F.build();
     }
     out[lod] = { bg, lg, bark, leaf, tris: triCount(bg) + triCount(lg) };
