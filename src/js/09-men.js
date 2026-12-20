@@ -142,7 +142,7 @@ function buildMen() {
   makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
   if (LOOK) lookBuild();
   for (const m of men) if (!m.mate && !m.keep) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
-  buildSleepers(mates.length);
+  buildSleepers(mates.length); mealBuild();
   stats.men = men.length;
 }
 function resetMen() { squadMode('gate'); const r = cadre.rourke, h = cadre.hale; r.x = 3; r.z = -33.6; r.yaw = 0; r.lift = 0; capt.path = []; h.x = -3; h.z = -33.6; h.yaw = 0; }

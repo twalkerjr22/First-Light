@@ -34,7 +34,8 @@ function dayHud() {
   if (LOOK) return lookCaption();
   const c = CALLS[DAY.idx], n = nextCall(), k = `Day ${save.day || 1} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
   if ($('objK').textContent !== k) $('objK').textContent = k;
-  if ($('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+  if (c.id !== 'mess' && $('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+  mealHud();
   const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); }
 }
 function dayState() {
@@ -65,12 +66,14 @@ function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are
   DAY.lastMin = -1; dayHud();
 }
 function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
+  if (player.seat) mealRise();
   DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
   for (const m of men) if (m.amb) m.away = DAY.night;
   beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud(); dayTint();
 }
 function dayReset(t) {   // the mission runs on its own morning: everyone awake, nobody at table
+  if (player.seat) mealRise();
   DAY.t = t; DAY.idx = callIndex(t); DAY.block = CALLS[DAY.idx].id; mates.forEach(m => { m.asleep = false; m.task = null; m.via = null; m.locked = false; m.snap = false; m.lift = 0; }); for (const s of sleepers.mates) s.visible = false;
   for (const m of men) m.away = false; dayState(); dayTint();
 }
@@ -82,11 +85,12 @@ function dayTick(dt) {
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
+    if (camp && DAY.block === 'mess') mealBlockEnd();
     DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(true); save.clock = DAY.t; persist();
   }
   dayState();
   if (camp) {
-    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); }
+    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt);
     if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
   }
   dayTint();

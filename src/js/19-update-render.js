@@ -43,9 +43,9 @@ function update(dt) {
     // under the wire you stay down whether you mean to or not
     let under = false; for (const s of solids) if (s[4] > 0.5 && p.x > s[0] - 0.34 && p.x < s[1] + 0.34 && p.z > s[2] - 0.34 && p.z < s[3] + 0.34 && p.y + 1.78 > s[4] && p.y + 1.0 <= s[4]) under = true;
     const low = p.crouch || under, head = low ? 1.0 : 1.78;
-    p.eye = lerp(p.eye, downed ? 0.32 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : 12)));
+    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : 12)));
     let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x + padS.lx, fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y - padS.ly;
-    if (downed) fx = fz = 0;
+    if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;
     const sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), dx = fx * cs - fz * sn, dz = -fx * sn - fz * cs;
     const sprint = (keys.ShiftLeft || keys.ShiftRight || joyMag > 0.93 || padS.run) && moving && fz > 0 && !low && p.grounded && game.ads < 0.3;
@@ -63,7 +63,7 @@ function update(dt) {
     if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + 38 * dt); p.red = Math.max(0, p.red - dt * 0.5); }
     const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2));
     p.vx = lerp(p.vx, moving ? dx * speed : 0, acc); p.vz = lerp(p.vz, moving ? dz * speed : 0, acc);
-    if ((keys.Space || padS.jump) && p.grounded && !low && !downed && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
+    if ((keys.Space || padS.jump) && p.grounded && !low && !downed && !p.seat && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
     let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     const gx = (nx / 6) | 0, gz = (nz / 6) | 0, r = 0.36;   // bump into trunks and boulders
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const t of trunkGrid.get((gx + a) + ',' + (gz + b)) || []) { const ddx = nx - t.x, ddz = nz - t.z, d = Math.hypot(ddx, ddz), min = t.r + 0.38; if (d < min && d > 1e-4) { nx = t.x + ddx / d * min; nz = t.z + ddz / d * min; } }
@@ -118,6 +118,7 @@ function update(dt) {
     beacon.children[0].material.opacity = 0.075 + 0.03 * Math.sin(time.value * 2.4);
     touchKit();
   }
+  if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
   updateMen(dt);
 }
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });
