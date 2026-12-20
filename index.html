@@ -187,7 +187,8 @@ scene.fog = new THREE.FogExp2(FOG, 0.0054);
 const v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
 // haze takes the colour of the light toward the sun (or moon) and cools away from it; it reads the light itself, so it follows the day
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+  float fd = 95.0 * (1.0 - exp(-vFogDepth / 80.0)) + 0.19 * vFogDepth;   /* one rule of haze for everything: it thickens quickly near you, then slowly, so that nothing nearer is ever paler than what stands behind it */
+  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );
   vec3 fc = fogColor;
   #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0
     float sunward = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0);
@@ -370,6 +371,13 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
     if (!free(x, z, r)) continue; take(x, z, r);
     spots[kind].push({ x, z, s: young ? 0.2 + rnd() * 0.22 : 0.78 + rnd() * 0.5, yaw: rnd() * 6.283 });
   }
+  // more leafy trees among them (Troy, 2026-12-20: the leafy trees looked a tad sparse), most within sight of the camp. They draw their own numbers, so every tree and plant placed before keeps its place.
+  { let sd = 20261220; const r2 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0, n = LOW ? 1900 : 3800; i < n; i++) {
+      const nearCamp = r2() < 0.7, x = nearCamp ? -330 + r2() * 570 : (r2() - 0.5) * 690, z = nearCamp ? -130 + r2() * 300 : (r2() - 0.5) * 690, d = trailD(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z), w = r2(), s = 0.78 + r2() * 0.5, yaw = r2() * 6.283;
+      if (d < 4.2 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7 || dp < 45 || fbm(x * 0.02 + 5, z * 0.02 + 70, 2) > 0.62 || !free(x, z, 2.5)) continue;
+      take(x, z, 2.5); spots[w < 0.36 ? 'oak' : w < 0.76 ? 'ash' : 'aspen'].push({ x, z, s, yaw });
+    } }
 }
 
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------
@@ -908,7 +916,7 @@ function buildRidges() {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-    m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= ' + fogK.toFixed(2) + ';\n#endif'); };
+    /* the ranges once had a weaker haze of their own (fogK), which left the woods in front of them paler than they were: the one rule in the renderer now does for both */
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh);
   }
 }
