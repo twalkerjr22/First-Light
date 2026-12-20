@@ -323,6 +323,7 @@ for (const p of TR) p.h = rawH(p.x, p.z);
 for (let pass = 0; pass < 6; pass++) for (let i = 1; i < TR.length - 1; i++) TR[i].h = (TR[i - 1].h + TR[i].h * 2 + TR[i + 1].h) / 4;
 function nearTrail(x, z) { let bd = 1e9, bi = 0; for (let i = 0; i < TR.length; i += 3) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } for (let i = Math.max(0, bi - 3); i <= Math.min(TR.length - 1, bi + 3); i++) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [Math.sqrt(bd), bi]; }
 const trailD = (x, z) => z > -24 ? 999 : nearTrail(x, z)[0];
+const HQ = { x: 128, z: 6 };   // headquarters, inside the main gate on the right of the road
 // how much bare earth shows (0 grass, 1 earth): the trail, the parade ground, the gate road, the camp road
 function clayAt(x, z) {
   let c = 1 - smooth(1.6, 4.2, trailD(x, z)); const wob = (vnoise(x / 9, z / 9) - 0.5) * 6;
@@ -331,6 +332,7 @@ function clayAt(x, z) {
   c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z + 10))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
   c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth under the mess fly
   c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45))) * (1 - smooth(15, 17.5, Math.abs(z + 15))));   // the firing line
+  c = Math.max(c, (1 - smooth(1.0, 1.9, Math.abs(x - (HQ.x - 1.1)))) * smooth(HQ.z + 3.4, HQ.z + 4.4, z) * (1 - smooth(15, 17, z)));   // the path from the road to the headquarters door
   return Math.max(c, 1 - smooth(3.3, 5.4, Math.abs(z - 20)));
 }
 const N1 = SEG + 1, HM = new Float32Array(N1 * N1);
@@ -891,28 +893,30 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
 function lamp(x, y, z) { SKY.lamps.push([x, y - 0.12, z]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
-function barracks(x, z) {   // a hut you can walk into: bunks down both walls, a stove, an open door on the parade-ground side
-  const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z - W / 2 + T / 2, zb = z + W / 2 - T / 2, door = x - 1.1;
+function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
+  const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit;
+  const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
   put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy]);
-  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, z - W / 2 - 1.0, z - W / 2, 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - 1.3, z + W / 2 + 0.7]);
-  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd < 0 && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
-  wallX(x - L / 2, x + L / 2, zf, yb, H, T, C.wall, [...wins(-1), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, C.wall, wins(1));
-  for (const sd of [-1, 1]) { put(bx(T, H, W), C.wall, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), C.wallD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
-  for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), C.wallD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
+  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]);
+  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd === s && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
+  wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
+  for (const sd of [-1, 1]) { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
+  for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), WALLD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
-  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z - W / 2 - 0.5);
+  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z + s * (W / 2 + 0.5));
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
     const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
     const pivot = new THREE.Group(); pivot.position.set(door - 0.64, fy, zf); pivot.add(leaf); scene.add(pivot);
-    const d = { pivot, a: 0, open: false, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, zf, zf + 1.34] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
+    const d = { pivot, a: 0, open: false, swing: s, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
     usables.push({ x: door, z: zf, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d) });
   }
   const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.55, 0); tri.lineTo(W / 2 + 0.55, 0); tri.lineTo(0, 1.95); tri.closePath();
   put(new THREE.ExtrudeGeometry(tri, { depth: L + 1, bevelEnabled: false }), C.roof, x - (L + 1) / 2, H + 0.3, z, Math.PI / 2, { lo: 0.9, hi: 1.25 }); put(bx(L + 1.04, 0.1, 0.5), C.roof, x, H + 2.28, z, 0, flat(1.28));
   put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
-  for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
-  { const sx = x + 4.8, sz = zf + 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
+  if (!fit) for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
+  { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
   for (const dx of [-5, 0.6, 6.2]) lamp(x + dx, H - 0.25, z);
+  if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door });
 }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
   const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };
@@ -1258,6 +1262,29 @@ function campGate(gx, main) {
   // the fence: north to meet the fence along the top of the camp, south until it is lost in the trees
   fenceRun(gx, zc - half - 0.9, gx, -38); fenceRun(gx, -38, Math.sign(gx) * 88.2, -38); fenceRun(gx, zc + half + 0.9, gx, 76);
 }
+// ---------- headquarters: a long boarded building facing the main street, with its sign and the camp's flag out front ----------
+function hqFit(b) {   // inside: desks down the back wall, a map table, a duty board, filing cabinets
+  const { x, z, L, fy, zf, zb, s } = b, OAK = 0x6e5536, PAPER = 0xe6dfc8, back = zb + s * 0.62;
+  for (const dx of [-6.4, -3.0, 5.6]) { const cx = x + dx;   // a desk with a chair pushed up to it, papers, an ink stand, a lamp
+    put(cbox(1.5, 0.06, 0.76, 0.012), OAK, cx, fy + 0.76, back, 0, { lo: 0.95, hi: 1.1 }); for (const sd of [-1, 1]) put(bx(0.05, 0.74, 0.7), OAK, cx + sd * 0.7, fy + 0.37, back, 0, { lo: 0.8, hi: 1 }); put(bx(1.36, 0.3, 0.04), OAK, cx, fy + 0.56, back - s * 0.33, 0, flat(0.85));
+    put(bx(0.3, 0.012, 0.4), PAPER, cx - 0.3, fy + 0.797, back, 0.2, flat(1)); put(bx(0.26, 0.03, 0.36), PAPER, cx + 0.32, fy + 0.805, back - s * 0.05, -0.1, flat(0.96)); put(bx(0.34, 0.14, 0.3), 0x26282a, cx + 0.02, fy + 0.86, back - s * 0.12, 0, { lo: 0.9, hi: 1.2 }); put(cyl(0.035, 0.05, 0.05, 6), 0x1d1e20, cx - 0.55, fy + 0.815, back - s * 0.2);
+    put(bx(0.42, 0.04, 0.42), OAK, cx, fy + 0.46, back + s * 0.62, 0, flat(1)); for (const [ax, az] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) put(bx(0.04, 0.46, 0.04), OAK, cx + ax, fy + 0.23, back + s * 0.62 + az, 0, flat(0.85)); put(bx(0.42, 0.44, 0.04), OAK, cx, fy + 0.7, back + s * 0.82, 0, flat(0.95));
+    addBox(cx - 0.78, cx + 0.78, Math.min(back - s * 0.4, back + s * 0.86), Math.max(back - s * 0.4, back + s * 0.86));
+  }
+  { const tx = x + 1.6, tz = zb + s * 1.2; put(cbox(2.6, 0.06, 1.25, 0.012), OAK, tx, fy + 0.78, tz, 0, { lo: 0.95, hi: 1.1 }); for (const sx of [-1.15, 1.15]) for (const sz of [-0.5, 0.5]) put(bx(0.07, 0.76, 0.07), OAK, tx + sx, fy + 0.38, tz + sz, 0, flat(0.85));   // the map table: a sheet weighted at its corners
+    put(bx(2.1, 0.01, 0.98), 0xd9cfa6, tx, fy + 0.815, tz, 0, flat(1)); put(bx(0.9, 0.012, 0.5), 0xb9c19a, tx - 0.3, fy + 0.822, tz + 0.1, 0.3, flat(1)); put(bx(0.5, 0.012, 0.3), 0x9db0b8, tx + 0.5, fy + 0.823, tz - 0.2, -0.2, flat(1)); for (const [ax, az] of [[-1, -0.44], [1, -0.44], [-1, 0.44], [1, 0.44]]) put(cyl(0.04, 0.045, 0.04, 6), 0x3a3b3d, tx + ax, fy + 0.84, tz + az);
+    addBox(tx - 1.32, tx + 1.32, tz - 0.64, tz + 0.64); }
+  for (const dx of [-8.5, 8.2]) { put(bx(0.5, 1.32, 0.6), 0x4d5544, x + dx, fy + 0.66, zb + s * 0.42, 0, { lo: 0.85, hi: 1.05 }); for (const hh of [0.3, 0.63, 0.96]) put(bx(0.2, 0.03, 0.03), 0x9a9c94, x + dx, fy + hh + 0.14, zb + s * 0.735); addBox(x + dx - 0.27, x + dx + 0.27, Math.min(zb, zb + s * 0.74), Math.max(zb, zb + s * 0.74)); }   // filing cabinets
+  { const wx = x - L / 2 + 0.2; put(bx(0.04, 1.25, 2.3), 0x8a6d49, wx, fy + 1.6, z, 0, flat(1)); put(bx(0.05, 1.33, 0.06), OAK, wx, fy + 1.6, z - 1.18, 0, flat(0.9)); put(bx(0.05, 1.33, 0.06), OAK, wx, fy + 1.6, z + 1.18, 0, flat(0.9)); for (const [py, pz, pw, ph] of [[1.95, -0.7, 0.5, 0.36], [1.9, 0.05, 0.62, 0.46], [1.95, 0.75, 0.42, 0.34], [1.35, -0.55, 0.66, 0.44], [1.32, 0.45, 0.8, 0.5]]) put(bx(0.012, ph, pw), PAPER, wx + 0.03, fy + py, z + pz, 0, flat(1)); }   // the duty board on the end wall
+}
+function buildHQ() {
+  const { x, z } = HQ; barracks(x, z, { face: 1, wall: 0xcfc7ae, wallD: 0xa79f88, fit: hqFit });
+  const zf = z + 3.2, sx = x + 3.6, sz = zf + 3.3;   // the sign, on two posts beside the path
+  for (const sd of [-1, 1]) put(bx(0.12, 2.2, 0.12), C.trim, sx + sd * 1.32, 1.1, sz, 0, { lo: 0.85, hi: 1.02 }); put(bx(2.76, 1.36, 0.07), C.trim, sx, 1.45, sz, 0, flat(0.9)); addBox(sx - 1.4, sx + 1.4, sz - 0.1, sz + 0.1);
+  { const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d'); g.fillStyle = '#d9d2bb'; g.fillRect(0, 0, 768, 384); g.strokeStyle = '#0b0d09'; g.lineWidth = 8; g.strokeRect(10, 10, 748, 364); gateChute(g, 384, 92, 1.05, '#0b0d09'); g.fillStyle = '#0b0d09'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 86px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('HEADQUARTERS', 384, 246, 700); g.font = '500 46px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('PARACHUTE INFANTRY', 384, 326, 700);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xb2ad9f, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); for (const f of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), mat); m.position.set(sx, 1.45, sz + f * 0.075);   /* held clear of the board so the lettering stays crisp */ m.rotation.y = f > 0 ? 0 : Math.PI; m.receiveShadow = true; scene.add(m); } }
+  for (const dx of [-0.9, 0.9]) for (let i = 0; i < 4; i++) put(new THREE.IcosahedronGeometry(0.16, 0), 0xe8e3d4, x - 1.1 + dx * 1.25, 0.1, zf + 1.6 + i * 1.25, i * 1.3, { lo: 0.85, hi: 1.05 });   // whitewashed stones along the path
+}
 function buildCamp() {
   for (const b of [-48, -16, 16, 48]) barracks(b, 34);
   for (const b of [-32, 0, 32]) barracks(b, 48);
@@ -1270,11 +1297,12 @@ function buildCamp() {
   for (const sd of [-1, 1]) for (let i = 0; i < 28; i++) { const x = sd * (7.2 + i * 3); put(cyl(0.07, 0.09, 1.3, 5), C.wood, x, 0.65, -38); if (i < 27) for (const h of [0.5, 1.05]) put(bx(3, 0.09, 0.06), C.wood, x + sd * 1.5, h, -38); }
   addBox(4.4, 90, -38.2, -37.8); addBox(-90, -4.4, -38.2, -37.8);
   campGate(-120, false); campGate(156, true);   // the gates on the camp road, west and east
+  buildHQ();
   // flagpole and flag
-  put(cyl(0.06, 0.1, 12, 7), C.pole, -14, 6, 4); put(cyl(0.5, 0.6, 0.3, 8), C.foot, -14, 0.15, 4); addBox(-14.5, -13.5, 3.5, 4.5);
+  const FX = HQ.x - 7.2, FZ = HQ.z + 7.3;   /* in front of headquarters, where a camp's flag flies */ put(cyl(0.06, 0.1, 12, 7), C.pole, FX, 6, FZ); put(cyl(0.5, 0.6, 0.3, 8), C.foot, FX, 0.15, FZ); for (let i = 0; i < 8; i++) put(new THREE.IcosahedronGeometry(0.15, 0), 0xe8e3d4, FX + Math.cos(i * 0.785) * 1.15, 0.09, FZ + Math.sin(i * 0.785) * 1.15, i, { lo: 0.85, hi: 1.05 }); addBox(FX - 0.5, FX + 0.5, FZ - 0.5, FZ + 0.5);
   { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#e9e4d6' : '#9c2b2b'; g.fillRect(0, i * 256 / 13, 256, 256 / 13 + 1); } g.fillStyle = '#27335c'; g.fillRect(0, 0, 104, 138); g.fillStyle = '#e9e4d6'; for (let r = 0; r < 6; r++) for (let q = 0; q < 8; q++) { g.beginPath(); g.arc(9 + q * 12.4, 13 + r * 22, 3, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const fg = new THREE.PlaneGeometry(2.9, 1.6, 7, 2), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const u = (fp.getX(i) + 1.45) / 2.9; fp.setZ(i, Math.sin(u * 7) * 0.16 * u); fp.setY(i, fp.getY(i) - u * u * 0.35); }
-    const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(-12.5, 11, 4); m.castShadow = true; scene.add(m); }
+    const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(FX + 1.5, 11, FZ); m.castShadow = true; scene.add(m); }
   // jump tower
   { const X = 96, Z = 14; for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(cyl(0.14, 0.18, 11, 6), C.wood, X + px, 5.5, Z + pz);
     for (let y = 2.2; y < 11; y += 2.9) for (const sd of [-2, 2]) { put(bx(4.4, 0.16, 0.16), C.wood, X, y, Z + sd); put(bx(0.16, 0.16, 4.4), C.wood, X + sd, y, Z); }
@@ -2145,7 +2173,7 @@ const CALLS = [   // minutes after midnight
   { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
   { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats under the mess fly.' },
   { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
-  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks behind the flagpole.' },
+  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks south of the parade ground.' },
 ];
 const DAY_RATE = 0.825;   // game minutes to a real second: reveille to lights out (0530 to 2200) is 20 minutes, an hour about 73 seconds
 const DAY = { rate: DAY_RATE, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };
@@ -2472,8 +2500,8 @@ function buildRoutines(hi) {
   errand('od2', [[-100, 34.4, 5, 'stand', Math.PI], [-80, 34.4, 5, 'stand', Math.PI]], 1.3, true).keep = true;
   // the company runner with messages: orderly room, the mess, the guard, the range
   errand('od6', [[-48, 30.3, 10, 'stand', 0], [55.6, 12.6, 6, 'stand', Math.PI / 2], [-11, -30.4, 7, 'stand', -Math.PI / 2], [-40.4, -9, 6, 'stand', -Math.PI / 2]], 2.1);
-  // the duty sergeant on his rounds: the gate, the calisthenics field, the course, the mess, the flagpole, the range
-  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [-11.6, 6.4, 8, 'stand', -Math.PI / 2], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
+  // the duty sergeant on his rounds: the gate, the calisthenics field, the course, the mess, headquarters, the range
+  errand('nco', [[3.4, -32.6, 8, 'hips', Math.PI], [15.5, -24, 7, 'hips', Math.PI / 2], [45.2, -1.2, 8, 'hips', Math.PI / 2], [54, 8.4, 6, 'hips', Math.PI / 2], [HQ.x - 1.1, HQ.z + 6.2, 8, 'stand', Math.PI], [-40.2, -18, 8, 'hips', -Math.PI / 2]], 1.5);
   if (hi) {
     // the mail orderly goes door to door down the company street
     errand('od9', [[-62, 27.8, 18, 'stand', Math.PI / 2], [-48, 30.2, 5, 'stand', 0], [-16, 30.2, 5, 'stand', 0], [16, 30.2, 5, 'stand', 0], [48, 30.2, 5, 'stand', 0], [70.5, 30.6, 6, 'stand', 0]], 1.6);
@@ -2764,7 +2792,7 @@ function update(dt) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
-  for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = -d.a * (Math.PI / 2 - 0.08); }
+  for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
