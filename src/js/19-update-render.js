@@ -155,6 +155,7 @@ function render() {
   { const h = home.bed, t = homeTag; let on = false;   // your own bunk is labelled when you are in the room with it
     if (h && mode === 'play' && Math.hypot(h.x - p.x, h.z - p.z) < 9 && Math.abs(floorAt(p.x, p.z) - floorAt(h.x, h.z)) < 0.5) { tmpV.set(h.x, floorAt(h.x, h.z) + 1.05, h.z).project(camera); if (tmpV.z < 1 && Math.abs(tmpV.x) < 0.96 && Math.abs(tmpV.y) < 0.92) { on = true; t.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; t.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; } }
     t.classList.toggle('hidden', !on); }
+  hlTick();
   if (composer) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
 }
 

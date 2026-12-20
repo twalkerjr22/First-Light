@@ -1,5 +1,5 @@
 // ---------- renderer ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: LOW, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: LOW, stencil: true, powerPreference: 'high-performance' });   // the stencil is for the outline round whatever you are about to use
 const PR = Math.min(devicePixelRatio || 1, LOW ? 1.3 : 2);
 renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SCULPT ? 0.8 : 0.7;
@@ -32,7 +32,11 @@ Object.assign(sunLight.shadow.camera, { left: -SH_HALF, right: SH_HALF, top: SH_
 sunLight.shadow.bias = -0.00042; sunLight.shadow.normalBias = 0.07; sunLight.shadow.radius = 2.2;
 scene.add(sunLight, sunLight.target);
 const shR = new THREE.Vector3(), shU = new THREE.Vector3(), shUp = new THREE.Vector3(0, 1, 0);
-function followShadow(p, L) {   // the shadow box follows you in whole texels of the light's own view, so shadows do not crawl as you move
+const shL = new THREE.Vector3(), shPrev = new THREE.Vector3(); let shSet = false;
+function followShadow(p, L0) {   // the shadow box follows you in whole texels of the light's own view, so shadows do not crawl as you move
+  // The sun moves all day, and a shadow redrawn from a new angle every frame shimmers along every thin edge (fence rails most of all). So the angle the shadows are
+  // drawn from is held: while you stand still it moves on only once the sun has gone 1.7 degrees, and while you walk, in steps of a quarter of a degree.
+  const walking = shPrev.distanceToSquared(p) > 2.5e-5; shPrev.copy(p); const dt0 = shSet ? shL.dot(L0) : -1; if (dt0 < 0.99956 || (walking && dt0 < 0.999992)) { shL.copy(L0); shSet = true; } const L = shL;
   shR.crossVectors(shUp, L).normalize(); shU.crossVectors(L, shR).normalize();
   const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(L);
   sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(L, c);
@@ -46,7 +50,7 @@ sunDisc.scale.setScalar(300); scene.add(sunDisc);
 // ---------- post-processing ----------
 let composer = null, grade = null;
 if (!LOW) {
-  const rt = new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true });
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.8, 0.95));

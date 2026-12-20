@@ -60,7 +60,7 @@ function buildWater() {   // water points: a canvas bag slung from a tripod
     for (let i = 0; i < 3; i++) { const a = i * 2.094; put(cyl(0.03, 0.035, 2.3, 5), C.wood, x + Math.cos(a) * 0.42, 1.05, z + Math.sin(a) * 0.42, 0, { rx: -Math.sin(a) * 0.38, rz: Math.cos(a) * 0.38 }); }
     put(cyl(0.3, 0.22, 0.8, 8), C.canvas, x, 1.2, z, 0, { lo: 0.78, hi: 1.05 }); put(cyl(0.31, 0.31, 0.04, 8), C.wood, x, 1.61, z); for (let i = 0; i < 4; i++) put(bx(0.03, 0.03, 0.07), C.steel, x + Math.cos(i * 1.57 + 0.5) * 0.24, 0.86, z + Math.sin(i * 1.57 + 0.5) * 0.24);
     addBox(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
-    usables.push({ x, z, reach: 2.3, label: () => !hasCanteen() ? 'Water point' : game.water >= 3 ? 'Canteen is full' : 'Fill your canteen', act: () => fillCanteen() });
+    usables.push({ x, z, reach: 2.3, label: () => !hasCanteen() ? 'Water point' : game.water >= 3 ? 'Canteen is full' : 'Fill your canteen', act: () => fillCanteen(), hl: { c: [x, 1.02, z], s: [1.0, 2.05, 1.0] } });
   }
 }
 const starGeo = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.13 : 0.33; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return new THREE.ShapeGeometry(s); })();

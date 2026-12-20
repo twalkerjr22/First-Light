@@ -12,7 +12,7 @@ const TABLE_TALK = [
 function mealBuild() {   // your tin plate and cup, set down in front of you while you eat
   meal.plate = piece(() => { const s = mealSeat(), TIN = 0xb9bcc0; put(cyl(0.11, 0.09, 0.02, 9), TIN, s.x + 0.52, 0.8, s.z, 0, { lo: 0.85, hi: 1.15 }); put(cyl(0.085, 0.07, 0.012, 9), 0xc9a560, s.x + 0.52, 0.812, s.z, 0, { lo: 0.9, hi: 1.1 }); put(cyl(0.036, 0.032, 0.075, 7), TIN, s.x + 0.54, 0.83, s.z + 0.19, 0, { lo: 0.8, hi: 1.2 }); });
   meal.plate.visible = false; scene.add(meal.plate);
-  usables.push({ x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you are, Lieutenant. It is hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I do not promise more than that.']), 4); mealHud(); } });
+  usables.push({ hl: { c: [MESS.cx, 0.82, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you are, Lieutenant. It is hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I do not promise more than that.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
   usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
