@@ -377,7 +377,7 @@ function buildRocks(gltfs) {
 
 // ---------- the far distance: three ranks of wooded mountains, each with its own slopes, spurs and gullies, fading into the haze ----------
 function buildRidges() {
-  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x33502a, 0x66783a, 0.44, 1, 5200], [540, 155, 0x3f593a, 0x758257, 0.36, 2, 3000], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
+  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x2c4726, 0x526c34, 0.44, 1, 8200], [540, 155, 0x38523a, 0x61765a, 0.36, 2, 4600], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
     const N = 220, R = 7, pos = [], col = [], lo = new THREE.Color(lowHex), hi = new THREE.Color(highHex), c = new THREE.Color();
     const memo = new Map(), at = (i, j) => { const key = (((i % N) + N) % N) * 16 + j; let v = memo.get(key); if (!v) memo.set(key, v = at0(i, j)); return v; };
     const at0 = (i, j) => {   // a point on the mountain: i round the horizon, j from its foot (0) up its face to the crest and a little down behind
@@ -394,9 +394,10 @@ function buildRidges() {
       const on = (i, j) => { const i0 = Math.floor(i), j0 = Math.floor(j), u = i - i0, v = j - j0, a = at(i0, j0), b = at(i0 + 1, j0), d = at(i0, j0 + 1), e = at(i0 + 1, j0 + 1), o = [0, 0, 0];
         for (let k = 0; k < 3; k++) o[k] = (i0 + j0) & 1 ? (u + v <= 1 ? a[k] + u * (b[k] - a[k]) + v * (d[k] - a[k]) : e[k] + (1 - u) * (d[k] - e[k]) + (1 - v) * (b[k] - e[k])) : (u >= v ? a[k] + u * (b[k] - a[k]) + v * (e[k] - b[k]) : a[k] + u * (e[k] - d[k]) + v * (d[k] - a[k])); return o; };
       const tiers = seedK === 1 ? 3 : 2, sides = seedK === 1 ? 5 : 4, dark = new THREE.Color(0x24402a), lite = new THREE.Color(0x4c6a34), tc = new THREE.Color(), jTop = seedK === 1 ? 4.7 : 4.3;
-      for (let n = 0; n < (LOW ? trees * 0.55 : trees); n++) {
-        const i = hash(n, seedK * 17) * N, j = 0.25 + hash(n * 3 + 1, seedK * 5) * (jTop - 0.25);
-        const wood = fbm(i * 0.11 + seedK * 3, j * 0.6 + 7, 3) + (hash(n * 13, 5) - 0.5) * 0.16 - Math.max(0, j - jTop + 1.2) * 0.12; if (wood < 0.44) continue;   // glades and bare shoulders
+      const T = LOW ? trees * 0.55 : trees, crest = T * 0.14;   /* the last of them stand along the crest itself, so each range meets the sky in a line of tree tops */
+      for (let n = 0; n < T + crest; n++) {
+        const top = n >= T, i = hash(n, seedK * 17) * N, j = top ? 4.5 + hash(n * 3 + 1, seedK * 5) * 0.5 : 0.25 + hash(n * 3 + 1, seedK * 5) * (jTop - 0.25);
+        const wood = top ? 0.6 : fbm(i * 0.11 + seedK * 3, j * 0.6 + 7, 3) + (hash(n * 13, 5) - 0.5) * 0.16 - Math.max(0, j - jTop + 1.2) * 0.12; if (wood < 0.37) continue;   // glades and bare shoulders
         const [x, y0, z] = on(i, j), s = (16 + hash(n * 5, seedK) * 12) * (seedK === 1 ? 1 : 1.25), rad = s * 0.21, a0 = hash(n * 9, 3) * 6.28, y = y0 - s * 0.06; tc.lerpColors(dark, lite, hash(n * 11, seedK) * 0.8 + (wood - 0.44) * 0.5);
         for (let t = 0; t < tiers; t++) { const yb = y + s * (0.1 + t * (tiers === 3 ? 0.27 : 0.38)), ya = yb + s * (tiers === 3 ? 0.44 : 0.56), rr = rad * (1 - t * (tiers === 3 ? 0.27 : 0.36)), kk = 0.8 + t * 0.16;
           for (let q = 0; q < sides; q++) { const a1 = a0 + q / sides * 6.2832, a2 = a0 + (q + 1) / sides * 6.2832; for (const v of [[x + Math.cos(a1) * rr, yb, z + Math.sin(a1) * rr], [x + Math.cos(a2) * rr, yb, z + Math.sin(a2) * rr], [x, ya, z]]) { pos.push(v[0], v[1], v[2]); col.push(tc.r * kk, tc.g * kk, tc.b * kk); } } }

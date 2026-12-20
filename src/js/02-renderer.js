@@ -14,9 +14,15 @@ const FOG = new THREE.Color(0x8d8599), FOG_SUN = new THREE.Color(0xe7b08e);
 scene.fog = new THREE.FogExp2(FOG, 0.0054);
 const v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
 // haze takes the colour of the light toward the sun (or moon) and cools away from it; it reads the light itself, so it follows the day
+THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\n varying float vFogH;\n#endif\n';
+THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\n varying float vFogH;\n#endif\n';
+THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\n vFogH = cameraPosition.y + dot(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), mvPosition.xyz);   /* height above the ground of the camp */\n#endif\n';
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-  float fd = 95.0 * (1.0 - exp(-vFogDepth / 80.0)) + 0.19 * vFogDepth;   /* one rule of haze for everything: it thickens quickly near you, then slowly, so that nothing nearer is ever paler than what stands behind it */
-  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );
+  /* one rule of haze for everything, so nothing nearer is ever paler than what stands behind it. Two parts: the day's own haze, which gathers within the camp's length and then levels off,
+     and the air itself, which goes on thickening with distance at every hour, so the woods and each range behind them step back in layers. Mist lies low: far off, the foot of a wood is paler than its tops. */
+  float mist = 1.0 + 0.34 * (1.0 - smoothstep(3.0, 44.0, vFogH)) * smoothstep(50.0, 240.0, vFogDepth);
+  float fx = (fogDensity * 80.0 * (1.0 - exp(-vFogDepth / 80.0)) + 0.0014 * vFogDepth) * mist;
+  float fogFactor = 1.0 - exp( - fx * fx );
   vec3 fc = fogColor;
   #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0
     float sunward = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0);
