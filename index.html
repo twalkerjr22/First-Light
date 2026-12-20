@@ -182,15 +182,16 @@ const SUN_AZ = 0.785, SUN_EL = THREE.MathUtils.degToRad(13);
 const SUN = new THREE.Vector3(Math.cos(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), Math.sin(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 const FOG = new THREE.Color(0x8d8599), FOG_SUN = new THREE.Color(0xe7b08e);
 scene.fog = new THREE.FogExp2(FOG, 0.0054);
-// haze warms toward the sunrise and cools away from it
 const v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
-THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\n varying vec3 vFogDir;\n#endif\n';
-THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\n vFogDir = mvPosition.xyz * mat3(viewMatrix);\n#endif\n';
-THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\n varying vec3 vFogDir;\n#endif\n';
+// haze takes the colour of the light toward the sun (or moon) and cools away from it; it reads the light itself, so it follows the day
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
-  vec3 fd = normalize(vFogDir); float sunward = pow(max(dot(fd, vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})), 0.0), 5.0);
-  vec3 fc = mix(fogColor, ${v3(FOG_SUN)}, sunward * 0.7);
+  vec3 fc = fogColor;
+  #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && NUM_DIR_LIGHTS > 0
+    float sunward = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0);
+    vec3 sc = directionalLights[0].color; float sm = max(max(sc.r, sc.g), max(sc.b, 0.0001)); sc /= sm;
+    fc = mix(fc, mix(sc, vec3(dot(sc, vec3(0.3, 0.6, 0.1))), 0.2) * (0.3 + 0.55 * clamp(sm / 4.0, 0.0, 1.0)) + fogColor * 0.25, sunward * 0.7);
+  #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fc, fogFactor );
 #endif`;
 
@@ -200,12 +201,12 @@ sunLight.castShadow = true; sunLight.shadow.mapSize.set(SH_MAP, SH_MAP);
 Object.assign(sunLight.shadow.camera, { left: -SH_HALF, right: SH_HALF, top: SH_HALF, bottom: -SH_HALF, near: 1, far: 520 }); sunLight.shadow.camera.updateProjectionMatrix();
 sunLight.shadow.bias = -0.00042; sunLight.shadow.normalBias = 0.07; sunLight.shadow.radius = 2.2;
 scene.add(sunLight, sunLight.target);
-if (SCULPT) scene.add(new THREE.HemisphereLight(0x9a9cc0, 0x6b6a44, 0.75));   // light bounced up off the ground into the undersides of the crowns
-const shR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize(), shU = new THREE.Vector3().crossVectors(SUN, shR).normalize();
-function followShadow(p) {   // the shadow box follows you in whole texels so shadows never crawl
-  const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(SUN);
-  sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(SUN, c);
-  sunLight.position.copy(sunLight.target.position).addScaledVector(SUN, 260); sunLight.target.updateMatrixWorld();
+const shR = new THREE.Vector3(), shU = new THREE.Vector3(), shUp = new THREE.Vector3(0, 1, 0);
+function followShadow(p, L) {   // the shadow box follows you in whole texels of the light's own view, so shadows do not crawl as you move
+  shR.crossVectors(shUp, L).normalize(); shU.crossVectors(L, shR).normalize();
+  const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(L);
+  sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(L, c);
+  sunLight.position.copy(sunLight.target.position).addScaledVector(L, 260); sunLight.target.updateMatrixWorld();
 }
 // the sun's disc and its glare
 function glowTex(stops) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [o, col] of stops) r.addColorStop(o, col); g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -232,6 +233,83 @@ if (!LOW) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
 
+// ---------- the sky and the light of the day ----------
+// The sun rises in the south-east, crosses high in the south and sets in the west; the moon takes over at night. Everything that depends on it
+// (the light and its colour, the shadows, the haze, the sky itself) is read from the clock each frame. Nothing here is rebuilt or re-rendered:
+// it is a handful of numbers and colours moved a little, so it costs a phone nothing.
+// Reveille is the photographed dawn the camp was first lit by, held exactly as it was; the painted sky fades in over it as the sun climbs.
+const SKY = { t: -1, night: 0, sunK: 1, keys: [], lamp: null, lamps: [], glow: null }, LIGHT = SUN.clone();   // LIGHT: the way to whatever is lighting the world now, sun or moon
+{ const K = (t, sun, sunI, hSky, hGnd, hI, fog, fogD, env, dome, zen, hor, glow, glowK, cLit, cSh, stars, exp, moon) => SKY.keys.push({ t, sunI, hI, fogD, env, dome, glowK, stars, exp, moon,
+    sun: new THREE.Color(sun), hSky: new THREE.Color(hSky), hGnd: new THREE.Color(hGnd), fog: new THREE.Color(fog), zen: new THREE.Color(zen), hor: new THREE.Color(hor), glow: new THREE.Color(glow), cLit: new THREE.Color(cLit), cSh: new THREE.Color(cSh) });
+  //  time  sun       power  sky light  ground     power  haze      thick   env   dome  zenith    horizon   glow      power lit cloud shaded    stars exposure moon
+  K(0,    0x8ea6ff, 0,    0x4a5c96, 0x232a3c, 0.85, 0x1e2640, 0.0042, 0.3,  1, 0x0b1230, 0x2a3566, 0x6f86c8, 0.3,  0x43507c, 0x171d34, 1,    0.58, 1);   // night
+  K(235,  0x8ea6ff, 0,    0x4a5c96, 0x232a3c, 0.85, 0x1e2640, 0.0042, 0.3,  1, 0x0b1230, 0x2a3566, 0x6f86c8, 0.3,  0x43507c, 0x171d34, 1,    0.58, 1);
+  K(265,  0xff9a6a, 0,    0x45507e, 0x22242f, 0.52, 0x2a2c4a, 0.0048, 0.36, 1, 0x101530, 0x4a3c66, 0xd07a6a, 0.4,  0x5a4a78, 0x1a1d36, 0.8,  0.42, 0);   // the moon is gone, the east begins to grey
+  K(300,  0xffa06c, 5.5,  0x6c6fa6, 0x3c3c40, 0.62, 0x5d5a80, 0.0052, 0.6,  1, 0x2a2f66, 0xb07a8e, 0xff9a6a, 0.8,  0xb88498, 0x34325a, 0.25, 0.7,  0);   // first light
+  K(330,  0xffb27c, 7.5,  0x9a9cc0, 0x6b6a44, 0.75, 0x8d8599, 0.0054, 0.95, 0, 0x6a6aa8, 0xe9a58c, 0xffb27c, 1,    0xf0b9a8, 0x6a5a80, 0,    1,    0);   // reveille: the dawn as it has always been
+  K(350,  0xffb27c, 7.5,  0x9a9cc0, 0x6b6a44, 0.75, 0x8d8599, 0.0054, 0.95, 0, 0x6a6aa8, 0xe9a58c, 0xffb27c, 1,    0xf0b9a8, 0x6a5a80, 0,    1,    0);
+  K(420,  0xffd2a4, 7.0,  0xa8b4d8, 0x70704a, 0.8,  0xa9a4b6, 0.0046, 0.8,  1, 0x5a7cc0, 0xecc6aa, 0xffd9a8, 0.9,  0xfff0dc, 0x9aa0c0, 0,    1,    0);   // morning
+  K(540,  0xfff0d8, 6.4,  0xb4c6ea, 0x77784e, 0.9,  0xb4c2d2, 0.0036, 0.55, 1, 0x3f78c8, 0xcfe0ee, 0xfff4d6, 0.7,  0xffffff, 0xa9b6cc, 0,    1,    0);
+  K(750,  0xfff6e6, 6.2,  0xbcd0f0, 0x7c7c52, 0.95, 0xb9c9da, 0.0032, 0.45, 1, 0x2f6fc8, 0xc8dcee, 0xffffff, 0.6,  0xffffff, 0xa9b6cc, 0,    1,    0);   // noon
+  K(1020, 0xffe6c0, 6.4,  0xb4c2e4, 0x78744c, 0.9,  0xbabec9, 0.0036, 0.55, 1, 0x3a70c0, 0xe4d4c0, 0xffe2b0, 0.8,  0xfff2de, 0xa0a4be, 0,    1,    0);   // late afternoon
+  K(1125, 0xffa860, 7.2,  0xa69cc4, 0x6e6446, 0.8,  0xc69c8e, 0.0044, 0.8,  1, 0x4a5aa8, 0xffb07a, 0xff9850, 1.2,  0xffc08a, 0x6a5078, 0,    1,    0);   // the golden hour
+  K(1185, 0xff7a48, 5.0,  0x8a7aa8, 0x58503c, 0.7,  0x9c728c, 0.0048, 0.7,  1, 0x353a80, 0xf2925a, 0xff7a3a, 1.0,  0xf4a070, 0x4a3c6a, 0.05, 0.95, 0);   // sunset
+  K(1230, 0x8ea6ff, 0,    0x5a5a98, 0x2e2c38, 0.6,  0x4a4672, 0.005,  0.5,  1, 0x161c48, 0x6a4a80, 0xc06a70, 0.6,  0x6a5a90, 0x1e2040, 0.5,  0.6,  0.3);  // the blue hour
+  K(1275, 0x8ea6ff, 0,    0x4a5c96, 0x232a3c, 0.85, 0x1e2640, 0.0042, 0.3,  1, 0x0b1230, 0x2a3566, 0x6f86c8, 0.3,  0x43507c, 0x171d34, 1,    0.58, 1);
+  K(1440, 0x8ea6ff, 0,    0x4a5c96, 0x232a3c, 0.85, 0x1e2640, 0.0042, 0.3,  1, 0x0b1230, 0x2a3566, 0x6f86c8, 0.3,  0x43507c, 0x171d34, 1,    0.58, 1);
+}
+const hemiLight = new THREE.HemisphereLight(0x9a9cc0, 0x6b6a44, 0.75); scene.add(hemiLight);   // light from the sky above and bounced up off the ground
+const MOON = new THREE.Vector3(Math.cos(-0.9) * Math.cos(0.66), Math.sin(0.66), Math.sin(-0.9) * Math.cos(0.66)).normalize(), MOON_COL = new THREE.Color(0x8ea6ff), EXPOSURE0 = renderer.toneMappingExposure;
+const moonDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,255,255,1)'], [0.16, 'rgba(240,244,255,1)'], [0.2, 'rgba(200,214,255,.3)'], [0.6, 'rgba(160,180,255,.06)'], [1, 'rgba(160,180,255,0)']]), color: new THREE.Color(1.5, 1.6, 1.9), transparent: true, depthWrite: false, fog: false, opacity: 0 })); moonDisc.scale.setScalar(120); scene.add(moonDisc);
+// the painted sky: a wash from horizon to zenith, the sun's glow, drifting clouds lit on their sunward side, stars after dark
+function skyNoise() { const P = 256, c = document.createElement('canvas'); c.width = c.height = P; const g = c.getContext('2d'), im = g.createImageData(P, P); let sd = 12345; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const acc = new Float32Array(P * P); for (let o = 0, amp = 0.5; o < 5; o++, amp *= 0.5) { const n = 4 << o, G = new Float32Array(n * n); for (let i = 0; i < n * n; i++) G[i] = r(); for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const fx = x / P * n, fy = y / P * n, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), a = G[(y0 % n) * n + x0 % n], b = G[(y0 % n) * n + (x0 + 1) % n], cc = G[((y0 + 1) % n) * n + x0 % n], d = G[((y0 + 1) % n) * n + (x0 + 1) % n]; acc[y * P + x] += (a + (b - a) * sx + (cc - a) * sy + (a - b - cc + d) * sx * sy) * amp; } }
+  for (let i = 0; i < P * P; i++) { const v = clamp(acc[i] / 0.97, 0, 1) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t; }
+const skyU = { uSun: { value: SUN.clone() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uGlowK: { value: 1 }, uLit: { value: new THREE.Color() }, uSh: { value: new THREE.Color() }, uStars: { value: 0 }, uOp: { value: 0 }, uTime: { value: 0 }, uNoise: { value: skyNoise() } };
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; }',
+  fragmentShader: `uniform vec3 uSun, uZen, uHor, uGlow, uLit, uSh; uniform float uGlowK, uStars, uOp, uTime; uniform sampler2D uNoise; varying vec3 vDir;
+    float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    void main(){ vec3 d = normalize(vDir); float h = clamp(d.y, 0.0, 1.0), s = max(dot(d, uSun), 0.0);
+      vec3 c = mix(uHor, uZen, pow(h, 0.5));
+      c += uGlow * uGlowK * (pow(s, 5.0) * 0.3 + pow(s, 48.0) * 0.5) * (0.35 + 0.65 * pow(1.0 - h, 2.0));   // the glow gathers low, round the sun
+      vec2 uv = d.xz / (d.y + 0.22) * 0.16 + uTime * vec2(0.0022, 0.0009);
+      float n = texture2D(uNoise, uv).r * 0.62 + texture2D(uNoise, uv * 2.6 + 0.37).r * 0.28 + texture2D(uNoise, uv * 6.3).r * 0.1;
+      float cover = smoothstep(0.5, 0.6, n) * smoothstep(0.03, 0.2, d.y);   // clouds with a painted edge, thinning to nothing at the horizon
+      vec2 toSun = normalize(uSun.xz + 1e-4) * 0.03; float n2 = texture2D(uNoise, uv - toSun).r * 0.62 + texture2D(uNoise, (uv - toSun) * 2.6 + 0.37).r * 0.28;
+      vec3 cc = mix(uSh, uLit, clamp((n2 + 0.045 - n) * 9.0 + 0.55, 0.0, 1.0)); cc += uGlow * uGlowK * pow(s, 8.0) * 0.25;
+      c = mix(c, cc, cover * 0.92);
+      vec3 sp = d * 230.0; vec3 q = floor(sp); vec3 sf = fract(sp) - 0.5; float st = step(0.9972, hash(q)) * (0.45 + 0.55 * hash(q + 3.1)) * smoothstep(0.34, 0.05, length(sf)); c += vec3(0.85, 0.9, 1.0) * st * uStars * smoothstep(0.02, 0.25, d.y) * (1.0 - cover) * 2.8;
+      gl_FragColor = vec4(c * 1.35, uOp);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+skyDome.renderOrder = -10; skyDome.frustumCulled = false; scene.add(skyDome);
+// the one lamp near you that is lit after dark
+SKY.lamp = new THREE.PointLight(0xffc48a, 0, 13, 1.5); scene.add(SKY.lamp);
+SKY.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, 'rgba(255,244,214,1)'], [0.12, 'rgba(255,214,150,.7)'], [0.4, 'rgba(255,170,90,.14)'], [1, 'rgba(255,150,70,0)']]), color: new THREE.Color(2.2, 1.8, 1.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 })); SKY.glow.scale.setScalar(0.9); scene.add(SKY.glow);
+const skyC = new THREE.Color(), skyL = (a, b, k) => a + (b - a) * k;
+function skyTick(t, dt, cam) {
+  const Ks = SKY.keys; let i = 1; while (i < Ks.length - 1 && t > Ks[i].t) i++; const a = Ks[i - 1], b = Ks[i], k = clamp((t - a.t) / (b.t - a.t), 0, 1);
+  // where the sun is: up at 0430, high in the south just after noon, down a little before 2000
+  const el = THREE.MathUtils.degToRad(-6 + 68 * Math.sin(Math.PI * (t - 240) / 980)), az = 0.785 + (t - 330) / 862 * 1.97, up = t > 240 && t < 1220;
+  if (up) SUN.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize(); else SUN.set(Math.cos(az), -0.2, Math.sin(az)).normalize();
+  const sunK = up ? clamp(el / 0.09, 0, 1) : 0, moon = skyL(a.moon, b.moon, k); SKY.sunK = sunK; SKY.night = clamp(1 - skyL(a.exp, b.exp, k), 0, 0.42) / 0.42;
+  if (sunK > 0.001) { LIGHT.copy(SUN); if (LIGHT.y < 0.06) { LIGHT.y = 0.06; LIGHT.normalize(); } sunLight.color.lerpColors(a.sun, b.sun, k); sunLight.intensity = skyL(a.sunI, b.sunI, k) * sunK; }
+  else { LIGHT.copy(MOON); sunLight.color.copy(MOON_COL); sunLight.intensity = 3.4 * moon; }
+  hemiLight.color.lerpColors(a.hSky, b.hSky, k); hemiLight.groundColor.lerpColors(a.hGnd, b.hGnd, k); hemiLight.intensity = skyL(a.hI, b.hI, k);
+  scene.fog.color.lerpColors(a.fog, b.fog, k); scene.fog.density = skyL(a.fogD, b.fogD, k); scene.environmentIntensity = skyL(a.env, b.env, k); renderer.toneMappingExposure = EXPOSURE0 * skyL(a.exp, b.exp, k);
+  skyU.uSun.value.copy(SUN); skyU.uZen.value.lerpColors(a.zen, b.zen, k); skyU.uHor.value.lerpColors(a.hor, b.hor, k); skyU.uGlow.value.lerpColors(a.glow, b.glow, k); skyU.uGlowK.value = skyL(a.glowK, b.glowK, k) * (0.3 + 0.7 * sunK);
+  skyU.uLit.value.lerpColors(a.cLit, b.cLit, k); skyU.uSh.value.lerpColors(a.cSh, b.cSh, k); skyU.uStars.value = skyL(a.stars, b.stars, k); skyU.uOp.value = skyL(a.dome, b.dome, k); skyU.uTime.value += dt; skyDome.visible = skyU.uOp.value > 0.003; skyDome.position.copy(cam);
+  sunDisc.position.copy(cam).addScaledVector(SUN, 1100); sunDisc.material.opacity = clamp((SUN.y + 0.03) / 0.06, 0, 1); sunDisc.scale.setScalar(skyL(300, 170, clamp(SUN.y / 0.6, 0, 1))); skyC.lerpColors(a.sun, b.sun, k); sunDisc.material.color.setRGB(2.2 + skyC.r * 2, 1.6 + skyC.g * 2, 1.0 + skyC.b * 2);
+  moonDisc.position.copy(cam).addScaledVector(MOON, 1100); moonDisc.material.opacity = moon; moonDisc.visible = moon > 0.01;
+  // after dark the lamp nearest you is lit, and its light slides to the next as you walk
+  const L = SKY.lamp, on = SKY.night; let best = null, bd = 196; if (on > 0.02) for (const p of SKY.lamps) { const d = (p[0] - cam.x) ** 2 + (p[2] - cam.z) ** 2; if (d < bd) { bd = d; best = p; } }
+  if (best) { if (L.intensity < 0.05) L.position.set(best[0], best[1], best[2]); else L.position.lerp(skyV.set(best[0], best[1], best[2]), 1 - Math.exp(-dt * 6)); }
+  L.intensity = skyL(L.intensity, best ? on * 20 * clamp((14 - Math.sqrt(bd)) / 5, 0, 1) : 0, 1 - Math.exp(-dt * 4)); SKY.glow.position.copy(L.position); SKY.glow.material.opacity = clamp(L.intensity / 8, 0, 1);
+}
+const skyV = new THREE.Vector3();
 // ---------- the trail and the ground ----------
 const WORLD = 720, SEG = LOW ? 200 : 300, EDGE = 322;
 const PEAK = { x: 10, z: -265 };
@@ -721,13 +799,26 @@ function buildRocks(gltfs) {
   });
 }
 
-// ---------- the far distance: three ranks of forested ridges fading into the haze ----------
+// ---------- the far distance: three ranks of wooded mountains, each with its own slopes, spurs and gullies, fading into the haze ----------
 function buildRidges() {
-  for (const [half, hgt, hex, fogK, seedK] of [[372, 96, 0x3f5a30, 0.62, 1], [540, 135, 0x4c6140, 0.5, 2], [800, 250, 0x566650, 0.4, 3]]) {
-    const N = 120, pos = [], col = [], c = new THREE.Color(hex), pt = (i, y) => { const a = i / N * 6.2832, r = half / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
-    const top = i => { const k = ((i % N) + N) % N; return hgt * (0.42 + 0.75 * fbm(k * 0.09 * seedK + seedK * 11, seedK * 3.7, 3)) + ((k & 1) ? hgt * 0.07 : 0); };
-    for (let i = 0; i < N; i++) { const a0 = pt(i, -45), a1 = pt(i + 1, -45), m0 = pt(i, top(i) * 0.55), m1 = pt(i + 1, top(i + 1) * 0.55), t0 = pt(i, top(i)), t1 = pt(i + 1, top(i + 1)); m0[0] *= 1.03; m0[2] *= 1.03; m1[0] *= 1.03; m1[2] *= 1.03; t0[0] *= 1.08; t0[2] *= 1.08; t1[0] *= 1.08; t1[2] *= 1.08;
-      for (const [q, k] of [[a0, 0.7], [m0, 0.85], [a1, 0.7], [a1, 0.7], [m0, 0.85], [m1, 0.85], [m0, 0.85], [t0, 1.05], [m1, 0.85], [m1, 0.85], [t0, 1.05], [t1, 1.05]]) { pos.push(q[0], q[1], q[2]); const j = k * (0.94 + 0.12 * hash(i * 13 + seedK, seedK * 7)); col.push(c.r * j, c.g * j, c.b * j); } }
+  for (const [half, hgt, lowHex, highHex, fogK, seedK, trees] of [[372, 100, 0x35522b, 0x73803f, 0.44, 1, 1100], [540, 155, 0x425c3b, 0x7c8658, 0.36, 2, 650], [800, 280, 0x4e6252, 0x93958a, 0.29, 3, 0]]) {
+    const N = 220, R = 7, pos = [], col = [], lo = new THREE.Color(lowHex), hi = new THREE.Color(highHex), c = new THREE.Color();
+    const at = (i, j) => {   // a point on the mountain: i round the horizon, j from its foot (0) up its face to the crest and a little down behind
+      const k = ((i % N) + N) % N, a = k / N * 6.2832, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), f = j / (R - 1), wrap = Math.sin(k / N * Math.PI);   // wrap: 0 at the seam, so both ends meet
+      const peak = hgt * (0.38 + 0.82 * lerp(fbm(k * 0.05 * seedK + seedK * 11, seedK * 3.7, 3), fbm(seedK * 11, seedK * 3.7, 3), 1 - Math.min(1, wrap * 8)));
+      const face = Math.sin(Math.min(1, f / 0.82) * Math.PI * 0.5), prof = f < 0.82 ? Math.pow(face, 1.15) : 1 - (f - 0.82) / 0.18 * 0.22;
+      const spur = (fbm(k * 0.36 + seedK * 5, j * 0.8 + seedK, 2) - 0.5) * hgt * 0.42 * Math.sin(f * Math.PI) * Math.min(1, wrap * 8);
+      const r = half * sq * (0.93 + f * 0.4) + (fbm(k * 0.27 + 9, j * 1.2 + seedK * 2, 2) - 0.5) * half * 0.06 * Math.sin(f * Math.PI) * Math.min(1, wrap * 8);
+      return [Math.cos(a) * r, -45 + (peak + 45) * prof + spur, Math.sin(a) * r];
+    };
+    const tri = (p, q, s, n) => { const hf = ((p[1] + q[1] + s[1]) / 3 + 45) / (hgt * 1.15 + 45), j = 0.9 + 0.2 * hash(n * 7 + seedK, seedK * 3); c.lerpColors(lo, hi, smooth(0.42, 1.0, hf)); for (const v of [p, q, s]) { pos.push(v[0], v[1], v[2]); col.push(c.r * j, c.g * j, c.b * j); } };
+    for (let i = 0; i < N; i++) for (let j = 0; j < R - 1; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) & 1) { tri(a, b, d, i * 31 + j); tri(b, e, d, i * 31 + j + 500); } else { tri(a, b, e, i * 31 + j); tri(a, e, d, i * 31 + j + 500); } }
+    for (let n = 0; n < trees; n++) {   // the nearer ranks carry trees you can pick out: small dark firs standing on the slopes
+      const i = hash(n, seedK * 17) * N, j = 0.6 + hash(n * 3 + 1, seedK * 5) * (R - 2.6), i0 = Math.floor(i), j0 = Math.floor(j), fi = i - i0, fj = j - j0, A = at(i0, j0), B = at(i0 + 1, j0), D = at(i0, j0 + 1), E = at(i0 + 1, j0 + 1);
+      const x = lerp(lerp(A[0], B[0], fi), lerp(D[0], E[0], fi), fj), y = Math.min(A[1], B[1], D[1], E[1]) + (Math.max(A[1], B[1], D[1], E[1]) - Math.min(A[1], B[1], D[1], E[1])) * 0.35, z = lerp(lerp(A[2], B[2], fi), lerp(D[2], E[2], fi), fj);
+      const s = (9 + hash(n * 5, seedK) * 9) * (seedK === 1 ? 1 : 1.25), rad = s * 0.3, a0 = hash(n * 9, 3) * 6.28, k = 0.5 + 0.22 * hash(n * 11, seedK);
+      for (let q = 0; q < 3; q++) { const a1 = a0 + q * 2.094, a2 = a0 + (q + 1) * 2.094, kk = k * (q === 0 ? 1.25 : q === 1 ? 0.95 : 0.75); for (const v of [[x + Math.cos(a1) * rad, y, z + Math.sin(a1) * rad], [x + Math.cos(a2) * rad, y, z + Math.sin(a2) * rad], [x, y + s, z]]) { pos.push(v[0], v[1], v[2]); col.push(lo.r * kk, lo.g * kk, lo.b * kk); } }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= ' + fogK.toFixed(2) + ';\n#endif'); };
@@ -779,15 +870,18 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   for (const px of [-0.43, 0.43]) for (const pz of [-0.96, 0.96]) put(bx(0.07, 1.9, 0.07), C.wood, bxc + px, fy + 0.95, bz + pz, 0, flat(0.9));
   for (const y of [0.5, 1.5]) { put(bx(0.92, 0.07, 1.98), C.wood, bxc, fy + y, bz, 0, flat(0.82)); put(cbox(0.84, 0.13, 1.88, 0.04), 0xd6cfb6, bxc, fy + y + 0.1, bz, 0, { lo: 0.85, hi: 1 }); bedding(bxc, fy + y + 0.16, bz, toward, { red: mine && y < 1 }); if (!(mine && y < 1)) beds.push({ x: bxc, y: fy + y + 0.16, z: bz, e: toward }); }
   if (mine) {   // your own bunk: a red-banded blanket, and a footlocker with your name on it whose lid lifts
-    const cz = bz + toward * 1.3, body = piece(() => { put(bx(0.9, 0.34, 0.5), 0x4d5433, 0, 0.17, 0, 0, { lo: 0.8, hi: 1.05 }); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.36, 0.52), 0x2f3326, sx, 0.17, 0); }); body.position.set(bxc, fy, cz); scene.add(body);
-    const lid = piece(() => { put(bx(0.92, 0.07, 0.52), 0x566038, 0, 0.035, toward * 0.26, 0, flat(1.05)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.08, 0.53), 0x2f3326, sx, 0.035, toward * 0.26); put(bx(0.1, 0.07, 0.03), 0xb9a467, 0, 0.0, toward * 0.53); }), hinge = new THREE.Group(); hinge.position.set(bxc, fy + 0.34, cz - toward * 0.26); hinge.add(lid); scene.add(hinge);
-    { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#4d5433'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#e4dcc0'; g.textAlign = 'center'; g.font = '600 30px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 43, 236); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
+    const cz = bz + toward * 1.3, body = piece(() => { put(bx(0.9, 0.34, 0.5), 0x8b6f48, 0, 0.17, 0, 0, { lo: 0.8, hi: 1.06 }); for (const ly of [0.115, 0.23]) put(bx(0.905, 0.008, 0.505), 0x5e4a2f, 0, ly, 0, 0, flat(1)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.36, 0.52), 0x2f3326, sx, 0.17, 0); }); body.position.set(bxc, fy, cz); scene.add(body);
+    const lid = piece(() => { put(bx(0.92, 0.07, 0.52), 0x9a7c52, 0, 0.035, toward * 0.26, 0, flat(1.05)); for (const sx of [-0.3, 0.3]) put(bx(0.06, 0.08, 0.53), 0x2f3326, sx, 0.035, toward * 0.26); put(bx(0.1, 0.07, 0.03), 0xb9a467, 0, 0.0, toward * 0.53); }), hinge = new THREE.Group(); hinge.position.set(bxc, fy + 0.34, cz - toward * 0.26); hinge.add(lid); scene.add(hinge);
+    { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#8b6f48'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#f3ecd6'; g.textAlign = 'center'; g.font = '700 38px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 46, 244); /* stencilled in white paint */ const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
+    { // and a white name card hung on the bunk's end, at eye height, so the bunk can be told from the door
+      const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#efe8d2'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#2b2a26'; g.lineWidth = 5; g.strokeRect(5, 5, 246, 86); g.fillStyle = '#23221f'; g.textAlign = 'center'; g.font = '700 40px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. MERCER', 128, 48, 230); g.font = '500 22px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('1st PLATOON', 128, 78, 230);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const card = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide })); card.position.set(bxc, fy + 1.32, bz + toward * 1.0); card.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(card); put(bx(0.94, 0.05, 0.03), C.wood, bxc, fy + 1.32, bz + toward * 0.985, 0, flat(0.9)); }
     home.bed = { x: bxc, z: bz }; home.chest = { x: bxc, z: cz }; home.lid = hinge; home.lidDir = toward; home.wake = { x: bxc + 1.18, z: bz - toward * 0.3, yaw: Math.PI / 2 };
     usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: bunkLabel, act: () => sleep() }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest() });
   } else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
-function lamp(x, y, z) { put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
+function lamp(x, y, z) { SKY.lamps.push([x, y - 0.12, z]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 function barracks(x, z) {   // a hut you can walk into: bunks down both walls, a stove, an open door on the parade-ground side
   const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z - W / 2 + T / 2, zb = z + W / 2 - T / 2, door = x - 1.1;
   put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy]);
@@ -972,9 +1066,10 @@ function bedding(cx, y, cz, e, o = {}) {   // a made bed on a surface at height 
   put(PILLOW, 0xe9e4d2, cx, y + 0.075, cz - e * 0.7, e * 0.07, { lo: 0.82, hi: 1.05, jit: 0.07 });
   if (o.red) put(cbox(0.83, 0.066, 0.2, 0.02), 0x8a2f26, cx, y + 0.031, cz + e * 0.62, 0, flat(1));
 }
-function locker(x, y, z, ry = 0) {   // a footlocker: lid, steel straps and corners, a brass hasp, a rope handle each end
+function locker(x, y, z, ry = 0) {   // a footlocker: a plain wooden box with a lid, iron straps, a brass hasp, a rope handle each end, the owner's card on the front
   const c = Math.cos(ry), s = Math.sin(ry), P = (g, hex, lx, ly, lz, o) => put(g, hex, x + lx * c + lz * s, y + ly, z - lx * s + lz * c, ry, o);
-  P(cbox(0.78, 0.28, 0.42, 0.02), 0x4d5433, 0, 0.14, 0, { lo: 0.8, hi: 1.04 }); P(cbox(0.8, 0.085, 0.44, 0.022), 0x586039, 0, 0.325, 0, { lo: 0.95, hi: 1.08 }); P(bx(0.79, 0.012, 0.43), 0x23261a, 0, 0.281, 0, flat(1));
+  P(cbox(0.78, 0.28, 0.42, 0.02), 0x8b6f48, 0, 0.14, 0, { lo: 0.8, hi: 1.06 }); P(cbox(0.8, 0.085, 0.44, 0.022), 0x9a7c52, 0, 0.325, 0, { lo: 0.95, hi: 1.1 }); P(bx(0.79, 0.012, 0.43), 0x3a2c1c, 0, 0.281, 0, flat(1));
+  for (const ly of [0.095, 0.19]) P(bx(0.785, 0.008, 0.425), 0x5e4a2f, 0, ly, 0, flat(1));   // the joins between its boards
   for (const sx of [-0.26, 0.26]) { P(bx(0.05, 0.375, 0.45), 0x2f3326, sx, 0.186, 0, flat(1)); P(bx(0.05, 0.012, 0.45), 0x2f3326, sx, 0.372, 0, flat(1.2)); }
   P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, -0.222, flat(1.1)); P(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.27, 0.222, flat(1.1)); for (const sd of [-1, 1]) P(bx(0.02, 0.035, 0.2), 0x2a261e, sd * 0.4, 0.2, 0, flat(1));
   P(bx(0.3, 0.07, 0.008), 0xd8d2b8, -0.02, 0.13, -0.213, flat(1)); P(bx(0.3, 0.07, 0.008), 0xd8d2b8, 0.02, 0.13, 0.213, flat(1));
@@ -1143,7 +1238,7 @@ function buildCamp() {
 }
 
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
-const UNI = { jacket: 0x7d7247, trousers: 0x746a42, helmet: 0x414a2a, boots: 0x4d301d, web: 0xb3a473, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
+const UNI = { jacket: 0x80754a, trousers: 0x6d633d, helmet: 0x414a2a, boots: 0x55341f, web: 0xc0b27e, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
 const SLEEP_R = [864, 416, 160, 140];   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
@@ -1152,8 +1247,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
   const line = (pts, col, lw, alpha = 1) => { g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); if (pts.length === 3) g.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]); else for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); g.globalAlpha = 1; };
   const soft = (x, y, r, col, alpha, sy = 1) => { g.save(); g.translate(x, y); g.scale(1, sy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = alpha; g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); g.globalAlpha = 1; };
   const band = (x, y, w, h, c0, c1, vertical = true) => { const gr = vertical ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(x, y, w, h); };
-  const seam = (pts, base, lw = 2.4) => { line(pts, css(base, 0.42), lw, 0.9); line(pts.map(([x, y]) => [x + 1.6, y + 1.6]), css(base, 1.45), lw * 0.5, 0.55); };
-  const fold = (x0, y0, x1, y1, bend, base, lw = 5) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend; line([[x0, y0], [mx, my], [x1, y1]], css(base, 0.5), lw, 0.5); line([[x0 + 2, y0 + lw * 0.8], [mx + 2, my + lw * 0.8], [x1 + 2, y1 + lw * 0.8]], css(base, 1.5), lw * 0.6, 0.35); };
+  const seam = (pts, base, lw = 2.4) => { line(pts.map(([x, y]) => [x - 1, y + 2.4]), '#000', lw * 2.6, 0.13); line(pts, css(base, 0.38), lw, 0.95); line(pts.map(([x, y]) => [x + 1.6, y + 1.6]), css(base, 1.45), lw * 0.5, 0.55); };
+  const fold = (x0, y0, x1, y1, bend, base, lw = 5) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend; line([[x0, y0 - lw * 0.5], [mx, my - lw * 0.5], [x1, y1 - lw * 0.5]], '#000', lw * 2.4, 0.12); line([[x0, y0], [mx, my], [x1, y1]], css(base, 0.42), lw, 0.62); line([[x0 + 2, y0 + lw * 0.85], [mx + 2, my + lw * 0.85], [x1 + 2, y1 + lw * 0.85]], css(base, 1.62), lw * 0.62, 0.5); };
   const button = (x, y, r, base) => { g.fillStyle = css(base, 0.4); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = css(base, 1.7); g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.4, 0, 7); g.fill(); };
   const rrect = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const pocket = (x, y, w, h, base, flap = 0.34) => {   // a bellows pocket: body, shadow beneath, flap with a snap
@@ -1161,6 +1256,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     band(x, y + h * 0.55, w, h * 0.45, 'rgba(0,0,0,0)', 'rgba(0,0,0,.22)'); g.strokeStyle = css(base, 0.42); g.lineWidth = 2.2; rrect(x, y, w, h, 6); g.stroke(); line([[x + w / 2, y + h * flap], [x + w / 2, y + h - 4]], css(base, 0.6), 1.6, 0.6);
     g.fillStyle = css(base, 1.16); g.beginPath(); g.moveTo(x - 2, y - 2); g.lineTo(x + w + 2, y - 2); g.lineTo(x + w + 2, y + h * flap * 0.8); g.lineTo(x + w / 2, y + h * flap * 1.15); g.lineTo(x - 2, y + h * flap * 0.8); g.closePath(); g.fill(); g.strokeStyle = css(base, 0.42); g.lineWidth = 2; g.stroke(); button(x + w / 2, y + h * flap * 0.72, 3.4, base);
   };
+  const punch = (R, a = 0.5) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.drawImage(cv, R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3]); g.globalCompositeOperation = 'screen'; g.globalAlpha = a * 0.09; g.fillStyle = '#ffe9c0'; g.fillRect(R[0], R[1], R[2], R[3]); g.restore(); };
   const region = (R, base, fn, mott = 26) => { g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); fn(R[2], R[3]); g.restore(); };
   const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
     web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48], sleep: SLEEP_R };   // the layers that stand off the body; and his face asleep, for the man in his cot
@@ -1181,7 +1277,9 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     band(0, 0, w, h * 0.5, 'rgba(255,240,200,.2)', 'rgba(255,240,200,0)'); band(0, Y(0.62), w, Y(0.19) - Y(0.62), 'rgba(0,0,0,0)', 'rgba(0,0,0,.2)');
     for (const x of [128, 384]) { soft(x, Y(0.72), 70, '#000', 0.34, 1.8); for (let i = 0; i < 4; i++) fold(x - 34 + i * 6, Y(0.8) + i * 16, x + 30, Y(0.76) + i * 22, 0.18, J, 4); }
     for (let i = 0; i < 5; i++) { const y = Y(0.4) - i * 9, x0 = 150 + rr() * 30; fold(x0, y, x0 + 80 + rr() * 50, y + 4 - rr() * 8, 0.1 * (i % 2 ? 1 : -1), J, 4); const x1 = 30 + rr() * 40; fold(x1, y - 3, x1 + 70, y + 3, 0.08, J, 4); fold(512 - x1 - 70, y - 3, 512 - x1, y + 3, -0.08, J, 4); }
-    seam([[256, Y(0.2)], [256, Y(0.9)]], J, 3); for (let i = 0; i < 5; i++) button(256, Y(0.36 + i * 0.105), 4, J);
+    band(0, 0, w, h * 0.34, 'rgba(255,240,200,.16)', 'rgba(255,240,200,0)'); for (const x of [128, 384]) soft(x, Y(0.5), 64, '#000', 0.26, 2.6);   // light on the shoulders and chest, shade down the flanks
+    for (let x = 14; x < w; x += 20 + rr() * 12) { const x1 = x + (rr() - 0.5) * 9; fold(x, Y(0.345), x1, Y(0.345) - 30 - rr() * 22, 0.04, J, 4); }   // the jacket gathered by the belt
+    g.fillStyle = css(J, 1.13); g.fillRect(256 - 9, Y(0.9), 18, Y(0.2) - Y(0.9)); line([[256 - 9, Y(0.9)], [256 - 9, Y(0.2)]], css(J, 0.4), 2.6, 0.95); line([[256 + 9, Y(0.9)], [256 + 9, Y(0.2)]], css(J, 0.4), 2.6, 0.95); line([[256 + 12, Y(0.9)], [256 + 12, Y(0.2)]], '#000', 6, 0.16); line([[256 - 6, Y(0.9)], [256 - 6, Y(0.2)]], css(J, 1.6), 1.6, 0.5); for (let i = 0; i < 5; i++) button(256, Y(0.36 + i * 0.105), 4.6, J);
     for (const s of [-1, 1]) { g.fillStyle = 'rgba(0,0,0,.16)'; rrect(256 + s * 28 - 21, 70, 42, 90, 7); g.fill(); soft(256 + s * 28, 152, 30, '#000', 0.26, 0.6); }   // the chest pockets stand off the jacket: their shadow lies on it
     seam([[0, Y(0.2)], [512, Y(0.2)]], J, 3);
     // collar and the undershirt at the throat
@@ -1202,7 +1300,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (let i = 0; i < 5; i++) fold(70 + rr() * 14, 150 + i * 12, 154 - rr() * 14, 146 + i * 13, 0.22 * (i % 2 ? 1 : -1), J, 4.5); for (let i = 0; i < 3; i++) fold(88, 262 + i * 14, 140, 268 + i * 13, -0.2, J, 4);
     for (const x of [0, w]) { g.fillStyle = css(UNI.patch, 1.05); g.beginPath(); g.ellipse(x, 182, 34, 50, 0, 0, 7); g.fill(); g.strokeStyle = css(UNI.patch, 0.5); g.lineWidth = 2.2; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = css(UNI.patch, 1.5); g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, 182, 28, 44, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     if (o.rank !== 'none') { const n = o.rank === 'sgt' ? 3 : o.rank === 'cpl' ? 2 : 1; g.fillStyle = css(0x3c4426); rrect(56 - 24, 96 - n * 13 - 8, 48, n * 13 + 24, 5); g.fill(); for (let i = 0; i < n; i++) line([[56 - 15, 104 - i * 13], [56, 90 - i * 13], [56, 90 - i * 13], [56 + 15, 104 - i * 13]], css(0xcfc48f), 4, 1); }   // rank on the sleeve
-    g.fillStyle = css(J, 0.8); g.fillRect(0, h - 44, w, 44); seam([[0, h - 44], [w, h - 44]], J, 2.6); button(40, h - 22, 4, J); band(0, h - 12, w, 12, 'rgba(0,0,0,0)', 'rgba(0,0,0,.4)');
+    for (let i = 0; i < 3; i++) fold(-4, 196 + i * 17, w + 4, 200 + i * 16, 0.05 * (i % 2 ? 1 : -1), J, 5.5); band(0, h - 74, w, 30, 'rgba(0,0,0,0)', 'rgba(0,0,0,.34)');   // the sleeve bunched at the elbow, and its shadow where the cuff grips it
+    g.fillStyle = css(J, 0.86); g.fillRect(0, h - 44, w, 44); band(0, h - 44, w, 44, 'rgba(255,240,200,.2)', 'rgba(0,0,0,.2)'); seam([[0, h - 44], [w, h - 44]], J, 3); line([[0, h - 40], [w, h - 40]], css(J, 1.65), 2, 0.6); button(40, h - 22, 4.4, J); band(0, h - 12, w, 12, 'rgba(0,0,0,0)', 'rgba(0,0,0,.5)');
   });
   // trouser leg: hip at the top, bloused into the boot at the bottom; cargo pocket on the outer side, a canvas patch on the knee
   region(A.leg, UNI.trousers, (w, h) => {
@@ -1213,7 +1312,8 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (const x of [0, w]) for (let i = 0; i < 4; i++) fold(x - 50, 300 + i * 13, x + 50, 304 + i * 12, 0.1 * (i % 2 ? 1 : -1), T, 4.5);
     for (let i = 0; i < 4; i++) fold(100 + rr() * 20, 60 + i * 22, 190 - rr() * 20, 52 + i * 24, 0.16, T, 4.5); for (let i = 0; i < 3; i++) fold(104, 420 + i * 20, 186, 430 + i * 18, -0.14, T, 4);
     for (let x = 8; x < w; x += 15) { const y0 = h * 0.82 + rr() * 10; line([[x, y0], [x + (rr() - 0.5) * 6, h * 0.94]], css(T, 0.5), 3, 0.55); line([[x + 4, y0 + 4], [x + 4, h * 0.94]], css(T, 1.4), 1.6, 0.3); }
-    band(0, h * 0.9, w, h * 0.1, 'rgba(0,0,0,.1)', 'rgba(0,0,0,.6)');
+    soft(144, 150, 60, '#ffe9c0', 0.16, 2.6); for (let i = 0; i < 3; i++) fold(-4, 262 + i * 16, w + 4, 266 + i * 15, 0.04 * (i % 2 ? 1 : -1), T, 5.5); band(0, h * 0.74, w, h * 0.1, 'rgba(0,0,0,0)', 'rgba(255,240,200,.14)');   // light on the thigh, the cloth bunched at the knee, the blouse swelling over the boot
+    band(0, h * 0.9, w, h * 0.1, 'rgba(0,0,0,.1)', 'rgba(0,0,0,.66)');
   }, 34);
   // jump boot: the laced shaft in the top half, the foot (toe cap, sole) below
   region(A.boot, UNI.boots, (w, h) => {
@@ -1225,6 +1325,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     line([[40, hh + hh * 0.7], [112, hh + hh * 0.6], [w - 40, hh + hh * 0.7]], css(B, 0.42), 3); line([[42, hh + hh * 0.7 + 4], [112, hh + hh * 0.6 + 4], [w - 42, hh + hh * 0.7 + 4]], css(B, 1.6), 1.6, 0.5); soft(112, hh + hh * 0.86, 44, '#fff', 0.2, 0.6);
     for (let y = hh + 8; y < hh + hh * 0.5; y += 15) { line([[112 - 14, y], [112 + 14, y + 10]], css(0x2a1c12), 2.4); line([[112 + 14, y], [112 - 14, y + 10]], css(0xb49a72), 2, 0.9); }
   });
+  for (const R of [A.torso, A.arm, A.leg]) punch(R, 0.5); punch(A.boot, 0.4); punch(A.pack, 0.35); punch(A.pouch, 0.35); punch(A.helmet, 0.3);
   // ---- the layers that stand off the body: each is painted lit from above, with the shadow it throws painted beneath it ----
   const pocketFace = (R, base, deep) => region(R, base, (w, h) => {
     const fh = h * 0.4; g.fillStyle = css(base, 1.06); g.fillRect(0, 0, w, h); band(0, fh, w, h - fh, 'rgba(255,240,200,.1)', 'rgba(0,0,0,.3)');
@@ -1255,6 +1356,7 @@ function paintTrooper(o = {}) {   // o: { uni, seed, tee, cap, bare, web, rank, 
     for (const s of [-1, 1]) { line([[c + s * 15, 0], [c + s * 5, h]], css(J, 0.4), 3, 0.9); line([[c + s * 34, 4], [c + s * 20, h - 5]], css(J, 0.5), 1.6, 0.5); }
     g.setLineDash([4, 4]); line([[0, h - 8], [w, h - 8]], css(J, 1.5), 1.2, 0.5); g.setLineDash([]); g.fillStyle = css(J, 0.5); g.fillRect(0, h - 4, w, 4); line([[0, 2], [w, 2]], css(J, 1.6), 2, 0.5);
   }, 8);
+  for (const R of [A.skirt, A.cpocket, A.cargo, A.collar, A.belt]) punch(R, 0.45);
   { const R = A.web, W = UNI.web, [x0, y0, w, h] = R;   // the suspenders, on a clear layer that rides just off the jacket: only the straps are there
     g.fillStyle = css(UNI.jacket); g.fillRect(x0 - 16, y0 - 16, w + 32, h + 32); g.clearRect(x0, y0, w, h);
     if (o.web !== false && !o.tee) { g.save(); g.translate(x0, y0); for (const u of [(256 - 58) / 512, (256 + 58) / 512, 70 / 512, (512 - 70) / 512]) { const x = u * w;
@@ -1371,19 +1473,19 @@ function buildTrooper(gltf) {
   if (shape !== 'bare') {   // the jacket's own layers: its skirt hanging over the trousers, the belt cinching it, the collar, the chest and skirt pockets
     const legW = q => { const lat = gA.subVectors(q, hips.o).dot(right) / U, yv = gA.dot(hips.Y) / U; return [B(lat > 0 ? 'RightUpLeg' : 'LeftUpLeg'), 0.62 * clamp(Math.abs(lat) / 0.06, 0, 1) * clamp((0.03 - yv) / 0.14, 0, 1)]; };   // the skirt swings with the thigh beneath it
     tube([{ f: hips, y: -0.112, w: 0.232, d: 0.165, v: 0, wk: legW }, { f: hips, y: -0.117, w: 0.25, d: 0.181, v: 0.05, wk: legW }, { f: hips, y: -0.04, w: 0.24, d: 0.171, v: 0.6, wk: legW }, { f: hips, y: 0.03, w: 0.221, d: 0.157, v: 1, b2: B('Spine'), k2: 0.2 }], A.skirt, { n: 16, caps: [false, false] });
-    tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.231, d: 0.166, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.228, d: 0.164, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
+    tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.238, d: 0.172, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.235, d: 0.17, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
     const NK = { b2: B('Neck'), k2: 0.4, oz: -0.012 };
-    tube([{ f: sp2, y: sp2.L + 0.012, w: 0.13, d: 0.114, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.05, w: 0.1, d: 0.1, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.064, w: 0.091, d: 0.093, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.06, w: 0.074, d: 0.079, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
+    tube([{ f: sp2, y: sp2.L + 0.008, w: 0.142, d: 0.122, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.052, w: 0.106, d: 0.104, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.07, w: 0.095, d: 0.097, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.066, w: 0.075, d: 0.08, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
     const chest = lerpWD([[-0.09, 0.228, 0.155], [0, 0.256, 0.166], [sp2.L * 0.5, 0.282, 0.17], [sp2.L * 0.92, 0.262, 0.142]]), skirt = lerpWD([[-0.117, 0.25, 0.181], [-0.04, 0.24, 0.171], [0.03, 0.221, 0.157]]);
     for (const s of [-1, 1]) { const a = (x) => Math.PI + s * x;
-      panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.013, A.cpocket); panel(sp2, chest, a(0.115), a(0.565), 0.052, 0.094, 0.021, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
-      panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.014, A.cargo, { wk: legW }); panel(hips, skirt, a(0.185), a(0.715), -0.054, -0.018, 0.022, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
+      panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.021, A.cpocket); panel(sp2, chest, a(0.11), a(0.57), 0.05, 0.095, 0.032, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
+      panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.023, A.cargo, { wk: legW }); panel(hips, skirt, a(0.18), a(0.72), -0.054, -0.017, 0.034, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
   }
   if (shape === 'helmet') {
   // the suspenders: a second skin a finger's width off the jacket, clear except for the straps
-  { const off = 0.011, T = (f, y, w, d, v, x = {}) => ({ f, y, w: w + off, d: d + off, v: (v - 0.3) / 0.7, ...x });
+  { const off = 0.017, T = (f, y, w, d, v, x = {}) => ({ f, y, w: w + off, d: d + off, v: (v - 0.3) / 0.7, ...x });
     tube([T(hips, 0.06, 0.212, 0.15, 0.3, { b2: B('Spine'), k2: 0.3 }), T(sp0, 0.04, 0.2, 0.145, 0.4, { b2: B('Spine1'), k2: 0.3 }), T(sp1, 0.03, 0.228, 0.155, 0.52, { b2: B('Spine2'), k2: 0.3 }), T(sp2, 0, 0.256, 0.166, 0.64), T(sp2, sp2.L * 0.5, 0.282, 0.17, 0.78), T(sp2, sp2.L * 0.92, 0.262, 0.142, 0.9), T(sp2, sp2.L + 0.03, 0.15, 0.11, 0.98)], A.web, { n: 16, caps: [false, false] }); }
-  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.184, 0.066, 0.1, 0.044, A.pouch);
+  for (const x of [-0.16, -0.075, 0.075, 0.16]) block(hips, x, 0.03, -0.19, 0.066, 0.1, 0.044, A.pouch);
   tube([{ f: hips, y: -0.1, w: 0.03, d: 0.03, v: 1, ox: 0.226, oz: 0.085 }, { f: hips, y: -0.085, w: 0.056, d: 0.044, v: 0.85, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.04, w: 0.062, d: 0.048, v: 0.2, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.065, w: 0.036, d: 0.034, v: 0.12, ox: 0.226, oz: 0.085 }, { f: hips, y: 0.09, w: 0.022, d: 0.022, v: 0.04, ox: 0.226, oz: 0.085 }], A.canteen, { n: 8, down: true });
   block(sp2, 0, sp2.L * 0.02, 0.215, 0.28, 0.27, 0.12, A.pack, { taper: 0.92 });
   }
@@ -1399,17 +1501,17 @@ function buildTrooper(gltf) {
   // arms: shoulder to cuff in one piece, bending at the elbow; big hands
   for (const s of ['Left', 'Right']) {
     const ua = frame(s + 'Arm', s + 'ForeArm'), fa = frame(s + 'ForeArm', s + 'Hand'), hd = frame(s + 'Hand', bi[s + 'HandMiddle1'] !== undefined ? s + 'HandMiddle1' : J(s + 'Hand').add(fa.Y.clone().multiplyScalar(U * 0.09))), m = s === 'Right';
-    tube([{ f: ua, y: -0.085, w: 0.06, d: 0.06, v: 0 }, { f: ua, y: -0.015, w: 0.108, d: 0.108, v: 0.07 }, { f: ua, y: 0.08, w: 0.098, d: 0.098, v: 0.2 }, { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.084, d: 0.084, v: 0.6 }, { f: fa, y: fa.L - 0.065, w: 0.064, d: 0.064, v: 0.86 }, { f: fa, y: fa.L - 0.06, w: 0.073, d: 0.073, v: 0.88 }, { f: fa, y: fa.L + 0.005, w: 0.071, d: 0.071, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
+    tube([{ f: ua, y: -0.085, w: 0.06, d: 0.06, v: 0 }, { f: ua, y: -0.015, w: 0.114, d: 0.114, v: 0.07 }, { f: ua, y: 0.08, w: 0.102, d: 0.102, v: 0.2 }, { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.09, d: 0.09, v: 0.6 }, { f: fa, y: fa.L - 0.09, w: 0.068, d: 0.068, v: 0.855 }, { f: fa, y: fa.L - 0.084, w: 0.083, d: 0.083, v: 0.88 }, { f: fa, y: fa.L + 0.004, w: 0.08, d: 0.08, v: 0.985, b2: B(s + 'Hand'), k2: 0.3 }, { f: fa, y: fa.L + 0.008, w: 0.06, d: 0.06, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
     tube([{ f: hd, y: -0.02, w: 0.032, d: 0.052, v: 0 }, { f: hd, y: 0.085, w: 0.036, d: 0.07, v: 0.4 }, { f: hd, y: 0.17, w: 0.03, d: 0.064, v: 0.8 }, { f: hd, y: 0.225, w: 0.017, d: 0.042, v: 1 }], A.hand, { n: 10, down: true });
     tube([{ f: hd, y: 0.03, w: 0.02, d: 0.022, v: 0.1, oz: -0.062 }, { f: hd, y: 0.085, w: 0.019, d: 0.02, v: 0.5, oz: -0.082 }, { f: hd, y: 0.13, w: 0.012, d: 0.013, v: 0.9, oz: -0.09 }], A.skin, { n: 6 });
   }
   // legs: hip to the bloused cuff in one piece, bending at the knee; heavy jump boots
   for (const s of ['Left', 'Right']) {
     const th = frame(s + 'UpLeg', s + 'Leg'), sh = frame(s + 'Leg', s + 'Foot'), ft = frame(s + 'Foot', s + 'ToeBase', up), toe = frame(s + 'ToeBase', bi[s + 'Toe_End'] !== undefined ? s + 'Toe_End' : J(s + 'ToeBase').add(fwd.clone().multiplyScalar(U * 0.08)), up), m = s === 'Right';
-    tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.11, d: 0.116, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.092, d: 0.096, v: 0.46 }, { f: sh, y: 0, w: 0.088, d: 0.094, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.092, d: 0.1, v: 0.6 }, { f: sh, y: sh.L * 0.44, w: 0.098, d: 0.104, v: 0.84 }, { f: sh, y: sh.L * 0.53, w: 0.074, d: 0.078, v: 0.96 }], A.leg, { n: 14, down: true, mirror: m });
-    { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.11, 0.116], [th.L - 0.04, 0.092, 0.096]]);
-      panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.019, A.cargo, { down: true }); panel(th, thigh, ao - 0.65, ao + 0.65, th.L * 0.27, th.L * 0.45, 0.027, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
-    tube([{ f: sh, y: sh.L * 0.5, w: 0.076, d: 0.08, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.083, d: 0.087, v: 0.03 }, { f: sh, y: sh.L * 0.8, w: 0.068, d: 0.074, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
+    tube([{ f: th, y: -0.09, w: 0.1, d: 0.11, v: 0 }, { f: th, y: 0.05, w: 0.128, d: 0.134, v: 0.1 }, { f: th, y: th.L * 0.55, w: 0.116, d: 0.122, v: 0.3 }, { f: th, y: th.L - 0.04, w: 0.096, d: 0.1, v: 0.46 }, { f: sh, y: 0, w: 0.09, d: 0.096, v: 0.5, b2: B(s + 'UpLeg'), k2: 0.5 }, { f: sh, y: 0.085, w: 0.096, d: 0.104, v: 0.6 }, { f: sh, y: sh.L * 0.36, w: 0.104, d: 0.11, v: 0.78 }, { f: sh, y: sh.L * 0.46, w: 0.114, d: 0.12, v: 0.88 }, { f: sh, y: sh.L * 0.515, w: 0.1, d: 0.104, v: 0.94 }, { f: sh, y: sh.L * 0.535, w: 0.072, d: 0.076, v: 0.97 }], A.leg, { n: 14, down: true, mirror: m });
+    { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.116, 0.122], [th.L - 0.04, 0.096, 0.1]]);
+      panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.03, A.cargo, { down: true }); panel(th, thigh, ao - 0.66, ao + 0.66, th.L * 0.27, th.L * 0.45, 0.042, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
+    tube([{ f: sh, y: sh.L * 0.5, w: 0.074, d: 0.078, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.09, d: 0.094, v: 0.03 }, { f: sh, y: sh.L * 0.585, w: 0.088, d: 0.092, v: 0.085 }, { f: sh, y: sh.L * 0.595, w: 0.078, d: 0.083, v: 0.1 }, { f: sh, y: sh.L * 0.8, w: 0.07, d: 0.076, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
     // the boot is one stiff piece: its foot is carried by the lower leg like its shaft, with no joint at the ankle
     { const lv = { ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
@@ -2019,8 +2121,8 @@ function dayState() {
   DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
   if (sleepers.all && sleepers.all.visible !== DAY.night) sleepers.all.visible = DAY.night;
 }
-function dayTint() {   // dusk warms the picture, night washes it blue; the middle of the day is left alone
-  if (LOOK) return;   // the look test lights its own night
+function dayTint() {   // the day is lit by the sun and the night by the moon now (see the sky); nothing is washed over the picture any more
+  if (DAY.tint) { DAY.tint = ''; $('night').style.background = 'transparent'; } return;
   const t = DAY.t, ramp = (a, b) => clamp((t - a) / (b - a), 0, 1), night = inCamp() ? (t < 400 ? 1 - ramp(300, 350) : ramp(1170, 1300)) : 0, warm = inCamp() ? Math.max(ramp(1080, 1170) * (1 - ramp(1170, 1260)), ramp(305, 345) * (1 - ramp(345, 400))) : 0;
   const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
   if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }
@@ -2549,19 +2651,17 @@ function lookBuild() {
 }
 function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where]; const p = player; LT.at = where; if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */ Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); lookCaption(text); for (const d of doors) d.open = true; }
 function lookCaption(text) { $('objK').textContent = 'Look test \u00B7 ' + (LT.night ? 'night' : 'day'); $('objV').textContent = text || LOOK_SPOTS[LT.at][4]; $('objSteps').textContent = ''; if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(178, $('objV').getBoundingClientRect().bottom + 14)) + 'px' : ''; }   // on a tall screen the buttons sit under the caption, however many lines it runs to
-function lookNight(on) { LT.night = on; DAY.t = on ? 1352 : 1140; daySnap(); beacon.visible = false; lookCaption(); if (LT.bar) LT.bar.lastChild.textContent = on ? 'Day' : 'Night'; }
+function lookNight(on) { LT.night = on; DAY.t = on ? 1352 : 660; daySnap(); beacon.visible = false; lookCaption(); if (LT.bar) LT.bar.lastChild.textContent = on ? 'Day' : 'Night'; }
 function lookStart() {   // straight into camp, clock stopped, nothing saved
-  save = fixSave(blank()); DAY.rate = 0; DAY.t = 1140; beginRoam(); start(); LT.e0 = renderer.toneMappingExposure; LT.sun0 = sunLight.color.clone(); LT.fog0 = scene.fog.color.clone(); lookNight(false); lookGo('faces');
+  save = fixSave(blank()); DAY.rate = 0; DAY.t = 660; beginRoam(); start(); LT.e0 = renderer.toneMappingExposure; LT.sun0 = sunLight.color.clone(); LT.fog0 = scene.fog.color.clone(); lookNight(false); lookGo('faces');
   if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['Faces', () => lookGo('faces')], ['New tent', () => lookGo('calm')], ['Current tent', () => lookGo('old')], ['Night', () => lookNight(!LT.night)]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); b.blur(); }; bar.append(b); } document.body.append(bar); }
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookGo('faces'); if (e.code === 'Digit2') lookGo('calm'); if (e.code === 'Digit3') lookGo('old'); if (e.code === 'Digit4') lookNight(!LT.night); });
 const lookMoon = new THREE.Color(0x8ea6ff), lookFog = new THREE.Color(0x39415e);
 function lookStep(dt) {   // night as light, not as a wash over the picture: the sun goes down to a moon, and the lantern comes up
   if (!LT.sun0) return; const k = LT.k = lerp(LT.k, LT.night ? 1 : 0, 1 - Math.exp(-dt * 2.2));
-  renderer.toneMappingExposure = LT.e0 * lerp(1, 0.3, k); sunLight.intensity = lerp(7.5, 1.5, k); sunLight.color.lerpColors(LT.sun0, lookMoon, k); scene.fog.color.lerpColors(LT.fog0, lookFog, k);
-  scene.environmentIntensity = lerp(0.95, 0.5, k); scene.backgroundIntensity = lerp(0.62, 0.2, k); sunDisc.material.opacity = 1 - k;
   const inside = Math.abs(camP.x - 72) < 2.5 && Math.abs(camP.z - 36) < 2.5;   // the canvas only glows for someone outside it
-  LT.lamp.intensity = k * 15; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
+  LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05;   /* the tent's lamp is lit by the game's own night now */ LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   if (LT.bar) LT.bar.classList.toggle('hidden', mode !== 'play');
 }
 // ---------- camp life that runs whether or not you are playing: trucks, smoke, birds, the targets ----------
@@ -2600,7 +2700,7 @@ function update(dt) {
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = -d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
-  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); if (LOOK) lookStep(dt);
+  if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
   if (mode === 'play') {
@@ -2687,6 +2787,7 @@ function update(dt) {
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
   updateMen(dt);
 }
+const homeTag = document.createElement('div'); homeTag.className = 'ntag hidden'; homeTag.textContent = 'Your bunk'; $('tags').appendChild(homeTag);
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });
 function render() {
   const p = player, hs = Math.hypot(p.vx, p.vz);
@@ -2699,10 +2800,10 @@ function render() {
     gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
   camera.updateMatrixWorld(); camP.copy(camera.position);
-  followShadow(camP); sunDisc.position.copy(camP).addScaledVector(SUN, 1100);
+  followShadow(camP, LIGHT);
   updateGrass(camP.x, camP.z);
   updateForest(camera);
-  sunVU.value.copy(SUN).transformDirection(camera.matrixWorldInverse);
+  sunVU.value.copy(LIGHT).transformDirection(camera.matrixWorldInverse);
   // the marker over the objective, and name tags over the men standing close in front of you
   const mk = $('mark');
   if (beacon.visible && mode === 'play') {
@@ -2716,6 +2817,9 @@ function render() {
     const el = tagPool[nt++]; if (el.textContent !== s.name) el.textContent = s.name; el.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; el.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; el.classList.remove('hidden');
   }
   for (; nt < 6; nt++) tagPool[nt].classList.add('hidden');
+  { const h = home.bed, t = homeTag; let on = false;   // your own bunk is labelled when you are in the room with it
+    if (h && mode === 'play' && Math.hypot(h.x - p.x, h.z - p.z) < 9 && Math.abs(floorAt(p.x, p.z) - floorAt(h.x, h.z)) < 0.5) { tmpV.set(h.x, floorAt(h.x, h.z) + 1.05, h.z).project(camera); if (tmpV.z < 1 && Math.abs(tmpV.x) < 0.96 && Math.abs(tmpV.y) < 0.92) { on = true; t.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; t.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; } }
+    t.classList.toggle('hidden', !on); }
   if (composer) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
 }
 
