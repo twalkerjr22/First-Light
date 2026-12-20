@@ -22,7 +22,7 @@ const KINDS = {   // preset and target height in metres
   oak: { preset: 'Oak Large', h: 12.5, seed: 77, cw: 0.6, ch: 0.6, tr: 0.03, limbs: 3 }, ash: { preset: 'Ash Large', h: 13.5, seed: 31, cw: 0.47, ch: 0.62, tr: 0.026, limbs: 2 }, aspen: { preset: 'Aspen Medium', h: 9, seed: 5, tint: 0x9db36a, cw: 0.4, ch: 0.62, tr: 0.024, limbs: 2 },   // cw, ch: the crown's width and height as shares of the tree's height; tr: the trunk's foot; one build in three sizes, after the tree in Troy's picture: a fuller oak, the tall egg-shaped ash, a slim small aspen   /* the leafy trees were a fifth taller: Troy found them too large beside the pines */
   bush: { preset: 'Bush 1', h: 1.9, seed: 3, bush: true } };
 // three versions of every tree: full detail beside you, a lighter one across the clearing, a sketch on the far slope
-const LODS = ['near', 'mid', 'far'], RANGE = SCULPT ? (LOW ? { near: 28, mid: 100, far: 340, bushMid: 50, bushFar: 120 } : { near: 46, mid: 150, far: 440, bushMid: 75, bushFar: 175 }) : LOW ? { near: 0, mid: 62, far: 200, bushMid: 48 } : { near: 30, mid: 112, far: 300, bushMid: 80 };
+const LODS = ['near', 'mid', 'far'], RANGE = SCULPT ? (LOW ? { near: 28, mid: 100, far: 430, bushMid: 50, bushFar: 120 } : { near: 46, mid: 150, far: 440, bushMid: 75, bushFar: 175 }) : LOW ? { near: 0, mid: 62, far: 200, bushMid: 48 } : { near: 30, mid: 112, far: 300, bushMid: 80 };
 const forest = [], stats = { trees: 0, tris: {} }, dummy = new THREE.Object3D();
 const triCount = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 function growPhoto(name) {
