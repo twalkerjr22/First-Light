@@ -36,9 +36,9 @@ button:disabled{opacity:.5;cursor:default}
 #black{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#050403}
 .tb{position:fixed;z-index:4;right:22px;width:74px;height:46px;margin:0;padding:0;font-size:11px;letter-spacing:.12em;background:rgba(14,15,11,.4);color:var(--ink);border:1.5px solid rgba(241,234,216,.45);border-radius:23px;touch-action:none}
 #bJump{bottom:164px}#bCrouch{bottom:222px}#bUse{bottom:280px;width:auto;min-width:74px;padding:0 14px;background:rgba(227,178,90,.85);color:#14150f;border-color:transparent;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mini{position:absolute;right:14px;top:12px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(241,234,216,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#2a3020}
-#back{top:172px!important;right:36px!important}
-#clock{position:absolute;right:14px;top:135px;width:136px;text-align:center;pointer-events:none}#clock span{display:inline-flex;align-items:center;gap:7px;background:rgba(14,15,11,.82);border:1px solid rgba(241,234,216,.5);border-radius:13px;padding:2px 11px 3px}#clock b{font-family:Oswald,sans-serif;font-weight:500;font-size:15px;letter-spacing:.16em;color:var(--ink)}#clockD{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(227,178,90,.8)}#clock.night #clockD{background:#aebcf0;box-shadow:0 0 6px rgba(150,170,255,.8)}
+#mini{position:absolute;right:14px;top:12px;width:132px;height:132px;border-radius:50%;opacity:.66;border:2px solid rgba(241,234,216,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#2a3020}
+#back{top:180px!important;right:36px!important}
+#clock{position:absolute;right:14px;top:153px;width:136px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;color:#fff;opacity:.92;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}#clock b{font-family:Oswald,sans-serif;font-weight:500;font-size:13px;letter-spacing:.16em}#clock svg{width:15px;height:15px;display:none}#clock.rise .i-rise,#clock.day .i-day,#clock.set .i-set,#clock.night .i-night{display:block}
 #prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);font-size:13px;background:rgba(12,13,10,.62);padding:7px 13px;opacity:0;transition:opacity .15s;white-space:nowrap}#prompt b{font-family:Oswald,sans-serif;font-weight:600;color:#14150f;background:var(--amber);padding:1px 7px;margin-right:8px;border-radius:3px}
 body.touch #prompt{display:none}
 #black{display:flex;align-items:center;justify-content:center}#sleepText{font-family:Oswald,sans-serif;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);text-align:center;line-height:1.7;opacity:0;transition:opacity .6s}#sleepText small{display:block;font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.06em;text-transform:none;color:var(--dim)}
@@ -50,7 +50,7 @@ body.touch #prompt{display:none}
 #chest h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#chest h3 span{color:var(--dim);letter-spacing:.06em}
 .items{min-height:150px;border:1px solid rgba(241,234,216,.2);padding:4px}.items div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px;font-size:12.5px;border-bottom:1px solid rgba(241,234,216,.1);cursor:pointer}.items div.sel{background:rgba(227,178,90,.16)}
 .items button{margin:0;padding:4px 9px;font-size:10px;letter-spacing:.1em}#chDesc{min-height:3.2em;text-align:left;font-size:12.5px}
-@media (orientation:portrait){#mini{width:104px;height:104px}#back{top:142px!important;right:22px!important}#clock{top:107px;width:108px}}
+@media (orientation:portrait){#mini{width:104px;height:104px}#back{top:150px!important;right:22px!important}#clock{top:124px;width:108px}}
 #done{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,12,10,.78);padding:24px;z-index:5}
 #done table{margin:14px auto 6px;border-collapse:collapse;font-size:13px}#done td{padding:5px 14px;border-bottom:1px solid rgba(241,234,216,.16);text-align:left}#done td+td{text-align:right;color:var(--ink)}#done td:first-child{color:var(--dim)}
 @media (orientation:portrait){#timer{top:92px}#sub{bottom:auto;top:138px;width:90vw;max-width:90vw;font-size:12.5px;padding:7px 10px}#stam{bottom:170px}#toast{top:34%}#hint{bottom:auto;top:250px;padding:0 16px}}
@@ -68,7 +68,7 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 @media (orientation:portrait){#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}#hint{top:310px!important}}
 @media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}body.touch #hint{bottom:auto;top:46%}}
 @media (orientation:landscape) and (max-height:560px){
-#mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:99px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
+#mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:115px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
 #sL,#sR{bottom:14px}#objective{max-width:44vw}#objV{font-size:16px}
 #bJump{right:150px;bottom:18px}#bCrouch{right:150px;bottom:72px}#bUse{right:22px;bottom:184px;max-width:40vw}
 #bFire{right:236px;bottom:16px;width:64px;height:64px}#bAim{right:236px;bottom:90px}#bReload{right:150px;bottom:126px}

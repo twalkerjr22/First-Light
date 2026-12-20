@@ -1,7 +1,7 @@
 // ---------- the look test: a few exhibits side by side, to choose a direction before anything changes in the real game ----------
 // Only built when LOOK is set (dist/look, or ?look on the test page). The same soldier stands twice, once turning his face to you
 // and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
-const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: false };
+const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: 0 };
 const LOOK_SPOTS = {   // where each button drops you, and what it says: x, z, yaw, pitch, note
   faces: () => [61.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'],
   mess: () => [68.9, MESS.z, -Math.PI / 2, -0.12, 'Mess call. Take a plate here, then sit at the marked seat behind you. The men are already at table.'],
@@ -21,10 +21,11 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
   Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) d.open = true; }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
-function lookFast(b) { LT.fast = !LT.fast; DAY.rate = LT.fast ? 8 : 0.66; b.textContent = LT.fast ? 'Normal clock' : 'Fast clock'; toast(LT.fast ? 'Fast clock: an hour passes in about eight seconds' : 'Normal clock: an hour passes in about a minute and a half'); }
+const LOOK_RATES = [[0.66, 'Clock: normal', 'Normal clock: an hour passes in about a minute and a half'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
+function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
-  save = fixSave(blank()); DAY.rate = 0.66; DAY.t = 600; beginRoam(); start(); daySnap(); lookGo('faces');
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Fast clock', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', () => lookGo('faces')]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  save = fixSave(blank()); DAY.rate = 0.66; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); lookGo('faces');
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', () => lookGo('faces')]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookGo('faces'); });

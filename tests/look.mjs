@@ -26,7 +26,9 @@ if (!only || only === 'roam') {   // the free-roam buttons: +1 hour, Fast clock,
   console.log('start', JSON.stringify(await state()));
   await shot('hour', btn(0), 6); console.log('hour', JSON.stringify(await state()));
   await shot('fast', btn(1), 30); console.log('fast', JSON.stringify(await state()));
+  await shot('fastest', btn(1), 30); console.log('fastest', JSON.stringify(await state()));
   await shot('fastOff', btn(1), 2); console.log('fastOff', JSON.stringify(await state()));
+  for (const [n, t] of [['c0500', 300], ['c1900', 1140], ['c2300', 1380]]) { await shot(n, `g.DAY.t=${t};g.daySnap();p.x=-10;p.z=8;p.yaw=2.2;p.pitch=0.12`, 4); console.log(n, JSON.stringify(await q.evaluate(() => document.getElementById('clock').className))); }
   await shot('mess', btn(2), 60); console.log('mess', JSON.stringify(await state()));
   await shot('messSeat', "p.yaw=-Math.PI/2", 4); console.log('messSeat', JSON.stringify(await state()));
   await shot('bunk', btn(3), 20); console.log('bunk', JSON.stringify(await state()));

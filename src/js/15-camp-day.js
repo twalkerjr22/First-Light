@@ -37,7 +37,7 @@ function dayHud() {
   mealHud();
   const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); if (LOOK) lookBarPos(); }
 }
-function clockHud() { const k = hhmm(DAY.t), e = $('clockT'); if (e.textContent !== k) { e.textContent = k; $('clock').classList.toggle('night', DAY.t < 250 || DAY.t >= 1225); } }   // the time of day, under the map
+function clockHud() { const t = DAY.t, k = hhmm(t), e = $('clockT'); if (e.textContent !== k) { e.textContent = k; const ph = t < 240 || t >= 1245 ? 'night' : t < 420 ? 'rise' : t < 1095 ? 'day' : 'set', c = $('clock'); if (c.className !== ph) c.className = ph; } }   /* its mark follows the sun: up at 0400, full day from 0700, going down from 1815, night from 2045 */   // the time of day, under the map
 function dayState() {
   const t = DAY.t, camp = inCamp(); DAY.since = ((t - CALLS[DAY.idx].at + 1440) % 1440) / DAY.rate;
   DAY.night = camp && (t >= 1320 || t < 330); DAY.deep = camp && (t >= 1340 || t < 322); DAY.up = !camp || (t >= 336 && t < 1320);
@@ -86,7 +86,7 @@ function dayTick(dt) {
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
     if (camp && DAY.block === 'mess') mealBlockEnd();
-    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(true); save.clock = DAY.t; persist();
+    DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(DAY.rate < 4); /* no bugles or shouting while the clock is being run fast */ save.clock = DAY.t; persist();
   }
   dayState();
   if (camp) {
