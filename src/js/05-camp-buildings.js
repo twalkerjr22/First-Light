@@ -51,28 +51,30 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
 function lamp(x, y, z) { SKY.lamps.push([x, y - 0.12, z]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
-function barracks(x, z) {   // a hut you can walk into: bunks down both walls, a stove, an open door on the parade-ground side
-  const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z - W / 2 + T / 2, zb = z + W / 2 - T / 2, door = x - 1.1;
+function barracks(x, z, o = {}) {   // a hut you can walk into: bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
+  const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit;
+  const L = 18, W = 6.4, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
   put(bx(L + 0.3, 0.3, W + 0.3), C.foot, x, 0.15, z); put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy]);
-  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, z - W / 2 - 1.0, z - W / 2, 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - 1.3, z + W / 2 + 0.7]);
-  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd < 0 && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
-  wallX(x - L / 2, x + L / 2, zf, yb, H, T, C.wall, [...wins(-1), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, C.wall, wins(1));
-  for (const sd of [-1, 1]) { put(bx(T, H, W), C.wall, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), C.wallD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
-  for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), C.wallD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
+  floors.push([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy], [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3]); footprints.push([x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]);
+  const wins = sd => { const o = []; for (let i = -4; i <= 3; i++) { const wx = x + i * 2.2 + 1.1; if (sd === s && Math.abs(wx - door) < 0.2) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
+  wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
+  for (const sd of [-1, 1]) { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
+  for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), WALLD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
-  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z - W / 2 - 0.5);
+  put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); put(bx(1.9, 0.16, 1), C.wood, door, 0.22, z + s * (W / 2 + 0.5));
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
     const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
     const pivot = new THREE.Group(); pivot.position.set(door - 0.64, fy, zf); pivot.add(leaf); scene.add(pivot);
-    const d = { pivot, a: 0, open: false, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, zf, zf + 1.34] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
+    const d = { pivot, a: 0, open: false, swing: s, closedRect: [door - 0.64, door + 0.64, zf - 0.07, zf + 0.07], openRect: [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)] }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
     usables.push({ x: door, z: zf, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d) });
   }
   const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.55, 0); tri.lineTo(W / 2 + 0.55, 0); tri.lineTo(0, 1.95); tri.closePath();
   put(new THREE.ExtrudeGeometry(tri, { depth: L + 1, bevelEnabled: false }), C.roof, x - (L + 1) / 2, H + 0.3, z, Math.PI / 2, { lo: 0.9, hi: 1.25 }); put(bx(L + 1.04, 0.1, 0.5), C.roof, x, H + 2.28, z, 0, flat(1.28));
   put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
-  for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
-  { const sx = x + 4.8, sz = zf + 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
+  if (!fit) for (let i = 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, x === -16 && z === 34 && i === 3); if (Math.abs(bxc - door) > 1.6 && Math.abs(bxc - 3.3 - x) > 0.1) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }
+  { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
   for (const dx of [-5, 0.6, 6.2]) lamp(x + dx, H - 0.25, z);
+  if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door });
 }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
   const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };

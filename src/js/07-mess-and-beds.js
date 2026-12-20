@@ -141,6 +141,29 @@ function campGate(gx, main) {
   // the fence: north to meet the fence along the top of the camp, south until it is lost in the trees
   fenceRun(gx, zc - half - 0.9, gx, -38); fenceRun(gx, -38, Math.sign(gx) * 88.2, -38); fenceRun(gx, zc + half + 0.9, gx, 76);
 }
+// ---------- headquarters: a long boarded building facing the main street, with its sign and the camp's flag out front ----------
+function hqFit(b) {   // inside: desks down the back wall, a map table, a duty board, filing cabinets
+  const { x, z, L, fy, zf, zb, s } = b, OAK = 0x6e5536, PAPER = 0xe6dfc8, back = zb + s * 0.62;
+  for (const dx of [-6.4, -3.0, 5.6]) { const cx = x + dx;   // a desk with a chair pushed up to it, papers, an ink stand, a lamp
+    put(cbox(1.5, 0.06, 0.76, 0.012), OAK, cx, fy + 0.76, back, 0, { lo: 0.95, hi: 1.1 }); for (const sd of [-1, 1]) put(bx(0.05, 0.74, 0.7), OAK, cx + sd * 0.7, fy + 0.37, back, 0, { lo: 0.8, hi: 1 }); put(bx(1.36, 0.3, 0.04), OAK, cx, fy + 0.56, back - s * 0.33, 0, flat(0.85));
+    put(bx(0.3, 0.012, 0.4), PAPER, cx - 0.3, fy + 0.797, back, 0.2, flat(1)); put(bx(0.26, 0.03, 0.36), PAPER, cx + 0.32, fy + 0.805, back - s * 0.05, -0.1, flat(0.96)); put(bx(0.34, 0.14, 0.3), 0x26282a, cx + 0.02, fy + 0.86, back - s * 0.12, 0, { lo: 0.9, hi: 1.2 }); put(cyl(0.035, 0.05, 0.05, 6), 0x1d1e20, cx - 0.55, fy + 0.815, back - s * 0.2);
+    put(bx(0.42, 0.04, 0.42), OAK, cx, fy + 0.46, back + s * 0.62, 0, flat(1)); for (const [ax, az] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) put(bx(0.04, 0.46, 0.04), OAK, cx + ax, fy + 0.23, back + s * 0.62 + az, 0, flat(0.85)); put(bx(0.42, 0.44, 0.04), OAK, cx, fy + 0.7, back + s * 0.82, 0, flat(0.95));
+    addBox(cx - 0.78, cx + 0.78, Math.min(back - s * 0.4, back + s * 0.86), Math.max(back - s * 0.4, back + s * 0.86));
+  }
+  { const tx = x + 1.6, tz = zb + s * 1.2; put(cbox(2.6, 0.06, 1.25, 0.012), OAK, tx, fy + 0.78, tz, 0, { lo: 0.95, hi: 1.1 }); for (const sx of [-1.15, 1.15]) for (const sz of [-0.5, 0.5]) put(bx(0.07, 0.76, 0.07), OAK, tx + sx, fy + 0.38, tz + sz, 0, flat(0.85));   // the map table: a sheet weighted at its corners
+    put(bx(2.1, 0.01, 0.98), 0xd9cfa6, tx, fy + 0.815, tz, 0, flat(1)); put(bx(0.9, 0.012, 0.5), 0xb9c19a, tx - 0.3, fy + 0.822, tz + 0.1, 0.3, flat(1)); put(bx(0.5, 0.012, 0.3), 0x9db0b8, tx + 0.5, fy + 0.823, tz - 0.2, -0.2, flat(1)); for (const [ax, az] of [[-1, -0.44], [1, -0.44], [-1, 0.44], [1, 0.44]]) put(cyl(0.04, 0.045, 0.04, 6), 0x3a3b3d, tx + ax, fy + 0.84, tz + az);
+    addBox(tx - 1.32, tx + 1.32, tz - 0.64, tz + 0.64); }
+  for (const dx of [-8.5, 8.2]) { put(bx(0.5, 1.32, 0.6), 0x4d5544, x + dx, fy + 0.66, zb + s * 0.42, 0, { lo: 0.85, hi: 1.05 }); for (const hh of [0.3, 0.63, 0.96]) put(bx(0.2, 0.03, 0.03), 0x9a9c94, x + dx, fy + hh + 0.14, zb + s * 0.735); addBox(x + dx - 0.27, x + dx + 0.27, Math.min(zb, zb + s * 0.74), Math.max(zb, zb + s * 0.74)); }   // filing cabinets
+  { const wx = x - L / 2 + 0.2; put(bx(0.04, 1.25, 2.3), 0x8a6d49, wx, fy + 1.6, z, 0, flat(1)); put(bx(0.05, 1.33, 0.06), OAK, wx, fy + 1.6, z - 1.18, 0, flat(0.9)); put(bx(0.05, 1.33, 0.06), OAK, wx, fy + 1.6, z + 1.18, 0, flat(0.9)); for (const [py, pz, pw, ph] of [[1.95, -0.7, 0.5, 0.36], [1.9, 0.05, 0.62, 0.46], [1.95, 0.75, 0.42, 0.34], [1.35, -0.55, 0.66, 0.44], [1.32, 0.45, 0.8, 0.5]]) put(bx(0.012, ph, pw), PAPER, wx + 0.03, fy + py, z + pz, 0, flat(1)); }   // the duty board on the end wall
+}
+function buildHQ() {
+  const { x, z } = HQ; barracks(x, z, { face: 1, wall: 0xcfc7ae, wallD: 0xa79f88, fit: hqFit });
+  const zf = z + 3.2, sx = x + 3.6, sz = zf + 3.3;   // the sign, on two posts beside the path
+  for (const sd of [-1, 1]) put(bx(0.12, 2.2, 0.12), C.trim, sx + sd * 1.32, 1.1, sz, 0, { lo: 0.85, hi: 1.02 }); put(bx(2.76, 1.36, 0.07), C.trim, sx, 1.45, sz, 0, flat(0.9)); addBox(sx - 1.4, sx + 1.4, sz - 0.1, sz + 0.1);
+  { const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d'); g.fillStyle = '#d9d2bb'; g.fillRect(0, 0, 768, 384); g.strokeStyle = '#0b0d09'; g.lineWidth = 8; g.strokeRect(10, 10, 748, 364); gateChute(g, 384, 92, 1.05, '#0b0d09'); g.fillStyle = '#0b0d09'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 86px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('HEADQUARTERS', 384, 246, 700); g.font = '500 46px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('PARACHUTE INFANTRY', 384, 326, 700);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xb2ad9f, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); for (const f of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), mat); m.position.set(sx, 1.45, sz + f * 0.075);   /* held clear of the board so the lettering stays crisp */ m.rotation.y = f > 0 ? 0 : Math.PI; m.receiveShadow = true; scene.add(m); } }
+  for (const dx of [-0.9, 0.9]) for (let i = 0; i < 4; i++) put(new THREE.IcosahedronGeometry(0.16, 0), 0xe8e3d4, x - 1.1 + dx * 1.25, 0.1, zf + 1.6 + i * 1.25, i * 1.3, { lo: 0.85, hi: 1.05 });   // whitewashed stones along the path
+}
 function buildCamp() {
   for (const b of [-48, -16, 16, 48]) barracks(b, 34);
   for (const b of [-32, 0, 32]) barracks(b, 48);
@@ -153,11 +176,12 @@ function buildCamp() {
   for (const sd of [-1, 1]) for (let i = 0; i < 28; i++) { const x = sd * (7.2 + i * 3); put(cyl(0.07, 0.09, 1.3, 5), C.wood, x, 0.65, -38); if (i < 27) for (const h of [0.5, 1.05]) put(bx(3, 0.09, 0.06), C.wood, x + sd * 1.5, h, -38); }
   addBox(4.4, 90, -38.2, -37.8); addBox(-90, -4.4, -38.2, -37.8);
   campGate(-120, false); campGate(156, true);   // the gates on the camp road, west and east
+  buildHQ();
   // flagpole and flag
-  put(cyl(0.06, 0.1, 12, 7), C.pole, -14, 6, 4); put(cyl(0.5, 0.6, 0.3, 8), C.foot, -14, 0.15, 4); addBox(-14.5, -13.5, 3.5, 4.5);
+  const FX = HQ.x - 7.2, FZ = HQ.z + 7.3;   /* in front of headquarters, where a camp's flag flies */ put(cyl(0.06, 0.1, 12, 7), C.pole, FX, 6, FZ); put(cyl(0.5, 0.6, 0.3, 8), C.foot, FX, 0.15, FZ); for (let i = 0; i < 8; i++) put(new THREE.IcosahedronGeometry(0.15, 0), 0xe8e3d4, FX + Math.cos(i * 0.785) * 1.15, 0.09, FZ + Math.sin(i * 0.785) * 1.15, i, { lo: 0.85, hi: 1.05 }); addBox(FX - 0.5, FX + 0.5, FZ - 0.5, FZ + 0.5);
   { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#e9e4d6' : '#9c2b2b'; g.fillRect(0, i * 256 / 13, 256, 256 / 13 + 1); } g.fillStyle = '#27335c'; g.fillRect(0, 0, 104, 138); g.fillStyle = '#e9e4d6'; for (let r = 0; r < 6; r++) for (let q = 0; q < 8; q++) { g.beginPath(); g.arc(9 + q * 12.4, 13 + r * 22, 3, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const fg = new THREE.PlaneGeometry(2.9, 1.6, 7, 2), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const u = (fp.getX(i) + 1.45) / 2.9; fp.setZ(i, Math.sin(u * 7) * 0.16 * u); fp.setY(i, fp.getY(i) - u * u * 0.35); }
-    const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(-12.5, 11, 4); m.castShadow = true; scene.add(m); }
+    const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(FX + 1.5, 11, FZ); m.castShadow = true; scene.add(m); }
   // jump tower
   { const X = 96, Z = 14; for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(cyl(0.14, 0.18, 11, 6), C.wood, X + px, 5.5, Z + pz);
     for (let y = 2.2; y < 11; y += 2.9) for (const sd of [-2, 2]) { put(bx(4.4, 0.16, 0.16), C.wood, X, y, Z + sd); put(bx(0.16, 0.16, 4.4), C.wood, X + sd, y, Z); }

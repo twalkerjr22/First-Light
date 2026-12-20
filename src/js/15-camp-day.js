@@ -8,7 +8,7 @@ const CALLS = [   // minutes after midnight
   { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
   { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats under the mess fly.' },
   { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
-  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks behind the flagpole.' },
+  { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks south of the parade ground.' },
 ];
 const DAY_RATE = 0.825;   // game minutes to a real second: reveille to lights out (0530 to 2200) is 20 minutes, an hour about 73 seconds
 const DAY = { rate: DAY_RATE, t: 330, idx: 0, block: 'reveille', since: 0, night: false, deep: false, up: true, lastMin: -1, tint: '', present: false, live: false };
