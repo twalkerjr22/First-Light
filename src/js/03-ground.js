@@ -216,7 +216,7 @@ async function buildGround() {
         grassC *= mix(1.0, (tA.r * 0.7 + tB * 0.3) * 2.0, 0.8) * mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.05, 0.86), tA.g);
         vec3 gA = texture2D(uGrit, wp * 0.31).rgb; float gB = texture2D(uGrit, vec2(wp.y, -wp.x) * 0.137 + 0.45).r, gC = texture2D(uGrit, vec2(wp.y, wp.x) * 0.83 + 0.21).r;
         // the earth's darker and lighter patches meet along a brushed edge, not a soft fade (a fade reads as blur beside the painted grass)
-        vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.43, 0.57, p2 + (gA.r - 0.5) * 0.16 + (gB - 0.5) * 0.12)) * (0.9 + p1 * 0.2);
+        vec3 dirtC = mix(${L(0x947b54)}, ${L(0xa68b5f)}, smoothstep(0.4, 0.6, p2 + (gA.r - 0.5) * 0.14 + (gB - 0.5) * 0.1)) * (0.9 + p1 * 0.2);
         // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
         vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
         dirtC *= mix(1.0, marks, 0.5) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
