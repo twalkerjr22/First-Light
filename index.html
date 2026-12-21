@@ -118,28 +118,35 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 
 
 
-/* the player screen: olive drab boards lettered by stencil, either side of the man himself */
-#sheet{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:minmax(260px,31fr) 38fr minmax(260px,31fr);grid-template-rows:auto 1fr;font-family:'Courier Prime','Courier New',monospace;color:#e6dfc6;--od:#4a5033;--od2:#3a3f27;--paint:#ece5cd;--khaki:#b9ad82;--brass:#d2aa4f;--grease:#d0705c}
-#shTop{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;padding:14px 22px 0;background:#262a1c;border-bottom:3px solid #1a1d12}
-#shTabs{display:flex;gap:4px}#shTabs button,#shClose{margin:0;border:0;border-radius:0;font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:19px;letter-spacing:.05em;text-transform:uppercase;padding:10px 20px 8px;background:#33381f;color:var(--khaki);cursor:pointer}
-#shTabs button.on{background:var(--od);color:var(--paint);padding-bottom:12px;margin-bottom:-3px;box-shadow:inset 0 3px 0 var(--brass)}#shClose{font-size:15px;background:none;color:var(--khaki);padding:8px 4px 12px}#shClose:hover,#shTabs button:hover{color:var(--paint)}
-#sheet button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-#sheet .board{overflow-y:auto;padding:26px 28px 30px;text-align:left;background-color:var(--od);background-image:repeating-linear-gradient(180deg,transparent 0 118px,rgba(0,0,0,.2) 118px 120px,rgba(255,255,255,.035) 120px 121px),repeating-linear-gradient(92deg,rgba(0,0,0,.035) 0 3px,transparent 3px 11px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
-#shLeft{border-right:3px solid #1a1d12}#shRight{border-left:3px solid #1a1d12}
+/* The player screen. Two materials only: paint and paper. Paint (stencil, off-white on olive drab) is for what is fixed: the names of things, gauges, lists.
+   Paper (typed cards, dark on buff) is for what is written down about you: your state, the day's log, a man's page, a skill's terms. Nothing else is decorated. */
+#sheet{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:minmax(270px,31fr) 38fr minmax(270px,31fr);grid-template-rows:auto 1fr;font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.4;color:#e9e2ca;--od:#4a5033;--paint:#ece5cd;--khaki:#b9ad82;--brass:#d6ad52;--grease:#b8452f;--card:#ddd4b4;--ink:#2b2619}
+#shTop{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 24px 0;background:#23271a;border-bottom:3px solid #171a10}
+#shTabs{display:flex;gap:3px}#shTabs button,#shClose{position:relative;margin:0;border:0;border-radius:0;font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:19px;line-height:1;letter-spacing:.05em;text-transform:uppercase;padding:11px 20px 9px;background:#30351e;color:var(--khaki);cursor:pointer}
+#shTabs button.on{background:var(--od);color:var(--paint);padding-bottom:12px;margin-bottom:-3px;box-shadow:inset 0 3px 0 var(--brass)}#shTabs button em{font-style:normal;font-family:'Courier Prime',monospace;font-size:13px;color:#23271a;background:var(--brass);border-radius:50%;display:inline-block;width:19px;height:19px;line-height:20px;text-align:center;margin-left:8px;vertical-align:2px}
+#shClose{font-size:15px;background:none;padding:8px 4px 12px}body:not(.touch) #shClose{display:none}#shTabs button:hover{color:var(--paint)}#sheet button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#sheet .board{overflow-y:auto;padding:28px 30px 32px;text-align:left;background:radial-gradient(ellipse at 50% 0%,#535a3a,var(--od) 55%,#40452b);scrollbar-width:thin;scrollbar-color:#2c311d transparent}
+#shLeft{border-right:3px solid #171a10}#shRight{border-left:3px solid #171a10}
 #shMid{position:relative;cursor:grab;touch-action:none;box-shadow:inset 0 0 90px rgba(0,0,0,.6)}#shMid:active{cursor:grabbing}
-#shPlate{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) rotate(-1.2deg);background:#ded5b6;color:#2a2618;padding:9px 16px 8px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}#shPlate b{display:block;font-size:16px}#shPlate span{display:block;font-size:12px;margin-top:1px}
-#sheet h2{font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:25px;letter-spacing:.04em;text-transform:uppercase;color:var(--paint);opacity:.93;margin:26px 0 12px;line-height:1}#sheet h2:first-child{margin-top:0}
-#sheet p{font-size:15px;line-height:1.45;margin:8px 0 12px;max-width:44ch}
-#sheet .gauge{position:relative;height:26px;margin-top:4px;background:repeating-linear-gradient(90deg,rgba(236,229,205,.5) 0 1px,transparent 1px 5%) bottom/100% 9px no-repeat,rgba(0,0,0,.28);border-bottom:2px solid var(--paint)}#sheet .gauge i{position:absolute;left:0;top:0;bottom:0;background:rgba(185,173,130,.42)}#sheet .gauge u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--paint)}
-#sheet .gauge em{position:absolute;top:-9px;margin-left:-8px;border:8px solid transparent;border-top:11px solid var(--brass);border-bottom:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
-#sheet .bands{display:flex;font-size:12px;color:var(--khaki);margin-top:5px}#sheet .bands span{box-sizing:border-box;padding-left:3px;white-space:nowrap}#sheet .bands span.on{color:var(--paint);font-weight:700}
-#sheet .tally{display:flex;gap:5px;margin-top:4px}#sheet .tally span{flex:1;height:22px;border:2px solid var(--paint);background:rgba(0,0,0,.25)}#sheet .tally i{display:block;height:100%;background:var(--paint)}
-#sheet .row{display:flex;justify-content:space-between;gap:14px;font-size:15px;padding:8px 0;border-bottom:1px dashed rgba(236,229,205,.28)}#sheet .row b{font-weight:700;white-space:nowrap}#sheet b.brass{color:var(--brass)}#sheet b.bad{color:var(--grease)}
-#sheet .state{font-size:15px;line-height:1.4;padding:4px 0 12px;border-bottom:1px dashed rgba(236,229,205,.28);margin-bottom:10px}#sheet .state b{display:inline-block;border:2px solid var(--grease);color:var(--grease);padding:1px 8px;margin-bottom:6px;transform:rotate(-1.5deg);text-transform:uppercase;font-size:13px;letter-spacing:.08em}#sheet .state span{display:block}#sheet .state i{display:block;font-style:normal;color:var(--brass);margin-top:4px}
-#sheet .pick{display:block;width:100%;margin:0;border:0;border-radius:0;border-bottom:1px dashed rgba(236,229,205,.28);background:none;color:#e6dfc6;font-family:inherit;font-size:15px;text-align:left;padding:9px 8px;text-transform:none;letter-spacing:0;cursor:pointer}#sheet .pick:hover{background:rgba(0,0,0,.16)}#sheet .pick.on{background:rgba(0,0,0,.3);box-shadow:inset 4px 0 0 var(--brass);font-weight:700}
-@media (orientation:portrait){#sheet{grid-template-columns:1fr;grid-template-rows:auto 34vh auto auto;overflow-y:auto}#shMid{grid-row:2}#shLeft,#shRight{border:0;border-top:3px solid #1a1d12;overflow:visible}#shTabs button{font-size:15px;padding:9px 11px 7px}}
+#shPlate{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) rotate(-1.2deg);background:var(--card);color:var(--ink);padding:9px 16px 8px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}#shPlate b{display:block;font-size:16px}#shPlate span{display:block;font-size:12px;margin-top:1px}
+#sheet h2{font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;color:var(--paint);margin:32px 0 14px;line-height:1}#sheet h2:first-child{margin-top:0}
+#sheet p{margin:10px 0 0;max-width:46ch;color:inherit}
+#sheet .gauge{position:relative;height:28px;margin-top:6px;background:repeating-linear-gradient(90deg,rgba(236,229,205,.55) 0 1px,transparent 1px 5%) bottom/100% 9px no-repeat,rgba(0,0,0,.3);border-bottom:2px solid var(--paint)}#sheet .gauge i{position:absolute;left:0;top:0;bottom:0;background:rgba(185,173,130,.45)}#sheet .gauge u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--paint)}
+#sheet .gauge em{position:absolute;top:-10px;margin-left:-8px;border:8px solid transparent;border-top:12px solid var(--brass);border-bottom:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#sheet .bands{display:flex;font-size:12px;color:var(--khaki);margin-top:6px}#sheet .bands span{box-sizing:border-box;padding-left:3px;white-space:nowrap}#sheet .bands span.on{color:var(--paint);font-weight:700}
+#sheet .tally{display:flex;gap:5px;margin-top:6px}#sheet .tally span{flex:1;height:22px;border:2px solid var(--paint);background:rgba(0,0,0,.28)}#sheet .tally i{display:block;height:100%;background:var(--paint)}
+#sheet .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:18px;padding:10px 14px;background:rgba(0,0,0,.24)}#sheet .row b{font-weight:700;white-space:nowrap}#sheet .row:first-child{margin-top:0}#sheet b.brass{color:var(--brass);font-size:18px}
+#sheet .paper{background:var(--card);color:var(--ink);padding:14px 16px 13px;margin-top:12px;box-shadow:0 2px 0 #b9af8c,0 5px 12px rgba(0,0,0,.4)}#sheet .paper:nth-of-type(odd){transform:rotate(-.35deg)}#sheet .paper:nth-of-type(even){transform:rotate(.3deg)}
+#sheet .paper p{margin:6px 0 0}#sheet .paper p:first-child{margin-top:0}#sheet .paper p.cure{font-weight:700}#sheet .paper p.sub{margin-top:0;font-size:13px;color:#6a6048}#sheet .paper h3{font-family:inherit;font-size:18px;font-weight:700;margin:0;color:var(--ink);letter-spacing:0;text-transform:none}
+#sheet .stamp{display:inline-block;border:2px solid var(--grease);color:var(--grease);padding:2px 9px 0;margin-bottom:8px;transform:rotate(-2deg);text-transform:uppercase;font-size:13px;letter-spacing:.08em}
+#sheet .line{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(43,38,25,.2)}#sheet .line:last-child{border-bottom:0;padding-bottom:0}#sheet .line:first-child{padding-top:0}#sheet .line span.at{color:#6a6048;min-width:2.4em}#sheet .line>span:first-child:not(.at){grid-column:1/3}#sheet .line b{font-weight:700;white-space:nowrap;text-align:right}#sheet .line b.bad{color:var(--grease)}
+#sheet .line.lv{color:#857a5d}#sheet .line.lv.have{color:var(--ink)}#sheet .line.lv.next{color:var(--ink);font-weight:700}#sheet .line.lv b{font-size:12px;text-transform:uppercase;letter-spacing:.06em}#sheet .paper>p+.line{margin-top:12px;border-top:1px solid rgba(43,38,25,.2);padding-top:7px}
+#sheet .pick{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:2px 0 0;border:0;border-radius:0;background:rgba(0,0,0,.14);color:#e9e2ca;font-family:inherit;font-size:15px;line-height:1.3;text-align:left;padding:10px 14px;text-transform:none;letter-spacing:0;cursor:pointer}#sheet .pick:hover{background:rgba(0,0,0,.24)}#sheet .pick.on{background:rgba(0,0,0,.42);box-shadow:inset 4px 0 0 var(--brass);font-weight:700}#sheet .pick.wait{color:var(--khaki)}#sheet .pick.wait .chev{opacity:.35}
+#sheet .chev{display:inline-flex;gap:3px;flex:none}#sheet .chev i{width:20px;height:11px;background:rgba(236,229,205,.28);clip-path:polygon(0 100%,50% 0,100% 100%,82% 100%,50% 36%,18% 100%)}#sheet .chev i.on{background:var(--brass)}#sheet .chev.ink i{background:rgba(43,38,25,.22)}#sheet .chev.ink i.on{background:var(--ink)}
+#sheet .train{display:block;width:100%;margin:16px 0 0;border:0;border-radius:0;background:var(--brass);color:#23271a;font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;padding:13px 14px 11px;cursor:pointer}#sheet .train:disabled{background:rgba(0,0,0,.28);color:var(--khaki);cursor:default}
+@media (orientation:portrait){#sheet{grid-template-columns:1fr;grid-template-rows:auto 34vh auto auto;overflow-y:auto}#shMid{grid-row:2}#shLeft,#shRight{border:0;border-top:3px solid #171a10;overflow:visible}#shTabs button{font-size:14px;padding:9px 9px 7px}}
+@media (max-height:520px){#shPlate{bottom:6px;padding:4px 10px 3px}#shPlate b{font-size:12px}#shPlate span{font-size:10px}#sheet .board{padding:16px 18px 20px}#sheet h2{font-size:20px;margin:20px 0 10px}#shTabs button{font-size:15px;padding:8px 13px 6px}#shTop{padding-top:8px}}
 body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
-@media (max-height:520px){#shPlate{bottom:6px;padding:4px 10px 3px}#shPlate b{font-size:12px}#shPlate span{font-size:10px}#sheet .board{padding:16px 18px 20px}#sheet h2{font-size:20px;margin:18px 0 9px}#shTabs button{font-size:15px;padding:7px 14px 6px}#shTop{padding-top:8px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
@@ -2350,7 +2357,7 @@ function fire() {
   if (!game.rifle || game.cool > 0 || game.reload > 0 || mode !== 'play' || player.down > 0) return;
   if (game.clip <= 0) { reload(); return; }
   game.clip--; game.shots++; game.cool = 0.32; updateAmmo(); sfx.shot();
-  const p = player, spread = lerp(0.03, 0.0012, game.ads) + (Math.hypot(p.vx, p.vz) > 1 ? 0.02 : 0), yaw = p.yaw + (Math.random() - 0.5) * spread, pitch = p.pitch + p.recoil + (Math.random() - 0.5) * spread, cp = Math.cos(pitch);
+  const p = player, spread = (lerp(0.03, 0.0012, game.ads) + (Math.hypot(p.vx, p.vz) > 1 ? 0.02 : 0)) * aimMul(), yaw = p.yaw + (Math.random() - 0.5) * spread, pitch = p.pitch + p.recoil + (Math.random() - 0.5) * spread, cp = Math.cos(pitch);
   rO.set(p.x, p.y + p.eye, p.z); rD.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); ray.set(rO, rD); ray.far = 400;
   for (const b of targetBoards) b.updateWorldMatrix(true, false);
   const hit = ray.intersectObjects(targetBoards, false)[0];
@@ -2367,7 +2374,7 @@ function fire() {
     });
   }
 }
-function reload() { if (!game.rifle || game.reload > 0 || game.clip === 8 || game.reserve <= 0) return; game.reload = 2.1; game.wantAds = false; after(1.5, sfx.bolt); }
+function reload() { if (!game.rifle || game.reload > 0 || game.clip === 8 || game.reserve <= 0) return; game.reload = game.reloadT = 2.1 * reloadMul(); game.wantAds = false; after(1.5 * reloadMul(), sfx.bolt); }
 
 // ---------- the canteen ----------
 const hasCanteen = () => !!save.carry && save.carry.includes('canteen');
@@ -3176,7 +3183,35 @@ const SPIRIT_BANDS = [   // from, name, what it does to stamina coming back, wha
   [15, 'Low spirits', 0.88, 0.75, 'Stamina comes back slower. You earn a quarter less experience.'],
   [0, 'Worn out', 0.75, 0.5, 'Stamina comes back much slower. You earn half the experience.'],
 ];
-const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); }, spiritRegen = () => spiritBand()[2];
+const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); };
+// The skills: three branches of four, three levels each, bought with skill points and never given automatically. A skill is an edge, never a gate, and none of them
+// changes how much damage is taken or dealt. A skill whose part of the game is not built yet is shown, with what it waits for, and cannot be bought.
+const SKILLS = [
+  ['Rifleman', [
+    ['marksman', 'Marksman', 'Your shots fall closer to where you aim.', ['Shots stray 15% less.', 'Shots stray 30% less.', 'Shots stray 45% less.'], null],
+    ['quick', 'Quick hands', 'You reload faster and bring the rifle up sooner.', ['Reload 12% faster. Rifle up sooner.', 'Reload 24% faster. Rifle up sooner still.', 'Reload 36% faster. Rifle up at once.'], null],
+    ['grenadier', 'Grenadier', 'Your throws go farther and land truer.', [], 'grenades'],
+    ['cool', 'Cool head', 'You are pinned for less time, and your sight steadies sooner after a near miss.', [], 'the first firefight'],
+  ]],
+  ['Paratrooper', [
+    ['endurance', 'Endurance', 'You have more stamina and it comes back faster.', ['8 more stamina. It comes back 5% faster.', '16 more stamina. It comes back 10% faster.', '24 more stamina. It comes back 15% faster.'], null],
+    ['fieldcraft', 'Fieldcraft', 'You are quieter and harder to spot, and you dig in faster.', [], 'fighting in the field'],
+    ['firstaid', 'First aid', 'You bandage faster and surer, and can keep a man alive until the medic reaches him.', [], 'wounds and bandages'],
+    ['jump', 'Jump training', 'You land nearer your mark, on your feet, with your kit.', [], 'jump school'],
+  ]],
+  ['Leader', [
+    ['voice', 'Command voice', 'Your orders carry farther and are acted on sooner.', [], 'the order wheel'],
+    ['presence', 'Steady presence', 'Men near you hold under fire, and their morale drains more slowly.', [], 'the order wheel'],
+    ['tactician', 'Tactician', 'Better orders: covering fire that pins harder, a true flank, moving by bounds.', [], 'the order wheel'],
+    ['know', 'Know your men', 'Their trust grows faster, and a comfort you share lifts the platoon more.', [], 'the trust of the men'],
+  ]],
+], SKILL_LIST = SKILLS.flatMap(b => b[1].map(k => ({ id: k[0], name: k[1], what: k[2], levels: k[3], waits: k[4], branch: b[0] })));
+const skill = id => (save.skills && save.skills[id]) || 0;
+const spiritRegen = () => spiritBand()[2] * (1 + 0.05 * skill('endurance')), aimMul = () => (1 - 0.15 * skill('marksman')) * (2 - spiritBand()[2]), reloadMul = () => 1 - 0.12 * skill('quick');   /* aim also follows Spirit: steadier in high spirits, shakier in low */
+function skillBuy(id) {   // one point, one level. It cannot be undone, so the screen asks twice
+  const k = SKILL_LIST.find(q => q.id === id); if (!k || k.waits || save.sp < 1 || skill(id) >= 3) return false;
+  if (!save.skills) save.skills = {}; save.skills[id] = skill(id) + 1; save.sp--; if (id === 'endurance') { player.maxSt += 8; save.maxSt = player.maxSt; } persist(); sfx.point(); return true;
+}
 function rpgDay() {   // the day's account: what moved Spirit and experience, and what has already paid today
   if (typeof save.spirit !== 'number' || isNaN(save.spirit)) save.spirit = 60; if (typeof save.xp !== 'number') save.xp = 0; if (typeof save.sp !== 'number') save.sp = 0;   /* a save from before any of this existed starts steady */
   if (!save.today || save.today.day !== (save.day || 1)) { if (save.today) save.spirit += (55 - save.spirit) * 0.15;   /* overnight it drifts a little way back toward the middle, so one bad day is never a spiral */
@@ -3213,7 +3248,7 @@ function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.o
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
 // marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
 LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
-const SHEET_TABS = [['you', 'You'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0 }; let sheetTab = 'you';
+const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0 }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind
   if (SH.scene) return; const sc = SH.scene = new THREE.Scene(); sc.background = new THREE.Color(0x23261c);
@@ -3236,38 +3271,51 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   if (b[1] === 'Low spirits' || b[1] === 'Worn out') out.push([b[1], 'Hardship without comfort: missed meals, no sleep.', b[4], 'A hot meal, a shower, a night of sleep, a game of cards.']);
   return out;
 }
+const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < 3; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
+function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? save.carry.slice() : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
+function sheetMove(d) { const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); }
+function sheetAct() { if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits || save.sp < 1 || skill(k.id) >= 3) return; if (SH.sure !== k.id) { SH.sure = k.id; return drawSheet(); } SH.sure = 0; skillBuy(k.id); drawSheet(); }
 function drawSheet() {
   const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'); tabs.textContent = ''; L.textContent = ''; R.textContent = '';
-  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); t.onclick = () => { sheetTab = id; drawSheet(); }; tabs.append(t); }
-  const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; };
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && save.sp > 0) t.append(el('em', '', String(save.sp))); t.onclick = () => { sheetTab = id; SH.sure = 0; drawSheet(); }; tabs.append(t); }
+  const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; }, paper = (...kids) => { const c = el('div', 'paper'); c.append(...kids); return c; };
   if (sheetTab === 'you') {
-    L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points', String(save.sp), 'brass'));
-    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(el('p', '', 'Fit for duty. Nothing is wrong with you.'));
-    for (const [name, cause, cost, cure] of st) { const d = el('div', 'state'); d.append(el('b', '', name), el('span', '', cause + ' ' + cost), el('i', '', 'To clear it: ' + cure)); R.append(d); }
-    R.append(el('h2', '', 'Today')); if (!T.log.length) R.append(el('p', '', 'Nothing has happened yet today.'));
-    for (const [why, ds, dx, at] of T.log) { const r = el('div', 'row'); r.append(el('span', '', (at ? at + '  ' : '') + why), el('b', ds < 0 ? 'bad' : 'brass', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' experience')); R.append(r); }
+    L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
+    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
+    for (const [name, cause, cost, cure] of st) R.append(paper(el('b', 'stamp', name), el('p', '', cause + ' ' + cost), el('p', 'cure', 'To clear it: ' + cure)));
+    R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
+    for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
+  } else if (sheetTab === 'skills') {
+    L.append(row('Skill points to spend', String(save.sp), 'brass'));
+    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const r = el('button', 'pick skill' + (k[0] === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')); r.append(el('span', '', k[1]), chevrons(skill(k[0]))); r.onclick = () => { SH.skill = k[0]; SH.sure = 0; drawSheet(); }; L.append(r); } }
+    const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)); R.append(el('h2', '', 'The skill'), card);
+    if (k.waits) card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.'));
+    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', 'Level ' + lv + ' of 3'), chevrons(lv, 'ink')); card.append(lvRow); k.levels.forEach((t, n) => { const r = el('div', 'line lv' + (n < lv ? ' have' : n === lv ? ' next' : '')); r.append(el('span', 'at', String(n + 1)), el('span', '', t), el('b', '', n < lv ? 'Trained' : n === lv ? 'Next' : '')); card.append(r); });
+      const can = lv < 3 && save.sp > 0, btn = el('button', 'train', lv >= 3 ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === k.id ? 'Press again to spend 1 skill point' : 'Train ' + k.name + ' to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = sheetAct; R.append(btn);
+      if (lv < 3 && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.')); }
   } else if (sheetTab === 'kit') {
     if (!save.carry.includes(SH.kit)) SH.kit = save.carry[0]; L.append(el('h2', '', 'On you'), el('p', '', save.carry.length + ' of ' + CARRY_MAX + ' things. What you carry is changed at your footlocker.'));
     for (const id of save.carry) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : ''), ITEMS[id][0]); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
-    if (SH.kit) R.append(el('h2', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
+    if (SH.kit) R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1]))); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; drawSheet(); }; L.append(r); });
-    R.append(el('h2', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.'));
+    R.append(el('h2', '', 'The man'), paper(el('h3', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.')));
   } else {
-    L.append(el('h2', '', 'Service'), row('Name', 'Mercer, Daniel'), row('Rank', 'Second Lieutenant'), row('Unit', 'Dog Company, 2nd Battalion'), row('Station', 'Camp Toccoa, Georgia'), row('Day', String(save.day || 1)), row('Skill points earned', String(save.spEver || 0)));
-    R.append(el('h2', '', 'Training'), row('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), row('Mountain runs', String(save.runs || 0)), el('h2', '', 'With the men'), row('Meals taken with them', String(save.meals || 0)), row('Meals missed', String(save.missedMeals || 0)));
+    const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
+    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
+    R.append(el('h2', '', 'Training'), paper(line('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), line('Mountain runs', String(save.runs || 0))), el('h2', '', 'With the men'), paper(line('Meals taken with them', String(save.meals || 0)), line('Meals missed', String(save.missedMeals || 0))));
   }
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
 function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
-function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; drawSheet(); }
+function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; drawSheet(); }
 { const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
 $('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();
 // ---------- controls ----------
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-  if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); return; }
+  if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); else if (e.code === 'ArrowDown' || e.code === 'KeyS') sheetMove(1); else if (e.code === 'ArrowUp' || e.code === 'KeyW') sheetMove(-1); else if (e.code === 'Enter' || e.code === 'Space') sheetAct(); return; }
   if (mode === 'chest' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab')) { e.preventDefault(); return $('chClose').onclick(); } if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
   if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openSheet(); }
@@ -3312,7 +3360,7 @@ function pollPad() {
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
-  if (mode === 'sheet') { if (b || hit(12) || hit(8)) closeSheet(); else if (hit(5) || hit(15)) sheetStep(1); else if (hit(4) || hit(14)) sheetStep(-1); return; }   /* the player screen: shoulder buttons or the d-pad turn its pages */
+  if (mode === 'sheet') { if (b || hit(12) || hit(8)) closeSheet(); else if (hit(5) || hit(15)) sheetStep(1); else if (hit(4) || hit(14)) sheetStep(-1); else if (hit(13)) sheetMove(1); else if (a) sheetAct(); return; }   /* the player screen: shoulder buttons or the d-pad turn its pages */
   if (mode === 'chest' && (b || xb || hit(12) || hit(8))) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
   if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openSheet(); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
@@ -3497,7 +3545,7 @@ function update(dt) {
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }
-    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && game.reload <= 0 && !downed ? 1 : 0, 1 - Math.exp(-dt * 14));
+    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && game.reload <= 0 && !downed ? 1 : 0, 1 - Math.exp(-dt * 14 * (1 + 0.25 * skill('quick'))));
     p.recoil = lerp(p.recoil, 0, 1 - Math.exp(-dt * 9));
     // where you are on the mountain, for the platoon to keep station on
     const [td, ti] = p.z > -38 && Math.abs(p.x) < 30 ? [0, -1] : nearTrail(p.x, p.z), ns = ti < 0 ? -(p.z + 38) : td < 30 ? ti * SEGLEN : trackS; trackV = lerp(trackV, (ns - trackS) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 4)); trackS = ns;
@@ -3545,7 +3593,7 @@ function render() {
   else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
-    const rl = game.reload > 0 ? Math.sin(Math.min(1, (2.1 - game.reload) / 2.1) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
+    const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
     gunKick.z = lerp(gunKick.z, 0, 0.2); gunKick.rot = lerp(gunKick.rot, 0, 0.18);
     gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
@@ -3616,7 +3664,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, skill, skillBuy, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
