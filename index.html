@@ -90,6 +90,13 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 @media (max-height:520px){#menu{align-items:flex-start;overflow:auto}h1{font-size:36px}#campaign{display:none}}
 #lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
 @media (orientation:portrait){#lookbar{top:178px}}
+
+#cards{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}#cards .card{max-width:560px;width:100%;background:rgba(20,21,15,.9);padding:14px 14px 10px;border:1px solid rgba(241,234,216,.18)}
+#cards .hands{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;margin-top:10px}#cards h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#cards h3 span{color:var(--dim);letter-spacing:.06em}
+.hand{display:flex;flex-wrap:wrap;gap:5px;min-height:66px}.pc{width:42px;height:60px;border-radius:4px;background:#efe8d2;color:#1b1c15;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Oswald,'Arial Narrow',sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.5)}.pc b{font-size:19px;font-weight:500;line-height:1}.pc i{font-style:normal;font-size:18px;line-height:1.1}.pc.red{color:#9c2b2b}
+.pc.down{background:repeating-linear-gradient(45deg,#7a2a26 0 4px,#632220 4px 8px);border:2px solid #efe8d2;box-sizing:border-box}
+#cgMsg{min-height:2.6em;font-size:13px;margin:10px 0 2px}#cgCash{font-size:12px;color:var(--dim);margin:0 0 6px}#cgBets button{margin:2px 3px;padding:6px 12px;font-size:12px}#cgBets button:disabled{opacity:.5}#cards button{margin:8px 3px 2px;padding:10px 14px;font-size:13px}
+#chMoney{font-size:12.5px;text-align:left;color:var(--amber);margin:4px 0 0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -115,10 +122,17 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 </div>
 <button id="bUse" class="tb hidden">Use</button>
 <div id="bigmap" class="hidden"><canvas id="big" width="900" height="900"></canvas><div id="legend"></div></div>
+<div id="cards" class="hidden"><div class="card">
+  <div class="tag" id="cgTag">Twenty-one</div>
+  <div class="hands"><div><h3>The bank <span id="cgBankN"></span></h3><div id="cgBank" class="hand"></div></div><div><h3>You <span id="cgYouN"></span></h3><div id="cgYou" class="hand"></div></div></div>
+  <p id="cgMsg"></p><p id="cgCash"></p>
+  <div id="cgBets"></div>
+  <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
+</div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
-  <p id="chDesc">Tap a thing to look at it.</p><button id="chClose">Close the lid</button>
+  <p id="chDesc">Tap a thing to look at it.</p><p id="chMoney"></p><button id="chClose">Close the lid</button>
 </div></div>
 <button id="bJump" class="tb hidden">Jump</button><button id="bSprint" class="tb hidden">Sprint</button><button id="bCrouch" class="tb hidden">Crouch</button>
 <button id="bFire" class="tb hidden">Fire</button><button id="bFire2" class="tb hidden">Fire</button><button id="bAim" class="tb hidden">Aim</button><button id="bReload" class="tb hidden">Reload</button><button id="bDrink" class="tb hidden">Drink</button>
@@ -1564,7 +1578,7 @@ function buildCamp() {
   // crates and drums
   for (const [x, z, r, up] of [[RXO - 36, -4, 0.2, 0], [RXO - 37.4, -3.6, 1.1, 0], [RXO - 36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44.6, CZ - 5.2, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
   for (const [x, z] of [[RXO - 36, -6.2], [RXO - 35.1, -6.5], [43.3, CZ - 5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
-  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildFloors();
+  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildCards(); buildFloors();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   if (calmParts.pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(calmParts.pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(calmParts.col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(calmParts.nor, 3)); const cm2 = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); cm2.castShadow = cm2.receiveShadow = true; scene.add(cm2); }
@@ -1980,7 +1994,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
   else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
     const T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, v = (T / (17 + (m.seed * 3 % 1) * 9) + m.seed * 0.37) % 1;
-    const drink = v < 0.11 ? smooth(0, 0.3, v / 0.11) * (1 - smooth(0.7, 1, v / 0.11)) : 0, bite = drink > 0 ? 0 : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), lean = Math.max(bite, drink * 0.25);
+    const pc = m.cards, drink = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : v < 0.11 ? smooth(0, 0.3, v / 0.11) * (1 - smooth(0.7, 1, v / 0.11)) : 0, bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : drink > 0 ? 0 : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), lean = pc ? 0.1 : Math.max(bite, drink * 0.25);   /* at cards (pc) he holds his hand up off the board in his left and now and then reaches out with his right */
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : drink;   // at rest the forearm lies along the board with the hand by the plate; raised, the hand comes in to the mouth
       point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
       point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
@@ -2480,7 +2494,7 @@ function dayWake(snap) {   // every man up and out of his blankets
 function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
   const b = DAY.block, p = player;
   if (b !== 'taps') dayWake(false);
-  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (b !== 'mess') { const h = MESS.hall, ex = messExit(m.x, m.z); if (ex) m.via = ex; else if (m.via) m.via = m.via.filter(q => !(q[0] > h.x0 - 2 && q[0] < h.x1 && q[1] > h.z0 && q[1] < h.z1)); }   /* a man in the mess hall leaves it by the door, and one still on his way in turns back before it */
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (m.cards) { m.cards = false; const cs = cardSeatOf(m.k); if (cs && b !== 'free' && Math.hypot(m.x - cs.x, m.z - cs.z) < 3) m.via = cs.sp.via.slice().reverse().map(q => q.slice()); }   /* a man at cards walks out to the street the way he came in */ if (b !== 'mess') { const h = MESS.hall, ex = messExit(m.x, m.z); if (ex) m.via = ex; else if (m.via) m.via = m.via.filter(q => !(q[0] > h.x0 - 2 && q[0] < h.x1 && q[1] > h.z0 && q[1] < h.z1)); }   /* a man in the mess hall leaves it by the door, and one still on his way in turns back before it */
     if (!m.via || !m.via.length) m.via = null; if (seated) m.mode = 'stand';
     const end = m.via && m.via.length ? { x: m.via[m.via.length - 1][0], z: m.via[m.via.length - 1][1] } : m;   // the range is outside the west gate: go and come by the gate, not through the fence
     if (b === 'range' && end.x > -121) m.via = [...(m.via || []), ...toRange(end)]; else if (b !== 'range' && end.x < -121) m.via = [...(m.via || []), ...fromRange()]; });
@@ -2517,7 +2531,7 @@ function dayTick(dt) {
   }
   dayState();
   if (camp) {
-    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt);
+    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt); payTick();
     if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
   }
   dayTint();
@@ -2536,7 +2550,9 @@ function dayMate(m, dt) {
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
   else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
-  else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
+  else if (b === 'free') { const cs = cardSeatOf(k);   // off duty: a few sit down to cards at the tables out of doors, the rest stand about in their groups
+    if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
+    else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
@@ -2586,10 +2602,10 @@ function mealBuild() {   // your tin plate and cup, set down in front of you whi
   usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you are, Lieutenant. It is hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I do not promise more than that.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
-  usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
+  usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat && !player.seat.cards, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
 }
 function mealSit() { const p = player, s = mealSeat(); p.seat = s; Object.assign(p, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.18, vx: 0, vz: 0, crouch: false }); p.y = Math.max(heightAt(s.x, s.z), floorAt(s.x, s.z)); p.vy = 0; meal.plate.visible = true; meal.chat = 3; beacon.visible = false; mealHud(); }
-function mealRise() { const p = player, s = p.seat; if (!s) return; p.seat = null; p.x = s.ax; p.z = s.z; p.vx = p.vz = 0; meal.plate.visible = false; mealHud(); }
+function mealRise() { const p = player, s = p.seat; if (!s) return; if (s.cards) return cardsLeave(); p.seat = null; p.x = s.ax; p.z = s.z; p.vx = p.vz = 0; meal.plate.visible = false; mealHud(); }
 function mealHud() {   // what the objective says while a meal is on
   if (!inCamp() || DAY.block !== 'mess') return; const n = mealName().toLowerCase();
   const t = meal.done ? (player.seat ? 'Fed. Get up when you are ready.' : `You have eaten. The platoon finishes its ${n}.`) : player.seat ? 'Eat. The men talk; you can listen.' : meal.tray ? 'Carry your tray to your place at the middle table, with the platoon.' : `Mess call. Take your ${n} at the serving line in the mess hall.`;
@@ -2601,8 +2617,8 @@ function mealTick(dt) {   // every frame in camp
   const p = player;
   if (p.seat) { p.x = p.seat.x; p.z = p.seat.z; p.vx = p.vz = 0; p.crouch = false;
     if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); mealHud(); }
-    if ((meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
-    if (DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
+    if (!p.seat.cards && (meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
+    if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
   } else meal.warned = false;
   if (mealOn() && !p.seat && game.stage === 'roam') { const s = mealSeat(), tx = meal.tray ? s.x : MESS.cx - 0.6, tz = meal.tray ? s.z : MESS.z; if (!beacon.visible || Math.abs(beacon.position.x - tx) > 0.1) placeBeacon({ x: tx, z: tz }); }
 }
@@ -2792,7 +2808,7 @@ const ITEMS = {
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
 const CARRY_MAX = 6; let chestSel = null;
 function drawChest() {
-  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`;
+  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'Money in your pocket: ' + money(save.cash || 0);
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
     box.textContent = '';
     for (const id of list) { const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button'); name.textContent = ITEMS[id][0]; b.textContent = verb; b.className = 'ghost'; if (id === chestSel) row.className = 'sel';
@@ -2829,6 +2845,75 @@ function findFocus() {
 }
 const useFocus = () => { if (mode === 'play' && focus && player.down <= 0) focus.act(); };
 
+// ---------- pay, and cards out of doors ----------
+// Money is kept in cents. Pay comes once for each day you wake to. Off duty, a few of the platoon play twenty-one at a plank table out of doors;
+// there is an empty crate at each table, and you can sit in. Anything a man would say at the table is Troy's to write: this file only reports the game.
+const PAY_IN_HAND = 4000;   // what reaches your pocket on pay day (a second lieutenant's base pay in 1942 was $150 a month; how much of it is left in hand is Troy's to set)
+const money = c => '$' + (c / 100).toFixed(2), coins = c => c < 100 ? c + '\u00A2' : money(c);
+if (typeof save.cash !== 'number') save.cash = 0;
+function payTick() { if (!inCamp() || save.paidDay === save.day) return; save.paidDay = save.day; save.cash += PAY_IN_HAND; persist(); toast('Pay day \u00B7 ' + money(PAY_IN_HAND) + ' in hand'); }
+
+// where the games are: the middle of each table, the way a man walks in to it from the camp's streets, and which of the platoon sit there (the first of them holds the bank)
+const CARD_SPOTS = [
+  { x: -10, z: 39.6, via: [[-2, 26], [-2, 39.6], [-6.4, 39.6]], who: [2, 5, 8] },      // between two barracks, west of the company street
+  { x: 34.5, z: 38, via: [[34.5, 27], [34.5, 35.6]], who: [4, 7, 10] },                // on the open ground west of the tents
+];
+const CARD_SEATS = [[0.42, -0.8, 0], [-0.42, -0.8, 0], [-0.42, 0.8, Math.PI]], CARD_YOU = [0.42, 0.8];   // three of the platoon (the bank faces you across the board), and the empty crate
+const cardSeatOf = k => { for (const sp of CARD_SPOTS) { const i = sp.who.indexOf(k); if (i >= 0) return { sp, x: sp.x + CARD_SEATS[i][0], z: sp.z + CARD_SEATS[i][1], yaw: CARD_SEATS[i][2] }; } return null; };
+const cardBank = sp => mates[sp.who[0]], cardsOn = sp => inCamp() && DAY.block === 'free' && !!cardBank(sp) && cardBank(sp).cards && cardBank(sp).mode === 'sit';
+function buildCards() {   // a plank across a packing case, a box to sit on at each place, a lantern, and the cards and small change of a game in progress
+  const TIN = 0xb8b4a8, PAPER = 0xe9e2cc;
+  for (const sp of CARD_SPOTS) { const { x, z } = sp;
+    crate(x, 0.35, z, 0.04, 0); put(cbox(1.8, 0.05, 0.98, 0.012), C.wood, x, 0.755, z, 0, { tex: 'wood', lo: 0.95, hi: 1.1 }); addBox(x - 0.9, x + 0.9, z - 0.49, z + 0.49);
+    for (const [dx, dz] of [...CARD_SEATS, CARD_YOU]) { const sx = x + dx, sz = z + dz, r = (dx + dz) * 0.22; put(bx(0.46, 0.45, 0.36), 0x5d6340, sx, 0.225, sz, r, { tex: 'wood', lo: 0.85, hi: 1.06 }); put(bx(0.48, 0.04, 0.38), 0x474c30, sx, 0.45, sz, r, flat(1.05)); put(bx(0.2, 0.07, 0.37), 0xd8d2b8, sx, 0.3, sz, r, flat(0.95)); }   /* ammunition boxes to sit on */
+    put(cyl(0.07, 0.085, 0.05, 8), 0x3a3d3f, x - 0.66, 0.805, z + 0.22); put(cyl(0.055, 0.055, 0.17, 8), 0xffe2a0, x - 0.66, 0.915, z + 0.22, 0, flat(2.6)); put(cyl(0.03, 0.075, 0.05, 8), 0x3a3d3f, x - 0.66, 1.025, z + 0.22); put(new THREE.TorusGeometry(0.07, 0.008, 4, 10), 0x3a3d3f, x - 0.66, 1.095, z + 0.22);   // the lantern
+    SKY.lamps.push([x - 0.66, 1.3, z + 0.22]);
+    for (let i = 0; i < 9; i++) { const a = hash(i * 7 + x, 3) * 6.28; put(bx(0.062, 0.003, 0.088), i % 4 ? PAPER : 0x7a2a26, x + 0.1 + (hash(i, x) - 0.5) * 0.9, 0.783 + i * 0.0008, z + (hash(i * 3, z) - 0.5) * 0.56, a, flat(1)); }   // cards, some face down
+    put(bx(0.064, 0.02, 0.09), 0x7a2a26, x + 0.62, 0.791, z - 0.24, 0.3, flat(1));   // the pack
+    for (let i = 0; i < 7; i++) put(cyl(0.012, 0.012, 0.003, 7), i % 3 ? TIN : 0xb08a4a, x + 0.15 + (hash(i * 5, 9) - 0.5) * 0.5, 0.783, z + (hash(i * 11, 2) - 0.5) * 0.4, 0, flat(1.1));   // small change
+    const s = { x: x + CARD_YOU[0], z: z + CARD_YOU[1], ax: x + CARD_YOU[0], az: z + CARD_YOU[1] + 0.78, yaw: 0, cards: true, sp };
+    usables.push({ x: s.x, z: s.z + 0.3, reach: 1.7, when: () => cardsOn(sp) && !player.seat, label: () => 'Sit in on the game of twenty-one', act: () => cardsSit(s), hl: { c: [s.x, 0.24, s.z], s: [0.5, 0.48, 0.5] } });
+  }
+}
+
+// ---- twenty-one: one pack, the bank draws to seventeen, a natural pays three to two ----
+const cg = { sp: null, pack: [], you: [], bank: [], bet: 25, phase: 'bet', msg: '', shown: false };
+const CARD_BETS = [10, 25, 50, 100], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SUITS = ['\u2660', '\u2665', '\u2666', '\u2663'];
+const handOf = h => { let t = 0, aces = 0; for (const c of h) { const r = c % 13; t += r === 0 ? 11 : r >= 9 ? 10 : r + 1; if (r === 0) aces++; } while (t > 21 && aces) { t -= 10; aces--; } return t; };
+function cardDraw() { if (cg.pack.length < 12) { cg.pack = [...Array(52).keys()]; for (let i = 51; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [cg.pack[i], cg.pack[j]] = [cg.pack[j], cg.pack[i]]; } } return cg.pack.pop(); }
+function cardsSettle(win, msg) { save.cash += win; persist(); cg.phase = 'done'; cg.shown = true; cg.msg = msg; if (win > 0) sfx.good(); cardsDraw(); }
+function cardsDeal() {
+  if (cg.phase === 'play') return; if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; return cardsDraw(); }
+  save.cash -= cg.bet; cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
+  const y = handOf(cg.you), b = handOf(cg.bank);
+  if (y === 21) return b === 21 ? cardsSettle(cg.bet, 'Twenty-one each. A stand-off: your money comes back.') : cardsSettle(cg.bet + Math.round(cg.bet * 1.5), 'Twenty-one in two cards. The bank pays you ' + coins(Math.round(cg.bet * 1.5)) + '.');
+  if (b === 21) return cardsSettle(0, 'The bank turns up twenty-one. Your ' + coins(cg.bet) + ' is gone.');
+  persist(); cardsDraw();
+}
+function cardsHit() { if (cg.phase !== 'play') return; cg.you.push(cardDraw()); const y = handOf(cg.you); if (y > 21) return cardsSettle(0, y + '. Over. The bank takes your ' + coins(cg.bet) + '.'); cg.msg = y === 21 ? 'Twenty-one.' : 'You have ' + y + '.'; cardsDraw(); }
+function cardsStand() {
+  if (cg.phase !== 'play') return; while (handOf(cg.bank) < 17) cg.bank.push(cardDraw()); const y = handOf(cg.you), b = handOf(cg.bank);
+  if (b > 21) cardsSettle(cg.bet * 2, 'The bank goes over with ' + b + '. You win ' + coins(cg.bet) + '.');
+  else if (y > b) cardsSettle(cg.bet * 2, 'Your ' + y + ' beats the bank\u2019s ' + b + '. You win ' + coins(cg.bet) + '.');
+  else if (y === b) cardsSettle(cg.bet, y + ' each. A stand-off: your money comes back.');
+  else cardsSettle(0, 'The bank has ' + b + ' to your ' + y + '. Your ' + coins(cg.bet) + ' is gone.');
+}
+function cardFace(c, down) { const d = document.createElement('div'); d.className = 'pc' + (down ? ' down' : (c / 13 | 0) % 3 ? ' red' : ''); if (!down) { const r = document.createElement('b'), s = document.createElement('i'); r.textContent = RANKS[c % 13]; s.textContent = SUITS[c / 13 | 0]; d.append(r, s); } return d; }
+function cardsDraw() {
+  const play = cg.phase === 'play'; $('cgTag').textContent = 'Twenty-one \u00B7 the bank is ' + (cg.sp && cardBank(cg.sp) ? cardBank(cg.sp).name : 'one of the platoon');
+  for (const [box, hand, mine] of [[$('cgBank'), cg.bank, false], [$('cgYou'), cg.you, true]]) { box.textContent = ''; hand.forEach((c, i) => box.append(cardFace(c, !mine && i === 1 && !cg.shown))); }
+  $('cgBankN').textContent = cg.bank.length ? (cg.shown ? handOf(cg.bank) : 'one card hidden') : ''; $('cgYouN').textContent = cg.you.length ? handOf(cg.you) : '';
+  $('cgMsg').textContent = cg.msg; $('cgCash').textContent = 'In your pocket: ' + money(save.cash);
+  const bets = $('cgBets'); bets.textContent = ''; for (const b of CARD_BETS) { const e = document.createElement('button'); e.textContent = coins(b); e.className = b === cg.bet ? '' : 'ghost'; e.disabled = play; e.onclick = () => { cg.bet = b; cardsDraw(); }; bets.append(e); }
+  $('cgDeal').classList.toggle('hidden', play); $('cgHit').classList.toggle('hidden', !play); $('cgStand').classList.toggle('hidden', !play); $('cgDeal').textContent = cg.phase === 'done' ? 'Deal again' : 'Deal';
+}
+function cardsSit(s) { const p = player; p.seat = s; Object.assign(p, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.2, vx: 0, vz: 0, crouch: false }); p.y = Math.max(heightAt(s.x, s.z), floorAt(s.x, s.z)); p.vy = 0;
+  cg.sp = s.sp; cg.you = []; cg.bank = []; cg.phase = 'bet'; cg.shown = false; cg.msg = 'Put your money down and take a hand.'; mode = 'cards'; cardsDraw(); $('cards').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function cardsLeave() {   // a hand you walk away from is a hand you lose
+  if ($('cards').classList.contains('hidden')) return; $('cards').classList.add('hidden'); cg.phase = 'bet'; if (mode === 'cards') { mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
+  const p = player, s = p.seat; if (s && s.cards) { p.seat = null; p.x = s.ax; p.z = s.az; p.vx = p.vz = 0; }
+}
+$('cgDeal').onclick = cardsDeal; $('cgHit').onclick = cardsHit; $('cgStand').onclick = cardsStand; $('cgLeave').onclick = cardsLeave;
 // ---------- the thing you are looking at is outlined ----------
 // Whatever the prompt offers to use gets a warm outline, so it is clear what the button will act on. A usable says what to outline with `hl`:
 // a box { c: [x, y, z], s: [w, h, d], ry } in the world, or in the space of a moving part { obj } (a door leaf, a lid). It may be a function.
@@ -2906,7 +2991,7 @@ $('mini').addEventListener('click', () => toggleBig()); $('bigmap').addEventList
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-  if (mode === 'chest' && e.code === 'Escape') return $('chClose').onclick(); if (mode !== 'play') return;
+  if (mode === 'chest' && e.code === 'Escape') return $('chClose').onclick(); if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
   if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig();
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
@@ -2950,7 +3035,7 @@ function pollPad() {
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
-  if (mode === 'chest' && (b || xb)) return $('chClose').onclick();
+  if (mode === 'chest' && (b || xb)) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
   if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
@@ -3248,7 +3333,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { sunLight, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
