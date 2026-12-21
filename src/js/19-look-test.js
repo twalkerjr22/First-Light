@@ -3,11 +3,11 @@
 // and blinking, once as he is now; the first squad tent is built in the calmer look with a lantern that lights at night, and the third is left as it is.
 const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: 0 };
 const LOOK_SPOTS = {   // where each button drops you, and what it says: x, z, yaw, pitch, note
-  faces: () => [65.2, 26.3, Math.PI, -0.04, 'The same man twice. Left: he turns to you and blinks, as the men in the game now do. Right: as they were.'],
+  faces: () => [65.2, 30.3, 0, -0.03, 'Five of your platoon. Press Faces again for the next five.'],   // you stand to the south of them, so the sun is on their faces
   mess: () => [68.9, MESS.z, -Math.PI / 2, -0.12, 'Mess call. Take a plate here, then sit at the marked seat behind you. The men are already at table.'],
   bunk: () => { const h = home.bed, t = home.lidDir; return [h.x + 2.4, h.z + t * 1.9, Math.atan2(2.4, t * 1.3), -0.18, 'Your barracks. Your bunk is the one with the red blanket.']; } };
 function lookBuild() {
-  const a = makeMan('od4', 66.0, 29.4, Math.PI, 'stand'), b = makeMan('od4', 64.4, 29.4, Math.PI, 'stand');   /* on the grass between two tents of the first row */ a.name = 'New'; b.name = 'Current'; a.keep = b.keep = true; b.eyes = false;
+  // the exhibit: six of the platoon stood in a row between two tents of the first row, to look at their faces side by side (they are the real men: at night they are in their bunks)
   const lx = TENTS.x + 0.22, ly = 2.12, lz = TENTS.z;   // the lantern in the first tent, and the glow of its canvas from outside
   LT.lamp = new THREE.PointLight(0xffc48a, 0, 11, 1.6); LT.lamp.position.set(lx, ly, lz); scene.add(LT.lamp);
   LT.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd08a).multiplyScalar(9), fog: false })); LT.bulb.position.set(lx, ly - 0.07, lz); LT.bulb.visible = false; scene.add(LT.bulb);
@@ -16,19 +16,22 @@ function lookBuild() {
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   LT.glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a3c).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); LT.glow.renderOrder = 3; scene.add(LT.glow);
 }
-function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); const p = player; LT.at = where; if (p.seat) mealRise(); if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */
+function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); const p = player; LT.at = where; if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.row = null; daySnap(); } if (p.seat) mealRise(); if (where === 'faces' && innerHeight > innerWidth) z -= 1.3; /* a tall screen stands further back to see both */
   if (where === 'mess' && DAY.block !== 'mess') { DAY.t = (DAY.t < 450 ? 450 : DAY.t < 720 ? 720 : DAY.t < 1020 ? 1020 : 450) + 14; daySnap(); }   /* straight to the next meal, with the men already at table */
   Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) setDoor(d, true); }
+function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
+  const n = mates.length; if (LT.row) LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.rowN = LT.row ? (LT.rowN + 5) % n : (LT.rowN || 0); const row = []; for (let k = 0; k < Math.min(5, n); k++) row.push(mates[(LT.rowN + k) % n]);
+  LT.row = null; lookGo('faces'); row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.ctrl = s => { s.x = 63.88 + k * 0.66; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; };   /* standing easy, whatever the hour had them doing, and without the rifle across their chests */ m.ctrl(m); }); LT.row = row; toast(row.map(m => m.name).join(' \u00B7 ')); }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
-  save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); lookGo('faces');
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', () => lookGo('faces')]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
   lookBarPos();
 }
-addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookGo('faces'); });
+addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); });
 function lookStep(dt) {   // the first tent's lantern and the glow of its canvas come up with the game's own night
   if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));

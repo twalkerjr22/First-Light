@@ -127,7 +127,7 @@ function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.o
 // ---- the player screen: You, Kit, The men, Record ----
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
 // marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
-LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
+LOOKS.mercer = { seed: 41, own: true, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
 const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The company'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0, col: 0, ri: 0, drawn: '' }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind

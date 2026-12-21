@@ -37,6 +37,51 @@ const LOOKS = {
   pt3: { seed: 39, tee: true, bare: true, uni: { ...PTK, skin: SK.bronze, hair: HR.dark }, eye: '#2e2018', face: { nose: 1.2, mouth: 23, eyeW: 12, browTilt: 2 } },
   officer: { seed: 13, cap: true, web: false, rank: 'none', moustache: true, uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: 0xc49272, hair: 0x4a3a2a, patch: 0x9a8a6e }, face: { old: true, brow: 7.5, browTilt: 3, mouth: 19 } },
 };
+// ---------- a face of his own for every man ----------
+// A look (above) gives a man his kit, his complexion and his hair. His face is his own: dealt from his number in the roll, so that no two men in camp are alike and
+// he is the same man every time the game is loaded. Each man is also dealt one mark to know him by (and sometimes a second), in turn, so men who stand together differ.
+// The men with names have faces set by hand, to suit who they are (FACES). Nothing here is meant to be comic: every range stays inside what a real face does.
+const EYES = ['#33241a', '#3a2a1c', '#2e2018', '#4a3a2a', '#4a3a2a', '#5a4630', '#6b5a3a', '#4a5f6e', '#5b7f9a', '#5a7a4a', '#6f7f86'], EYES_DARK = ['#2e2018', '#33241a', '#3a2a1c', '#4a3a2a', '#5a4630'];
+const MARKS = ['freckles', 'heavyBrow', 'scarCheek', 'hooded', 'tash', 'gaunt', 'wideEyes', 'mole', 'stubble', 'bigEars', 'fullCheeks', 'scarBrow', 'thinLips', 'crook', 'closeEyes', 'sideburns', 'sunburn', 'pencil', 'fullLips', 'crow', 'archBrow', 'smallEars', 'scarLip', 'frown'];
+function dealMark(k, F, O, r) { const side = r() < 0.5 ? -1 : 1;
+  if (k === 'freckles') { O.freckles = true; F.freckleN = 18 + ((r() * 30) | 0); } else if (k === 'heavyBrow') { F.brow = 9.6 + r() * 1.6; F.browLong = 3; } else if (k === 'scarCheek') { F.scar = true; F.scarSide = side; } else if (k === 'hooded') { F.lid = 2.2 + r() * 0.8; F.eyeH = 4.6; }
+  else if (k === 'tash') { O.moustache = true; F.tash = r() < 0.5 ? 'full' : 'chevron'; } else if (k === 'gaunt') { F.cheek = -1; F.jaw = 0.9; } else if (k === 'wideEyes') { F.eyeGap = 30.5; F.eyeW = 12.6; } else if (k === 'mole') F.mole = [side * (16 + r() * 22), 0.2 + r() * 0.2];
+  else if (k === 'stubble') { O.stubble = true; F.heavy = true; } else if (k === 'bigEars') F.ear = 1.28; else if (k === 'fullCheeks') { F.cheek = 1; F.jaw = 0; F.blush = 0.28; } else if (k === 'scarBrow') { F.scar = 'brow'; F.scarSide = side; }
+  else if (k === 'thinLips') { F.lipT = 2.3; F.mouth = 22 + r() * 2; } else if (k === 'crook') F.crook = side; else if (k === 'closeEyes') { F.eyeGap = 23.6; F.eyeW = 10; } else if (k === 'sideburns') F.sideburn = 0.3; else if (k === 'sunburn') F.sunburn = 1;
+  else if (k === 'pencil') { O.moustache = true; F.tash = 'pencil'; } else if (k === 'fullLips') { F.lipT = 4.7; F.lowLip = true; } else if (k === 'crow') { F.crow = true; F.bags = true; } else if (k === 'archBrow') { F.arch = 3.4; F.brow = 5; } else if (k === 'smallEars') F.ear = 0.8;
+  else if (k === 'scarLip') { F.scar = 'lip'; F.scarSide = side; } else if (k === 'frown') { F.smile = 2.2; F.browTilt = 4.5; } }
+function manFace(L, i) {   // the face of the i-th man made, in look L: what to paint (o, face) and the cut of his head
+  let s = ((i + 1) * 2654435761 + (L.seed || 1) * 40503) >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, rng = (a, b) => a + r() * (b - a), dark = ((L.uni && L.uni.hair) ?? 0) < 0x4a3524;
+  for (let k = 0; k < 4; k++) r();
+  const F = { eyeGap: rng(25, 29.6), eyeW: rng(9.8, 12.6), eyeH: rng(4.6, 7), lid: 0, eyeTilt: rng(-1.6, 1.6), brow: rng(4.6, 8.8), browTilt: rng(-2, 3.6), arch: rng(-1, 1.8), nose: rng(0.88, 1.22), mouth: rng(18, 24), lipT: rng(2.9, 4.2), smile: rng(-1.4, 1.4), blush: rng(0.05, 0.26), jaw: rng(0, 0.6), cheek: rng(-0.5, 0.5), ear: rng(0.9, 1.12) };
+  const O = { eye: (dark ? EYES_DARK : EYES)[(r() * (dark ? EYES_DARK : EYES).length) | 0], stubble: r() < 0.22, moustache: false, freckles: false }, age = r(); if (age > 0.86) { F.old = true; F.bags = r() < 0.6; F.crow = r() < 0.5; } else if (age > 0.66) F.bags = r() < 0.35;
+  dealMark(MARKS[(i * 7 + 3) % MARKS.length], F, O, r); if (r() < 0.4) dealMark(MARKS[(r() * MARKS.length) | 0], F, O, r);
+  return { face: F, o: O, head: [rng(0.93, 1.08), rng(0.95, 1.07), rng(0.95, 1.07)], tall: rng(0.95, 1.05) };
+}
+// The men with names. Each is drawn to suit the man on the men's page; complexion and hair still come from his look.
+const FACES = {
+  'Capt. Rourke': { o: { eye: '#4a5f6e', moustache: true }, face: { tash: 'pencil', old: true, crow: true, brow: 7.5, browTilt: 3.6, arch: 1, eyeH: 5, eyeW: 11, lid: 0.8, mouth: 20, lipT: 2.8, jaw: 0.9, cheek: -0.5 }, head: [0.98, 1.05, 1] },
+  'Sgt. Hale': { o: { eye: '#4a3a2a', stubble: true }, face: { heavy: true, old: true, bags: true, crow: true, brow: 9.6, browLong: 3, browTilt: 2, scar: 'brow', scarSide: -1, eyeH: 4.8, lid: 1.4, mouth: 23, lipT: 3, smile: 1.2, jaw: 1, crook: 1 }, head: [1.07, 1, 1.03] },
+  'S/Sgt. Tolliver': { o: { eye: '#4a5f6e', moustache: true }, face: { tash: 'chevron', old: true, bags: true, brow: 8, browTilt: 1, arch: 1.5, eyeH: 5.6, eyeTilt: -1.4, mouth: 21, cheek: 0.5, ear: 1.12 }, head: [1.04, 0.99, 1.02] },
+  'Cpl. Baines': { o: { eye: '#5b7f9a', freckles: true }, face: { freckleN: 34, eyeGap: 25, eyeW: 10.2, eyeH: 4.8, eyeTilt: 1.4, brow: 5, browTilt: 1, mouth: 20, smile: -1.4, nose: 0.92, ear: 1.15, sideburn: 0.24 }, head: [0.95, 1.04, 0.98] },
+  'Sgt. Whitlock': { o: { eye: '#2e2018' }, face: { old: true, brow: 9.2, browLong: 2, browTilt: 1.5, eyeGap: 28.5, eyeH: 5.4, lid: 1, nose: 1.2, mouth: 23.5, lipT: 3.8, jaw: 1, cheek: 0.3, blush: 0.1, crow: true }, head: [1.08, 1.01, 1.04] },
+  'Cpl. Dunne': { o: { eye: '#5a4630', moustache: true }, face: { tash: 'pencil', brow: 4.6, arch: 3.2, browTilt: 2.6, eyeGap: 25.4, eyeW: 10.4, eyeH: 5, mouth: 19, lipT: 2.3, smile: 0.8, cheek: -0.7, jaw: 0.6, nose: 0.9, ear: 0.92 }, head: [0.93, 1.07, 0.98] },
+  'Pfc. Marchetti': { o: { eye: '#33241a', stubble: true }, face: { brow: 9, browLong: 3, browTilt: 0, lid: 2.4, eyeH: 5, eyeW: 12, eyeTilt: -1, mouth: 24, lipT: 3.9, lowLip: true, nose: 1.18, jaw: 0.5, blush: 0.12 }, head: [1.03, 1, 1.03] },
+  'Pvt. Hollis': { o: { eye: '#5a7a4a', freckles: true }, face: { freckleN: 20, eyeGap: 26, eyeW: 12.4, eyeH: 6.8, eyeTilt: -1.6, brow: 4.6, browTilt: -1.5, arch: 1.4, mouth: 18, lipT: 3, smile: 0.6, nose: 0.9, cheek: -0.2, ear: 0.9 }, head: [0.95, 1.03, 0.98] },
+  'Pvt. Brennan': { o: { eye: '#5b7f9a', freckles: true }, face: { freckleN: 44, eyeGap: 27, eyeW: 11.6, eyeH: 6.2, eyeTilt: 1, brow: 5.6, arch: 2.4, mouth: 24.5, lipT: 3.6, smile: -2.2, blush: 0.3, cheek: 0.8, ear: 1.26, sunburn: 0.6 }, head: [1.02, 0.98, 1] },
+  'Pvt. Oyler': { o: { eye: '#4a3a2a', stubble: true }, face: { heavy: true, bags: true, brow: 8, browTilt: 4.6, eyeH: 4.8, lid: 1.8, eyeTilt: -1.8, mouth: 21, lipT: 3, smile: 2.4, cheek: -0.6, jaw: 0.4, mole: [24, 0.3] }, head: [1, 0.97, 1.02] },
+  'Pvt. Lindqvist': { o: { eye: '#5b7f9a' }, face: { brow: 6.4, browTilt: 3.8, browLong: 2, eyeGap: 28, eyeW: 11.4, eyeH: 5.2, eyeTilt: 1.6, mouth: 21, lipT: 2.9, jaw: 1, cheek: -0.3, scar: 'lip', scarSide: 1, nose: 1, sunburn: 0.5 }, head: [1.04, 1.04, 1.02] },
+  'Pvt. Castellano': { o: { eye: '#3a2a1c' }, face: { glasses: true, brow: 5.4, arch: 2, browTilt: -0.5, eyeGap: 26.6, eyeW: 11, eyeH: 5.8, mouth: 19.5, lipT: 3.2, cheek: -0.5, nose: 1.06, ear: 1.05, sideburn: 0.22 }, head: [0.94, 1.06, 0.99] },
+  'Pvt. Rudd': { o: { eye: '#2e2018', stubble: true }, face: { heavy: true, crook: -1, scar: true, scarSide: -1, brow: 8.6, browTilt: 3.4, eyeGap: 27, eyeW: 10.2, eyeH: 4.4, lid: 1.6, mouth: 22, lipT: 2.7, smile: 1.4, jaw: 1, cheek: -0.4, ear: 1.1 }, head: [1.05, 0.98, 1.04] },
+  'Pfc. Novak': { o: { eye: '#5a4630', moustache: true }, face: { tash: 'pencil', brow: 6, browTilt: 1.2, arch: 2.6, eyeGap: 26, eyeW: 10.6, eyeH: 4.6, eyeTilt: 1.8, lid: 0.8, mouth: 22, lipT: 3, smile: -1.6, mole: [-20, 0.26], cheek: -0.2, sideburn: 0.3 }, head: [0.97, 1.02, 1] },
+  'Pvt. Avery': { o: { eye: '#5a7a4a' }, face: { eyeGap: 27.5, eyeW: 12.8, eyeH: 7.2, eyeTilt: -0.6, brow: 4.4, browTilt: -2, arch: 2.2, mouth: 19, lipT: 3.9, lowLip: true, smile: -0.8, nose: 0.86, blush: 0.32, cheek: 1, jaw: 0, freckleN: 12, ear: 1.14 }, head: [0.99, 0.97, 0.98], freckles: true },
+  'T/5 Pruitt': { o: { eye: '#6b5a3a' }, face: { brow: 6.2, browTilt: -2.2, arch: 1.6, eyeGap: 27.4, eyeW: 11.8, eyeH: 6, eyeTilt: -1.8, bags: true, mouth: 21, lipT: 3.6, smile: -0.6, cheek: 0.3, jaw: 0.3, crow: true, nose: 1.1 }, head: [1.01, 1.02, 1] },
+};
+function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
+  const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.freckles) FL.freckles = true; const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
+  m.skinMat = trooperMat(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
+  if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
+}
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
 function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
@@ -44,10 +89,10 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
-  const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
+  const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run']) acts[n] = mx.clipAction(trooper.clips[n]);
   const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
-  o.scale.setScalar(0.955 + lrnd() * 0.09); if (B.Head) { B.Head.scale.x *= 0.94 + lrnd() * 0.13; B.Head.scale.y *= 0.96 + lrnd() * 0.1; B.Head.scale.z *= 0.96 + lrnd() * 0.09; }   // his own height and head
+  lrnd(); lrnd(); lrnd(); lrnd(); setFace(m, L.own ? { face: L.face || {}, o: {}, head: [1, 1, 1] } : manFace(L, men.length));   // his own face, his own height and the cut of his head (the four numbers drawn here keep every later roll of the dice where it was)
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
 // turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
@@ -139,7 +184,7 @@ function mateCtrl(m, dt) {
 const drill = { x: -18, dir: 1, t: 0 };
 function buildMen() {
   const hi = !LOW;
-  const named = (m, n) => { m.name = n; return m; };
+  const named = (m, n) => { m.name = n; if (FACES[n]) setFace(m, { tall: m.o.scale.x, ...FACES[n] }); return m; };   // a named man gets the face drawn for him
   cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
   cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
   cadre.baines = named(makeMan('baines', 48.6, CZ + 4.6, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
