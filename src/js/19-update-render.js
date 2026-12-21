@@ -28,6 +28,7 @@ function updateLife(dt) {
 }
 
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
+let stamShowT = 0;
 function update(dt) {
   pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
@@ -118,6 +119,7 @@ function update(dt) {
     } else if (st === 'roam' && game.rifle) { if (targets.every(t => !t.up)) { if ((downT += dt) > 3) { downT = 0; for (const t of targets) t.up = true; } } else downT = 0; }
     // the stamina bar, the canteen, the red at the edge of your sight, the blackout
     $('stamBar').style.width = Math.round(150 * p.maxSt / 100) + 'px'; $('stamFill').style.width = (p.red > 0.02 ? 100 : 100 * p.stamina / p.maxSt).toFixed(1) + '%'; $('stam').classList.toggle('low', p.stamina <= 0.5 || p.red > 0.02);
+    { const busy = p.stamina < p.maxSt - 0.5 || p.red > 0.02 || game.drinkT > 0 || game.breath; stamShowT = busy ? 1.6 : Math.max(0, stamShowT - dt); $('stam').classList.toggle('idle', stamShowT <= 0); }   // the stamina bar and the canteen are only on screen while they are in use: running, winded, drinking, and for a moment after (Troy: it should only show when sprinting)
     const pace = downed ? 'Stamina \u00B7 down' : p.red > 0.02 ? 'Stamina \u00B7 in the red' : p.sprinting ? 'Stamina \u00B7 sprint' : hs > 4.4 ? 'Stamina \u00B7 jog' : 'Stamina'; if (pace !== lastPace) $('stamK').textContent = lastPace = pace;
     const cant = hasCanteen() ? 'Canteen ' + '\u25CF'.repeat(game.water) + '\u25CB'.repeat(3 - game.water) : 'Canteen in footlocker'; if (cant !== lastCant) $('cant').textContent = lastCant = cant;
     $('tired').style.opacity = p.stamina < 30 ? ((30 - p.stamina) / 60).toFixed(2) : 0;

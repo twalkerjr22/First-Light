@@ -9,9 +9,52 @@ const ITEMS = {
   manual: ['Field manual', 'Basic field manual for the infantry officer. The margins are full of your notes.'],
   shaving: ['Shaving kit', 'Razor, brush, soap. Capt. Rourke checks chins at reveille.'],
   ration: ['Chocolate ration', 'A hard bar of ration chocolate. It tastes like a boiled potato and keeps you moving.'],
+  smokes: ['Cigarettes', 'A pack with a few left in it. One for yourself lifts your spirits. Handed to a man, he remembers it.'],
+  candy: ['Chocolate bar', 'Real chocolate, not the ration kind. Eat it yourself or give it to one of the men.'],
+  gum: ['Chewing gum', 'Five sticks in a paper sleeve. A small thing to hand a man.'],
+  peaches: ['Tin of peaches', 'Peaches in syrup, from somebody\u2019s kitchen store. Nobody asks whose.'],
   socks: ['Dry socks', 'Two pairs. The mountain teaches every man what dry socks are worth.'],
 };
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
+// What can be bought, used and given. Novak, the platoon's fixer, is the only shop there is, in this camp and every one after it.
+// price in cents; use: [what the button says, Spirit it gives, what the day's log calls it]; uses: how many times before it is gone; gift: how much a man's trust rises when it is handed to him.
+// Every number is Troy's to set. Nothing here touches how a weapon shoots.
+const GOODS = {
+  smokes: { price: 25, use: ['Smoke one', 3, 'A cigarette'], uses: 5, gift: 4, stock: 2 },
+  candy: { price: 10, use: ['Eat it', 2, 'A bar of chocolate'], uses: 1, gift: 3, stock: 3 },
+  gum: { price: 10, uses: 1, gift: 2, stock: 3 },
+  peaches: { price: 40, use: ['Open the tin', 4, 'A tin of peaches'], uses: 1, gift: 5, stock: 1 },
+};
+const NOVAK = 'Pfc. Novak', novakOpen = () => inCamp() && DAY.block === 'free';   // he keeps shop on his own time: when the platoon is off duty
+function novakStock(id) {   // what he has today: it changes from day to day, and what you buy is gone until tomorrow
+  const day = save.day || 1, T = rpgDay(), n = Math.max(0, GOODS[id].stock - (hash(day * 13 + id.length * 7, 5) < 0.3 ? 1 : 0)); return Math.max(0, (id === 'peaches' && hash(day, 91) < 0.4 ? 0 : n) - ((T.bought || {})[id] || 0)); }
+function useItem(id) {   // on yourself: a cigarette, a bar of chocolate. Each kind lifts your Spirit once a day
+  const G = GOODS[id]; if (!G || !G.use || !save.carry.includes(id)) return 'Nothing to do with that.'; const T = rpgDay(); if (T.paid['s:use' + id]) return 'You have had one today. It will do you no more good until tomorrow.';
+  spirit(G.use[1], G.use[2], 'use' + id); spendItem(id); return null; }
+function spendItem(id, all) { const G = GOODS[id]; save.uses = save.uses || {}; const left = all ? 0 : (save.uses[id] ?? G.uses) - 1; if (left > 0) save.uses[id] = left; else { delete save.uses[id]; save.carry.splice(save.carry.indexOf(id), 1); } persist(); }
+function giveItem(id, s) {   // to one of the men you know: it is his, and he thinks the better of you
+  const G = GOODS[id]; if (!G || !save.carry.includes(id) || !known(s.name)) return; spendItem(id, true);
+  if (!regard(s.name, G.gift, 'You gave him ' + ITEMS[id][0].toLowerCase(), 'gift' + id)) rpgNote(s.name + ' thanks you. He has had the same from you today.', true); morale(1, 'You looked after one of the men', 'gift'); }
+let manAt = null;
+function drawMan() {
+  const s = manAt, shop = s.name === NOVAK && novakOpen(); $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'In your pocket: ' + money(save.cash || 0);
+  const row = (box, text, btn, fn, off) => { const r = document.createElement('div'), n = document.createElement('span'); n.textContent = text; r.append(n); if (btn) { const b = document.createElement('button'); b.textContent = btn; b.className = 'ghost'; b.disabled = !!off; b.onclick = e => { e.stopPropagation(); fn(); drawMan(); }; r.append(b); } box.append(r); return r; };
+  const In = $('chIn'), Out = $('chOut'); In.textContent = ''; Out.textContent = '';
+  if (shop) { let any = 0; for (const id in GOODS) { const n = novakStock(id), G = GOODS[id]; if (!n) continue; any++; const r = row(In, ITEMS[id][0] + ' \u00B7 ' + coins(G.price) + (n > 1 ? ' \u00B7 ' + n + ' left' : ' \u00B7 the last one'), 'Buy', () => {
+        if ((save.cash || 0) < G.price) return $('chDesc').textContent = 'You have not the money in your pocket.'; if (save.carry.includes(id)) return $('chDesc').textContent = 'You are carrying some already. Use it or give it away first.'; if (save.carry.length >= CARRY_MAX) return $('chDesc').textContent = 'Your pockets are full.';
+        save.cash -= G.price; save.carry.push(id); const T = rpgDay(); (T.bought || (T.bought = {}))[id] = ((T.bought || {})[id] || 0) + 1; sfx.uiPick(); persist(); regard(NOVAK, 1, 'You did business with him', 'trade'); $('chDesc').textContent = ITEMS[id][1]; });
+      r.onclick = () => { $('chDesc').textContent = ITEMS[id][1]; }; }
+    if (!any) row(In, 'Nothing left today. He will have more tomorrow.'); }
+  for (const id of save.carry) { const G = GOODS[id], r = row(Out, ITEMS[id][0] + (G && G.uses > 1 ? ' \u00B7 ' + ((save.uses || {})[id] ?? G.uses) + ' left' : ''), G && known(s.name) ? 'Give' : '', () => { giveItem(id, s); $('chDesc').textContent = 'It is his now.'; }); r.onclick = () => { $('chDesc').textContent = ITEMS[id][1]; }; }
+  if (!save.carry.length) row(Out, 'Nothing on you.');
+}
+function openMan(s) {   // a man you know, when there is something to hand him; and Novak, when he is selling
+  if (mode !== 'play') return; manAt = s; const shop = s.name === NOVAK && novakOpen(), C = $('chest'); C.classList.remove('kit'); C.classList.add('man'); C.classList.toggle('noshop', !shop);
+  $('chTag').textContent = s.name + ' \u00B7 ' + MAN_TYPE[s.name]; $('chInCol').querySelector('h3').textContent = 'What he has today'; $('chClose').textContent = 'Done'; mode = 'chest'; chestKit = true;
+  $('chDesc').textContent = shop ? 'Tap a thing to look at it. He sells from his own pocket, so it costs more than it would in town.' : 'Tap a thing to look at it. Anything you bought can be handed to him.'; drawMan(); C.classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function manUse(s) {   // E on a man: he speaks, as ever; and if there is business to do with him, the screen for it opens
+  talk(s); if (!inCamp() || !s.mate || !known(s.name)) return; const shop = s.name === NOVAK && novakOpen();
+  if (shop || save.carry.some(id => GOODS[id])) openMan(s); else if (s.name === NOVAK && !novakOpen()) rpgNote('Novak trades when the platoon is off duty', true); }
 const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = '';
@@ -29,7 +72,7 @@ function drawChest() {
       box.append(row); }
   }
 }
-function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.remove('man', 'noshop'); $('chInCol').querySelector('h3').textContent = 'In the footlocker'; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
 $('kitB').onclick = () => openChest(true);
 $('chClose').onclick = () => { $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
@@ -52,7 +95,7 @@ let focus = null;
 function findFocus() {
   const p = player, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); let best = null, bs = -1e9;
   for (const u of usables) { if (u.when && !u.when()) continue; const dx = u.x - p.x, dz = u.z - p.z, d = Math.hypot(dx, dz); if (d > u.reach) continue; const dot = d < 0.45 ? 1 : (dx * fx + dz * fz) / d; if (dot < 0.4) continue; const sc = dot - d * 0.1; if (sc > bs) { bs = sc; best = u; } }
-  for (const s of men) { if (!s.name || !s.o.visible) continue; const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (d > 3.2 || d < 0.2) continue; const dot = (dx * fx + dz * fz) / d; if (dot < 0.78) continue; const sc = dot - d * 0.1 - 0.06; if (sc > bs) { bs = sc; best = s.talkTo || (s.talkTo = { label: () => 'Talk to ' + s.name, act: () => talk(s) }); } }
+  for (const s of men) { if (!s.name || !s.o.visible) continue; const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (d > 3.2 || d < 0.2) continue; const dot = (dx * fx + dz * fz) / d; if (dot < 0.78) continue; const sc = dot - d * 0.1 - 0.06; if (sc > bs) { bs = sc; best = s.talkTo || (s.talkTo = { label: () => (s.name === NOVAK && novakOpen() ? 'Trade with ' : 'Talk to ') + s.name, act: () => manUse(s) }); } }
   if (best !== focus || (best && best.label() !== $('prompt').dataset.t)) { focus = best; const t = best ? best.label() : ''; $('prompt').dataset.t = t; $('prompt').textContent = ''; if (best) { const k = document.createElement('b'); k.textContent = padS.on ? 'X' : 'E'; $('prompt').append(k, t); $('bUse').textContent = t; } $('prompt').style.opacity = best ? 1 : 0; if (TOUCH) $('bUse').classList.toggle('hidden', !best || mode !== 'play' || padS.on); }
 }
 const useFocus = () => { if (mode === 'play' && focus && player.down <= 0) focus.act(); };

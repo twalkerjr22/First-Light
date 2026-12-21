@@ -116,7 +116,7 @@ const MC_ICON = {   // our own marks: stripes for the platoon's morale, a helmet
   man: '<svg viewBox="0 0 28 28"><path class="f" d="M5 15a9 9 0 0 1 18 0v2H5z"/><path d="M2.5 18.5h23"/><path d="M9 22.5c1.6 2.2 8.4 2.2 10 0"/></svg>' };
 function menNext() {
   const ev = menQ.shift(), e = $('menCard'); if (!ev) { e.classList.remove('on'); menT = 0; return; }
-  e.className = ''; void e.offsetWidth; $('mcIcon').innerHTML = MC_ICON[ev.kind === 'morale' ? 'morale' : 'man'] + '<b>' + (ev.good ? '+' : '\u2212') + '</b>'; $('mcMain').textContent = ev.main; $('mcWhy').textContent = ev.why;
+  e.className = ''; void e.offsetWidth; $('mcIcon').innerHTML = MC_ICON[ev.kind === 'morale' ? 'morale' : 'man'] + '<b class="' + (ev.good ? 'plus' : 'minus') + '"></b>'; $('mcMain').textContent = ev.main; $('mcWhy').textContent = ev.why;
   const P = $('mcPips'); P.innerHTML = ''; if (ev.big) for (let k = 0; k < 4; k++) { const pip = document.createElement('i'); if (k <= ev.level) pip.className = 'lit' + (k === ev.level && ev.good ? ' new' : ''); P.append(pip); }   // four stripes, as many lit as the level reached
   e.className = 'on ' + (ev.good ? 'good' : 'bad') + (ev.big ? ' big' : '');
   (ev.big ? (ev.good ? sfx.bond : sfx.moraleDown) : ev.good ? sfx.plus : sfx.minus)();
@@ -205,6 +205,7 @@ function sheetMove(d) {   // up and down: through the list on the left, or, once
   if (sheetTab === 'skills' && SH.col === 1) { const k = SKILL_LIST.find(q => q.id === SH.skill), n = 1 + k.perks.length; SH.ri = (SH.ri + d + n) % n; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
   const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shLeft').querySelector('.pick.on')?.scrollIntoView({ block: 'nearest' }); }
 function sheetAct() {   // on a skill: open it. On its Train button or one of its perks: the first press asks, the second does it, because neither can be undone
+  if (sheetTab === 'kit') { const G = GOODS[SH.kit]; if (!G || !G.use) return; const no = useItem(SH.kit); if (no) { sfx.uiNo(); SH.kitNote = no; } else SH.kitNote = ''; return drawSheet(); }   // Enter or A on a thing you can use: use it
   if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits) return sfx.uiNo(); const lv = skill(k.id);
   if (SH.col !== 1) { sfx.uiPick(); const first = k.perks.findIndex(q => !perk(q[0]) && q[1] <= lv); SH.col = 1; SH.ri = picksLeft(k.id) && first >= 0 ? first + 1 : 0; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
   if (SH.ri === 0) { if (save.sp < 1 || lv >= SKILL_MAX) return sfx.uiNo(); if (SH.sure !== 'train') { SH.sure = 'train'; sfx.uiAsk(); return drawSheet(); } SH.sure = 0; skillBuy(k.id); return drawSheet(); }
@@ -234,9 +235,12 @@ function drawSheet() {
       R.append(list, el('p', '', !lv ? 'Train the skill to choose your first perk.' : open ? 'A perk cannot be changed once it is chosen.' : lv < SKILL_MAX ? 'Train another level to choose another perk.' : 'You have chosen all five of your perks.')); }
   } else if (sheetTab === 'kit') {
     const things = [...save.carry, 'money'], cash = save.cash || 0, stash = save.stash || 0; if (!things.includes(SH.kit)) SH.kit = things[0]; L.append(el('h2', '', 'Inventory'));
-    for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; sfx.uiPick(); drawSheet(); }; L.append(r); }
+    for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; SH.kitNote = ''; sfx.uiPick(); drawSheet(); }; L.append(r); }
     if (SH.kit === 'money') R.append(el('h2', '', 'In your hand'), paper(el('h3', '', 'Money'), el('p', '', money(cash) + ' in your pocket. Only this can be spent or staked at cards.'), el('p', '', stash ? money(stash) + ' more is put away in your footlocker.' : 'Money can be put away in your footlocker, where it cannot be spent or lost.')));
-    else R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])));
+    else { const G = GOODS[SH.kit], card = paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])); R.append(el('h2', '', 'In your hand'), card);
+      if (G && G.uses > 1) card.append(el('p', '', ((save.uses || {})[SH.kit] ?? G.uses) + ' left.'));
+      if (G && G.use) { const b = el('button', 'train', G.use[0]); b.onclick = () => { const id = SH.kit, no = useItem(id); if (no) { sfx.uiNo(); SH.kitNote = no; } else SH.kitNote = ''; drawSheet(); }; card.append(b); if (SH.kitNote) card.append(el('p', '', SH.kitNote)); }
+      if (G) card.append(el('p', '', 'To give it to one of your men, talk to him.')); }
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon: what each one makes of you, and how they are holding up together.'), el('p', 'key', 'Your platoon: ' + mates.length + ' men. Morale: ' + moraleBand()[1] + '.')); let sq = -1; rosterOrder().forEach(i => { const m = mates[i]; if (m.squad !== sq) { sq = m.squad; L.append(el('h2', '', SQUADS[sq])); } const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); if (known(m.name)) r.append(el('span', 'lv', trustBand(m.name)[1])); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
     { const m = mates[SH.mate], T = rpgDay(), line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
