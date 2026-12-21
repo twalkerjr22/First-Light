@@ -15,6 +15,6 @@ trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5
 cd "$ROOT/tests/.out"
 if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
 if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
-if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3; exit; fi
+if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; exit; fi
 if [ "$1" = look ]; then node "$ROOT/tests/look.mjs" "${2:-desktop}" $3; exit; fi
 for t in ${@:-menu bunk camp-day first-day routines meal}; do echo "== $t"; node "$ROOT/tests/$t.mjs"; done

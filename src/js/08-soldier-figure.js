@@ -7,6 +7,9 @@ const SKIN_K = LOW || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? 1 
 const SLEEP_R = [864, 416, 160, 140];
 // Every man has a face of his own, so his skin is painted on a small sheet of his own (face, neck, hands, nose) while the uniform sheet is shared by every man in
 // the same kit. SKIN_SHEET says where each of those lies on the small sheet; the figure's skin faces are sorted into a second group that wears it.
+// The cut of a man's face. The figure's head is one shape, and each of these is a way it can be pushed: a man is so much of each, either way (see manFace).
+// They are worked out once, as the head is built, and each man only sets how much of each he has, so sixty different heads cost no more than one.
+const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge'];
 const SKIN_SHEET = { head: [0, 0, 256, 224], hand: [256, 0, 128, 160], neck: [384, 0, 128, 72], skin: [384, 72, 64, 64] }, SKIN_W = 512, SKIN_H = 224;   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, K = SKIN_K, SKN = part === 'skin', cv = document.createElement('canvas'); cv.width = (SKN ? SKIN_W : AT) * K; cv.height = (SKN ? SKIN_H : AT) * K; const g = cv.getContext('2d'); g.scale(K, K); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
@@ -273,9 +276,12 @@ function buildTrooper(gltf) {
   const neck = frame('Neck', 'Head'), head = frame('Head', 'HeadTop_End');
   if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
   tube([{ f: neck, y: -0.045, w: 0.066, d: 0.07, v: 0 }, { f: neck, y: neck.L + 0.035, w: 0.062, d: 0.068, v: 1, b2: B('Head'), k2: 0.5 }], A.neck, { n: 10, caps: [false, false] });
+  const h0 = pos.length;
   tube([{ f: head, y: -0.03, w: 0.058, d: 0.066, v: 0, oz: -0.012 }, { f: head, y: 0.008, w: 0.066, d: 0.082, v: 0.08, oz: -0.018 }, { f: head, y: 0.05, w: 0.086, d: 0.102, v: 0.22, oz: -0.012 }, { f: head, y: 0.095, w: 0.096, d: 0.113, v: 0.38, oz: -0.006 }, { f: head, y: 0.135, w: 0.1, d: 0.117, v: 0.52 }, { f: head, y: 0.17, w: 0.1, d: 0.117, v: 0.64 }, { f: head, y: 0.215, w: 0.092, d: 0.108, v: 0.8 }, { f: head, y: 0.255, w: 0.06, d: 0.07, v: 1 }], A.head, { n: 16 });
+  const n0 = pos.length;
   { const nw = 1;   // one nose, modelled, and toned like the face behind it
   tube([{ f: head, y: 0.074, w: 0.018 * nw, d: 0.012, v: 0.04, oz: -0.116 }, { f: head, y: 0.082, w: 0.024 * nw, d: 0.022, v: 0.1, oz: -0.123 }, { f: head, y: 0.096, w: 0.021 * nw, d: 0.026, v: 0.16, oz: -0.124 }, { f: head, y: 0.142, w: 0.012, d: 0.012, v: 0.28, oz: -0.111 }], A.skin, { n: 8 }); }
+  const n1 = pos.length;
   if (shape === 'helmet') tube([{ f: head, y: 0.172, w: 0.15, d: 0.182, v: 0, oz: 0.008 }, { f: head, y: 0.186, w: 0.135, d: 0.162, v: 0.09, oz: 0.008 }, { f: head, y: 0.24, w: 0.132, d: 0.156, v: 0.4, oz: 0.008 }, { f: head, y: 0.3, w: 0.115, d: 0.136, v: 0.68, oz: 0.008 }, { f: head, y: 0.342, w: 0.078, d: 0.092, v: 0.88, oz: 0.008 }, { f: head, y: 0.362, w: 0.03, d: 0.036, v: 1, oz: 0.008 }], A.helmet, { n: 16 });
   else if (shape === 'cap') { tube([{ f: head, y: 0.166, w: 0.104, d: 0.122, v: 0, oz: 0.004 }, { f: head, y: 0.212, w: 0.107, d: 0.125, v: 0.3, oz: 0.004 }, { f: head, y: 0.25, w: 0.132, d: 0.15, v: 0.6, oz: 0.0 }, { f: head, y: 0.27, w: 0.122, d: 0.14, v: 0.85, oz: 0.004 }, { f: head, y: 0.278, w: 0.04, d: 0.05, v: 1, oz: 0.006 }], A.helmet, { n: 14 }); block(head, 0, 0.176, -0.15, 0.17, 0.016, 0.1, A.pouch, { taper: 0.9 }); }
   else tube([{ f: head, y: 0.16, w: 0.103, d: 0.121, v: 0, oz: 0.016 }, { f: head, y: 0.2, w: 0.106, d: 0.125, v: 0.3, oz: 0.014 }, { f: head, y: 0.25, w: 0.098, d: 0.116, v: 0.6, oz: 0.012 }, { f: head, y: 0.285, w: 0.068, d: 0.082, v: 0.85, oz: 0.01 }, { f: head, y: 0.298, w: 0.02, d: 0.026, v: 1, oz: 0.01 }], A.helmet, { n: 12 });
@@ -326,16 +332,30 @@ function buildTrooper(gltf) {
     { const lv = { ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
   }
+  // how each point of the head and nose moves for each way the face can be cut, measured on the head itself (x across, y up, z back; the face looks down -z)
+  const mph = MORPHS.map(() => new Float32Array(pos.length));
+  { const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), sm = (a, b, x) => clamp((x - a) / (b - a), 0, 1), d = new THREE.Vector3(), put = (k, i, dx, dy, dz) => { d.set(0, 0, 0).addScaledVector(head.X, dx * U).addScaledVector(head.Y, dy * U).addScaledVector(head.Z, dz * U); mph[k][i] += d.x; mph[k][i + 1] += d.y; mph[k][i + 2] += d.z; };
+    for (let i = h0; i < n1; i += 3) { d.set(pos[i], pos[i + 1], pos[i + 2]).sub(head.o); const lx = d.dot(head.X) / U, ly = d.dot(head.Y) / U, lz = d.dot(head.Z) / U, front = sm(0.03, -0.05, lz), side = Math.min(1, Math.abs(lx) / 0.08), sg = Math.sign(lx), rl = Math.hypot(lx, lz) || 1;
+      put(0, i, sg * 0.014 * bell(ly, 0.028, 0.03) * side, 0, 0);   // jaw: its corners stand wider (a square jaw) or are drawn in (a narrow one)
+      put(1, i, 0, -0.016 * sm(0.05, -0.005, ly) * front, 0);   // chin: longer or shorter
+      put(2, i, 0, 0, -0.01 * sm(0.05, 0, ly) * front * (1 - side * 0.7));   // jut: the chin set forward or back
+      { const w = 0.011 * bell(ly, 0.062, 0.026) * front * bell(Math.abs(lx), 0.06, 0.035); put(3, i, lx / rl * w, 0, lz / rl * w); }   // cheek: full or hollow
+      put(4, i, 0, 0, -0.009 * bell(ly, 0.153, 0.013) * front * (1 - 0.5 * side));   // brow: a heavy ridge or a smooth one
+      { const w = 0.008 * bell(ly, 0.094, 0.014) * bell(Math.abs(lx), 0.075, 0.025) * front; put(5, i, lx / rl * w, 0, lz / rl * w); }   // cheekbones: standing proud or flat
+      if (i >= n0) { put(6, i, lx * 0.32, (ly - 0.1) * 0.2, (lz + 0.112) * 0.38);   // the nose: bigger or smaller,
+        put(7, i, 0, -0.004 * sm(0.12, 0.075, ly), -0.01 * sm(0.13, 0.08, ly)); put(8, i, sg * 0.0055 * sm(0.115, 0.08, ly) * Math.min(1, Math.abs(lx) / 0.01), 0, 0); put(9, i, 0, 0, -0.008 * bell(ly, 0.118, 0.014)); }   // longer at the tip, broader at the base, high or scooped in the bridge
+    } }
   let nKit = 0, nSkin = 0;
   { // the faces that are skin (head, neck, hands, nose) are moved to the end and pointed at the man's own small sheet; the rest keep the shared uniform sheet
     const nT = pos.length / 9, kit = [], skn = [], SR = ['head', 'hand', 'neck', 'skin'].map(k => [A[k], SKIN_SHEET[k]]);
     for (let t = 0; t < nT; t++) { const px = uvs[t * 6] * AT, py = (1 - uvs[t * 6 + 1]) * AT, hit = SR.find(([R]) => px >= R[0] && px <= R[0] + R[2] && py >= R[1] && py <= R[1] + R[3]);
       if (hit) { for (let k = 0; k < 3; k++) { const q = t * 6 + k * 2, x = uvs[q] * AT, y = (1 - uvs[q + 1]) * AT; uvs[q] = (x - hit[0][0] + hit[1][0]) / SKIN_W; uvs[q + 1] = 1 - (y - hit[0][1] + hit[1][1]) / SKIN_H; } skn.push(t); } else kit.push(t); }
     const order = kit.concat(skn), re = (arr, n) => { const out = new Array(arr.length); let w = 0; for (const t of order) for (let q = t * 3 * n, e = q + 3 * n; q < e; q++) out[w++] = arr[q]; for (let q = 0; q < out.length; q++) arr[q] = out[q]; };
-    re(pos, 3); re(nor, 3); re(uvs, 2); re(si, 4); re(sw, 4); nKit = kit.length * 3; nSkin = skn.length * 3; }
+    re(pos, 3); re(nor, 3); re(uvs, 2); re(si, 4); re(sw, 4); mph.forEach(a => re(a, 3)); nKit = kit.length * 3; nSkin = skn.length * 3; }
   const g = new THREE.BufferGeometry(), inv = body.bindMatrix.clone().invert(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv); g.addGroup(0, nKit, 0); g.addGroup(nKit, nSkin, 1);
   for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(inv); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; v.set(nor[i], nor[i + 1], nor[i + 2]).applyMatrix3(nm).normalize(); nor[i] = v.x; nor[i + 1] = v.y; nor[i + 2] = v.z; }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  { const m3 = new THREE.Matrix3().setFromMatrix4(inv); for (const a of mph) for (let i = 0; i < a.length; i += 3) if (a[i] || a[i + 1] || a[i + 2]) { v.set(a[i], a[i + 1], a[i + 2]).applyMatrix3(m3); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } g.morphAttributes.position = mph.map(a => new THREE.Float32BufferAttribute(a, 3)); g.morphTargetsRelative = true; }
   const mat = trooperMat(tex);
 
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;
