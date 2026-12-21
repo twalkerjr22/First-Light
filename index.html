@@ -107,6 +107,21 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 #wet::after{content:"";position:absolute;left:0;right:0;top:-100px;bottom:-100px;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.13) 23px 24px,transparent 24px 61px,rgba(255,255,255,.09) 61px 63px,transparent 63px 97px,rgba(255,255,255,.11) 97px 98px,transparent 98px 131px);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);animation:pour .26s linear infinite}@keyframes pour{to{transform:translateY(95px)}}
 #spiritV{margin-top:3px}#spiritV.good,#rpgNote.good,#spiritV.bad,#rpgNote.bad,
 #rpgNote{position:fixed;left:18px;bottom:96px;z-index:3;max-width:min(290px,24vw);line-height:1.35;font-family:Oswald,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;pointer-events:none}
+/* the men's badge: a round mark pops in at the right edge with a plus or a minus on it, the cause beside it in small type, and a chime. When a level is reached it comes in larger, with the new word and its four stripes.
+   (Troy: the way GTA 6 shows the two leads growing closer: a small icon at the side, a nice sound, a nice animation.) */
+#menCard{position:fixed;right:20px;top:43%;z-index:4;display:flex;align-items:center;gap:12px;opacity:0;transform:translateX(18px);transition:opacity .35s,transform .35s;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#menCard.on{opacity:1;transform:none}#mcText{text-align:right;max-width:min(300px,34vw)}
+#mcMain{font-family:Oswald,sans-serif;font-weight:500;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#f4efe0;line-height:1.25}#mcWhy{font-family:'Courier Prime',monospace;font-size:12px;color:#d8d1ba;margin-top:2px;line-height:1.3}
+#mcIcon{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:rgba(18,20,14,.82);border:2px solid var(--amber);box-shadow:0 2px 10px rgba(0,0,0,.5)}#mcIcon svg{position:absolute;inset:7px;width:28px;height:28px;fill:none;stroke:#f1e6c6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#mcIcon svg .f{fill:#f1e6c6;stroke:none}
+#mcIcon b{position:absolute;right:-7px;top:-7px;width:21px;height:21px;border-radius:50%;background:var(--amber);color:#1c1d14;font:700 17px/20px Oswald,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#menCard.bad #mcIcon{border-color:#c0604a}#menCard.bad #mcIcon b{background:#c0604a;color:#fff}#menCard.bad #mcIcon svg{stroke:#e2c1b6}#menCard.bad #mcIcon svg .f{fill:#e2c1b6}
+#menCard.on #mcIcon{animation:mcPop .5s cubic-bezier(.2,1.6,.4,1) both}#menCard.on #mcIcon b{animation:mcPlus .55s .22s cubic-bezier(.2,1.8,.4,1) both}
+#menCard.on #mcIcon::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--amber);animation:mcRing .9s .1s ease-out both}#menCard.bad.on #mcIcon::after{border-color:#c0604a}
+@keyframes mcPop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes mcPlus{0%{transform:scale(0)}100%{transform:scale(1)}}@keyframes mcRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+#mcPips{display:none;justify-content:flex-end;gap:5px;margin-top:7px}#mcPips i{width:22px;height:9px;background:rgba(244,239,224,.25);clip-path:polygon(0 55%,50% 0,100% 55%,100% 100%,50% 45%,0 100%)}#mcPips i.lit{background:var(--amber)}#mcPips i.new{animation:mcPip .5s .5s cubic-bezier(.2,1.8,.4,1) both}@keyframes mcPip{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
+#menCard.big #mcPips{display:flex}#menCard.big #mcIcon{width:58px;height:58px;box-shadow:0 0 0 1px rgba(243,217,160,.4),0 0 24px rgba(227,180,90,.45)}#menCard.big #mcIcon svg{inset:9px;width:36px;height:36px}#menCard.big #mcMain{font-size:17px;color:#ffe2a6}#menCard.big #mcWhy{font-size:13px}
+@media (max-height:520px){#menCard{right:auto;left:14px;top:45%;gap:9px;flex-direction:row-reverse;transform:translateX(-18px)}#menCard.on{transform:none}#mcText{text-align:left}#mcPips{justify-content:flex-start}#mcIcon{width:38px;height:38px}#mcIcon svg{inset:6px;width:22px;height:22px}#mcMain{font-size:12px}#mcWhy{font-size:11px}#menCard.big #mcIcon{width:46px;height:46px}#menCard.big #mcIcon svg{inset:7px;width:28px;height:28px}#menCard.big #mcMain{font-size:14px}}
+@media (prefers-reduced-motion:reduce){#menCard.on #mcIcon,#menCard.on #mcIcon b,#menCard.on #mcIcon::after,#mcPips i.new{animation:none}}
 #award{position:fixed;left:50%;top:232px;transform:translate(-50%,-14px);z-index:4;min-width:290px;max-width:86vw;padding:12px 18px 13px;background:rgba(14,15,12,.84);border:1px solid rgba(227,180,90,.55);text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none}
 #award.on{opacity:1;transform:translate(-50%,0)}#awTitle{font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}#awDetail{font-size:12px;color:var(--dim);margin-top:2px}#awXp{font-size:14px;margin:8px 0 6px;color:#f3ead2}
 #award .bar,#award .bar i,#awBar{font-size:11px;color:var(--dim);margin-top:5px}#awPoint{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#fff3cf;margin-top:6px}#awPoint:empty,#awBar:empty,#awDetail:empty{display:none}
@@ -175,6 +190,7 @@ body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
   <div id="objective"><div class="k" id="objK">Objective</div><div class="v" id="objV"></div><div id="objSteps"></div></div>
   <div id="timer" class="hidden"><span id="timerV">0:00.0</span><small id="timerK"></small></div>
   <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div><div class="lab" id="spiritV"></div><div class="lab" id="perkV"></div></div><div id="rpgNote"></div>
+  <div id="menCard"><div id="mcText"><div id="mcMain"></div><div id="mcWhy"></div><div id="mcPips"></div></div><div id="mcIcon"></div></div>
   <div id="award"><div id="awTitle"></div><div id="awDetail"></div><div id="awXp"></div><div class="bar"><i id="awFill"></i></div><div id="awBar"></div><div id="awPoint"></div></div>
   <div id="ammo" class="hidden"><div class="lab">Rifle · .30 cal</div><div class="v"><b id="ammoV">8</b> <span id="ammoR">/ 16</span></div></div>
   <div id="cross"></div><div id="hit"></div><div id="tags"></div>
@@ -2627,7 +2643,7 @@ function enterStage(stage) {
     if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the course again. Start at the gate.'); placeBeacon(courseCPs[0]); }
     else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: CZ + 6.6 }); }
   }
-  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the firing line'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
+  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the rifle range'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
   if (stage === 'penalty') { equip(false); setObjective("Captain's orders", penLabels[0]); placeBeacon(penCPs[0]); }
   onStage(stage);
   if (STAGE_NAME[stage]) saveStage(stage); else if (stage === 'penalty' && game.penalty) saveStage(game.penalty);
@@ -2715,7 +2731,7 @@ const CALLS = [   // minutes after midnight
   { at: 330, id: 'reveille', name: 'Reveille', what: 'Roll call. Take your post in front of the platoon on the parade ground.' },
   { at: 360, id: 'pt', name: 'Physical training', what: 'Calisthenics on the parade ground. The mountain is there if you want it.' },
   { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats in the mess hall, east of the parade ground.' },
-  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is on the firing line. Your rifle is on the sandbags.' },
+  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is shooting on the range. Your rifle is on the sandbags.' },
   { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats in the mess hall.' },
   { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
   { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats in the mess hall.' },
@@ -3463,6 +3479,11 @@ Object.assign(sfx, {
   sink() { tone(330, 0.3, 0.08, 'sine', 0, 262); },
   xp() { for (let i = 0; i < 5; i++) tone(620 + i * 70, 0.07, 0.05, 'triangle', i * 0.07); },
   point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
+  plus() { tone(784, 0.09, 0.07, 'sine'); tone(1175, 0.34, 0.09, 'sine', 0.08); tone(1568, 0.3, 0.035, 'sine', 0.08); },   /* a small bright two-note chime: something went the right way with the men */
+  minus() { tone(392, 0.12, 0.08, 'sine'); tone(294, 0.4, 0.09, 'sine', 0.1); },
+  moraleUp() { tone(294, 0.2, 0.09, 'sine'); tone(370, 0.2, 0.09, 'sine', 0.13); tone(440, 0.36, 0.1, 'sine', 0.26); },   /* three low notes climbing: the platoon lifting */
+  moraleDown() { tone(330, 0.24, 0.09, 'sine'); tone(262, 0.24, 0.09, 'sine', 0.16); tone(208, 0.42, 0.09, 'sine', 0.32); },
+  bond() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(392, 0.5, 0.1, 'triangle', 0.14); tone(494, 0.5, 0.1, 'triangle', 0.14); tone(587, 0.7, 0.11, 'triangle', 0.3); tone(784, 0.8, 0.09, 'triangle', 0.46); },   /* the stamp, then a full chord: a man has made up his mind about you, or the platoon is at its best */
   stamp() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(659, 0.14, 0.08, 'triangle', 0.1); tone(880, 0.3, 0.08, 'triangle', 0.2); },   /* a rubber stamp coming down, then a small lift */
   inhale() { burst(1100, 0.7, 0.4, 0.07, 'bandpass'); },
   // the menus: every press answers. Paper and canvas sounds, kept quiet, because they are heard hundreds of times
@@ -3474,7 +3495,20 @@ Object.assign(sfx, {
   uiAsk() { tone(494, 0.07, 0.05, 'triangle'); tone(587, 0.1, 0.05, 'triangle', 0.07); },   /* "sure?" */
   uiNo() { tone(155, 0.1, 0.09, 'sine', 0, 120); burst(300, 1, 0.05, 0.05, 'lowpass'); },   /* a dull knock: not now */
 });
-let noteT = 0, awardT = 0;
+let noteT = 0, awardT = 0, menT = 0, menGap = 0; const menQ = [];
+// The men's card. One thing at a time: several changes from one moment (a meal moves a man and the platoon) are shown one after another, each with its own sound.
+function menCard(ev) { menQ.push(ev); if (menT <= 0 && menGap <= 0) menNext(); }
+const MC_ICON = {   // our own marks: stripes for the platoon's morale, a helmet for a man
+  morale: '<svg viewBox="0 0 28 28"><path d="M4 12 14 5l10 7"/><path d="M4 19l10-7 10 7"/><path d="M4 26l10-7 10 7"/></svg>',
+  man: '<svg viewBox="0 0 28 28"><path class="f" d="M5 15a9 9 0 0 1 18 0v2H5z"/><path d="M2.5 18.5h23"/><path d="M9 22.5c1.6 2.2 8.4 2.2 10 0"/></svg>' };
+function menNext() {
+  const ev = menQ.shift(), e = $('menCard'); if (!ev) { e.classList.remove('on'); menT = 0; return; }
+  e.className = ''; void e.offsetWidth; $('mcIcon').innerHTML = MC_ICON[ev.kind === 'morale' ? 'morale' : 'man'] + '<b>' + (ev.good ? '+' : '\u2212') + '</b>'; $('mcMain').textContent = ev.main; $('mcWhy').textContent = ev.why;
+  const P = $('mcPips'); P.innerHTML = ''; if (ev.big) for (let k = 0; k < 4; k++) { const pip = document.createElement('i'); if (k <= ev.level) pip.className = 'lit' + (k === ev.level && ev.good ? ' new' : ''); P.append(pip); }   // four stripes, as many lit as the level reached
+  e.className = 'on ' + (ev.good ? 'good' : 'bad') + (ev.big ? ' big' : '');
+  (ev.big ? (ev.good ? sfx.bond : sfx.moraleDown) : ev.good ? sfx.plus : sfx.minus)();
+  menT = ev.big ? 5.2 : menQ.length ? 2.0 : 2.8;   // a level reached stays longer; when more are waiting each takes less
+}
 function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
 function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
 // ---------- the men: what each makes of you, and how the platoon is holding up ----------
@@ -3492,14 +3526,15 @@ function regard(names, delta, why, key) {   // one man or several think better o
   const T = rpgDay(); menState(); let moved = 0, stepped = null;
   for (const name of [].concat(names)) { if (!known(name)) continue; if (key) { const kk = 't:' + key + ':' + name; if (T.paid[kk]) continue; T.paid[kk] = 1; }
     const was = trustBand(name)[1]; save.trust[name] = clamp(trustOf(name) + delta, 0, 100); moved++; (T.man || (T.man = {}))[name] = [...(T.man[name] || []), [why, delta > 0 ? 1 : -1, hhmm(DAY.t)]]; if (trustBand(name)[1] !== was) stepped = name; }
-  if (!moved) return 0; persist();
-  if (stepped) { rpgNote(stepped + ' \u00B7 ' + trustBand(stepped)[1], delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); }   /* a man is only announced when his word changes, so a table of six is not six lines */
+  if (!moved) return 0; persist(); const who = [].concat(names).filter(known);
+  menCard({ kind: 'man', main: who.length === 1 ? who[0] : who.length + ' of your men', why, good: delta > 0 });   /* every gain or loss is shown, small; a new level is shown large after it */
+  if (stepped) menCard({ kind: 'man', main: stepped + ' \u00B7 ' + trustBand(stepped)[1], why: trustBand(stepped)[2], good: delta > 0, big: true, level: 3 - TRUST_BANDS.indexOf(trustBand(stepped)) });   /* a man is only announced when his word changes, so a table of six is not six lines */
   return moved;
 }
 function morale(delta, why, key) {   // the platoon's own mood
   const T = rpgDay(); menState(); if (key) { if (T.paid['m:' + key]) return; T.paid['m:' + key] = 1; }
-  const was = moraleBand()[1]; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
-  rpgNote(why + ' \u00B7 the platoon\u2019s morale ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0);
+  const was = moraleBand()[1], from = save.morale; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
+  menCard({ kind: 'morale', main: 'Morale', why, good: delta > 0 }); if (now !== was) menCard({ kind: 'morale', main: 'Platoon morale \u00B7 ' + now, why: moraleBand()[2], good: delta > 0, big: true, level: 3 - MORALE_BANDS.indexOf(moraleBand()) });
 }
 function menMorning() {   // at reveille: how the platoon is feeling reaches you, and yesterday fades a little
   menState(); const b = moraleBand()[1]; save.morale += (50 - save.morale) * 0.1;
@@ -3521,7 +3556,7 @@ function earn(base, title, detail, key) {   // experience for a piece of work. E
   e.classList.add('on'); awardT = pts ? 7.5 : 5.5; if (gain) sfx.xp(); if (pts) { after(1.3, () => { sfx.point(); fill.style.transition = 'none'; fill.style.width = save.xp + '%'; $('awBar').textContent = save.xp + ' / 100 to the next skill point'; }); } rpgMark();
 }
 function rpgMark() { }   // when skills can be bought, a point waiting to be spent will be marked here (on the button, and by the stamina bar)
-function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
+function rpgTick(dt) { if (menT > 0) { if ((menT -= dt) <= 0) { menT = 0; $('menCard').classList.remove('on'); menGap = 0.45; } } else if (menGap > 0) menGap -= dt; else if (menQ.length) menNext();   /* one at a time, with a breath between */ if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
 
 // ---- the player screen: You, Kit, The men, Record ----
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
@@ -3741,16 +3776,28 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
 function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
   const n = mates.length; if (LT.row) LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.rowN = LT.row ? (LT.rowN + 5) % n : (LT.rowN || 0); const row = []; for (let k = 0; k < Math.min(5, n); k++) row.push(mates[(LT.rowN + k) % n]);
   LT.row = null; lookGo('faces'); row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.ctrl = s => { s.x = 63.88 + k * 0.66; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; };   /* standing easy, whatever the hour had them doing, and without the rifle across their chests */ m.ctrl(m); }); LT.row = row; toast(row.map(m => m.name).join(' \u00B7 ')); }
+// The notices the game shows when something changes with the men, one on each press, so they can be seen and heard without doing the thing that causes them. Nothing is changed by it.
+const LOOK_NOTICES = [
+  { kind: 'morale', main: 'Morale', why: 'You ate with the men', good: true },
+  { kind: 'man', main: 'Sgt. Whitlock', why: 'You stopped to talk', good: true },
+  { kind: 'man', main: '6 of your men', why: 'You ate at their table', good: true },
+  { kind: 'man', main: 'Sgt. Whitlock \u00B7 Warming to you', why: 'He is warming to you.', good: true, big: true, level: 1 },
+  { kind: 'morale', main: 'Platoon morale \u00B7 Good', why: 'The platoon is in good heart.', good: true, big: true, level: 2 },
+  { kind: 'man', main: 'Pvt. Oyler \u00B7 Would follow you anywhere', why: 'He would follow you anywhere.', good: true, big: true, level: 3 },
+  { kind: 'morale', main: 'Morale', why: 'You were not at chow', good: false },
+  { kind: 'morale', main: 'Platoon morale \u00B7 Low', why: 'The platoon is low.', good: false, big: true, level: 0 },
+];
+function lookNotice() { LT.note = ((LT.note ?? -1) + 1) % LOOK_NOTICES.length; menQ.length = 0; menT = 0; menGap = 0; menCard({ ...LOOK_NOTICES[LT.note] }); }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Notices', lookNotice]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
   lookBarPos();
 }
-addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); });
+addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); });
 function lookStep(dt) {   // the first tent's lantern and the glow of its canvas come up with the game's own night
   if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
