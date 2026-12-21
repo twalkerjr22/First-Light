@@ -5,7 +5,7 @@
 // The camp's clear ways: named places, and which of them can be walked between in a straight line.
 const WAY = { gate: [2, -31], north: [2, -20], mid: [0, -8], west: [-36, -8], east: [40, CZ + 4], courseW: [46.5, CZ + 5.5], sw: [-34, 12], s: [0, 14], se: [38, 12],
   roadWW: [-110, 21], roadW: [-62, 21], roadSW: [-34, 21], roadC: [0, 21], roadSE: [40, 21], roadE: [64, 21], roadEE: [92, 21], hq: [HQ.x + 1.6, 16.6], stW: [-62, 27.6],
-  st1: [0, 29], st2: [0, 50], st3: [0, 67], tents: [39.4, 28], tentsS: [39.4, 50], mess: [44.5, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32],
+  st1: [0, 29], st2: [0, 50], st3: [0, 67], tents: [39.4, 28], tentsS: [39.4, 50], mess: [32.5, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32],
   jump: [-52, -4], gateW: [-119, 19.4], rangeIn: [-124.6, 16.4], rangeS: [RXO - 40.5, 3], range: [RXO - 41.5, -15] };
 const wayAdj = {};
 for (const l of 'gate-north north-mid north-pt gate-guard north-guard mid-west mid-east mid-s mid-sw mid-se west-sw west-jump jump-sw east-courseW east-se east-pt sw-s s-se sw-roadSW s-roadC se-roadSE roadWW-roadW roadW-roadSW roadSW-roadC roadC-roadSE roadSE-roadE roadE-roadEE roadEE-hq roadW-stW roadC-st1 st1-st2 st2-st3 roadSE-tents tents-tentsS se-mess mess-courseW roadW-tower sw-tower stW-pool pool-poolIn roadWW-gateW gateW-rangeIn rangeIn-rangeS rangeS-range'.split(' ')) {

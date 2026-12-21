@@ -117,12 +117,8 @@ function dayMate(m, dt) {
     if (cs && !m.cards && !m.snap && DAY.t < 1081 + hash(k * 7, save.day || 1) * 14) { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = 'stand'; }   /* they do not all set off for the tables on the stroke of the call: each drifts over in his own time */
     else if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
     else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
-  else if (b === 'mess' && k >= 18) {   // the hall seats eighteen: the rest of the platoon wait their turn in a file along its south wall (a bigger hall, or sittings, is still to come)
-    const h = MESS.hall, i = k - 18; tx = h.x0 - 0.6 + i * 1.0; tz = h.z1 + 1.35; yaw = -Math.PI / 2; md = i % 4 === 2 ? 'hips' : 'stand';
-    if (m.task == null && !m.snap) { m.task = 9; const e4 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (e4[1] < h.z1 && e4[0] > h.x0 - 3) m.via = [...(m.via || []), [h.x0 - 2.7, Math.min(e4[1], h.z0 - 1.8)], [h.x0 - 2.7, h.z1 + 1.35]]; }   /* round the hall's west end, never through it */
-  }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
-    const table = MESS.tables[k < KNOWN ? 1 + (k / 6 | 0) % 2 : 0], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
+    const table = MESS.tables[k < KNOWN ? 1 + (k / 6 | 0) % 2 : k < 18 ? 0 : 3 + ((k - 18) / 6 | 0) % 3],   /* the known men at the two tables they always had, the rest of the platoon at the other four */ j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
     if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; const h = MESS.hall, round = e2[0] > h.x1 && e2[1] > h.z0 - 1 && e2[1] < h.z1 + 1 ? [[h.x1 + 2, h.z1 + 2.8]] : [], cnr = e2[0] > h.x0 - 2 ? [[h.x0 - 2.7, e2[1] < MESS.z ? h.z0 - 1.8 : h.z1 + 1.8]] : [];   /* from the east he goes round the hall, never through its wall */
       m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...round, ...cnr, MESS.door[0].slice(), MESS.door[1].slice(), [MESS.door[1][0], MESS.north], [68.3, MESS.north]]; } }   /* a way already being walked (back in from the range) is finished first */
@@ -130,7 +126,7 @@ function dayMate(m, dt) {
     if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
   } else {   // lights out: to his tent, to his cot, and under the blanket
     const s = sleepers.spots[k];
-    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > 45 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
+    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > MESS.hall.x0 - 9.2 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
       tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
   }
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }
