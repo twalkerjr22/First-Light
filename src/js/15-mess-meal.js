@@ -15,10 +15,10 @@ function mealBuild() {   // your tin plate and cup, set down in front of you whi
   usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you are, Lieutenant. It is hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I do not promise more than that.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
-  usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
+  usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat && !player.seat.cards, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
 }
 function mealSit() { const p = player, s = mealSeat(); p.seat = s; Object.assign(p, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.18, vx: 0, vz: 0, crouch: false }); p.y = Math.max(heightAt(s.x, s.z), floorAt(s.x, s.z)); p.vy = 0; meal.plate.visible = true; meal.chat = 3; beacon.visible = false; mealHud(); }
-function mealRise() { const p = player, s = p.seat; if (!s) return; p.seat = null; p.x = s.ax; p.z = s.z; p.vx = p.vz = 0; meal.plate.visible = false; mealHud(); }
+function mealRise() { const p = player, s = p.seat; if (!s) return; if (s.cards) return cardsLeave(); p.seat = null; p.x = s.ax; p.z = s.z; p.vx = p.vz = 0; meal.plate.visible = false; mealHud(); }
 function mealHud() {   // what the objective says while a meal is on
   if (!inCamp() || DAY.block !== 'mess') return; const n = mealName().toLowerCase();
   const t = meal.done ? (player.seat ? 'Fed. Get up when you are ready.' : `You have eaten. The platoon finishes its ${n}.`) : player.seat ? 'Eat. The men talk; you can listen.' : meal.tray ? 'Carry your tray to your place at the middle table, with the platoon.' : `Mess call. Take your ${n} at the serving line in the mess hall.`;
@@ -30,8 +30,8 @@ function mealTick(dt) {   // every frame in camp
   const p = player;
   if (p.seat) { p.x = p.seat.x; p.z = p.seat.z; p.vx = p.vz = 0; p.crouch = false;
     if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); mealHud(); }
-    if ((meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
-    if (DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
+    if (!p.seat.cards && (meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
+    if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
   } else meal.warned = false;
   if (mealOn() && !p.seat && game.stage === 'roam') { const s = mealSeat(), tx = meal.tray ? s.x : MESS.cx - 0.6, tz = meal.tray ? s.z : MESS.z; if (!beacon.visible || Math.abs(beacon.position.x - tx) > 0.1) placeBeacon({ x: tx, z: tz }); }
 }

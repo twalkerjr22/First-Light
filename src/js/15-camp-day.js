@@ -57,7 +57,7 @@ function dayWake(snap) {   // every man up and out of his blankets
 function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
   const b = DAY.block, p = player;
   if (b !== 'taps') dayWake(false);
-  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (b !== 'mess') { const h = MESS.hall, ex = messExit(m.x, m.z); if (ex) m.via = ex; else if (m.via) m.via = m.via.filter(q => !(q[0] > h.x0 - 2 && q[0] < h.x1 && q[1] > h.z0 && q[1] < h.z1)); }   /* a man in the mess hall leaves it by the door, and one still on his way in turns back before it */
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (m.cards) { m.cards = false; const cs = cardSeatOf(m.k); if (cs && b !== 'free' && Math.hypot(m.x - cs.x, m.z - cs.z) < 3) m.via = cs.sp.via.slice().reverse().map(q => q.slice()); }   /* a man at cards walks out to the street the way he came in */ if (b !== 'mess') { const h = MESS.hall, ex = messExit(m.x, m.z); if (ex) m.via = ex; else if (m.via) m.via = m.via.filter(q => !(q[0] > h.x0 - 2 && q[0] < h.x1 && q[1] > h.z0 && q[1] < h.z1)); }   /* a man in the mess hall leaves it by the door, and one still on his way in turns back before it */
     if (!m.via || !m.via.length) m.via = null; if (seated) m.mode = 'stand';
     const end = m.via && m.via.length ? { x: m.via[m.via.length - 1][0], z: m.via[m.via.length - 1][1] } : m;   // the range is outside the west gate: go and come by the gate, not through the fence
     if (b === 'range' && end.x > -121) m.via = [...(m.via || []), ...toRange(end)]; else if (b !== 'range' && end.x < -121) m.via = [...(m.via || []), ...fromRange()]; });
@@ -94,7 +94,7 @@ function dayTick(dt) {
   }
   dayState();
   if (camp) {
-    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt);
+    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt); payTick();
     if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
   }
   dayTint();
@@ -113,7 +113,9 @@ function dayMate(m, dt) {
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
   else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
-  else if (b === 'free') { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; }
+  else if (b === 'free') { const cs = cardSeatOf(k);   // off duty: a few sit down to cards at the tables out of doors, the rest stand about in their groups
+    if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
+    else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;

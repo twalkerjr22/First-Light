@@ -14,7 +14,7 @@ const ITEMS = {
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
 const CARRY_MAX = 6; let chestSel = null;
 function drawChest() {
-  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`;
+  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'Money in your pocket: ' + money(save.cash || 0);
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
     box.textContent = '';
     for (const id of list) { const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button'); name.textContent = ITEMS[id][0]; b.textContent = verb; b.className = 'ghost'; if (id === chestSel) row.className = 'sel';
