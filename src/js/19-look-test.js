@@ -22,16 +22,28 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
 function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
   const n = mates.length; if (LT.row) LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.rowN = LT.row ? (LT.rowN + 5) % n : (LT.rowN || 0); const row = []; for (let k = 0; k < Math.min(5, n); k++) row.push(mates[(LT.rowN + k) % n]);
   LT.row = null; lookGo('faces'); row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.ctrl = s => { s.x = 63.88 + k * 0.66; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; };   /* standing easy, whatever the hour had them doing, and without the rifle across their chests */ m.ctrl(m); }); LT.row = row; toast(row.map(m => m.name).join(' \u00B7 ')); }
+// The notices the game shows when something changes with the men, one on each press, so they can be seen and heard without doing the thing that causes them. Nothing is changed by it.
+const LOOK_NOTICES = [
+  { kind: 'morale', main: 'Morale', why: 'You ate with the men', good: true },
+  { kind: 'man', main: 'Sgt. Whitlock', why: 'You stopped to talk', good: true },
+  { kind: 'man', main: '6 of your men', why: 'You ate at their table', good: true },
+  { kind: 'man', main: 'Sgt. Whitlock \u00B7 Warming to you', why: 'He is warming to you.', good: true, big: true, level: 1 },
+  { kind: 'morale', main: 'Platoon morale \u00B7 Good', why: 'The platoon is in good heart.', good: true, big: true, level: 2 },
+  { kind: 'man', main: 'Pvt. Oyler \u00B7 Would follow you anywhere', why: 'He would follow you anywhere.', good: true, big: true, level: 3 },
+  { kind: 'morale', main: 'Morale', why: 'You were not at chow', good: false },
+  { kind: 'morale', main: 'Platoon morale \u00B7 Low', why: 'The platoon is low.', good: false, big: true, level: 0 },
+];
+function lookNotice() { LT.note = ((LT.note ?? -1) + 1) % LOOK_NOTICES.length; menQ.length = 0; menT = 0; menGap = 0; menCard({ ...LOOK_NOTICES[LT.note] }); }
 function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Notices', lookNotice]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
   lookBarPos();
 }
-addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); });
+addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); });
 function lookStep(dt) {   // the first tent's lantern and the glow of its canvas come up with the game's own night
   if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));

@@ -48,7 +48,7 @@ function enterStage(stage) {
     if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the course again. Start at the gate.'); placeBeacon(courseCPs[0]); }
     else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: CZ + 6.6 }); }
   }
-  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the firing line'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
+  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the rifle range'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
   if (stage === 'penalty') { equip(false); setObjective("Captain's orders", penLabels[0]); placeBeacon(penCPs[0]); }
   onStage(stage);
   if (STAGE_NAME[stage]) saveStage(stage); else if (stage === 'penalty' && game.penalty) saveStage(game.penalty);

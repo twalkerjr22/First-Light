@@ -92,6 +92,11 @@ Object.assign(sfx, {
   sink() { tone(330, 0.3, 0.08, 'sine', 0, 262); },
   xp() { for (let i = 0; i < 5; i++) tone(620 + i * 70, 0.07, 0.05, 'triangle', i * 0.07); },
   point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
+  plus() { tone(784, 0.09, 0.07, 'sine'); tone(1175, 0.34, 0.09, 'sine', 0.08); tone(1568, 0.3, 0.035, 'sine', 0.08); },   /* a small bright two-note chime: something went the right way with the men */
+  minus() { tone(392, 0.12, 0.08, 'sine'); tone(294, 0.4, 0.09, 'sine', 0.1); },
+  moraleUp() { tone(294, 0.2, 0.09, 'sine'); tone(370, 0.2, 0.09, 'sine', 0.13); tone(440, 0.36, 0.1, 'sine', 0.26); },   /* three low notes climbing: the platoon lifting */
+  moraleDown() { tone(330, 0.24, 0.09, 'sine'); tone(262, 0.24, 0.09, 'sine', 0.16); tone(208, 0.42, 0.09, 'sine', 0.32); },
+  bond() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(392, 0.5, 0.1, 'triangle', 0.14); tone(494, 0.5, 0.1, 'triangle', 0.14); tone(587, 0.7, 0.11, 'triangle', 0.3); tone(784, 0.8, 0.09, 'triangle', 0.46); },   /* the stamp, then a full chord: a man has made up his mind about you, or the platoon is at its best */
   stamp() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(659, 0.14, 0.08, 'triangle', 0.1); tone(880, 0.3, 0.08, 'triangle', 0.2); },   /* a rubber stamp coming down, then a small lift */
   inhale() { burst(1100, 0.7, 0.4, 0.07, 'bandpass'); },
   // the menus: every press answers. Paper and canvas sounds, kept quiet, because they are heard hundreds of times
@@ -103,7 +108,20 @@ Object.assign(sfx, {
   uiAsk() { tone(494, 0.07, 0.05, 'triangle'); tone(587, 0.1, 0.05, 'triangle', 0.07); },   /* "sure?" */
   uiNo() { tone(155, 0.1, 0.09, 'sine', 0, 120); burst(300, 1, 0.05, 0.05, 'lowpass'); },   /* a dull knock: not now */
 });
-let noteT = 0, awardT = 0;
+let noteT = 0, awardT = 0, menT = 0, menGap = 0; const menQ = [];
+// The men's card. One thing at a time: several changes from one moment (a meal moves a man and the platoon) are shown one after another, each with its own sound.
+function menCard(ev) { menQ.push(ev); if (menT <= 0 && menGap <= 0) menNext(); }
+const MC_ICON = {   // our own marks: stripes for the platoon's morale, a helmet for a man
+  morale: '<svg viewBox="0 0 28 28"><path d="M4 12 14 5l10 7"/><path d="M4 19l10-7 10 7"/><path d="M4 26l10-7 10 7"/></svg>',
+  man: '<svg viewBox="0 0 28 28"><path class="f" d="M5 15a9 9 0 0 1 18 0v2H5z"/><path d="M2.5 18.5h23"/><path d="M9 22.5c1.6 2.2 8.4 2.2 10 0"/></svg>' };
+function menNext() {
+  const ev = menQ.shift(), e = $('menCard'); if (!ev) { e.classList.remove('on'); menT = 0; return; }
+  e.className = ''; void e.offsetWidth; $('mcIcon').innerHTML = MC_ICON[ev.kind === 'morale' ? 'morale' : 'man'] + '<b>' + (ev.good ? '+' : '\u2212') + '</b>'; $('mcMain').textContent = ev.main; $('mcWhy').textContent = ev.why;
+  const P = $('mcPips'); P.innerHTML = ''; if (ev.big) for (let k = 0; k < 4; k++) { const pip = document.createElement('i'); if (k <= ev.level) pip.className = 'lit' + (k === ev.level && ev.good ? ' new' : ''); P.append(pip); }   // four stripes, as many lit as the level reached
+  e.className = 'on ' + (ev.good ? 'good' : 'bad') + (ev.big ? ' big' : '');
+  (ev.big ? (ev.good ? sfx.bond : sfx.moraleDown) : ev.good ? sfx.plus : sfx.minus)();
+  menT = ev.big ? 5.2 : menQ.length ? 2.0 : 2.8;   // a level reached stays longer; when more are waiting each takes less
+}
 function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
 function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
 // ---------- the men: what each makes of you, and how the platoon is holding up ----------
@@ -121,14 +139,15 @@ function regard(names, delta, why, key) {   // one man or several think better o
   const T = rpgDay(); menState(); let moved = 0, stepped = null;
   for (const name of [].concat(names)) { if (!known(name)) continue; if (key) { const kk = 't:' + key + ':' + name; if (T.paid[kk]) continue; T.paid[kk] = 1; }
     const was = trustBand(name)[1]; save.trust[name] = clamp(trustOf(name) + delta, 0, 100); moved++; (T.man || (T.man = {}))[name] = [...(T.man[name] || []), [why, delta > 0 ? 1 : -1, hhmm(DAY.t)]]; if (trustBand(name)[1] !== was) stepped = name; }
-  if (!moved) return 0; persist();
-  if (stepped) { rpgNote(stepped + ' \u00B7 ' + trustBand(stepped)[1], delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); }   /* a man is only announced when his word changes, so a table of six is not six lines */
+  if (!moved) return 0; persist(); const who = [].concat(names).filter(known);
+  menCard({ kind: 'man', main: who.length === 1 ? who[0] : who.length + ' of your men', why, good: delta > 0 });   /* every gain or loss is shown, small; a new level is shown large after it */
+  if (stepped) menCard({ kind: 'man', main: stepped + ' \u00B7 ' + trustBand(stepped)[1], why: trustBand(stepped)[2], good: delta > 0, big: true, level: 3 - TRUST_BANDS.indexOf(trustBand(stepped)) });   /* a man is only announced when his word changes, so a table of six is not six lines */
   return moved;
 }
 function morale(delta, why, key) {   // the platoon's own mood
   const T = rpgDay(); menState(); if (key) { if (T.paid['m:' + key]) return; T.paid['m:' + key] = 1; }
-  const was = moraleBand()[1]; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
-  rpgNote(why + ' \u00B7 the platoon\u2019s morale ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0);
+  const was = moraleBand()[1], from = save.morale; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
+  menCard({ kind: 'morale', main: 'Morale', why, good: delta > 0 }); if (now !== was) menCard({ kind: 'morale', main: 'Platoon morale \u00B7 ' + now, why: moraleBand()[2], good: delta > 0, big: true, level: 3 - MORALE_BANDS.indexOf(moraleBand()) });
 }
 function menMorning() {   // at reveille: how the platoon is feeling reaches you, and yesterday fades a little
   menState(); const b = moraleBand()[1]; save.morale += (50 - save.morale) * 0.1;
@@ -150,7 +169,7 @@ function earn(base, title, detail, key) {   // experience for a piece of work. E
   e.classList.add('on'); awardT = pts ? 7.5 : 5.5; if (gain) sfx.xp(); if (pts) { after(1.3, () => { sfx.point(); fill.style.transition = 'none'; fill.style.width = save.xp + '%'; $('awBar').textContent = save.xp + ' / 100 to the next skill point'; }); } rpgMark();
 }
 function rpgMark() { }   // when skills can be bought, a point waiting to be spent will be marked here (on the button, and by the stamina bar)
-function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
+function rpgTick(dt) { if (menT > 0) { if ((menT -= dt) <= 0) { menT = 0; $('menCard').classList.remove('on'); menGap = 0.45; } } else if (menGap > 0) menGap -= dt; else if (menQ.length) menNext();   /* one at a time, with a breath between */ if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
 
 // ---- the player screen: You, Kit, The men, Record ----
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army

@@ -3,7 +3,7 @@ const CALLS = [   // minutes after midnight
   { at: 330, id: 'reveille', name: 'Reveille', what: 'Roll call. Take your post in front of the platoon on the parade ground.' },
   { at: 360, id: 'pt', name: 'Physical training', what: 'Calisthenics on the parade ground. The mountain is there if you want it.' },
   { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats in the mess hall, east of the parade ground.' },
-  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is on the firing line. Your rifle is on the sandbags.' },
+  { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is shooting on the range. Your rifle is on the sandbags.' },
   { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats in the mess hall.' },
   { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
   { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats in the mess hall.' },
