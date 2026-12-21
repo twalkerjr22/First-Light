@@ -155,10 +155,10 @@ function paintGrit() {
   const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
   g.fillStyle = 'rgb(128,0,128)'; g.fillRect(0, 0, P, P);
   for (let i = 0; i < 2600; i++) {   // flicks: blunt at one end and drawn to a point at the other, lying mostly one way as trodden earth does
-    const x = r() * P, y = r() * P, a = (r() - 0.5) * 0.9 + (r() < 0.16 ? 1.5 : 0), len = 8 + r() * 22, wid = 2 + r() * 4.2, v = i % 2 ? 232 : 36, al = 0.24 + r() * 0.4;
+    const x = r() * P, y = r() * P, a = (r() - 0.5) * 0.9 + (r() < 0.16 ? 1.5 : 0), len = 8 + r() * 22, wid = 2 + r() * 4.2, v = i % 2 ? 228 : 42, al = 0.2 + r() * 0.34;
     wrap(x, y, len, () => { g.rotate(a); g.fillStyle = `rgba(${v},0,128,${al})`; g.beginPath(); g.moveTo(-len / 2, -wid / 2); g.lineTo(len * 0.28, -wid * 0.42); g.lineTo(len / 2, 0); g.lineTo(len * 0.28, wid * 0.42); g.lineTo(-len / 2, wid / 2); g.closePath(); g.fill(); });
   }
-  for (let i = 0; i < 3400; i++) { const x = r() * P, y = r() * P, q = 0.9 + r() * 1.5; g.fillStyle = `rgba(${i % 3 ? 30 : 240},0,128,${(0.3 + r() * 0.4).toFixed(2)})`; g.fillRect(x, y, q, q * (0.7 + r() * 0.6)); }   // sand: specks of dark and light, so the earth is crisp underfoot and not a smooth wash
+  for (let i = 0; i < 3400; i++) { const x = r() * P, y = r() * P, q = 0.9 + r() * 1.5; g.fillStyle = `rgba(${i % 3 ? 40 : 232},0,128,${(0.18 + r() * 0.26).toFixed(2)})`; g.fillRect(x, y, q, q * (0.7 + r() * 0.6)); }   // sand: specks of dark and light, so the earth is crisp underfoot and not a smooth wash
   for (let i = 0; i < 18; i++) {   // a few fine cracks and scratches: a dark line with a light lip
     const x = r() * P, y = r() * P, a = r() * 6.28, len = 22 + r() * 46, bend = (r() - 0.5) * 18;
     wrap(x, y, len, () => { g.rotate(a); g.lineCap = 'round'; for (const [dy, v, al, lw] of [[0, 30, 0.3, 1.4], [1.6, 236, 0.2, 1.1]]) { g.strokeStyle = `rgba(${v},0,128,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(-len / 2, dy); g.quadraticCurveTo(0, bend + dy, len / 2, dy); g.stroke(); } });
@@ -216,13 +216,13 @@ async function buildGround() {
         grassC *= mix(1.0, (tA.r * 0.7 + tB * 0.3) * 2.0, 0.8) * mix(vec3(0.84, 0.95, 1.14), vec3(1.16, 1.05, 0.86), tA.g);
         vec3 gA = texture2D(uGrit, wp * 0.31).rgb; float gB = texture2D(uGrit, vec2(wp.y, -wp.x) * 0.137 + 0.45).r, gC = texture2D(uGrit, vec2(wp.y, wp.x) * 0.83 + 0.21).r;
         // the earth's darker and lighter patches meet along a brushed edge, not a soft fade (a fade reads as blur beside the painted grass)
-        vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.455, 0.545, p2 + (gA.r - 0.5) * 0.2 + (gB - 0.5) * 0.14)) * (0.9 + p1 * 0.2);
+        vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.43, 0.57, p2 + (gA.r - 0.5) * 0.16 + (gB - 0.5) * 0.12)) * (0.9 + p1 * 0.2);
         // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
         vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
         dirtC *= mix(1.0, marks, 0.5) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
         // the fine picture over it: brush flicks and grit, at two sizes and two headings like the turf, kept off the larger stones
         float fine = 1.0 - dA.b;
-        dirtC *= mix(1.0, (gA.r * 0.5 + gB * 0.26 + gC * 0.24) * 2.0, 0.78 * fine * (1.0 - gA.g));
+        dirtC *= mix(1.0, (gA.r * 0.5 + gB * 0.3 + gC * 0.2) * 2.0, 0.5 * fine * (1.0 - gA.g));
         dirtC = mix(dirtC, ${L(0x978d78)} * gA.r * 2.0 * (0.9 + p1 * 0.2), gA.g * fine);
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
