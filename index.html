@@ -1986,10 +1986,12 @@ const mv = new THREE.Vector3(), mq = new THREE.Quaternion(), mw = new THREE.Quat
 function point(m, bone, child, r, u, f) {
   if (!bone || !child) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
   mv.set(-c * r + s * f, u, s * r + c * f).normalize(); ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize();
-  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); bone.quaternion.copy(mpq.invert()).multiply(mq).multiply(mw); bone.updateMatrixWorld(true);
+  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
 }
+let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
+const SIT_DROP = -0.43, SIT_DOWN = 0.8, SIT_UP = 0.65;   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
 function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
-  const B = m.B, md = m.mode;
+  const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? smooth(0, 1, m.sitK) : 1;
   if (md === 'hips') for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.7, -0.7, -0.28); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.6, -0.72, 0.34); }
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
@@ -2004,6 +2006,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
       point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
       point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
     point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34); }
+  POSE_W = 1;
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
 function courseStep(o, x, z) {
@@ -2099,19 +2102,23 @@ function updateMen(dt) {
   frameNo++; drill.t += dt; drill.x += drill.dir * 1.55 * dt; if (drill.x > 22) drill.dir = -1; if (drill.x < -22) drill.dir = 1;
   let nf = 0;
   for (const m of men) {
+    const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.ctrl) m.ctrl(m, dt);
+    /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
+    if (m.mode === 'sit') { if (m.sitK === 0 && (fresh || Math.hypot(m.x - px, m.z - pz) > 1.5)) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ m.sitK = Math.min(1, m.sitK + dt / SIT_DOWN); m.sx = m.x; m.sz = m.z; m.syaw = m.yaw; }
+    else if (m.sitK > 0) { m.sitK = Math.hypot(m.x - m.sx, m.z - m.sz) > 3 ? 0 : Math.max(0, m.sitK - dt / SIT_UP); if (m.sitK > 0) { m.x = m.sx; m.z = m.sz; m.yaw = m.syaw; m.mode = 'stand'; m.speed = 0; } }   /* moved a long way in one step: he was placed somewhere else, not walking */
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
     const gy = Math.max(heightAt(m.x, m.z), lowFloor(m.x, m.z)), md = m.mode, o = m.o;   /* on a hut's floor or its step when he is in one */
     if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
-    else { o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x, gy + m.lift - 0.01, m.z); }
+    else { const sk = m.sitK > 0 ? smooth(0, 1, m.sitK) : 0; o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z); }   /* he leans forward as he goes down or comes up */
     m.mesh.castShadow = d2 < 60 * 60;
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
-    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit') && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
@@ -2556,7 +2563,8 @@ function dayMate(m, dt) {
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
   else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
   else if (b === 'free') { const cs = cardSeatOf(k);   // off duty: a few sit down to cards at the tables out of doors, the rest stand about in their groups
-    if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
+    if (cs && !m.cards && !m.snap && DAY.t < 1081 + hash(k * 7, save.day || 1) * 14) { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = 'stand'; }   /* they do not all set off for the tables on the stroke of the call: each drifts over in his own time */
+    else if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
     else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
