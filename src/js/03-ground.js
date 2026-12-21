@@ -18,7 +18,7 @@ function clayAt(x, z) {
   c = Math.max(c, 1 - smooth(0.85, 1.1, Math.hypot(x / (46 + wob), (z - 2) / (20 + wob * 0.5))));
   c = Math.max(c, (1 - smooth(2.5, 4.5, Math.abs(x))) * smooth(-44, -38, z) * (1 - smooth(-20, -12, z)));
   c = Math.max(c, (1 - smooth(2.5, 3.5, Math.abs(z - CZ))) * smooth(46, 50, x) * (1 - smooth(147, 152, x)));   // the obstacle course lane
-  c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth under the mess fly
+  c = Math.max(c, (1 - smooth(4.4, 6.4, Math.abs(z - 10))) * smooth(53.5, 55.5, x) * (1 - smooth(72.6, 74.6, x)));   // trodden earth round the mess hall
   c = Math.max(c, (1 - smooth(1.6, 3.0, Math.abs(x + 45 - RXO))) * (1 - smooth(15, 17.5, Math.abs(z - RZ))));   // the firing line
   c = Math.max(c, 0.9 * (1 - smooth(1.1, 2.2, Math.abs(x + 128.5 - (z < 4 ? 0 : (z - 4) * 0.6)))) * smooth(-3, 0, z) * (1 - smooth(15, 18, z)));   // the path from the west gate round to the range
   c = Math.max(c, (1 - smooth(3.3, 4.7, Math.abs(x))) * smooth(23, 26, z) * (1 - smooth(70.5, 72.5, z)));   // the company street, running south from the main street between the barracks

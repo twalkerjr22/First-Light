@@ -1,5 +1,9 @@
 // ---------- where the camp sleeps and eats ----------
-const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.4, 8.4] };
+const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.8, 8.4], fy: 0.36, hall: { x: 63.7, L: 19, W: 9.4, x0: 54.2, x1: 73.2, z0: 5.3, z1: 14.7 }, door: [[52.6, 10], [56.3, 10]] };   // the hall's walls, and the way in: a step outside its door, then a step inside
+// the way out of the mess hall for a man standing anywhere in it: off his bench into the aisle, up the aisle to the passage along the north wall, and out by the door. Nothing, if he is not inside.
+function messExit(px, pz) { const h = MESS.hall; if (px < h.x0 || px > h.x1 || pz < h.z0 || pz > h.z1) return null; const out = [];
+  if (px > 57.4) { let t = MESS.tables[0]; for (const q of MESS.tables) if (Math.abs(q - px) < Math.abs(t - px)) t = q; const a = px > 69.0 ? 68.3 : Math.abs(px - t) < 1.1 ? t + (px >= t ? 1.5 : -1.5) : px; if (Math.abs(pz - MESS.north) > 0.5) { if (a !== px) out.push([a, pz]); out.push([a, MESS.north]); } out.push([MESS.door[1][0], MESS.north]); }
+  out.push(MESS.door[1].slice(), MESS.door[0].slice()); return out; }
 // A sleeping man's head: round and smooth like the soldiers', with his own face painted on it, eyes shut. It is collected by look, since each look has its own sheet of paint.
 const sleepHeads = {};
 function sleepHead(key, hx, hy, hz, e, side) {
@@ -24,35 +28,38 @@ function buildSleepers(nMates) {   // the platoon's own cots fill one by one as 
   sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
   let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length]); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
 }
-function buildMess() {   // the company mess: a long canvas fly on posts, open on every side; three tables, a serving line, the cooks' range
-  const { x, z } = MESS, L = 17, W = 8.4, H = 2.5, x0 = x - L / 2, CD = 0x8a8060, TIN = 0xb8b4a8, IRON = 0x2b2a28;
-  for (let i = 0; i <= 4; i++) { const px = x0 + i * L / 4;
-    for (const sd of [-1, 1]) { const pz = z + sd * W / 2; put(cyl(0.08, 0.1, H, 6), C.wood, px, H / 2, pz); addBox(px - 0.12, px + 0.12, pz - 0.12, pz + 0.12); }
-    put(bx(0.1, 0.12, W), C.wood, px, H, z); put(bx(0.08, 1.4, 0.08), C.wood, px, H + 0.7, z); for (const sd of [-1, 1]) beam(px, H, z + sd * W * 0.3, px, H + 0.98, z + sd * 0.08, 0.06, C.wood); }
-  put(bx(L + 0.3, 0.1, 0.1), C.wood, x, H + 1.4, z); for (const sd of [-1, 1]) put(bx(L + 0.3, 0.1, 0.1), C.wood, x, H, z + sd * W / 2);
-  { const run = W / 2 + 0.55, sl = Math.hypot(run, 1.4), ang = Math.atan2(1.4, run);   // the fly: two slopes of canvas with a doubled edge, roped out to pegs
-    for (const sd of [-1, 1]) { put(bx(L + 1, 0.05, sl), CD, x, H + 0.76, z + sd * run / 2, 0, { rx: sd * ang, lo: 0.94, hi: 1.14, jit: 0.1 }); put(bx(L + 1.04, 0.2, 0.05), 0x7a7155, x, H - 0.06, z + sd * (run + 0.01), 0, flat(1));
-      for (let i = 0; i <= 4; i++) { const px = x0 - 0.5 + i * (L + 1) / 4; beam(px, H, z + sd * run, px, 0.05, z + sd * (run + 1.5), 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, px, 0.12, z + sd * (run + 1.5), 0, { rx: sd * 0.3 }); } } }
+function buildMess() {   // the company mess hall, after the one building of the real camp that still stands: a long boarded hall on block footings, entered by the door in its gable end; tables for a platoon, the serving line across the far end and the cooks' range behind it
+  const { z } = MESS, h = MESS.hall;
+  barracks(h.x, z, { len: h.L, wid: h.W, endDoor: true, propped: true, noStove: true, fit: messFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });
+  for (let i = 0; i < 3; i++) drum(h.x0 + 2.2 + i * 0.8, 0, h.z0 - 0.95, V.od); addBox(h.x0 + 1.8, h.x0 + 4.2, h.z0 - 1.35, h.z0 - 0.55);   // wash cans for the mess kits, against the north wall
+  { const sx = h.x0 - 0.075, sz = z + 2.5, yaw = -Math.PI / 2; put(bx(1.66, 0.46, 0.05), C.wallD, sx, 2.0, sz, yaw); const m = textPlane('COMPANY MESS'); m.position.set(sx + Math.sin(yaw) * 0.032, 2.0, sz + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }   // its board, on the gable beside the door
+}
+function messFit(b) {   // everything inside stands on the hall's raised floor
+  const { x, z } = MESS, h = MESS.hall, F = b.fy, TIN = 0xb8b4a8, IRON = 0x2b2a28, P = (g, c, px, py, pz, ...r) => put(g, c, px, py + F, pz, ...r), Bm = (ax, ay, az, ex, ey, ez, ...r) => beam(ax, ay + F, az, ex, ey + F, ez, ...r);
   for (const tx of MESS.tables) {   // trestle tables and benches, laid for a platoon
-    put(cbox(0.82, 0.06, 5.0, 0.015), C.wood, tx, 0.76, z, 0, { lo: 0.95, hi: 1.1 }); for (const tz of [-2, 0, 2]) { put(bx(0.7, 0.06, 0.07), C.wallD, tx, 0.7, z + tz); for (const sd of [-1, 1]) put(bx(0.07, 0.74, 0.07), C.wallD, tx + sd * 0.3, 0.37, z + tz, 0, { rz: sd * 0.14 }); }
-    for (const sd of [-1, 1]) { put(cbox(0.27, 0.05, 5.0, 0.012), C.wood, tx + sd * 0.72, 0.45, z, 0, { lo: 0.95, hi: 1.08 }); for (const tz of [-2.1, 0, 2.1]) put(bx(0.22, 0.43, 0.06), C.wallD, tx + sd * 0.72, 0.215, z + tz); }
-    for (let j = 0; j < 3; j++) for (const sd of [-1, 1]) { const pz = MESS.seat0 + j * 1.9, px = tx + sd * 0.2; put(cyl(0.11, 0.09, 0.02, 9), TIN, px, 0.8, pz, 0, { lo: 0.85, hi: 1.15 }); put(cyl(0.036, 0.032, 0.075, 7), TIN, px + sd * 0.02, 0.83, pz + 0.19, 0, { lo: 0.8, hi: 1.2 }); }
-    put(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z + 0.95, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z - 0.95, 0, { lo: 0.8, hi: 1.2 });
+    P(cbox(0.82, 0.06, 5.0, 0.015), C.wood, tx, 0.76, z, 0, { lo: 0.95, hi: 1.1 }); for (const tz of [-2, 0, 2]) { P(bx(0.7, 0.06, 0.07), C.wallD, tx, 0.7, z + tz); for (const sd of [-1, 1]) P(bx(0.07, 0.74, 0.07), C.wallD, tx + sd * 0.3, 0.37, z + tz, 0, { rz: sd * 0.14 }); }
+    for (const sd of [-1, 1]) { P(cbox(0.27, 0.05, 5.0, 0.012), C.wood, tx + sd * 0.72, 0.45, z, 0, { lo: 0.95, hi: 1.08 }); for (const tz of [-2.1, 0, 2.1]) P(bx(0.22, 0.43, 0.06), C.wallD, tx + sd * 0.72, 0.215, z + tz); }
+    for (let j = 0; j < 3; j++) for (const sd of [-1, 1]) { const pz = MESS.seat0 + j * 1.9, px = tx + sd * 0.2; P(cyl(0.11, 0.09, 0.02, 9), TIN, px, 0.8, pz, 0, { lo: 0.85, hi: 1.15 }); P(cyl(0.036, 0.032, 0.075, 7), TIN, px + sd * 0.02, 0.83, pz + 0.19, 0, { lo: 0.8, hi: 1.2 }); }
+    P(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z + 0.95, 0, { lo: 0.8, hi: 1.2 }); P(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, z - 0.95, 0, { lo: 0.8, hi: 1.2 });
     addBox(tx - 0.86, tx + 0.86, z - 2.5, z + 2.5); }
   { const cx = MESS.cx;   // the serving line
-    put(cbox(0.72, 0.06, 5.6, 0.015), C.wood, cx, 0.92, z, 0, { lo: 0.95, hi: 1.1 }); put(bx(0.05, 0.88, 5.5), C.wallD, cx - 0.3, 0.45, z, 0, { lo: 0.8, hi: 1 }); for (const tz of [-2.6, 0, 2.6]) put(bx(0.6, 0.88, 0.07), C.wallD, cx, 0.45, z + tz);
-    [[-1.9, 0xb98f55], [-1.1, 0xe6dcc0], [-0.3, 0x7d6a3a]].forEach(([tz, food]) => { put(cyl(0.27, 0.25, 0.34, 10), IRON, cx, 1.12, z + tz, 0, { lo: 0.8, hi: 1.3 }); put(cyl(0.24, 0.24, 0.02, 10), food, cx, 1.27, z + tz, 0, flat(1)); beam(cx + 0.05, 1.28, z + tz + 0.05, cx + 0.3, 1.5, z + tz + 0.22, 0.025, TIN); });
-    put(cyl(0.17, 0.17, 0.46, 10), TIN, cx, 1.18, z + 0.75, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.19, 0.19, 0.03, 10), TIN, cx, 1.42, z + 0.75); put(bx(0.1, 0.03, 0.03), IRON, cx - 0.2, 1.05, z + 0.75);   // coffee
-    for (let i = 0; i < 5; i++) put(new THREE.CapsuleGeometry(0.075, 0.2, 2, 6).rotateX(Math.PI / 2), 0x9a6a3a, cx + (i % 2) * 0.16 - 0.08, 1.03 + (i > 3 ? 0.12 : 0), z + 1.5 + (i >> 1) * 0.2, 0.2 * i, { lo: 0.8, hi: 1.15 });   // bread
-    for (let i = 0; i < 6; i++) put(cbox(0.3, 0.022, 0.22, 0.008), TIN, cx - 0.02, 0.965 + i * 0.024, z + 2.35, 0.04 * (i % 3), { lo: 0.85, hi: 1.15 });   // mess trays
+    P(cbox(0.72, 0.06, 5.6, 0.015), C.wood, cx, 0.92, z, 0, { lo: 0.95, hi: 1.1 }); P(bx(0.05, 0.88, 5.5), C.wallD, cx - 0.3, 0.45, z, 0, { lo: 0.8, hi: 1 }); for (const tz of [-2.6, 0, 2.6]) P(bx(0.6, 0.88, 0.07), C.wallD, cx, 0.45, z + tz);
+    [[-1.9, 0xb98f55], [-1.1, 0xe6dcc0], [-0.3, 0x7d6a3a]].forEach(([tz, food]) => { P(cyl(0.27, 0.25, 0.34, 10), IRON, cx, 1.12, z + tz, 0, { lo: 0.8, hi: 1.3 }); P(cyl(0.24, 0.24, 0.02, 10), food, cx, 1.27, z + tz, 0, flat(1)); Bm(cx + 0.05, 1.28, z + tz + 0.05, cx + 0.3, 1.5, z + tz + 0.22, 0.025, TIN); });
+    P(cyl(0.17, 0.17, 0.46, 10), TIN, cx, 1.18, z + 0.75, 0, { lo: 0.8, hi: 1.2 }); P(cyl(0.19, 0.19, 0.03, 10), TIN, cx, 1.42, z + 0.75); P(bx(0.1, 0.03, 0.03), IRON, cx - 0.2, 1.05, z + 0.75);   // coffee
+    for (let i = 0; i < 5; i++) P(new THREE.CapsuleGeometry(0.075, 0.2, 2, 6).rotateX(Math.PI / 2), 0x9a6a3a, cx + (i % 2) * 0.16 - 0.08, 1.03 + (i > 3 ? 0.12 : 0), z + 1.5 + (i >> 1) * 0.2, 0.2 * i, { lo: 0.8, hi: 1.15 });   // bread
+    for (let i = 0; i < 6; i++) P(cbox(0.3, 0.022, 0.22, 0.008), TIN, cx - 0.02, 0.965 + i * 0.024, z + 2.35, 0.04 * (i % 3), { lo: 0.85, hi: 1.15 });   // mess trays
     addBox(cx - 0.4, cx + 0.4, z - 2.85, z + 2.85); }
-  { const [sx, , sz] = MESS.smoke;   // the field range, with its pipe up through the fly
-    put(cbox(0.95, 0.82, 1.7, 0.04), IRON, sx, 0.41, sz + 0.5, 0, { lo: 0.75, hi: 1.25 }); put(bx(0.28, 0.2, 0.03), 0xff9a3c, sx - 0.485, 0.3, sz + 0.9, Math.PI / 2, flat(2.4)); put(cyl(0.3, 0.28, 0.4, 10), IRON, sx, 1.02, sz + 0.95, 0, { lo: 0.8, hi: 1.3 }); put(cyl(0.22, 0.2, 0.26, 10), TIN, sx, 0.95, sz + 0.25, 0, { lo: 0.8, hi: 1.2 });
-    put(cyl(0.07, 0.07, 4.4, 7), IRON, sx, 3.0, sz - 0.2, 0, { lo: 0.9, hi: 1.3 }); put(new THREE.ConeGeometry(0.15, 0.12, 7), IRON, sx, 5.26, sz - 0.2, 0, flat(1)); addBox(sx - 0.5, sx + 0.5, sz - 0.4, sz + 1.4);
-    crate(sx - 0.1, 0.4, z + 2.1, 0.1, 1); crate(sx + 0.1, 0.4, z + 3.3, -0.1, 0); for (let i = 0; i < 3; i++) put(new THREE.CapsuleGeometry(0.2, 0.42, 2, 6).rotateZ(Math.PI / 2), 0xcdbf9a, sx + 0.05 * i, 0.98 + i * 0.3, z + 2.1 + (i % 2) * 0.12, 0.3 * i, { lo: 0.8, hi: 1.05 });   // flour and potatoes
+  { const [sx, , sz] = MESS.smoke;   // the range, with its pipe up through the roof
+    P(cbox(0.95, 0.82, 1.7, 0.04), IRON, sx, 0.41, sz + 0.5, 0, { lo: 0.75, hi: 1.25 }); P(bx(0.28, 0.2, 0.03), 0xff9a3c, sx - 0.485, 0.3, sz + 0.9, Math.PI / 2, flat(2.4)); P(cyl(0.3, 0.28, 0.4, 10), IRON, sx, 1.02, sz + 0.95, 0, { lo: 0.8, hi: 1.3 }); P(cyl(0.22, 0.2, 0.26, 10), TIN, sx, 0.95, sz + 0.25, 0, { lo: 0.8, hi: 1.2 });
+    P(cyl(0.07, 0.07, 4.4, 7), IRON, sx, 3.0, sz - 0.2, 0, { lo: 0.9, hi: 1.3 }); P(new THREE.ConeGeometry(0.15, 0.12, 7), IRON, sx, 5.26, sz - 0.2, 0, flat(1)); addBox(sx - 0.5, sx + 0.5, sz - 0.4, sz + 1.4);
+    crate(sx - 0.1, 0.4 + F, z + 2.1, 0.1, 1); crate(sx + 0.1, 0.4 + F, z + 3.3, -0.1, 0); for (let i = 0; i < 3; i++) P(new THREE.CapsuleGeometry(0.2, 0.42, 2, 6).rotateZ(Math.PI / 2), 0xcdbf9a, sx + 0.05 * i, 0.98 + i * 0.3, z + 2.1 + (i % 2) * 0.12, 0.3 * i, { lo: 0.8, hi: 1.05 });   // flour and potatoes
     addBox(sx - 0.7, sx + 0.7, z + 1.6, z + 3.8); }
-  for (let i = 0; i < 3; i++) drum(x0 + 0.9 + i * 0.8, 0, z - W / 2 - 1.3, V.od); addBox(x0 + 0.5, x0 + 2.9, z - W / 2 - 1.7, z - W / 2 - 0.9);   // wash cans for the mess kits
-  { const sx = x0 - 1.4, sz = z + 3.2, yaw = -Math.PI / 2; put(bx(0.1, 1.9, 0.1), C.wood, sx, 0.95, sz, yaw); put(bx(1.66, 0.46, 0.05), C.wallD, sx, 1.75, sz, yaw); const m = textPlane('COMPANY MESS'); m.position.set(sx + Math.sin(yaw) * 0.032, 1.75, sz + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
+  for (const tx of MESS.tables) { P(cyl(0.012, 0.012, 0.75, 4), IRON, tx, 2.5, z); P(new THREE.ConeGeometry(0.3, 0.17, 10, 1, true), 0x3f4a3a, tx, 2.08, z, 0, { lo: 0.9, hi: 1.2 }); P(new THREE.SphereGeometry(0.055, 8, 6), 0xfff0c8, tx, 2.02, z, 0, flat(1.9)); }   // a shaded lamp hung over each table
+  { const sx = h.x1 - 0.32;   // along the end wall behind the range: a shelf of tins and a wash-up bench with two tubs
+    P(bx(0.3, 0.04, 3.4), C.wood, sx, 1.7, z + 0.3, 0, { tex: 'wood', lo: 0.9, hi: 1.05 }); for (const k of [-1.5, 0, 1.5]) P(bx(0.26, 0.2, 0.04), C.wallD, sx, 1.58, z + 0.3 + k);
+    for (let i = 0; i < 9; i++) P(cyl(0.075, 0.075, 0.19 + (i % 3) * 0.03, 8), [0x8a8f93, 0x7d2f26, 0x55603a][i % 3], sx, 1.82 + (i % 3) * 0.015, z - 1.1 + i * 0.33, 0, { lo: 0.85, hi: 1.15 });
+    P(cbox(0.62, 0.06, 2.1, 0.012), C.wood, sx - 0.12, 0.86, z - 3.2, 0, { tex: 'wood', lo: 0.92, hi: 1.06 }); for (const k of [-0.95, 0.95]) P(bx(0.56, 0.84, 0.07), C.wallD, sx - 0.12, 0.42, z - 3.2 + k); for (const k of [-0.5, 0.5]) { P(cyl(0.25, 0.21, 0.22, 10), TIN, sx - 0.12, 1.0, z - 3.2 + k, 0, { lo: 0.85, hi: 1.15 }); P(cyl(0.225, 0.225, 0.02, 10), 0x8fa3a6, sx - 0.12, 1.06, z - 3.2 + k, 0, flat(1)); }
+    addBox(sx - 0.45, h.x1, z - 4.3, z - 2.1); }
 }
 let wheelMesh = null; const wm = new THREE.Matrix4(), wq = new THREE.Quaternion(), we = new THREE.Euler();
 function buildVehicles() {

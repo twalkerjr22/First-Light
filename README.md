@@ -19,7 +19,7 @@ src/js/           the game, in order; the files are joined into one module scrip
   04-forest           trees, foliage, grass, rocks, the far ridges
   05-camp-buildings   barracks, tents, the gate, the flagpole
   06-training-grounds obstacle course, rifle range, vehicles, camp clutter
-  07-mess-and-beds    the mess fly, cots, bunks, the sleeping camp
+  07-mess-and-beds    the mess hall, cots, bunks, the sleeping camp
   08-soldier-figure   the soldier model and his painted skin
   09-men              the cadre, your platoon, everyone else
   10-player           you

@@ -2,11 +2,11 @@
 const CALLS = [   // minutes after midnight
   { at: 330, id: 'reveille', name: 'Reveille', what: 'Roll call. Take your post in front of the platoon on the parade ground.' },
   { at: 360, id: 'pt', name: 'Physical training', what: 'Calisthenics on the parade ground. The mountain is there if you want it.' },
-  { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats under the mess fly, east of the parade ground.' },
+  { at: 450, id: 'mess', name: 'Breakfast', what: 'Mess call. The company eats in the mess hall, east of the parade ground.' },
   { at: 510, id: 'range', name: 'Rifle range', what: 'The platoon is on the firing line. Your rifle is on the sandbags.' },
-  { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 720, id: 'mess', name: 'Dinner', what: 'Mess call. The company eats in the mess hall.' },
   { at: 780, id: 'drill', name: 'Close-order drill', what: 'Sgt. Whitlock has the platoon on the parade ground.' },
-  { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats under the mess fly.' },
+  { at: 1020, id: 'mess', name: 'Supper', what: 'Mess call. The company eats in the mess hall.' },
   { at: 1080, id: 'free', name: 'Off duty', what: 'The evening is your own. Walk the camp and talk to your men.' },
   { at: 1320, id: 'taps', name: 'Lights out', what: 'Taps. Your bunk is in the barracks south of the parade ground.' },
 ];
@@ -57,7 +57,8 @@ function dayWake(snap) {   // every man up and out of his blankets
 function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
   const b = DAY.block, p = player;
   if (b !== 'taps') dayWake(false);
-  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (!m.via || !m.via.length) m.via = m.x > 56.5 && m.x < 69.6 && Math.abs(m.z - MESS.z) < 4.4 && b !== 'mess' ? [[m.aisle || 68.2, m.z], [m.aisle || 68.2, MESS.north], [55.4, MESS.north]] : null; if (seated) m.mode = 'stand';
+  mates.forEach(m => { if (m.asleep) return; const seated = m.mode === 'sit'; m.task = null; m.wait = 0; m.locked = false; if (b !== 'mess') { const h = MESS.hall, ex = messExit(m.x, m.z); if (ex) m.via = ex; else if (m.via) m.via = m.via.filter(q => !(q[0] > h.x0 - 2 && q[0] < h.x1 && q[1] > h.z0 && q[1] < h.z1)); }   /* a man in the mess hall leaves it by the door, and one still on his way in turns back before it */
+    if (!m.via || !m.via.length) m.via = null; if (seated) m.mode = 'stand';
     const end = m.via && m.via.length ? { x: m.via[m.via.length - 1][0], z: m.via[m.via.length - 1][1] } : m;   // the range is outside the west gate: go and come by the gate, not through the fence
     if (b === 'range' && end.x > -121) m.via = [...(m.via || []), ...toRange(end)]; else if (b !== 'range' && end.x < -121) m.via = [...(m.via || []), ...fromRange()]; });
   DAY.was = b; DAY.present = false; DAY.live = true;
@@ -116,12 +117,13 @@ function dayMate(m, dt) {
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
     const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
-    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...(e2[0] < 68 ? [[Math.min(Math.max(e2[0], 38), 55.4), MESS.north], [68.3, MESS.north]] : [])]; if (!m.via.length) m.via = null; } }   /* a way already being walked (back in from the range) is finished first */
+    if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; const h = MESS.hall, round = e2[0] > h.x1 && e2[1] > h.z0 - 1 && e2[1] < h.z1 + 1 ? [[h.x1 + 2, h.z1 + 2.8]] : [], cnr = e2[0] > h.x0 - 2 ? [[h.x0 - 2.7, e2[1] < MESS.z ? h.z0 - 1.8 : h.z1 + 1.8]] : [];   /* from the east he goes round the hall, never through its wall */
+      m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...round, ...cnr, MESS.door[0].slice(), MESS.door[1].slice(), [MESS.door[1][0], MESS.north], [68.3, MESS.north]]; } }   /* a way already being walked (back in from the range) is finished first */
     if (m.task === 0) { tx = MESS.cx - 0.95; tz = MESS.z + (k % 3 - 1) * 1.7 - 0.6; yaw = Math.PI / 2; if (m.locked && (m.wait = (m.wait || 0) + dt) > 2.0) { m.task = 2; m.wait = 0; m.locked = false; m.via = [[68.3, MESS.north], [m.aisle, MESS.north], [m.aisle, sz]]; } }
     if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
   } else {   // lights out: to his tent, to his cot, and under the blanket
     const s = sleepers.spots[k];
-    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; m.via = [...(m.via || []), [66, 24], [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
+    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > 45 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
       tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
   }
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }

@@ -3,6 +3,7 @@ const footGeo = new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2), footM
 const UP = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
 const footMesh = new THREE.InstancedMesh(footGeo, footMat, 72); footMesh.frustumCulled = false; footMesh.renderOrder = 2; footMesh.count = 0; scene.add(footMesh);
 const TLEN = TR.length - 1, SEGLEN = trailCurve.getLength() / TLEN, TL = TLEN * SEGLEN, startS = 0;
+const lowFloor = (x, z) => { for (const f of floors) if (f[4] < 0.6 && x >= f[0] && x <= f[1] && z >= f[2] && z <= f[3]) return f[4]; return 0; };   // a hut's floor or door step under a man (the towers' and the mock aircraft's floors are left to the player)
 function trailAt(s, out) { const f = clamp(s / SEGLEN, 0, TLEN - 1e-3), i = f | 0, u = f - i, a = TR[i], b = TR[i + 1]; out.x = lerp(a.x, b.x, u); out.z = lerp(a.z, b.z, u); const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; out.dx = (b.x - a.x) / L; out.dz = (b.z - a.z) / L; return out; }
 // the trail, carried on south of the gate into camp so the platoon can form up there (negative distances)
 function lineAt(s, out) { if (s >= 0) return trailAt(s, out); out.x = 0; out.z = -38 - s; out.dx = 0; out.dz = -1; return out; }
@@ -171,7 +172,7 @@ function updateMen(dt) {
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
-    const gy = heightAt(m.x, m.z), md = m.mode, o = m.o;
+    const gy = Math.max(heightAt(m.x, m.z), lowFloor(m.x, m.z)), md = m.mode, o = m.o;   /* on a hut's floor or its step when he is in one */
     if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
     else { o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x, gy + m.lift - 0.01, m.z); }
     m.mesh.castShadow = d2 < 60 * 60;

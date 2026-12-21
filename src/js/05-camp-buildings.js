@@ -136,7 +136,7 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
     const [hx, hz] = ED ? xfP(xe + 0.135, z - 0.64) : xfP(door - 0.64, zf - s * 0.135),   /* hung on the inside face of the wall, clear of the frame */ yaw0 = (ED ? -Math.PI / 2 : 0) + (XF ? XF.a : 0), [ux, uz] = ED ? xfP(xe, z) : xfP(door, zf);   // the hinge, the way the shut leaf lies, and where you stand to work it
     const pivot = new THREE.Group(); pivot.position.set(hx, fy, hz); pivot.rotation.y = yaw0; pivot.add(leaf); scene.add(pivot);
     const d = { pivot, a: 0, open: false, swing: ED ? 1 : s, yaw0, closedRect: xfR(ED ? [xe - 0.07, xe + 0.2, z - 0.64, z + 0.64] : [door - 0.64, door + 0.64, zf - 0.2, zf + 0.2]), openRect: xfR(ED ? [xe, xe + 1.34, z - 0.84, z - 0.58] : [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)]) }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);
-    usables.push({ x: ux, z: uz, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d), hl: { obj: leaf, c: [0.64, 1.035, 0], s: [1.28, 2.07, 0.09] } });
+    if (o.propped) { setDoor(d, true); d.a = 1; d.propped = true; }   /* hooked back for good: men file in and out through it */ else usables.push({ x: ux, z: uz, reach: 2.1, label: () => d.open ? 'Close the door' : 'Open the door', act: () => toggleDoor(d), hl: { obj: leaf, c: [0.64, 1.035, 0], s: [1.28, 2.07, 0.09] } });
   }
   const tri = new THREE.Shape(); tri.moveTo(-W / 2 - 0.55, 0); tri.lineTo(W / 2 + 0.55, 0); tri.lineTo(0, 1.95); tri.closePath();
   const OH = ED ? 0.16 : 0.5;   // how far the roof sails past the gable: short on an end-door hut, whose gable is boarded to the peak like the wall under it
