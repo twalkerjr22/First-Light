@@ -1,15 +1,21 @@
 // ---------- the trail and the ground ----------
 const WORLD = 720, SEG = LOW ? 200 : 300, EDGE = 322;
 const PEAK = { x: 10, z: -265 };
-const trailCurve = new THREE.CatmullRomCurve3([[0, -38], [24, -82], [-16, -122], [30, -162], [-6, -202], [34, -236], [10, -262]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+// The trail climbs in wide switchbacks, then works back and forth across the south face of the summit, always gaining: the mountain is tall, and a trail straight at it would be a ladder.
+const trailCurve = new THREE.CatmullRomCurve3([[0, -38], [26, -84], [-14, -126], [38, -160], [-24, -188], [44, -208], [-18, -224], [12, -230], [34, -242], [42, -262], [30, -248], [10, -242], [-8, -250], [-10, -262], [0, -254], [10, -252], [16, -258], [10, -263]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+// The trail as it ran before the mountain was raised. The woods were planted round that one, and every tree's place hangs on the run of random numbers, so the planting
+// still steers by it (trailDT): no tree in sight of camp moves. Trees left standing on the new trail are taken out afterwards, and the old cut is planted up.
+const TR_OLD = new THREE.CatmullRomCurve3([[0, -38], [24, -82], [-16, -122], [30, -162], [-6, -202], [34, -236], [10, -262]].map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(420).map(p => ({ x: p.x, z: p.z }));
 const TR = trailCurve.getSpacedPoints(420).map(p => ({ x: p.x, z: p.z, h: 0 }));
 const CZ = -16, RZ = -15, RXO = -88;   // the obstacle course's lane (z), the middle of the firing line (z), and how far west of its old place in camp the rifle range now lies (it is outside the west gate)
 const campD = (x, z) => Math.hypot(Math.max(Math.abs(x) - 150, 0), Math.max(Math.abs(z - 21.5) - 56.5, 0)), rangeD = (x, z) => Math.hypot(Math.max(Math.abs(x + 198) - 50, 0), Math.max(Math.abs(z + 15) - 20, 0));
 const flatMask = (x, z) => Math.min(smooth(0, 70, campD(x, z)), smooth(0, 42, rangeD(x, z)));   // 0 on level ground: the camp, and the lane of the rifle range cut into the woods west of it
-const rawH = (x, z) => { const m = flatMask(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z); return m * ((fbm(x / 120 + 3, z / 120 + 9) - 0.45) * 24 + 86 * Math.exp(-(dp * dp) / (2 * 95 * 95)) * (0.9 + 0.2 * vnoise(x / 40, z / 40)) + 42 * smooth(255, 350, Math.max(Math.abs(x), Math.abs(z))) + (fbm(x * 0.03 + 7, z * 0.03 + 2) - 0.5) * 5); };
+const rawH = (x, z) => { const m = flatMask(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z); return m * ((fbm(x / 120 + 3, z / 120 + 9) - 0.45) * 24 + 108 * Math.exp(-(dp * dp) / (2 * 102 * 102)) * lerp(1.03, 0.92 + 0.16 * vnoise(x / 40, z / 40), smooth(24, 115, dp)) + 36 * Math.exp(-(dp * dp) / (50 * 50)) /* the mountain: broad shoulders, and a summit that stands up out of them */ + 42 * smooth(255, 350, Math.max(Math.abs(x), Math.abs(z))) + (fbm(x * 0.03 + 7, z * 0.03 + 2) - 0.5) * 5); };
 for (const p of TR) p.h = rawH(p.x, p.z);
-for (let pass = 0; pass < 6; pass++) for (let i = 1; i < TR.length - 1; i++) TR[i].h = (TR[i - 1].h + TR[i].h * 2 + TR[i + 1].h) / 4;
-function nearTrail(x, z) { let bd = 1e9, bi = 0; for (let i = 0; i < TR.length; i += 3) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } for (let i = Math.max(0, bi - 3); i <= Math.min(TR.length - 1, bi + 3); i++) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [Math.sqrt(bd), bi]; }
+for (let pass = 0; pass < 28; pass++)   /* graded: the trail is cut into the slope and built up across the dips, so it climbs evenly */
+  for (let i = 1; i < TR.length - 1; i++) TR[i].h = (TR[i - 1].h + TR[i].h * 2 + TR[i + 1].h) / 4;
+function nearIn(TR, x, z) { let bd = 1e9, bi = 0; for (let i = 0; i < TR.length; i += 3) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } for (let i = Math.max(0, bi - 3); i <= Math.min(TR.length - 1, bi + 3); i++) { const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [Math.sqrt(bd), bi]; }
+const nearTrail = (x, z) => nearIn(TR, x, z), trailDT = (x, z) => z > -24 ? 999 : nearIn(TR_OLD, x, z)[0];
 const trailD = (x, z) => z > -24 ? 999 : nearTrail(x, z)[0];
 const HQ = { x: 128, z: 4.4 };   // headquarters, inside the main gate on the right of the road, its gable end and door to the street
 // how much bare earth shows (0 grass, 1 earth): the trail, the parade ground, the gate road, the camp road
@@ -40,7 +46,7 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
   const take = (x, z, r) => { const k = Math.floor(x / 5) + ',' + Math.floor(z / 5); (taken.get(k) || taken.set(k, []).get(k)).push([x, z, r]); };
   const tries = LOW ? 4600 : 9200;
   for (let i = 0; i < tries; i++) {
-    const x = (rnd() - 0.5) * 690, z = (rnd() - 0.5) * 690, d = trailD(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z);
+    const x = (rnd() - 0.5) * 690, z = (rnd() - 0.5) * 690, d = trailDT(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z);
     if (d < 4.2 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7 || dp < 11 || (dp < 45 && rnd() < 0.55)) continue;
     const grove = fbm(x * 0.012 + 40, z * 0.012 + 11, 3), open = fbm(x * 0.02 + 5, z * 0.02 + 70, 2);
     if (open > 0.6 + (d < 16 ? 0.02 : 0.08)) continue;   // glades
@@ -55,7 +61,7 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
   // more leafy trees among them (Troy, 2026-12-20: the leafy trees looked a tad sparse), most within sight of the camp. They draw their own numbers, so every tree and plant placed before keeps its place.
   { let sd = 20261220; const r2 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     for (let i = 0, n = LOW ? 2800 : 3800; i < n; i++) {
-      const nearCamp = r2() < 0.7, x = nearCamp ? -330 + r2() * 570 : (r2() - 0.5) * 690, z = nearCamp ? -130 + r2() * 300 : (r2() - 0.5) * 690, d = trailD(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z), w = r2(), s = 0.78 + r2() * 0.5, yaw = r2() * 6.283;
+      const nearCamp = r2() < 0.7, x = nearCamp ? -330 + r2() * 570 : (r2() - 0.5) * 690, z = nearCamp ? -130 + r2() * 300 : (r2() - 0.5) * 690, d = trailDT(x, z), dp = Math.hypot(x - PEAK.x, z - PEAK.z), w = r2(), s = 0.78 + r2() * 0.5, yaw = r2() * 6.283;
       if (d < 4.2 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7 || dp < 45 || fbm(x * 0.02 + 5, z * 0.02 + 70, 2) > 0.62 || !free(x, z, 2.5)) continue;
       take(x, z, 2.5); spots[w < 0.36 ? 'oak' : w < 0.76 ? 'ash' : 'aspen'].push({ x, z, s, yaw });
     } }
@@ -64,15 +70,21 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
   { let sd = 19420715; const r3 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, out = (x, z, x0, x1, z0, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
     for (let i = 0, n = LOW ? 20000 : 30000; i < n; i++) {
       const x = -340 + r3() * 640, z = -190 + r3() * 420, w = r3(), u = r3(), yaw = r3() * 6.283, keep = r3(), dOut = Math.min(out(x, z, -150, 150, -35, 78), out(x, z, -248, -148, -35, 5));
-      if (dOut > 150 || keep < smooth(105, 150, dOut) || trailD(x, z) < 4.2 || flatMask(x, z) < 0.05 || Math.abs(z - 20) < 7 || Math.hypot(x - PEAK.x, z - PEAK.z) < 45) continue;   /* the woods come up to within a few yards of the fence */
+      if (dOut > 150 || keep < smooth(105, 150, dOut) || trailDT(x, z) < 4.2 || flatMask(x, z) < 0.05 || Math.abs(z - 20) < 7 || Math.hypot(x - PEAK.x, z - PEAK.z) < 45) continue;   /* the woods come up to within a few yards of the fence */
       const small = w > 0.84 || (i > n * 0.6 && dOut < 75), r = small ? 1.3 : 2.1; if (!free(x, z, r)) continue; take(x, z, r);   /* the last tries go to young trees near the camp, standing in under the tall ones where you would otherwise see the ground between the trunks */
       spots[small ? 'pineB' : w < 0.3 ? 'pineA' : w < 0.58 ? 'pineB' : w < 0.67 ? 'oak' : w < 0.78 ? 'ash' : 'aspen'].push({ x, z, s: small ? 0.36 + u * 0.3 : 0.74 + u * 0.5, yaw });
     }
     for (let i = 0, n = LOW ? 5000 : 7000; i < n; i++) {   /* brush along the edge of the wood, so its foot is closed too */
       const x = -300 + r3() * 480, z = -100 + r3() * 245, u = r3(), yaw = r3() * 6.283, dOut = Math.min(out(x, z, -150, 150, -35, 78), out(x, z, -248, -148, -35, 5));
-      if (dOut > 48 || trailD(x, z) < 3.4 || flatMask(x, z) < 0.03 || Math.abs(z - 20) < 6 || !free(x, z, 0.8)) continue;
+      if (dOut > 48 || trailDT(x, z) < 3.4 || flatMask(x, z) < 0.03 || Math.abs(z - 20) < 6 || !free(x, z, 0.8)) continue;
       take(x, z, 0.8); spots.bush.push({ x, z, s: 0.9 + u * 0.9, yaw });
     } }
+  /* the mountain: clear the new trail, plant up the old one, and let the trees thin out and shrink toward a bare, rocky top so that it reads as a mountain and not a wooded hill */
+  { let sd = 18641942; const r4 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 30; i < TR_OLD.length - 4; i += 2) for (let k = 0; k < 2; k++) { const p = TR_OLD[i], x = p.x + (r4() - 0.5) * 8, z = p.z + (r4() - 0.5) * 8, w = r4(), u = r4(), yaw = r4() * 6.283; if (trailD(x, z) < 5 || !free(x, z, 2.1)) continue; take(x, z, 2.1); spots[w < 0.4 ? 'pineA' : w < 0.8 ? 'pineB' : 'ash'].push({ x, z, s: 0.74 + u * 0.5, yaw }); }
+    for (const kind in spots) spots[kind] = spots[kind].filter(p => { const dp = Math.hypot(p.x - PEAK.x, p.z - PEAK.z), h = hash(Math.round(p.x * 7), Math.round(p.z * 7));
+      if (trailD(p.x, p.z) < (kind === 'bush' ? 3.4 : 4.2) || dp < 44 || (dp < 96 && h > smooth(44, 96, dp) * 0.9 + 0.1)) return false;
+      if (dp < 125) p.s *= lerp(0.5, 1, smooth(46, 125, dp)); return true; }); }
 }
 
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------
@@ -146,6 +158,7 @@ async function buildGround() {
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
   g.globalCompositeOperation = 'multiply';   // shade pooled under each crown
   g.globalCompositeOperation = 'darken';   /* the darkest of them, not their product, or close woods would go black */
+  { const r = 78 * m, gr = g.createRadialGradient(px(PEAK.x), px(PEAK.z), 0, px(PEAK.x), px(PEAK.z), r); gr.addColorStop(0, '#ff6aff'); gr.addColorStop(0.55, '#ff8cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(PEAK.x) - r, px(PEAK.z) - r, r * 2, r * 2); }   /* the bare top of the mountain is darker, stonier ground, so the summit stands out against the sky */
   for (const kind in spots) if (kind !== 'bush') for (const p of spots[kind]) { if (p.s < 0.5) continue; const r = 15 * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, '#ff3cff'); gr.addColorStop(0.5, '#ff5cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }   /* where trees stand close the whole floor of the wood is dim, so from far off a wood reads as a wood and not as trees dotted on a lawn; glades and the camp stay bright */
   g.globalCompositeOperation = 'multiply';
   for (const kind in spots) for (const p of spots[kind]) { const big = kind !== 'bush', r = (big ? 6.5 : 2) * p.s * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, big ? '#ff58ff' : '#ff90ff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }

@@ -353,10 +353,11 @@ function buildRocks(gltfs) {
     for (let v = 0; v < 3; v++) {
       const F = facets(); addBlob(F, new THREE.Vector3(0, 0, 0), 1, v === 2 ? 1 : 0, 1.05, 40 + v * 7); const geo = F.build(), n = LOW ? 40 : 80, im = new THREE.InstancedMesh(geo, mat, n);
       for (let i = 0; i < n; i++) {
-        let x, z, tries = 0; do { x = (rnd() - 0.5) * 600; z = (rnd() - 0.5) * 600; } while ((trailD(x, z) < 3.4 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7) && tries++ < 30);
+        let x, z, tries = 0; do { x = (rnd() - 0.5) * 600; z = (rnd() - 0.5) * 600; } while ((trailDT(x, z) < 3.4 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7) && tries++ < 30);
         const sc = rnd() < 0.75 ? 0.3 + rnd() * 0.6 : 1.1 + rnd() * 1.6;
-        dummy.position.set(x, heightAt(x, z) + sc * 0.15, z); dummy.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6.283, (rnd() - 0.5) * 0.5); dummy.scale.set(sc * (0.9 + rnd() * 0.5), sc * (0.7 + rnd() * 0.4), sc * (0.9 + rnd() * 0.5)); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
-        const t = 0.85 + rnd() * 0.3; im.setColorAt(i, gcol.setRGB(t, t * 0.98, t * 0.93)); if (sc > 0.7) addTrunk(x, z, sc * 0.8, false);
+        const clear = trailD(x, z) < 3.6;   /* a stone that would now lie on the trail is not put down */
+        dummy.position.set(x, heightAt(x, z) + sc * 0.15, z); dummy.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6.283, (rnd() - 0.5) * 0.5); dummy.scale.set(sc * (0.9 + rnd() * 0.5), sc * (0.7 + rnd() * 0.4), sc * (0.9 + rnd() * 0.5)); if (clear) dummy.scale.setScalar(0.0001); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
+        const t = 0.85 + rnd() * 0.3; im.setColorAt(i, gcol.setRGB(t, t * 0.98, t * 0.93)); if (sc > 0.7 && !clear) addTrunk(x, z, sc * 0.8, false);
       }
       im.castShadow = im.receiveShadow = true; scene.add(im);
     }

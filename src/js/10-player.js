@@ -1,6 +1,6 @@
 // ---------- you ----------
 const player = { x: 0, z: -22, y: 0, vy: 0, yaw: 0, pitch: -0.03, bob: 0, vx: 0, vz: 0, eye: 1.68, crouch: false, grounded: true, stamina: 100, maxSt: 100, regenMul: 1, red: 0, down: 0, sinceSprint: 9, sprinting: false, recoil: 0 };
-const game = { stage: 'roam', cp: 0, running: false, t: 0, pass: 140, legClean: true, collapses: 0, spentCount: 0, started: false, results: {}, retry: {}, penalty: null, brief: 0, briefAt: 0, demoStep: 0, courseOpen: false, mud: 0, seq: 0, water: 3, drinkT: 0, rifle: false, clip: 8, reserve: 16, shots: 0, hits: 0, reload: 0, cool: 0, ads: 0, wantAds: false, rangeDone: false, time: 0 };
+const game = { stage: 'roam', cp: 0, running: false, t: 0, pass: 224, legClean: true, collapses: 0, spentCount: 0, started: false, results: {}, retry: {}, penalty: null, brief: 0, briefAt: 0, demoStep: 0, courseOpen: false, mud: 0, seq: 0, water: 3, drinkT: 0, rifle: false, clip: 8, reserve: 16, shots: 0, hits: 0, reload: 0, cool: 0, ads: 0, wantAds: false, rangeDone: false, time: 0 };
 // saves: kept on this device and, when you are signed in, in your account so they follow you between devices
 // three saves, each its own journey; `save` is the one being played
 const blank = () => ({ v: 1, maxSt: 100, best: null, runs: 0 }), used = s => !!(s && s.at);

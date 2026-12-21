@@ -4,7 +4,7 @@ const runLabels = ['Fall in at the gate', 'Up the trail', 'Keep climbing', 'Push
 const courseCPs = [52, 82, 104, 114, 138, 146].map(x => ({ x, z: CZ }));
 const courseLabels = ['Report to the obstacle course', 'Clear the hurdles', 'Crawl under the wire', 'Get over the wall', 'Cross the balance log', 'Sprint to the finish'];
 const penCPs = [0, 0.5, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; }), penLabels = ['Report to the gate', 'Up to the halfway marker', 'Back down to the gate'];
-const PASS = { run: 140, course: 42 };
+const PASS = { run: 224, course: 42 };   /* the run is longer since the mountain was raised and the trail given its switchbacks */
 // the captain's remarks change from run to run and with how you did
 const LINES = {
   gate: ['The mountain teaches one thing, Mercer: pace. Jog the climb, sprint when it counts, and stay out of the red.', 'Up to the cairn and back. Your platoon runs at your shoulder, so every man sees how you carry it.', 'This mountain has broken better men than you, Lieutenant. Go and find out which kind you are.'],
@@ -31,6 +31,12 @@ function buildCairn() {   // the pile of stones every man touches at the top
   const F = facets(); let sd = 5; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   for (const [x, y, z, s] of [[0, 0.3, 0, 0.62], [0.5, 0.25, 0.2, 0.45], [-0.45, 0.25, -0.2, 0.48], [0.1, 0.25, -0.5, 0.42], [0.05, 0.85, 0.05, 0.46], [-0.1, 1.3, 0, 0.34], [0.02, 1.65, 0.02, 0.24]]) addBlob(F, new THREE.Vector3(x, y, z), s, 0, 0.9 + r() * 0.25, (r() * 50) | 0);
   const m = new THREE.Mesh(F.build(), new THREE.MeshStandardMaterial({ color: 0x8d8a80, vertexColors: true, flatShading: true, roughness: 0.92 })); m.position.set(PEAK.x, heightAt(PEAK.x, PEAK.z) - 0.05, PEAK.z); m.castShadow = m.receiveShadow = true; scene.add(m); addTrunk(PEAK.x, PEAK.z, 0.75, false);
+  /* the bare top: outcrops of grey rock standing out of the summit and its shoulders, the largest highest */
+  const G = facets(); let n = 0;
+  for (let i = 0; i < 70; i++) { const a = r() * 6.283, d = 6 + r() * r() * 84, x = PEAK.x + Math.sin(a) * d, z = PEAK.z + Math.cos(a) * d, s = (1.8 + r() * 3.8) * lerp(1.2, 0.6, d / 90), sq = 0.78 + r() * 0.3, seed = (r() * 90) | 0;
+    if (trailD(x, z) < s + 3.2) continue; const y = heightAt(x, z); addBlob(G, new THREE.Vector3(x, y + s * 0.18, z), s, 0, sq, seed); if (r() < 0.6) addBlob(G, new THREE.Vector3(x + s * 0.7, y + s * 0.05, z + (r() - 0.5) * s), s * 0.62, 0, 0.95, seed + 3); addTrunk(x, z, s * 0.78, false); n++; }
+  for (const [a, d, s] of [[2.25, 13, 8.5], [2.85, 10, 7.2], [3.5, 12, 9], [4.1, 15, 7.6]]) { const x = PEAK.x + Math.sin(a) * d, z = PEAK.z + Math.cos(a) * d, y = heightAt(x, z); addBlob(G, new THREE.Vector3(x, y + s * 0.3, z), s, 1, 0.9, (a * 31) | 0); addBlob(G, new THREE.Vector3(x + s * 0.5, y + s * 0.7, z + s * 0.2), s * 0.55, 0, 1, (a * 57) | 0); addTrunk(x, z, s * 0.8, false); }   /* a crown of big rock just behind the top, seen from the camp as the mountain's head */
+  const crag = new THREE.Mesh(G.build(), new THREE.MeshStandardMaterial({ color: 0x8a877d, vertexColors: true, flatShading: true, roughness: 0.95 })); crag.castShadow = crag.receiveShadow = true; scene.add(crag);
 }
 const gradeOf = (t, pass) => t <= pass * 0.82 ? 'Excellent' : t <= pass ? 'Pass' : 'Too slow';
 function saveStage(stage) { save.stage = stage === 'done' ? 'run' : stage; save.done = stage === 'done'; if (save.done) save.wings = true; save.results = { ...game.results }; save.retry = { ...game.retry }; save.maxSt = player.maxSt; save.regenMul = player.regenMul; persist(); }
