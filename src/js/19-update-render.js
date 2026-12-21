@@ -1,3 +1,4 @@
+const glide = { x: 0, z: 0, yaw: 0, k: 0, seat: null, lx: null, lz: 0, lyaw: 0 };   // the player's view easing on to a seat and off it
 // ---------- camp life that runs whether or not you are playing: trucks, smoke, birds, the targets ----------
 let lifeT = 0, birdT = 3;
 function updateLife(dt) {
@@ -43,7 +44,10 @@ function update(dt) {
     // under the wire you stay down whether you mean to or not
     let under = false; for (const s of solids) if (s[4] > 0.5 && p.x > s[0] - 0.34 && p.x < s[1] + 0.34 && p.z > s[2] - 0.34 && p.z < s[3] + 0.34 && p.y + 1.78 > s[4] && p.y + 1.0 <= s[4]) under = true;
     const low = p.crouch || under, head = low ? 1.0 : 1.78;
-    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : 12)));
+    /* Sitting down or getting up, your view glides to its new place and height instead of jumping there, in about the time the men take. */
+    if (p.seat !== glide.seat) { glide.seat = p.seat; if (glide.lx != null && Math.hypot(p.x - glide.lx, p.z - glide.lz) < 3) { glide.x = glide.lx - p.x; glide.z = glide.lz - p.z; glide.yaw = Math.atan2(Math.sin(glide.lyaw - p.yaw), Math.cos(glide.lyaw - p.yaw)); glide.k = 1; } }
+    glide.k = Math.max(0, glide.k - dt / 0.75); glide.lx = p.x; glide.lz = p.z; glide.lyaw = p.yaw;
+    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : glide.k > 0 ? 3.4 : 12)));
     let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x + padS.lx, fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y - padS.ly;
     if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;
@@ -127,7 +131,7 @@ const tagPool = Array.from({ length: 6 }, () => { const d = document.createEleme
 function render() {
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
-  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; camera.position.set(p.x, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
+  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, (2.1 - game.reload) / 2.1) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;

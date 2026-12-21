@@ -58,9 +58,10 @@ function point(m, bone, child, r, u, f) {
   mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
 }
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
-const SIT_DROP = -0.43, SIT_DOWN = 0.8, SIT_UP = 0.65;   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
+const SIT_DROP = -0.43, SIT_DOWN = 0.8, SIT_UP = 0.65, BENCH_DOWN = 1.6, BENCH_UP = 1.35;   /* a bench takes longer: one leg over, then the other, then down */
+const sitEase = m => smooth(m.over ? 0.5 : 0, 1, m.sitK);   // how far he is down on the seat; at a bench the first half goes on getting over it   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
 function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
-  const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? smooth(0, 1, m.sitK) : 1;
+  const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
   if (md === 'hips') for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.7, -0.7, -0.28); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.6, -0.72, 0.34); }
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
@@ -74,7 +75,8 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : drink;   // at rest the forearm lies along the board with the hand by the plate; raised, the hand comes in to the mouth
       point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
       point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
-    point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34); }
+    point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34);
+    if (m.over && m.sitK < 0.62) for (const [S, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.12, -0.18, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, -0.2); } } }   /* over the bench: the knee comes up high and across, first one leg, then the other */
   POSE_W = 1;
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
@@ -174,14 +176,19 @@ function updateMen(dt) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.ctrl) m.ctrl(m, dt);
     /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
-    if (m.mode === 'sit') { if (m.sitK === 0 && (fresh || Math.hypot(m.x - px, m.z - pz) > 1.5)) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ m.sitK = Math.min(1, m.sitK + dt / SIT_DOWN); m.sx = m.x; m.sz = m.z; m.syaw = m.yaw; }
-    else if (m.sitK > 0) { m.sitK = Math.hypot(m.x - m.sx, m.z - m.sz) > 3 ? 0 : Math.max(0, m.sitK - dt / SIT_UP); if (m.sitK > 0) { m.x = m.sx; m.z = m.sz; m.yaw = m.syaw; m.mode = 'stand'; m.speed = 0; } }   /* moved a long way in one step: he was placed somewhere else, not walking */
+    if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
+      if (m.sitK === 0) { if (fresh || jump > 1.5) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ else if (jump > 0.05 && jump < 0.7) { m.sfx = px - m.x; m.sfz = pz - m.z; } else m.sfx = m.sfz = null; }
+      if (m.sfx == null) { const b = m.over ? 0.4 : 0; m.sfx = -Math.sin(m.yaw) * b; m.sfz = -Math.cos(m.yaw) * b; }   /* where he stood before he sat, and steps back to when he rises: behind the bench */
+      m.sitK = Math.min(1, m.sitK + dt / (m.over ? BENCH_DOWN : SIT_DOWN)); m.sx = m.x; m.sz = m.z; m.syaw = m.yaw; }
+    else if (m.sitK > 0) { const far = Math.hypot(m.x - m.sx, m.z - m.sz) > 3; m.sitK = far ? 0 : Math.max(0, m.sitK - dt / (m.over ? BENCH_UP : SIT_UP)); if (m.sitK > 0) { m.x = m.sx; m.z = m.sz; m.yaw = m.syaw; m.mode = 'stand'; m.speed = 0; } else { if (!far) { m.x = m.sx + m.sfx; m.z = m.sz + m.sfz; } m.sfx = m.sfz = null; } }   /* moved a long way in one step: he was placed somewhere else, not walking */
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
     const gy = Math.max(heightAt(m.x, m.z), lowFloor(m.x, m.z)), md = m.mode, o = m.o;   /* on a hut's floor or its step when he is in one */
     if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
-    else { const sk = m.sitK > 0 ? smooth(0, 1, m.sitK) : 0; o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z); }   /* he leans forward as he goes down or comes up */
+    else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0; let ox = 0, oz = 0;
+      if (k > 0 && k < 1 && m.sfx != null) { const a = 1 - smooth(0, m.over ? 0.5 : 0.6, k), f = m.over ? 0.2 * (smooth(0.1, 0.5, k) - smooth(0.55, 1, k)) : 0; ox = m.sfx * a + Math.sin(m.yaw) * f; oz = m.sfz * a + Math.cos(m.yaw) * f; }   /* from behind the bench, over it to stand at the table, then back and down on to the seat */
+      o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); }   /* he leans forward as he goes down or comes up */
     m.mesh.castShadow = d2 < 60 * 60;
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
