@@ -98,7 +98,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 #cgMsg{min-height:2.6em;font-size:13px;margin:10px 0 2px}#cgCash{font-size:12px;color:var(--dim);margin:0 0 6px}#cgBets button{margin:2px 3px;padding:6px 12px;font-size:12px}#cgBets button:disabled{opacity:.5}#cards button{margin:8px 3px 2px;padding:10px 14px;font-size:13px}
 #chMoney{font-size:12.5px;text-align:left;color:var(--amber);margin:4px 0 0}
 
-#kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}
+#kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}body:not(.touch) #kitB{display:none}   /* with a keyboard or a controller it is a key, not a button on the screen */
 @media (orientation:portrait){#kitB{top:186px;right:22px}}
 @media (orientation:landscape) and (max-height:560px){#kitB{top:44px;right:120px;padding:6px 10px;font-size:10px}}
 #chest.kit .cols{grid-template-columns:1fr}#chest.kit #chInCol{display:none}#chest.kit .items button{display:none}#chest.kit .card{max-width:420px}
@@ -2997,7 +2997,7 @@ $('mini').addEventListener('click', () => toggleBig()); $('bigmap').addEventList
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-  if (mode === 'chest' && e.code === 'Escape') return $('chClose').onclick(); if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
+  if (mode === 'chest' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab')) { e.preventDefault(); return $('chClose').onclick(); } if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
   if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openChest(true); }
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
@@ -3041,8 +3041,8 @@ function pollPad() {
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
-  if (mode === 'chest' && (b || xb)) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
-  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(8)) openChest(true); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
+  if (mode === 'chest' && (b || xb || hit(12) || hit(8))) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
+  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openChest(true); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } setTimeout(() => $('hint').classList.add('hidden'), 12000); }
