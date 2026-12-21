@@ -1,5 +1,5 @@
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
-const UNI = { jacket: 0x80754a, trousers: 0x6d633d, helmet: 0x414a2a, boots: 0x55341f, web: 0xc0b27e, skin: 0xb67b59, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
+const UNI = { jacket: 0x80754a, trousers: 0x6d633d, helmet: 0x414a2a, boots: 0x55341f, web: 0xc0b27e, skin: 0xc8956f, pack: 0x65653c, canteen: 0x55582f, patch: 0x9a8f62, hair: 0x3a2a1c };
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
 // How finely a man's sheet of paint is drawn. The painting is always laid out on a 1024 sheet; on a computer or a handheld PC it is drawn at twice that, so seams,
 // stitching, pockets, buttons and faces stay sharp when a man stands close (the player screen above all). Phones keep the smaller sheet, for memory.
