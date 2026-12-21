@@ -13,7 +13,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="badge" class="hidden"></div>
-<button id="back" class="ghost hidden">Menu</button>
+<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Kit</button>
 <div id="hint" class="hidden"></div>
 <div id="night"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
 <div id="hud" class="hidden">
@@ -38,8 +38,8 @@
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
 <div id="chest" class="hidden"><div class="card">
-  <div class="tag">Your footlocker · Lt. D. Mercer</div>
-  <div class="cols"><div><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
+  <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
+  <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
   <p id="chDesc">Tap a thing to look at it.</p><p id="chMoney"></p><button id="chClose">Close the lid</button>
 </div></div>
 <button id="bJump" class="tb hidden">Jump</button><button id="bSprint" class="tb hidden">Sprint</button><button id="bCrouch" class="tb hidden">Crouch</button>

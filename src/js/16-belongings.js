@@ -12,7 +12,7 @@ const ITEMS = {
   socks: ['Dry socks', 'Two pairs. The mountain teaches every man what dry socks are worth.'],
 };
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
-const CARRY_MAX = 6; let chestSel = null;
+const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'Money in your pocket: ' + money(save.cash || 0);
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
@@ -24,7 +24,8 @@ function drawChest() {
     if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.style.color = 'var(--dim)'; e.style.cursor = 'default'; box.append(e); }
   }
 }
-function openChest() { mode = 'chest'; chestSel = null; $('chDesc').textContent = 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+$('kitB').onclick = () => openChest(true);
 $('chClose').onclick = () => { $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
 let sleepT = 0, sleepDone = false, sleepNap = false;
