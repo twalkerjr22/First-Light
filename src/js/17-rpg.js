@@ -9,17 +9,18 @@ const SPIRIT_BANDS = [   // from, name, what it does to stamina coming back, wha
   [0, 'Worn out', 0.75, 0.5, 'Stamina comes back much slower. You earn half the experience.'],
 ];
 const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); };
+// Wording rule (Troy): say what the player gets, in plain words and with the number. No soldier's or shooter's jargon: most players have never been in the Army.
 // The skills: three branches of four, three levels each, bought with skill points and never given automatically. A skill is an edge, never a gate, and none of them
 // changes how much damage is taken or dealt. A skill whose part of the game is not built yet is shown, with what it waits for, and cannot be bought.
 const SKILLS = [
   ['Rifleman', [
-    ['marksman', 'Marksman', 'Your shots fall closer to where you aim.', ['Shots stray 15% less.', 'Shots stray 30% less.', 'Shots stray 45% less.'], null],
-    ['quick', 'Quick hands', 'You reload faster and bring the rifle up sooner.', ['Reload 12% faster. Rifle up sooner.', 'Reload 24% faster. Rifle up sooner still.', 'Reload 36% faster. Rifle up at once.'], null],
+    ['marksman', 'Marksman', 'Your shots are more accurate.', ['Your shots are 15% more accurate.', 'Your shots are 30% more accurate.', 'Your shots are 45% more accurate.'], null],
+    ['quick', 'Quick hands', 'You reload faster and aim faster.', ['Reload 12% faster. Aim 25% faster.', 'Reload 24% faster. Aim 50% faster.', 'Reload 36% faster. Aim 75% faster.'], null],
     ['grenadier', 'Grenadier', 'Your throws go farther and land truer.', [], 'grenades'],
     ['cool', 'Cool head', 'You are pinned for less time, and your sight steadies sooner after a near miss.', [], 'the first firefight'],
   ]],
   ['Paratrooper', [
-    ['endurance', 'Endurance', 'You have more stamina and it comes back faster.', ['8 more stamina. It comes back 5% faster.', '16 more stamina. It comes back 10% faster.', '24 more stamina. It comes back 15% faster.'], null],
+    ['endurance', 'Endurance', 'You can run for longer and catch your breath faster.', ['8 more stamina. It refills 5% faster.', '16 more stamina. It refills 10% faster.', '24 more stamina. It refills 15% faster.'], null],
     ['fieldcraft', 'Fieldcraft', 'You are quieter and harder to spot, and you dig in faster.', [], 'fighting in the field'],
     ['firstaid', 'First aid', 'You bandage faster and surer, and can keep a man alive until the medic reaches him.', [], 'wounds and bandages'],
     ['jump', 'Jump training', 'You land nearer your mark, on your feet, with your kit.', [], 'jump school'],
