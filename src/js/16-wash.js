@@ -61,4 +61,5 @@ function washTick(dt) {
   if (near < 12 && (WASH.hissT -= dt) <= 0) { WASH.hissT = 0.8; const vol = (under ? 0.11 : 0.075) * clamp(1.15 - near / 12, 0, 1); burst(under ? 2600 : 4600, 0.5, 1.15, vol, under ? 'bandpass' : 'highpass'); burst(1300, 0.6, 1.15, vol * 0.55, 'bandpass'); }   /* the hiss of it, nearer and duller when it is on your head */
   if (under !== WASH.wet) { WASH.wet = under; const wet = $('wet'); wet.style.transition = 'opacity ' + (under ? 0.25 : 1.6) + 's ease-out'; wet.style.opacity = under ? 0.45 + under * 0.25 : 0; }
   if (under && (WASH.dropT -= dt) <= 0) { WASH.dropT = 0.12; wetDrops(2); }
+  if (under && (WASH.underT = (WASH.underT || 0) + dt) > 4) spirit(5, 'A shower', 'shower');   /* a few seconds under the water, once a day */
 }

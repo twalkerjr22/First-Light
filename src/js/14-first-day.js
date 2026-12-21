@@ -70,7 +70,7 @@ function advance() {
     if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter
     game.cp++;
     if (game.cp >= runCPs.length) {
-      game.running = false; game.results.run = game.t; const g = gradeOf(game.t, PASS.run), ft = fmt(game.t);
+      game.running = false; game.results.run = game.t; const g = gradeOf(game.t, PASS.run), ft = fmt(game.t); earn(g === 'Excellent' ? 45 : g === 'Pass' ? 30 : 10, 'Mountain run \u00B7 ' + g, ft + ' up and down', 'run');
       if (save.best === null || save.best === undefined || game.t < save.best) save.best = game.t; save.runs = (save.runs || 0) + 1; save.rested = 0;
       let text = line(g === 'Too slow' ? 'runSlow' : g === 'Excellent' ? 'runExcellent' : 'runPass', { t: ft });
       if (game.collapses > 0) text += ` And you fell on your face ${game.collapses === 1 ? 'once' : game.collapses + ' times'} in front of your men.`;
@@ -83,7 +83,7 @@ function advance() {
     if (game.cp === 0) { startClock(PASS.course); game.seq++; say('Cpl. Baines', `Go! Jump the logs. Get low for the wire${TOUCH ? ' with the Crouch button' : ' with C'}.`); }
     game.cp++;
     if (game.cp >= courseCPs.length) {
-      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3;
+      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course');
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
         say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);

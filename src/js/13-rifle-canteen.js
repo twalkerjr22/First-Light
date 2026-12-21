@@ -48,7 +48,7 @@ function fire() {
   if (game.stage === 'range' && !game.rangeDone && (game.hits >= 10 || (game.clip === 0 && game.reserve === 0))) {
     game.rangeDone = true;
     after(0.9, () => {
-      if (mode !== 'play' || game.stage !== 'range') return; const h = game.hits; game.results.hits = h; game.results.shots = game.shots;
+      if (mode !== 'play' || game.stage !== 'range') return; const h = game.hits; game.results.hits = h; game.results.shots = game.shots; earn(h >= 4 ? 15 + Math.round((h - 4) * 20 / 6) : 5, 'Rifle range \u00B7 ' + h + ' of 10', game.shots + ' rounds fired', 'range');
       if (h < 7 && !game.retry.range) { punish('range', line('rangeFail', { h })); return; }
       say('Capt. Rourke', h < 7 ? line('rangeSecond', { h }) : line('rangePass', { h }), 4.5); after(3.8, () => { if (mode === 'play' && game.stage === 'range') finishMission(); });
     });

@@ -37,7 +37,7 @@ function updateSleep(dt) {
   sleepT += dt; $('black').style.opacity = clamp(sleepT < 3.9 ? sleepT / 1.1 : (5.1 - sleepT) / 1.2, 0, 1).toFixed(3);
   if (sleepT > 1.2 && !sleepDone) { sleepDone = true; const p = player, w = home.wake; Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, pitch: -0.25, vx: 0, vz: 0, red: 0, crouch: false }); p.stamina = p.maxSt; p.y = floorAt(p.x, p.z);
     if (sleepNap) { const c = nextCall(); DAY.t = c.at; if (inCamp()) daySnap(); save.clock = DAY.t; persist(); $('sleepText').textContent = hhmm(DAY.t) + ' hours'; const sm = document.createElement('small'); sm.textContent = c.name; $('sleepText').append(sm); $('sleepText').style.opacity = 1; return; }
-    save.day++; p.regenMul = 1.2; save.rested = save.day; DAY.t = 330; save.clock = 330; if (inCamp()) daySnap(); persist();
+    save.day++; p.regenMul = 1.2; save.rested = save.day; spirit(12, 'A night of sleep'); DAY.t = 330; save.clock = 330; if (inCamp()) daySnap(); persist();
     $('sleepText').textContent = `Day ${save.day}`; const sm = document.createElement('small'); sm.textContent = '0530 hours \u00B7 reveille \u00B7 progress saved'; $('sleepText').append(sm); $('sleepText').style.opacity = 1; }
   if (sleepT > 3.5) $('sleepText').style.opacity = 0;
   if (sleepT > 5.1) { mode = 'play'; $('black').style.opacity = 0; if (TOUCH) showTouch(); if (inCamp() && DAY.live) dayAnnounce(); if (!sleepNap) toast('Rested \u00B7 your stamina comes back faster today'); }

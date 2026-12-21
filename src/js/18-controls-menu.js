@@ -2,9 +2,10 @@
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
+  if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); return; }
   if (mode === 'chest' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab')) { e.preventDefault(); return $('chClose').onclick(); } if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
-  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openChest(true); }
+  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openSheet(); }
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -46,8 +47,9 @@ function pollPad() {
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
+  if (mode === 'sheet') { if (b || hit(12) || hit(8)) closeSheet(); else if (hit(5) || hit(15)) sheetStep(1); else if (hit(4) || hit(14)) sheetStep(-1); return; }   /* the player screen: shoulder buttons or the d-pad turn its pages */
   if (mode === 'chest' && (b || xb || hit(12) || hit(8))) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
-  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openChest(true); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
+  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openSheet(); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } setTimeout(() => $('hint').classList.add('hidden'), 12000); }
@@ -87,7 +89,7 @@ $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || documen
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 $('dRoam').onclick = () => { beginRoam(); start(); };
 $('back').onclick = toMenu;
-$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 I kit \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
+$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 I player \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
     if (LOOK || !window.claude || !window.claude.use) return;

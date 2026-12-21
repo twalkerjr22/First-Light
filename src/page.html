@@ -13,13 +13,14 @@
 <body>
 <canvas id="c"></canvas>
 <div id="badge" class="hidden"></div>
-<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Kit</button>
+<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Player</button>
 <div id="hint" class="hidden"></div>
 <div id="night"></div><div id="wet"></div><div id="drops"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
 <div id="hud" class="hidden">
   <div id="objective"><div class="k" id="objK">Objective</div><div class="v" id="objV"></div><div id="objSteps"></div></div>
   <div id="timer" class="hidden"><span id="timerV">0:00.0</span><small id="timerK"></small></div>
-  <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div></div>
+  <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div><div class="lab" id="spiritV"></div></div><div id="rpgNote"></div>
+  <div id="award"><div id="awTitle"></div><div id="awDetail"></div><div id="awXp"></div><div class="bar"><i id="awFill"></i></div><div id="awBar"></div><div id="awPoint"></div></div>
   <div id="ammo" class="hidden"><div class="lab">Rifle · .30 cal</div><div class="v"><b id="ammoV">8</b> <span id="ammoR">/ 16</span></div></div>
   <div id="cross"></div><div id="hit"></div><div id="tags"></div>
   <div id="mark" class="hidden"><i></i><span id="markV"></span></div>
@@ -37,6 +38,7 @@
   <div id="cgBets"></div>
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
+<div id="sheet" class="hidden"><div class="card"><div class="tag">Lt. Daniel Mercer · Dog Company</div><div id="shTabs"></div><div id="shBody"></div><button id="shClose">Close</button></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>

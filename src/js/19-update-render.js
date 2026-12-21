@@ -29,7 +29,7 @@ function updateLife(dt) {
 
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 function update(dt) {
-  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt);
+  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
@@ -60,7 +60,7 @@ function update(dt) {
     let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? 2.4 : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
     if (moving && p.grounded) speed *= clamp(1 - (heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z)) * 0.75, 0.58, 1.12);
     if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You are in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you will go down.`, 4); } } p.sinceSprint = 0; }
-    else { p.sinceSprint += dt; if (p.sinceSprint > 0.7) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? 26 : strolling || low ? 15 : 5) * p.regenMul * dt); }
+    else { p.sinceSprint += dt; if (p.sinceSprint > 0.7) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? 26 : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
     // running on empty: the red builds, and if it fills you go down
     if (redlining && !downed) { p.red = Math.min(1, p.red + dt / 4.5); if (p.red >= 1) { p.down = 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He is out. Hold up, platoon!']), 4); } }
     else p.red = Math.max(0, p.red - dt / (moving ? 7 : 3.5));

@@ -85,7 +85,7 @@ function dayTick(dt) {
   const camp = inCamp();
   if (!camp && DAY.t >= 990) { dayTint(); return; }   // a morning's training never runs past the afternoon
   const was = DAY.t; DAY.t += dt * DAY.rate; if (DAY.t >= 1440) DAY.t -= 1440;
-  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); }
+  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); spirit(-12, 'No sleep'); }
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }

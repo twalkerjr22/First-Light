@@ -72,7 +72,7 @@ function cardDraw() { if (cg.pack.length < 12) { cg.pack = [...Array(52).keys()]
 function cardsSettle(win, msg) { save.cash += win; persist(); cg.phase = 'done'; cg.shown = true; cg.msg = msg; cg.say = win > cg.bet ? cardLine('win') : win === 0 ? cardLine('lose') : ''; /* a stand-off passes without a word */ if (win > 0) sfx.good(); cardsDraw(); }
 function cardsDeal() {   // the clock stands still while the card screen is up, so every hand costs a few minutes of the evening instead
   if (cg.phase === 'play') return; if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
-  save.cash -= cg.bet; DAY.t += CARD_MINUTES; cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
+  save.cash -= cg.bet; DAY.t += CARD_MINUTES; spirit(3, 'A game of cards', 'cards'); cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
   const y = handOf(cg.you), b = handOf(cg.bank);
   if (y === 21) return b === 21 ? cardsSettle(cg.bet, 'Twenty-one each. A stand-off: your money comes back.') : cardsSettle(cg.bet + Math.round(cg.bet * 1.5), 'Twenty-one in two cards. The bank pays you ' + coins(Math.round(cg.bet * 1.5)) + '.');
   if (b === 21) return cardsSettle(0, 'The bank turns up twenty-one. Your ' + coins(cg.bet) + ' is gone.');
