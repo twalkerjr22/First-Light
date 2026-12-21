@@ -131,7 +131,7 @@ const tagPool = Array.from({ length: 6 }, () => { const d = document.createEleme
 function render() {
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
-  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); washView(); }
+  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, (2.1 - game.reload) / 2.1) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;

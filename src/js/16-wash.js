@@ -1,7 +1,7 @@
-// ---------- water in the wash basins, and washing your face ----------
-// A basin holds real-looking water: painted, glossy, never quite still. Washing is done the way a man does it: you step up to the basin, bend over it,
-// the tap runs, your cupped hands bring water up to your face twice, and drops run down your sight for a moment afterwards.
-const WASH = { basins: [], on: false, t: 0, b: null, from: null, bend: 0, hands: null, done: 0, tex: null }, WASH_T = 3.9;
+// ---------- water in the latrine: the wash basins, and showers you can stand under ----------
+// A basin holds real-looking water: painted, glossy, never quite still. A shower is turned on at its valve: water falls from the rose as drops (a few hundred short streaks,
+// each one thrown out, pulled down and broken on the boards), it hisses, the boards darken, and if you stand under it your sight blurs and runs with water.
+const WASH = { basins: [], showers: [], tex: null, wet: 0, dropT: 0, hissT: 0 };
 function washTex() {   // the water as seen from above: deeper in the middle, the enamel showing pale at the rim, a few bright curls of light
   if (WASH.tex) return WASH.tex; const P = 128, cv = document.createElement('canvas'); cv.width = cv.height = P; const g = cv.getContext('2d');
   const gr = g.createRadialGradient(P / 2, P / 2, 4, P / 2, P / 2, P / 2); gr.addColorStop(0, '#4f93a6'); gr.addColorStop(0.55, '#6fb0bd'); gr.addColorStop(0.86, '#a9d6d8'); gr.addColorStop(1, '#d9eeec'); g.fillStyle = gr; g.fillRect(0, 0, P, P);
@@ -9,13 +9,12 @@ function washTex() {   // the water as seen from above: deeper in the middle, th
   g.strokeStyle = 'rgba(20,60,75,0.35)'; g.lineWidth = 7; g.beginPath(); g.arc(P / 2, P / 2, 57, 0.2, 2.6); g.stroke();   /* the rim's shadow lying on the water */
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); return WASH.tex = t;
 }
-function washBasin(x, y, z, tapZ) {   // called as each basin is built: its water, two rings for ripples, and the thread of water from the tap
+function washBasin(x, y, z) {   // called as each basin is built: its water
   const water = new THREE.Mesh(new THREE.CircleGeometry(0.168, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: washTex(), roughness: 0.1, metalness: 0, transparent: true, opacity: 0.93 })); water.position.set(x, y, z); water.receiveShadow = true; scene.add(water);
-  const rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); r.position.set(x, y + 0.002, z + 0.05); r.visible = false; scene.add(r); return r; });
-  const run = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.17, 6), new THREE.MeshBasicMaterial({ color: 0xd8eef2, transparent: true, opacity: 0.75, depthWrite: false })); run.position.set(x, y + 0.085, tapZ); run.visible = false; scene.add(run);
-  const b = { x, y, z, water, rings, run, ph: x * 3.1 }; WASH.basins.push(b); return b;
+  const b = { x, y, z, water, ph: x * 3.1 }; WASH.basins.push(b); return b;
 }
-function washHand(s) {   // a forearm in its sleeve and a real hand built about the wrist: palm, the heel of the thumb, four jointed fingers and a jointed thumb, cupped to hold water
+function fpHand(s) {   // Your own hand, for things done in first person: a forearm in its sleeve and a hand built about the wrist (palm, the heel of the thumb, four jointed fingers, a jointed thumb), cupped.
+  // Built for washing your face at a basin, which Troy then dropped in favour of the showers; kept, unused for now, for eating, cards and holding things.
   const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: 0x7d7248, roughness: 0.95, flatShading: true }), skin = new THREE.MeshStandardMaterial({ color: SK.light, roughness: 0.78, flatShading: true }), shade = new THREE.MeshStandardMaterial({ color: new THREE.Color(SK.light).multiplyScalar(0.86), roughness: 0.8, flatShading: true });
   const add = (to, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.frustumCulled = false; to.add(m); return m; };
   const bone = (r0, r1, L) => new THREE.CylinderGeometry(r0, r1, L, 7).rotateX(Math.PI / 2).translate(0, 0, -L / 2);   /* a length of finger running forward from its joint, thicker at the joint */
@@ -29,31 +28,37 @@ function washHand(s) {   // a forearm in its sleeve and a real hand built about 
   digit(s * 0.043, 0.004, -0.022, 0.062, 0.0115, -s * 0.72, 0.22, 0.3, [0.55, 0.45]);   /* the thumb, on the outside of the cup */
   g.position.x = s * 0.047; g.rotation.set(0, s * 0.32, s * 0.42); return g;   /* the two hands lie edge to edge, little fingers together, tilted in to make a bowl */
 }
-function washStart() {
-  if (mode !== 'play' || WASH.on || !WASH.basins.length) return; const p = player; let b = WASH.basins[0]; for (const q of WASH.basins) if (Math.abs(q.x - p.x) < Math.abs(b.x - p.x)) b = q;
-  if (!WASH.hands) { const h = WASH.hands = new THREE.Group(); h.add(washHand(-1), washHand(1)); h.visible = false; camera.add(h); }
-  Object.assign(WASH, { on: true, t: 0, b, done: 0, from: { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch } }); p.vx = p.vz = 0; p.crouch = false; mode = 'wash';
-  burst(5200, 0.7, 3.1, 0.045, 'highpass', 0.35); burst(900, 0.9, 3.1, 0.03, 'bandpass', 0.35);   /* the tap running */
+const SHOWER_N = 320, SPLASH_N = 70;
+function showerHead(x, y, z, floorY, vx, vy) {   // called as each rose is built: where the water leaves it, the floor it falls to, and where its valve is
+  const pos = new Float32Array(SHOWER_N * 6), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xe4f4f7, transparent: true, opacity: 0.62, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+  const sp = new Float32Array(SPLASH_N * 3), sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const mist = new THREE.Points(sgeo, new THREE.PointsMaterial({ color: 0xf0fafb, size: 0.028, transparent: true, opacity: 0.7, depthWrite: false })); mist.frustumCulled = false; mist.visible = false; scene.add(mist);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.62, 18).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1d1a16, roughness: 0.15, transparent: true, opacity: 0, depthWrite: false })); pool.position.set(x, floorY + 0.012, z); scene.add(pool);   /* the boards go dark and shine where the water lands */
+  const S = { x, y, z, floorY, on: false, live: 0, wet: 0, rain, mist, pool, pos, sp, p: new Float32Array(SHOWER_N * 3).fill(-99), v: new Float32Array(SHOWER_N * 3), q: new Float32Array(SPLASH_N * 3).fill(-99), w: new Float32Array(SPLASH_N * 3), ql: new Float32Array(SPLASH_N) };
+  WASH.showers.push(S);
+  usables.push({ x: vx - 0.5, z, reach: 1.35, label: () => S.on ? 'Turn the shower off' : 'Turn the shower on', act: () => { S.on = !S.on; tone(S.on ? 520 : 400, 0.09, 0.08, 'triangle', 0, S.on ? 700 : 300); burst(900, 2, 0.08, 0.15, 'bandpass'); WASH.hissT = 0; }, hl: { c: [vx, vy + 0.4, z], s: [0.22, 1.25, 0.24] } });
+  return S;
 }
-function washSplash() {   // water in the face: the sound, the basin stirred, your sight blurred and running with drops
-  burst(1700, 1.1, 0.34, 0.3, 'bandpass'); burst(520, 0.8, 0.3, 0.22, 'lowpass', 0.04); for (let i = 0; i < 4; i++) tone(700 + Math.random() * 900, 0.06, 0.05, 'sine', 0.1 + i * 0.07, 300);
-  const wet = $('wet'), box = $('drops'); wet.style.transition = 'none'; wet.style.opacity = 1; void wet.offsetWidth; wet.style.transition = 'opacity 1.5s ease-out'; wet.style.opacity = 0;
-  for (let i = 0; i < 18; i++) { const d = document.createElement('i'), s = 7 + Math.random() * Math.random() * 30; d.style.cssText = `left:${4 + Math.random() * 92}%;top:${Math.random() * 78}%;width:${s}px;height:${s * (1.1 + Math.random() * 0.5)}px;animation-duration:${1.6 + Math.random() * 2.2}s;--fall:${30 + Math.random() * 150}px`; box.append(d); setTimeout(() => d.remove(), 4000); }
-  const r = WASH.b.rings; r[0].userData.t = 0; r[1].userData.t = -0.25;
+function wetDrops(n) {   // drops on your sight: each one beads, runs a little way down and is gone
+  const box = $('drops'); if (box.children.length > 70) return;
+  for (let i = 0; i < n; i++) { const d = document.createElement('i'), s = 6 + Math.random() * Math.random() * 30; d.style.cssText = `left:${2 + Math.random() * 96}%;top:${Math.random() * 82}%;width:${s}px;height:${s * (1.1 + Math.random() * 0.5)}px;animation-duration:${1.5 + Math.random() * 2.4}s;--fall:${30 + Math.random() * 170}px`; box.append(d); setTimeout(() => d.remove(), 4100); }
 }
-const washKey = (t, k) => { for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], u = smooth(0, 1, (t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => lerp(v, b[j + 1], u)); } return k[k.length - 1].slice(1); };
-const WASH_HANDS = [[0, -0.6, -0.4, 0.3], [0.4, -0.6, -0.4, 0.3], [0.85, -0.13, -0.56, 0.3], [1.05, -0.14, -0.57, 0.36], [1.4, -0.12, -0.27, 1.05], [1.65, -0.15, -0.26, 1.0], [2.05, -0.13, -0.56, 0.3], [2.25, -0.14, -0.57, 0.36], [2.6, -0.12, -0.27, 1.05], [2.9, -0.16, -0.26, 1.0], [3.35, -0.6, -0.4, 0.3], [9, -0.6, -0.4, 0.3]];   // time, then where the cupped hands are in front of your eyes (down, out) and how far they are tipped up to the face
-const WASH_BEND = [[0, 0], [0.55, 1], [1.2, 1], [1.42, 1.22], [1.7, 1.05], [2.4, 1], [2.62, 1.22], [2.95, 1.05], [3.3, 0.8], [3.9, 0]];   // how far you are bent over the basin: deeper as the water comes up
 function washTick(dt) {
-  for (const b of WASH.basins) { if (Math.abs(b.x - player.x) + Math.abs(b.z - player.z) > 14) continue; b.ph += dt; const stir = WASH.on && WASH.b === b ? 1 : 0;   /* water is never quite still: the lights on it turn slowly and it breathes */
-    b.water.rotation.y = Math.sin(b.ph * 0.5) * 0.5 + b.ph * (0.05 + stir * 0.9); const s = 1 + Math.sin(b.ph * (1.7 + stir * 6)) * (0.006 + stir * 0.012); b.water.scale.set(s, 1, s); b.run.visible = !!stir && WASH.t > 0.35 && WASH.t < 3.4; if (b.run.visible) b.run.scale.x = b.run.scale.z = 0.8 + Math.sin(b.ph * 31) * 0.25;
-    for (const r of b.rings) { const t = r.userData.t; if (t == null) continue; r.userData.t = t + dt; const u = (t + dt) / 0.9; r.visible = u > 0 && u < 1; if (u >= 1) { r.userData.t = null; continue; } const k = 0.03 + Math.max(0, u) * 0.13; r.scale.set(k, 1, k); r.material.opacity = 0.7 * (1 - u); } }
-  if (!WASH.on) return; const p = player, b = WASH.b, f = WASH.from, t = WASH.t += dt, e = smooth(0, 0.5, t), out = smooth(3.3, WASH_T, t);
-  p.x = lerp(f.x, b.x, e); p.z = lerp(f.z, b.z - 0.66, e); p.yaw = f.yaw + Math.atan2(Math.sin(Math.PI - f.yaw), Math.cos(Math.PI - f.yaw)) * e; WASH.bend = washKey(t, WASH_BEND)[0]; p.pitch = lerp(lerp(f.pitch, -0.74 - (WASH.bend - 1) * 0.5, smooth(0, 0.6, t)), Math.min(f.pitch, 0), out);
-  const [hy, hz, hr] = washKey(t, WASH_HANDS), h = WASH.hands; h.visible = t > 0.4 && t < 3.36; h.position.set(0, hy + (t > 1.4 && t < 1.65 || t > 2.6 && t < 2.9 ? Math.sin(t * 40) * 0.006 : 0), hz); h.rotation.x = hr;
-  if (WASH.done === 0 && t > 1.4 || WASH.done === 1 && t > 2.6) { WASH.done++; washSplash(); }
-  if (t >= WASH_T) { WASH.on = false; WASH.bend = 0; h.visible = false; p.yaw = ((p.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; mode = 'play'; toast('Washed.'); }
-}
-function washView() {   // bent over the basin: your eyes come down and forward
-  if (!WASH.bend) return; const p = player, k = WASH.bend; camera.position.y -= 0.3 * k; camera.position.x -= Math.sin(p.yaw) * 0.2 * k; camera.position.z -= Math.cos(p.yaw) * 0.2 * k;
+  const pl = player; let under = 0, near = 99;
+  for (const b of WASH.basins) { if (Math.abs(b.x - pl.x) + Math.abs(b.z - pl.z) > 14) continue; b.ph += dt; b.water.rotation.y = Math.sin(b.ph * 0.5) * 0.5 + b.ph * 0.05; const s = 1 + Math.sin(b.ph * 1.7) * 0.006; b.water.scale.set(s, 1, s); }   /* water is never quite still: the lights on it turn slowly and it breathes */
+  for (const S of WASH.showers) { const d = Math.hypot(S.x - pl.x, S.z - pl.z);
+    S.wet = clamp(S.wet + (S.on ? dt / 1.5 : -dt / 25), 0, 1); S.pool.material.opacity = 0.5 * S.wet; if (!S.on && !S.live || d > 40) { S.rain.visible = S.mist.visible = false; continue; }
+    if (S.on) { near = Math.min(near, d); if (d < 0.5) under = Math.max(under, 1 - d / 0.5 * 0.4); }
+    const { p, v, q, w, ql, pos, sp } = S; let born = S.on ? Math.ceil(SHOWER_N * dt / 0.45) : 0, live = 0, qi = (Math.random() * SPLASH_N) | 0;
+    for (let i = 0; i < SHOWER_N; i++) { const a = i * 3;
+      if (p[a + 1] < S.floorY) { if (p[a + 1] > -50) { p[a + 1] = -99; for (let k = 0; k < 2; k++) { qi = (qi + 7) % SPLASH_N; if (ql[qi] <= 0) { const c = qi * 3, an = Math.random() * 6.283, sv = 0.3 + Math.random() * 0.9; q[c] = p[a]; q[c + 1] = S.floorY + 0.02; q[c + 2] = p[a + 2]; w[c] = Math.cos(an) * sv; w[c + 1] = 0.7 + Math.random() * 1.1; w[c + 2] = Math.sin(an) * sv; ql[qi] = 0.16 + Math.random() * 0.14; break; } } }   /* it breaks on the boards into a little spray */
+        if (born > 0 && Math.random() < 0.6) { born--; const an = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 0.065; p[a] = S.x + Math.cos(an) * r; p[a + 1] = S.y - Math.random() * 0.06; p[a + 2] = S.z + Math.sin(an) * r; v[a] = Math.cos(an) * r * 7.5 + (Math.random() - 0.5) * 0.12; v[a + 1] = -2.3 - Math.random() * 0.9; v[a + 2] = Math.sin(an) * r * 7.5 + (Math.random() - 0.5) * 0.12; } }
+      if (p[a + 1] > -50) { v[a + 1] -= 9.8 * dt; p[a] += v[a] * dt; p[a + 1] += v[a + 1] * dt; p[a + 2] += v[a + 2] * dt; live++; }
+      const o = i * 6, tl = 0.03; pos[o] = p[a]; pos[o + 1] = p[a + 1]; pos[o + 2] = p[a + 2]; pos[o + 3] = p[a] - v[a] * tl; pos[o + 4] = p[a + 1] - v[a + 1] * tl; pos[o + 5] = p[a + 2] - v[a + 2] * tl; }
+    for (let i = 0; i < SPLASH_N; i++) { const c = i * 3; if (ql[i] > 0) { ql[i] -= dt; w[c + 1] -= 9.8 * dt; q[c] += w[c] * dt; q[c + 1] += w[c + 1] * dt; q[c + 2] += w[c + 2] * dt; if (ql[i] <= 0) q[c + 1] = -99; } sp[c] = q[c]; sp[c + 1] = q[c + 1]; sp[c + 2] = q[c + 2]; }
+    S.live = live; S.rain.visible = S.mist.visible = live > 0; S.rain.geometry.attributes.position.needsUpdate = true; S.mist.geometry.attributes.position.needsUpdate = true; }
+  if (near < 12 && (WASH.hissT -= dt) <= 0) { WASH.hissT = 0.8; const vol = (under ? 0.11 : 0.075) * clamp(1.15 - near / 12, 0, 1); burst(under ? 2600 : 4600, 0.5, 1.15, vol, under ? 'bandpass' : 'highpass'); burst(1300, 0.6, 1.15, vol * 0.55, 'bandpass'); }   /* the hiss of it, nearer and duller when it is on your head */
+  if (under !== WASH.wet) { WASH.wet = under; const wet = $('wet'); wet.style.transition = 'opacity ' + (under ? 0.25 : 1.6) + 's ease-out'; wet.style.opacity = under ? 0.45 + under * 0.25 : 0; }
+  if (under && (WASH.dropT -= dt) <= 0) { WASH.dropT = 0.12; wetDrops(2); }
 }
