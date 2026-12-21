@@ -136,3 +136,4 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 @media (orientation:portrait){#sheet{grid-template-columns:1fr;grid-template-rows:auto 34vh auto auto;overflow-y:auto}#shMid{grid-row:2}#shLeft,#shRight{border:0;border-top:3px solid #171a10;overflow:visible}#shTabs button{font-size:14px;padding:9px 9px 7px}}
 @media (max-height:520px){#shPlate{bottom:6px;padding:4px 10px 3px}#shPlate b{font-size:12px}#shPlate span{font-size:10px}#sheet .board{padding:16px 18px 20px}#sheet h2{font-size:20px;margin:20px 0 10px}#shTabs button{font-size:15px;padding:8px 13px 6px}#shTop{padding-top:8px}}
 body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
+#sheet p.key{font-size:13px;color:var(--khaki);margin:10px 0 0}#sheet .pick .end{display:inline-flex;align-items:center;gap:10px;flex:none}#sheet .pick .lv{font-size:12px;font-weight:400;color:var(--khaki)}

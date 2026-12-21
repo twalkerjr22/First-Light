@@ -106,16 +106,16 @@ function drawSheet() {
   const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; }, paper = (...kids) => { const c = el('div', 'paper'); c.append(...kids); return c; };
   if (sheetTab === 'you') {
     L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
-    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
+    const st = sheetStates(); R.append(el('h2', '', 'Your status')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
     for (const [name, cause, cost, cure] of st) R.append(paper(el('b', 'stamp', name), el('p', '', cause + ' ' + cost), el('p', 'cure', 'To clear it: ' + cure)));
     R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
     for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
   } else if (sheetTab === 'skills') {
-    L.append(row('Skill points to spend', String(save.sp), 'brass'));
-    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const r = el('button', 'pick skill' + (k[0] === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')); r.append(el('span', '', k[1]), chevrons(skill(k[0]))); r.onclick = () => { SH.skill = k[0]; SH.sure = 0; drawSheet(); }; L.append(r); } }
+    L.append(row('Skill points to spend', String(save.sp), 'brass'), el('p', 'key', 'Each skill has three levels, shown as three stripes. A brass stripe is a level you have trained.'));
+    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const r = el('button', 'pick skill' + (k[0] === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')); const have = el('span', 'lv', skill(k[0]) ? 'Level ' + skill(k[0]) : ''), end = el('span', 'end'); end.append(have, chevrons(skill(k[0]))); r.append(el('span', '', k[1]), end); r.onclick = () => { SH.skill = k[0]; SH.sure = 0; drawSheet(); }; L.append(r); } }
     const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)); R.append(el('h2', '', 'The skill'), card);
     if (k.waits) card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.'));
-    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', 'Level ' + lv + ' of 3'), chevrons(lv, 'ink')); card.append(lvRow); k.levels.forEach((t, n) => { const r = el('div', 'line lv' + (n < lv ? ' have' : n === lv ? ' next' : '')); r.append(el('span', 'at', String(n + 1)), el('span', '', t), el('b', '', n < lv ? 'Trained' : n === lv ? 'Next' : '')); card.append(r); });
+    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', lv ? 'Level ' + lv + ' of 3' : 'Not trained yet'), chevrons(lv, 'ink')); card.append(lvRow); k.levels.forEach((t, n) => { const r = el('div', 'line lv' + (n < lv ? ' have' : n === lv ? ' next' : '')); r.append(el('span', 'at', String(n + 1)), el('span', '', t), el('b', '', n < lv ? 'Trained' : n === lv ? 'Next' : '')); card.append(r); });
       const can = lv < 3 && save.sp > 0, btn = el('button', 'train', lv >= 3 ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === k.id ? 'Press again to spend 1 skill point' : 'Train ' + k.name + ' to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = sheetAct; R.append(btn);
       if (lv < 3 && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.')); }
   } else if (sheetTab === 'kit') {
