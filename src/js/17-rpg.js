@@ -97,7 +97,7 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   return out;
 }
 const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < 3; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
-function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? save.carry.slice() : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
+function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? [...save.carry, 'money'] : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
 function sheetMove(d) { const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); }
 function sheetAct() { if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits || save.sp < 1 || skill(k.id) >= 3) return; if (SH.sure !== k.id) { SH.sure = k.id; return drawSheet(); } SH.sure = 0; skillBuy(k.id); drawSheet(); }
 function drawSheet() {
@@ -119,9 +119,10 @@ function drawSheet() {
       const can = lv < 3 && save.sp > 0, btn = el('button', 'train', lv >= 3 ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === k.id ? 'Press again to spend 1 skill point' : 'Train ' + k.name + ' to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = sheetAct; R.append(btn);
       if (lv < 3 && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.')); }
   } else if (sheetTab === 'kit') {
-    if (!save.carry.includes(SH.kit)) SH.kit = save.carry[0]; L.append(el('h2', '', 'On you'), el('p', '', save.carry.length + ' of ' + CARRY_MAX + ' things. What you carry is changed at your footlocker.'));
-    for (const id of save.carry) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : ''), ITEMS[id][0]); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
-    if (SH.kit) R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1]))); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
+    const things = [...save.carry, 'money'], cash = save.cash || 0, stash = save.stash || 0; if (!things.includes(SH.kit)) SH.kit = things[0]; L.append(el('h2', '', 'Inventory'));
+    for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
+    if (SH.kit === 'money') R.append(el('h2', '', 'In your hand'), paper(el('h3', '', 'Money'), el('p', '', money(cash) + ' in your pocket. Only this can be spent or staked at cards.'), el('p', '', stash ? money(stash) + ' more is put away in your footlocker.' : 'Money can be put away in your footlocker, where it cannot be spent or lost.')));
+    else R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])));
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; drawSheet(); }; L.append(r); });
     R.append(el('h2', '', 'The man'), paper(el('h3', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.')));

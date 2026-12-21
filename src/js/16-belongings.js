@@ -14,7 +14,7 @@ const ITEMS = {
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
 const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
-  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'Money in your pocket: ' + money(save.cash || 0);
+  $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = '';
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
     box.textContent = '';
     for (const id of list) { const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button'); name.textContent = ITEMS[id][0]; b.textContent = verb; b.className = 'ghost'; if (id === chestSel) row.className = 'sel';
@@ -22,6 +22,11 @@ function drawChest() {
       b.onclick = e => { e.stopPropagation(); if (to === save.carry && save.carry.length >= CARRY_MAX) { $('chDesc').textContent = 'Your pockets are full. Stow something first.'; return; } list.splice(list.indexOf(id), 1); to.push(id); chestSel = id; $('chDesc').textContent = ITEMS[id][1]; persist(); drawChest(); };
       row.append(name, b); box.append(row); }
     if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.style.color = 'var(--dim)'; e.style.cursor = 'default'; box.append(e); }
+    /* Money is a thing like any other: it is in your pocket or in the footlocker, and you move it between them five dollars at a time or all at once. It takes up no room. */
+    const mine = to === save.chest, have = mine ? save.cash || 0 : save.stash || 0; if (have > 0) { const row = document.createElement('div'), name = document.createElement('span'); name.textContent = 'Money \u00B7 ' + money(have); row.append(name);
+      row.onclick = () => { chestSel = null; $('chDesc').textContent = mine ? 'The money in your pocket. Only this can be spent or staked at cards.' : 'Money put away in your footlocker, where it cannot be spent or lost at cards.'; };
+      for (const amt of have > 500 ? [500, have] : [have]) { const b = document.createElement('button'); b.textContent = verb + (amt === have ? ' all' : ' ' + money(amt)); b.className = 'ghost'; b.onclick = e => { e.stopPropagation(); if (mine) { save.cash -= amt; save.stash = (save.stash || 0) + amt; } else { save.stash -= amt; save.cash = (save.cash || 0) + amt; } persist(); drawChest(); }; row.append(b); }
+      box.append(row); }
   }
 }
 function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
