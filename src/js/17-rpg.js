@@ -94,6 +94,14 @@ Object.assign(sfx, {
   point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
   stamp() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(659, 0.14, 0.08, 'triangle', 0.1); tone(880, 0.3, 0.08, 'triangle', 0.2); },   /* a rubber stamp coming down, then a small lift */
   inhale() { burst(1100, 0.7, 0.4, 0.07, 'bandpass'); },
+  // the menus: every press answers. Paper and canvas sounds, kept quiet, because they are heard hundreds of times
+  uiOpen() { burst(520, 0.6, 0.18, 0.1, 'lowpass'); burst(2200, 1, 0.05, 0.035, 'bandpass', 0.04); },   /* a canvas flap thrown back */
+  uiClose() { burst(380, 0.6, 0.14, 0.09, 'lowpass'); },
+  uiTab() { burst(950, 0.8, 0.07, 0.1, 'bandpass'); burst(2800, 1.5, 0.035, 0.045, 'bandpass', 0.035); },   /* a card turned over */
+  uiMove() { burst(2300, 2.5, 0.028, 0.06, 'bandpass'); },   /* a tick */
+  uiPick() { burst(1500, 2, 0.03, 0.08, 'bandpass'); tone(620, 0.05, 0.04, 'triangle'); },   /* a firm tap */
+  uiAsk() { tone(494, 0.07, 0.05, 'triangle'); tone(587, 0.1, 0.05, 'triangle', 0.07); },   /* "sure?" */
+  uiNo() { tone(155, 0.1, 0.09, 'sine', 0, 120); burst(300, 1, 0.05, 0.05, 'lowpass'); },   /* a dull knock: not now */
 });
 let noteT = 0, awardT = 0;
 function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
@@ -120,7 +128,7 @@ function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.o
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
 // marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
 LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
-const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0, col: 0, ri: 0, drawn: '' }; let sheetTab = 'you';
+const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The company'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0, col: 0, ri: 0, drawn: '' }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind
   if (SH.scene) return; const sc = SH.scene = new THREE.Scene(); sc.background = new THREE.Color(0x23261c);
@@ -146,17 +154,17 @@ function sheetStates() {   // every state shows three things: what caused it, wh
 const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < SKILL_MAX; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
 function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? [...save.carry, 'money'] : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
 function sheetMove(d) {   // up and down: through the list on the left, or, once a skill has been opened, through its Train button and its perks on the right
-  if (sheetTab === 'skills' && SH.col === 1) { const k = SKILL_LIST.find(q => q.id === SH.skill), n = 1 + k.perks.length; SH.ri = (SH.ri + d + n) % n; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
-  const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); $('shLeft').querySelector('.pick.on')?.scrollIntoView({ block: 'nearest' }); }
+  if (sheetTab === 'skills' && SH.col === 1) { const k = SKILL_LIST.find(q => q.id === SH.skill), n = 1 + k.perks.length; SH.ri = (SH.ri + d + n) % n; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
+  const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shLeft').querySelector('.pick.on')?.scrollIntoView({ block: 'nearest' }); }
 function sheetAct() {   // on a skill: open it. On its Train button or one of its perks: the first press asks, the second does it, because neither can be undone
-  if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits) return; const lv = skill(k.id);
-  if (SH.col !== 1) { const first = k.perks.findIndex(q => !perk(q[0]) && q[1] <= lv); SH.col = 1; SH.ri = picksLeft(k.id) && first >= 0 ? first + 1 : 0; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
-  if (SH.ri === 0) { if (save.sp < 1 || lv >= SKILL_MAX) return; if (SH.sure !== 'train') { SH.sure = 'train'; return drawSheet(); } SH.sure = 0; skillBuy(k.id); return drawSheet(); }
-  const q = k.perks[SH.ri - 1]; if (!q || perk(q[0]) || q[1] > lv || !picksLeft(k.id)) { SH.sure = 0; return drawSheet(); } if (SH.sure !== q[0]) { SH.sure = q[0]; return drawSheet(); } SH.sure = 0; perkPick(k.id, q[0]); drawSheet(); }
-function sheetBack() { if (sheetTab === 'skills' && SH.col === 1) { SH.col = 0; SH.sure = 0; drawSheet(); } else closeSheet(); }   // back out of a skill first, then out of the screen
+  if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits) return sfx.uiNo(); const lv = skill(k.id);
+  if (SH.col !== 1) { sfx.uiPick(); const first = k.perks.findIndex(q => !perk(q[0]) && q[1] <= lv); SH.col = 1; SH.ri = picksLeft(k.id) && first >= 0 ? first + 1 : 0; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (SH.ri === 0) { if (save.sp < 1 || lv >= SKILL_MAX) return sfx.uiNo(); if (SH.sure !== 'train') { SH.sure = 'train'; sfx.uiAsk(); return drawSheet(); } SH.sure = 0; skillBuy(k.id); return drawSheet(); }
+  const q = k.perks[SH.ri - 1]; if (!q || perk(q[0]) || q[1] > lv || !picksLeft(k.id)) { SH.sure = 0; sfx.uiNo(); return drawSheet(); } if (SH.sure !== q[0]) { SH.sure = q[0]; sfx.uiAsk(); return drawSheet(); } SH.sure = 0; perkPick(k.id, q[0]); drawSheet(); }
+function sheetBack() { if (sheetTab === 'skills' && SH.col === 1) { SH.col = 0; SH.sure = 0; sfx.uiMove(); drawSheet(); } else closeSheet(); }   // back out of a skill first, then out of the screen
 function drawSheet() {
   const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'), sl = L.scrollTop, sr = R.scrollTop, what = sheetTab + (sheetTab === 'skills' ? SH.skill : ''), todo = save.sp + picksWaiting(); tabs.textContent = ''; L.textContent = ''; R.textContent = '';   /* redrawing must not throw a scrolled board back to its top */
-  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && todo > 0) t.append(el('em', '', String(todo))); t.onclick = () => { sheetTab = id; SH.sure = 0; SH.col = 0; drawSheet(); }; tabs.append(t); }
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && todo > 0) t.append(el('em', '', String(todo))); t.onclick = () => { if (id !== sheetTab) sfx.uiTab(); sheetTab = id; SH.sure = 0; SH.col = 0; drawSheet(); }; tabs.append(t); }
   const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; }, paper = (...kids) => { const c = el('div', 'paper'); c.append(...kids); return c; };
   if (sheetTab === 'you') {
     L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
@@ -166,7 +174,7 @@ function drawSheet() {
     for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
   } else if (sheetTab === 'skills') {
     L.append(row('Skill points to spend', String(save.sp), 'brass'), el('p', 'key', 'Each skill has five levels, shown as five stripes. Every level makes you better at it and lets you choose one perk.'));
-    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const id = k[0], r = el('button', 'pick skill' + (id === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')), end = el('span', 'end'), due = picksOpen(id); if (due) end.append(el('em', 'due', String(due))); end.append(chevrons(skill(id))); r.append(el('span', '', k[1]), end); r.onclick = () => { SH.skill = id; SH.col = 0; SH.sure = 0; drawSheet(); }; L.append(r); } }
+    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const id = k[0], r = el('button', 'pick skill' + (id === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')), end = el('span', 'end'), due = picksOpen(id); if (due) end.append(el('em', 'due', String(due))); end.append(chevrons(skill(id))); r.append(el('span', '', k[1]), end); r.onclick = () => { SH.skill = id; SH.col = 0; SH.sure = 0; sfx.uiPick(); drawSheet(); }; L.append(r); } }
     const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)), again = TOUCH ? 'Tap again' : 'Press again'; R.append(el('h2', '', 'The skill'), card);
     if (k.waits) { SH.col = 0; card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.')); }
     else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', lv ? 'Level ' + lv + ' of ' + SKILL_MAX : 'Not trained yet'), chevrons(lv, 'ink')); card.append(lvRow, el('p', '', 'Every level: ' + k.gain(1) + ', and you choose one perk.')); if (lv) card.append(el('p', 'cure', 'So far: ' + k.gain(lv) + '.'));
@@ -178,11 +186,11 @@ function drawSheet() {
       R.append(list, el('p', '', !lv ? 'Train the skill to choose your first perk.' : open ? 'A perk cannot be changed once it is chosen.' : lv < SKILL_MAX ? 'Train another level to choose another perk.' : 'You have chosen all five of your perks.')); }
   } else if (sheetTab === 'kit') {
     const things = [...save.carry, 'money'], cash = save.cash || 0, stash = save.stash || 0; if (!things.includes(SH.kit)) SH.kit = things[0]; L.append(el('h2', '', 'Inventory'));
-    for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
+    for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; sfx.uiPick(); drawSheet(); }; L.append(r); }
     if (SH.kit === 'money') R.append(el('h2', '', 'In your hand'), paper(el('h3', '', 'Money'), el('p', '', money(cash) + ' in your pocket. Only this can be spent or staked at cards.'), el('p', '', stash ? money(stash) + ' more is put away in your footlocker.' : 'Money can be put away in your footlocker, where it cannot be spent or lost.')));
     else R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])));
   } else if (sheetTab === 'men') {
-    SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; drawSheet(); }; L.append(r); });
+    SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon. How the company is holding up, and what each man makes of you, will be kept here.'), el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
     R.append(el('h2', '', 'The man'), paper(el('h3', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.')));
   } else {
     const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
@@ -191,8 +199,9 @@ function drawSheet() {
   }
   L.scrollTop = sl; R.scrollTop = what === SH.drawn ? sr : 0; SH.drawn = what;
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; SH.col = 0; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
-function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
-function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; SH.col = 0; drawSheet(); }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; SH.col = 0; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; sfx.uiOpen(); drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function closeSheet() { if (mode !== 'sheet') return; sfx.uiClose(); $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
+function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; SH.col = 0; sfx.uiTab(); drawSheet(); }
 { const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
 $('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && b.closest('#menu,#chest,#cards,#done')) sfx.uiPick(); }, true);   /* every other menu button (the main menu, the footlocker, the card table) answers with the same tap */

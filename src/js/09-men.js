@@ -39,7 +39,7 @@ const LOOKS = {
 };
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
-function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(pt.cv, 0, 0, 512, 512); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phones get the same faces at half the size
+function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);

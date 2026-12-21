@@ -146,11 +146,34 @@ function paintTurf() {
   for (let i = 0; i < 260; i++) { const x = r() * P, y = r() * P, a = r() * 6.283, len = 5 + r() * 6, v = r() < 0.5 ? 60 : 200; wrap(x, y, 14, () => { g.rotate(a); g.fillStyle = `rgba(${v},90,128,.55)`; g.beginPath(); g.ellipse(0, 0, len, len * 0.55, 0, 0, 7); g.fill(); }); }   // small round leaves low in the grass
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t;
 }
+// Close to, the earth needs the same crispness as the grass beside it, or it reads as a blur. So a second, finer picture lies over the brush marks: short flicks
+// of the brush with clean edges, lighter and darker in equal measure (so from far off the ground's colour is unchanged), and grit, small flat-faced pebbles
+// with a lit side, a shaded side and a shadow. Red lightens or darkens (128 leaves the earth alone); green marks where a pebble lies.
+function paintGrit() {
+  const P = 1024, N = LOW ? 512 : 1024, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.scale(N / P, N / P);
+  let sd = 7717; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const wrap = (x, y, rad, fn) => { for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { if (x + ox + rad < 0 || x + ox - rad > P || y + oy + rad < 0 || y + oy - rad > P) continue; g.save(); g.translate(x + ox, y + oy); fn(); g.restore(); } };
+  g.fillStyle = 'rgb(128,0,128)'; g.fillRect(0, 0, P, P);
+  for (let i = 0; i < 1500; i++) {   // flicks: blunt at one end and drawn to a point at the other, lying mostly one way as trodden earth does
+    const x = r() * P, y = r() * P, a = (r() - 0.5) * 0.9 + (r() < 0.16 ? 1.5 : 0), len = 8 + r() * 22, wid = 2 + r() * 4.2, v = i % 2 ? 226 : 44, al = 0.16 + r() * 0.3;
+    wrap(x, y, len, () => { g.rotate(a); g.fillStyle = `rgba(${v},0,128,${al})`; g.beginPath(); g.moveTo(-len / 2, -wid / 2); g.lineTo(len * 0.28, -wid * 0.42); g.lineTo(len / 2, 0); g.lineTo(len * 0.28, wid * 0.42); g.lineTo(-len / 2, wid / 2); g.closePath(); g.fill(); });
+  }
+  for (let i = 0; i < 18; i++) {   // a few fine cracks and scratches: a dark line with a light lip
+    const x = r() * P, y = r() * P, a = r() * 6.28, len = 22 + r() * 46, bend = (r() - 0.5) * 18;
+    wrap(x, y, len, () => { g.rotate(a); g.lineCap = 'round'; for (const [dy, v, al, lw] of [[0, 30, 0.3, 1.4], [1.6, 236, 0.2, 1.1]]) { g.strokeStyle = `rgba(${v},0,128,${al})`; g.lineWidth = lw; g.beginPath(); g.moveTo(-len / 2, dy); g.quadraticCurveTo(0, bend + dy, len / 2, dy); g.stroke(); } });
+  }
+  for (let i = 0; i < 300; i++) {   // grit: its shadow, its shaded side, its lit side
+    const x = r() * P, y = r() * P, rad = r() < 0.12 ? 5 + r() * 3.5 : 1.8 + r() * 2.8, n = 5 + ((r() * 2) | 0), a0 = r() * 6.28, sh = [], tone = 0.8 + r() * 0.3; for (let k = 0; k < n; k++) { const a = a0 + (k + (r() - 0.5) * 0.5) / n * 6.28, q = 0.72 + r() * 0.38; sh.push([Math.cos(a) * q, Math.sin(a) * q * (0.7 + r() * 0.3)]); }
+    const poly = (k, ox, oy) => { g.beginPath(); sh.forEach(([px, py], j) => j ? g.lineTo(px * k + ox, py * k + oy) : g.moveTo(px * k + ox, py * k + oy)); g.closePath(); };
+    wrap(x, y, rad * 2.4, () => { g.fillStyle = 'rgba(40,0,128,.42)'; poly(rad * 1.06, rad * 0.36, rad * 0.4); g.fill(); g.fillStyle = `rgb(${Math.round(96 * tone)},255,128)`; poly(rad, 0, 0); g.fill(); g.save(); poly(rad, 0, 0); g.clip(); g.rotate(-0.6 + tone); g.fillStyle = `rgb(${Math.round(150 * tone)},255,128)`; g.fillRect(-rad * 2, -rad * 2, rad * 4, rad * 2.1); g.restore(); });
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.NoColorSpace; return t;
+}
 const DIRT_S = 0.105;   // one painted tile covers about nine and a half metres
 async function buildGround() {
   let grass, dirt, dirtN;
   if (!SCULPT) { [grass, dirt, dirtN] = await Promise.all([texLoader.loadAsync('grass.jpg'), texLoader.loadAsync('dirt_color.jpg'), texLoader.loadAsync('dirt_normal.jpg')]); rep(grass, true); rep(dirt, true); rep(dirtN, false); }
-  const turf = SCULPT ? paintTurf() : null;
+  const turf = SCULPT ? paintTurf() : null, grit = SCULPT ? paintGrit() : null;
   if (SCULPT) { [dirt, dirtN] = paintDirt(); dirtN.repeat.set(2.6 * DIRT_S, 2.6 * DIRT_S); }   // the ground's own coordinates run in steps of 2.6 m, so this lays the bumps exactly under the paint
   // splat map: R = bare earth, G = light reaching the ground, B = broad colour variation
   const S = LOW ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), px = v => (v / WORLD + 0.5) * S, m = S / WORLD;
@@ -181,9 +204,9 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf };
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
@@ -193,7 +216,11 @@ async function buildGround() {
         vec3 dirtC = mix(${L(0x775f40)}, ${L(0xa68b5f)}, smoothstep(0.38, 0.62, p2)) * (0.9 + p1 * 0.2);
         // painted earth: brush marks at two sizes so the eye finds no repeat, and stones with their own light and shadow
         vec3 dA = texture2D(uDirt, wp * ${DIRT_S}).rgb; float dB = texture2D(uDirt, vec2(wp.y, -wp.x) * 0.031 + 0.2).r, marks = (dA.r * 0.55 + dB * 0.45) * 2.0;
-        dirtC *= mix(1.0, marks, 0.62) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
+        dirtC *= mix(1.0, marks, 0.5) * mix(1.0, dA.g * 2.0, 0.85 * (1.0 - dA.b)) * (0.92 + 0.14 * smoothstep(0.55, 0.98, sp.r));
+        // the fine picture over it: brush flicks and grit, at two sizes and two headings like the turf, kept off the larger stones
+        vec3 gA = texture2D(uGrit, wp * 0.31).rgb; float gB = texture2D(uGrit, vec2(wp.y, -wp.x) * 0.137 + 0.45).r, fine = 1.0 - dA.b;
+        dirtC *= mix(1.0, (gA.r * 0.66 + gB * 0.34) * 2.0, 0.62 * fine * (1.0 - gA.g));
+        dirtC = mix(dirtC, ${L(0x978d78)} * gA.r * 2.0 * (0.9 + p1 * 0.2), gA.g * fine);
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
