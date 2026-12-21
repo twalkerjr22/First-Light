@@ -1421,10 +1421,10 @@ function furnishTent(x, z, a, h, top) {
   { const ex = x - a + 0.12, ez = z + a - 0.12, ry = Math.atan2(-(ez - z), ex - x); beam(x, 2.12, z, ex, 1.8, ez, 0.014, 0xcfc6a8); for (const [t, w, hh, col] of [[0.5, 0.5, 0.58, UNI.jacket], [0.72, 0.3, 0.5, 0xd9d4c4]]) { const px = lerp(x, ex, t), pz = lerp(z, ez, t), py = lerp(2.12, 1.8, t); put(bx(w, hh, 0.02), col, px, py - hh / 2, pz, ry, { lo: 0.85, hi: 1.02, jit: 0.12 }); if (w > 0.4) for (const sd of [-1, 1]) put(bx(0.2, 0.14, 0.022), col, px + Math.cos(ry) * sd * 0.33, py - 0.09, pz - Math.sin(ry) * sd * 0.33, ry, { rz: -sd * 0.5, lo: 0.9, hi: 1 }); } }
 }
 // ---------- where the camp sleeps and eats ----------
-const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6], z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.8, 8.4], fy: 0.36, hall: { x: 63.7, L: 19, W: 9.4, x0: 54.2, x1: 73.2, z0: 5.3, z1: 14.7 }, door: [[52.6, 10], [56.3, 10]] };   // the hall's walls, and the way in: a step outside its door, then a step inside
+const beds = [], sleepers = { all: null, mates: [], spots: [] }, MESS = { x: 64, z: 10, tables: [58.6, 62.6, 66.6, 54.6, 50.6, 46.6],   /* six tables of six: a whole platoon sits down together. The three nearest the serving line are the first three, as they always were; the hall was lengthened westward for the others */ z0: 7.5, seat0: 8.1, cx: 70.2, north: 6.4, smoke: [71.7, 5.8, 8.4], fy: 0.36, hall: { x: 57.7, L: 31, W: 9.4, x0: 42.2, x1: 73.2, z0: 5.3, z1: 14.7 }, door: [[40.6, 10], [44.3, 10]] };   // the hall's walls, and the way in: a step outside its door, then a step inside
 // the way out of the mess hall for a man standing anywhere in it: off his bench into the aisle, up the aisle to the passage along the north wall, and out by the door. Nothing, if he is not inside.
 function messExit(px, pz) { const h = MESS.hall; if (px < h.x0 || px > h.x1 || pz < h.z0 || pz > h.z1) return null; const out = [];
-  if (px > 57.4) { let t = MESS.tables[0]; for (const q of MESS.tables) if (Math.abs(q - px) < Math.abs(t - px)) t = q; const a = px > 69.0 ? 68.3 : Math.abs(px - t) < 1.1 ? t + (px >= t ? 1.5 : -1.5) : px; if (Math.abs(pz - MESS.north) > 0.5) { if (a !== px) out.push([a, pz]); out.push([a, MESS.north]); } out.push([MESS.door[1][0], MESS.north]); }
+  if (px > Math.min(...MESS.tables) - 1.2) { let t = MESS.tables[0]; for (const q of MESS.tables) if (Math.abs(q - px) < Math.abs(t - px)) t = q; const a = px > 69.0 ? 68.3 : Math.abs(px - t) < 1.1 ? t + (px >= t ? 1.5 : -1.5) : px; if (Math.abs(pz - MESS.north) > 0.5) { if (a !== px) out.push([a, pz]); out.push([a, MESS.north]); } out.push([MESS.door[1][0], MESS.north]); }
   out.push(MESS.door[1].slice(), MESS.door[0].slice()); return out; }
 // A sleeping man's head: round and smooth like the soldiers', with his own face painted on it, eyes shut. It is collected by look, since each look has its own sheet of paint.
 const sleepHeads = {};
@@ -2824,12 +2824,8 @@ function dayMate(m, dt) {
     if (cs && !m.cards && !m.snap && DAY.t < 1081 + hash(k * 7, save.day || 1) * 14) { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = 'stand'; }   /* they do not all set off for the tables on the stroke of the call: each drifts over in his own time */
     else if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
     else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
-  else if (b === 'mess' && k >= 18) {   // the hall seats eighteen: the rest of the platoon wait their turn in a file along its south wall (a bigger hall, or sittings, is still to come)
-    const h = MESS.hall, i = k - 18; tx = h.x0 - 0.6 + i * 1.0; tz = h.z1 + 1.35; yaw = -Math.PI / 2; md = i % 4 === 2 ? 'hips' : 'stand';
-    if (m.task == null && !m.snap) { m.task = 9; const e4 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (e4[1] < h.z1 && e4[0] > h.x0 - 3) m.via = [...(m.via || []), [h.x0 - 2.7, Math.min(e4[1], h.z0 - 1.8)], [h.x0 - 2.7, h.z1 + 1.35]]; }   /* round the hall's west end, never through it */
-  }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
-    const table = MESS.tables[k < KNOWN ? 1 + (k / 6 | 0) % 2 : 0], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
+    const table = MESS.tables[k < KNOWN ? 1 + (k / 6 | 0) % 2 : k < 18 ? 0 : 3 + ((k - 18) / 6 | 0) % 3],   /* the known men at the two tables they always had, the rest of the platoon at the other four */ j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
     if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; const h = MESS.hall, round = e2[0] > h.x1 && e2[1] > h.z0 - 1 && e2[1] < h.z1 + 1 ? [[h.x1 + 2, h.z1 + 2.8]] : [], cnr = e2[0] > h.x0 - 2 ? [[h.x0 - 2.7, e2[1] < MESS.z ? h.z0 - 1.8 : h.z1 + 1.8]] : [];   /* from the east he goes round the hall, never through its wall */
       m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...round, ...cnr, MESS.door[0].slice(), MESS.door[1].slice(), [MESS.door[1][0], MESS.north], [68.3, MESS.north]]; } }   /* a way already being walked (back in from the range) is finished first */
@@ -2837,7 +2833,7 @@ function dayMate(m, dt) {
     if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
   } else {   // lights out: to his tent, to his cot, and under the blanket
     const s = sleepers.spots[k];
-    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > 45 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
+    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > MESS.hall.x0 - 9.2 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
       tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
   }
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }
@@ -2908,7 +2904,7 @@ function mealBlockEnd() {   // the call after a meal: were you fed?
 // The camp's clear ways: named places, and which of them can be walked between in a straight line.
 const WAY = { gate: [2, -31], north: [2, -20], mid: [0, -8], west: [-36, -8], east: [40, CZ + 4], courseW: [46.5, CZ + 5.5], sw: [-34, 12], s: [0, 14], se: [38, 12],
   roadWW: [-110, 21], roadW: [-62, 21], roadSW: [-34, 21], roadC: [0, 21], roadSE: [40, 21], roadE: [64, 21], roadEE: [92, 21], hq: [HQ.x + 1.6, 16.6], stW: [-62, 27.6],
-  st1: [0, 29], st2: [0, 50], st3: [0, 67], tents: [39.4, 28], tentsS: [39.4, 50], mess: [44.5, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32],
+  st1: [0, 29], st2: [0, 50], st3: [0, 67], tents: [39.4, 28], tentsS: [39.4, 50], mess: [32.5, 10], tower: [-61, 15], pool: [-88, 27.6], poolIn: [-88, 33.6], pt: [24, -21], guard: [-13, -32],
   jump: [-52, -4], gateW: [-119, 19.4], rangeIn: [-124.6, 16.4], rangeS: [RXO - 40.5, 3], range: [RXO - 41.5, -15] };
 const wayAdj = {};
 for (const l of 'gate-north north-mid north-pt gate-guard north-guard mid-west mid-east mid-s mid-sw mid-se west-sw west-jump jump-sw east-courseW east-se east-pt sw-s s-se sw-roadSW s-roadC se-roadSE roadWW-roadW roadW-roadSW roadSW-roadC roadC-roadSE roadSE-roadE roadE-roadEE roadEE-hq roadW-stW roadC-st1 st1-st2 st2-st3 roadSE-tents tents-tentsS se-mess mess-courseW roadW-tower sw-tower stW-pool pool-poolIn roadWW-gateW gateW-rangeIn rangeIn-rangeS rangeS-range'.split(' ')) {
