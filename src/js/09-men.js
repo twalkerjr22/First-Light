@@ -287,5 +287,6 @@ const TALK = {
   'T/5 Pruitt': ['Blisters, sir? See me after. Everybody has blisters.'],
 };
 const STAGE_TALK = { run: ['Do not sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['The wire is lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, do not jerk. That is all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We will be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I do not trust it.'] };
-function talk(s) { const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
+function talk(s) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
+  const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
 

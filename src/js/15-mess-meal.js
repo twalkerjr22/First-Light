@@ -29,13 +29,13 @@ function mealTick(dt) {   // every frame in camp
   if (DAY.block === 'mess' && meal.key !== key) { meal.key = key; meal.tray = false; meal.done = save.mealKey === key; meal.live = DAY.since < 20; meal.t = 0; }
   const p = player;
   if (p.seat) { p.x = p.seat.x; p.z = p.seat.z; p.vx = p.vz = 0; p.crouch = false;
-    if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); spirit(6, 'A hot meal', 'meal' + DAY.idx); mealHud(); }
+    if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); spirit(6, 'A hot meal', 'meal' + DAY.idx); regard(mates.filter(m => m.k < 6).map(m => m.name), 2, 'You ate at his table', 'meal' + DAY.idx); morale(2, 'You ate with the men', 'meal' + DAY.idx); mealHud(); }
     if (!p.seat.cards && (meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
     if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
   } else meal.warned = false;
   if (mealOn() && !p.seat && game.stage === 'roam') { const s = mealSeat(), tx = meal.tray ? s.x : MESS.cx - 0.6, tz = meal.tray ? s.z : MESS.z; if (!beacon.visible || Math.abs(beacon.position.x - tx) > 0.1) placeBeacon({ x: tx, z: tz }); }
 }
 function mealBlockEnd() {   // the call after a meal: were you fed?
-  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; spirit(-6, 'A missed meal', 'miss' + DAY.idx); after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You did not eat, sir. It is a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
+  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; morale(-2, 'You were not at chow', 'miss' + DAY.idx); spirit(-6, 'A missed meal', 'miss' + DAY.idx); after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You did not eat, sir. It is a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
   if (beacon.visible && DAY.block === 'mess') beacon.visible = false;
 }
