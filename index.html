@@ -105,6 +105,18 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 
 #wet{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;backdrop-filter:blur(7px) brightness(1.08);-webkit-backdrop-filter:blur(7px) brightness(1.08);background:radial-gradient(ellipse at 50% 40%,rgba(190,225,235,.10),rgba(120,170,190,.24))}#drops{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}#drops i{position:absolute;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.78),rgba(215,240,248,.3) 38%,rgba(150,200,215,.14) 70%,rgba(255,255,255,.32));box-shadow:inset 0 -2px 3px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.2);backdrop-filter:blur(2px) brightness(1.2);-webkit-backdrop-filter:blur(2px) brightness(1.2);animation:drip linear forwards}@keyframes drip{0%{transform:translateY(0);opacity:0}8%{opacity:.95}60%{opacity:.8}100%{transform:translateY(var(--fall));opacity:0}}
 #wet::after{content:"";position:absolute;left:0;right:0;top:-100px;bottom:-100px;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.13) 23px 24px,transparent 24px 61px,rgba(255,255,255,.09) 61px 63px,transparent 63px 97px,rgba(255,255,255,.11) 97px 98px,transparent 98px 131px);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);animation:pour .26s linear infinite}@keyframes pour{to{transform:translateY(95px)}}
+#spiritV{margin-top:3px}#spiritV.good,#rpgNote.good,#sheet b.good{color:#e6c877}#spiritV.bad,#rpgNote.bad,#sheet b.bad{color:#d99a86}
+#rpgNote{position:fixed;left:18px;bottom:96px;z-index:3;font-family:Oswald,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;pointer-events:none}
+#award{position:fixed;left:50%;top:232px;transform:translate(-50%,-14px);z-index:4;min-width:290px;max-width:86vw;padding:12px 18px 13px;background:rgba(14,15,12,.84);border:1px solid rgba(227,180,90,.55);text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none}
+#award.on{opacity:1;transform:translate(-50%,0)}#awTitle{font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}#awDetail{font-size:12px;color:var(--dim);margin-top:2px}#awXp{font-size:14px;margin:8px 0 6px;color:#f3ead2}
+#award .bar,#sheet .bar{position:relative;height:7px;background:rgba(255,255,255,.14);overflow:hidden}#award .bar i,#sheet .bar i{display:block;height:100%;background:var(--amber)}#awBar{font-size:11px;color:var(--dim);margin-top:5px}#awPoint{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#fff3cf;margin-top:6px}#awPoint:empty,#awBar:empty,#awDetail:empty{display:none}
+#kitB.mark::after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(227,180,90,.9)}
+#sheet{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.76);display:flex;align-items:center;justify-content:center;padding:16px}#sheet .card{max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;background:rgba(17,18,14,.97);border:1px solid rgba(227,180,90,.35);padding:18px 18px 16px;box-sizing:border-box}
+#shTabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0 10px}#shTabs button{margin:0;padding:7px 12px;font-size:11px}#shBody{text-align:left;overflow-y:auto;flex:1;padding-right:4px}
+#sheet h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:16px 0 6px}#sheet p{font-size:12px;margin:4px 0 8px}#sheet p.dim,#sheet b.dim{color:var(--dim)}#sheet p.amber{color:var(--amber)}
+#sheet .sbar{margin:10px 0 4px}#sheet .stop{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}#sheet .stop span{font-family:Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase}#sheet .stop b{font-weight:400;color:#f3ead2}#sheet .bar{height:9px}#sheet .bar u{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.55)}
+#sheet .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07)}#sheet .row b{font-weight:400;white-space:nowrap}
+#sheet .state{font-size:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}#sheet .state b{display:block;font-weight:400;color:#f3ead2}#sheet .state span{display:block;color:var(--dim);margin-top:2px}#sheet .state i{display:block;font-style:normal;color:var(--amber);margin-top:2px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -113,13 +125,14 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 <body>
 <canvas id="c"></canvas>
 <div id="badge" class="hidden"></div>
-<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Kit</button>
+<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Player</button>
 <div id="hint" class="hidden"></div>
 <div id="night"></div><div id="wet"></div><div id="drops"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
 <div id="hud" class="hidden">
   <div id="objective"><div class="k" id="objK">Objective</div><div class="v" id="objV"></div><div id="objSteps"></div></div>
   <div id="timer" class="hidden"><span id="timerV">0:00.0</span><small id="timerK"></small></div>
-  <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div></div>
+  <div id="stam"><div class="lab" id="stamK">Stamina</div><div class="bar" id="stamBar"><i id="stamFill"></i></div><div class="lab" id="cant"></div><div class="lab" id="spiritV"></div></div><div id="rpgNote"></div>
+  <div id="award"><div id="awTitle"></div><div id="awDetail"></div><div id="awXp"></div><div class="bar"><i id="awFill"></i></div><div id="awBar"></div><div id="awPoint"></div></div>
   <div id="ammo" class="hidden"><div class="lab">Rifle · .30 cal</div><div class="v"><b id="ammoV">8</b> <span id="ammoR">/ 16</span></div></div>
   <div id="cross"></div><div id="hit"></div><div id="tags"></div>
   <div id="mark" class="hidden"><i></i><span id="markV"></span></div>
@@ -137,6 +150,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
   <div id="cgBets"></div>
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
+<div id="sheet" class="hidden"><div class="card"><div class="tag">Lt. Daniel Mercer · Dog Company</div><div id="shTabs"></div><div id="shBody"></div><button id="shClose">Close</button></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
@@ -2324,7 +2338,7 @@ function fire() {
   if (game.stage === 'range' && !game.rangeDone && (game.hits >= 10 || (game.clip === 0 && game.reserve === 0))) {
     game.rangeDone = true;
     after(0.9, () => {
-      if (mode !== 'play' || game.stage !== 'range') return; const h = game.hits; game.results.hits = h; game.results.shots = game.shots;
+      if (mode !== 'play' || game.stage !== 'range') return; const h = game.hits; game.results.hits = h; game.results.shots = game.shots; earn(h >= 4 ? 15 + Math.round((h - 4) * 20 / 6) : 5, 'Rifle range \u00B7 ' + h + ' of 10', game.shots + ' rounds fired', 'range');
       if (h < 7 && !game.retry.range) { punish('range', line('rangeFail', { h })); return; }
       say('Capt. Rourke', h < 7 ? line('rangeSecond', { h }) : line('rangePass', { h }), 4.5); after(3.8, () => { if (mode === 'play' && game.stage === 'range') finishMission(); });
     });
@@ -2414,7 +2428,7 @@ function advance() {
     if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter
     game.cp++;
     if (game.cp >= runCPs.length) {
-      game.running = false; game.results.run = game.t; const g = gradeOf(game.t, PASS.run), ft = fmt(game.t);
+      game.running = false; game.results.run = game.t; const g = gradeOf(game.t, PASS.run), ft = fmt(game.t); earn(g === 'Excellent' ? 45 : g === 'Pass' ? 30 : 10, 'Mountain run \u00B7 ' + g, ft + ' up and down', 'run');
       if (save.best === null || save.best === undefined || game.t < save.best) save.best = game.t; save.runs = (save.runs || 0) + 1; save.rested = 0;
       let text = line(g === 'Too slow' ? 'runSlow' : g === 'Excellent' ? 'runExcellent' : 'runPass', { t: ft });
       if (game.collapses > 0) text += ` And you fell on your face ${game.collapses === 1 ? 'once' : game.collapses + ' times'} in front of your men.`;
@@ -2427,7 +2441,7 @@ function advance() {
     if (game.cp === 0) { startClock(PASS.course); game.seq++; say('Cpl. Baines', `Go! Jump the logs. Get low for the wire${TOUCH ? ' with the Crouch button' : ' with C'}.`); }
     game.cp++;
     if (game.cp >= courseCPs.length) {
-      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3;
+      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course');
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
         say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);
@@ -2562,7 +2576,7 @@ function dayTick(dt) {
   const camp = inCamp();
   if (!camp && DAY.t >= 990) { dayTint(); return; }   // a morning's training never runs past the afternoon
   const was = DAY.t; DAY.t += dt * DAY.rate; if (DAY.t >= 1440) DAY.t -= 1440;
-  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); }
+  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); spirit(-12, 'No sleep'); }
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
@@ -2657,14 +2671,14 @@ function mealTick(dt) {   // every frame in camp
   if (DAY.block === 'mess' && meal.key !== key) { meal.key = key; meal.tray = false; meal.done = save.mealKey === key; meal.live = DAY.since < 20; meal.t = 0; }
   const p = player;
   if (p.seat) { p.x = p.seat.x; p.z = p.seat.z; p.vx = p.vz = 0; p.crouch = false;
-    if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); mealHud(); }
+    if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); spirit(6, 'A hot meal', 'meal' + DAY.idx); mealHud(); }
     if (!p.seat.cards && (meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
     if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'On your feet, sir. The platoon is moving.', 4); }
   } else meal.warned = false;
   if (mealOn() && !p.seat && game.stage === 'roam') { const s = mealSeat(), tx = meal.tray ? s.x : MESS.cx - 0.6, tz = meal.tray ? s.z : MESS.z; if (!beacon.visible || Math.abs(beacon.position.x - tx) > 0.1) placeBeacon({ x: tx, z: tz }); }
 }
 function mealBlockEnd() {   // the call after a meal: were you fed?
-  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You did not eat, sir. It is a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
+  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; spirit(-6, 'A missed meal', 'miss' + DAY.idx); after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You did not eat, sir. It is a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
   if (beacon.visible && DAY.block === 'mess') beacon.visible = false;
 }
 // ---------- the camp goes about its day ----------
@@ -2872,7 +2886,7 @@ function updateSleep(dt) {
   sleepT += dt; $('black').style.opacity = clamp(sleepT < 3.9 ? sleepT / 1.1 : (5.1 - sleepT) / 1.2, 0, 1).toFixed(3);
   if (sleepT > 1.2 && !sleepDone) { sleepDone = true; const p = player, w = home.wake; Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, pitch: -0.25, vx: 0, vz: 0, red: 0, crouch: false }); p.stamina = p.maxSt; p.y = floorAt(p.x, p.z);
     if (sleepNap) { const c = nextCall(); DAY.t = c.at; if (inCamp()) daySnap(); save.clock = DAY.t; persist(); $('sleepText').textContent = hhmm(DAY.t) + ' hours'; const sm = document.createElement('small'); sm.textContent = c.name; $('sleepText').append(sm); $('sleepText').style.opacity = 1; return; }
-    save.day++; p.regenMul = 1.2; save.rested = save.day; DAY.t = 330; save.clock = 330; if (inCamp()) daySnap(); persist();
+    save.day++; p.regenMul = 1.2; save.rested = save.day; spirit(12, 'A night of sleep'); DAY.t = 330; save.clock = 330; if (inCamp()) daySnap(); persist();
     $('sleepText').textContent = `Day ${save.day}`; const sm = document.createElement('small'); sm.textContent = '0530 hours \u00B7 reveille \u00B7 progress saved'; $('sleepText').append(sm); $('sleepText').style.opacity = 1; }
   if (sleepT > 3.5) $('sleepText').style.opacity = 0;
   if (sleepT > 5.1) { mode = 'play'; $('black').style.opacity = 0; if (TOUCH) showTouch(); if (inCamp() && DAY.live) dayAnnounce(); if (!sleepNap) toast('Rested \u00B7 your stamina comes back faster today'); }
@@ -2961,7 +2975,7 @@ function cardDraw() { if (cg.pack.length < 12) { cg.pack = [...Array(52).keys()]
 function cardsSettle(win, msg) { save.cash += win; persist(); cg.phase = 'done'; cg.shown = true; cg.msg = msg; cg.say = win > cg.bet ? cardLine('win') : win === 0 ? cardLine('lose') : ''; /* a stand-off passes without a word */ if (win > 0) sfx.good(); cardsDraw(); }
 function cardsDeal() {   // the clock stands still while the card screen is up, so every hand costs a few minutes of the evening instead
   if (cg.phase === 'play') return; if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
-  save.cash -= cg.bet; DAY.t += CARD_MINUTES; cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
+  save.cash -= cg.bet; DAY.t += CARD_MINUTES; spirit(3, 'A game of cards', 'cards'); cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
   const y = handOf(cg.you), b = handOf(cg.bank);
   if (y === 21) return b === 21 ? cardsSettle(cg.bet, 'Twenty-one each. A stand-off: your money comes back.') : cardsSettle(cg.bet + Math.round(cg.bet * 1.5), 'Twenty-one in two cards. The bank pays you ' + coins(Math.round(cg.bet * 1.5)) + '.');
   if (b === 21) return cardsSettle(0, 'The bank turns up twenty-one. Your ' + coins(cg.bet) + ' is gone.');
@@ -3074,6 +3088,7 @@ function washTick(dt) {
   if (near < 12 && (WASH.hissT -= dt) <= 0) { WASH.hissT = 0.8; const vol = (under ? 0.11 : 0.075) * clamp(1.15 - near / 12, 0, 1); burst(under ? 2600 : 4600, 0.5, 1.15, vol, under ? 'bandpass' : 'highpass'); burst(1300, 0.6, 1.15, vol * 0.55, 'bandpass'); }   /* the hiss of it, nearer and duller when it is on your head */
   if (under !== WASH.wet) { WASH.wet = under; const wet = $('wet'); wet.style.transition = 'opacity ' + (under ? 0.25 : 1.6) + 's ease-out'; wet.style.opacity = under ? 0.45 + under * 0.25 : 0; }
   if (under && (WASH.dropT -= dt) <= 0) { WASH.dropT = 0.12; wetDrops(2); }
+  if (under && (WASH.underT = (WASH.underT || 0) + dt) > 4) spirit(5, 'A shower', 'shower');   /* a few seconds under the water, once a day */
 }
 // ---------- the map ----------
 let mapCv = null, bigOpen = false, miniT = 0;
@@ -3128,13 +3143,94 @@ function drawMap(g, size, cx, cz, range, round) {   // centre (cx, cz) in metres
 function toggleBig(on = !bigOpen) { bigOpen = on; $('bigmap').classList.toggle('hidden', !on); if (on) { drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); $('legend').textContent = 'White arrow: you \u00B7 green dots: your platoon \u00B7 star: Capt. Rourke \u00B7 drops: water \u00B7 amber diamond: objective \u00B7 ' + (TOUCH ? 'tap to close' : 'M to close'); } }
 $('mini').addEventListener('click', () => toggleBig()); $('bigmap').addEventListener('click', () => toggleBig(false));
 
+// ---------- Spirit, experience and skill points, and the player screen ----------
+// Spirit is the one stat every soldier-life thing feeds: a hot meal, a shower, sleep, a card game raise it; a missed meal or no sleep drain it. It works in bands, and
+// only the bands above and below Steady change anything. Experience comes from doing a soldier's work well; a hundred of it makes a skill point, which the player spends.
+// The rule for all of it is fairness: every change is announced with its cause as it happens, and the player screen keeps the day's account, so nothing is hidden.
+const SPIRIT_BANDS = [   // from, name, what it does to stamina coming back, what it does to experience earned, what the player is told
+  [75, 'High spirits', 1.12, 1.25, 'Stamina comes back faster. You earn experience a quarter faster.'],
+  [40, 'Steady', 1, 1, 'The ordinary soldier. Nothing is added and nothing taken away.'],
+  [15, 'Low spirits', 0.88, 0.75, 'Stamina comes back slower. You earn a quarter less experience.'],
+  [0, 'Worn out', 0.75, 0.5, 'Stamina comes back much slower. You earn half the experience.'],
+];
+const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); }, spiritRegen = () => spiritBand()[2];
+function rpgDay() {   // the day's account: what moved Spirit and experience, and what has already paid today
+  if (typeof save.spirit !== 'number' || isNaN(save.spirit)) save.spirit = 60; if (typeof save.xp !== 'number') save.xp = 0; if (typeof save.sp !== 'number') save.sp = 0;   /* a save from before any of this existed starts steady */
+  if (!save.today || save.today.day !== (save.day || 1)) { if (save.today) save.spirit += (55 - save.spirit) * 0.15;   /* overnight it drifts a little way back toward the middle, so one bad day is never a spiral */
+    save.today = { day: save.day || 1, log: [], paid: {} }; }
+  return save.today;
+}
+Object.assign(sfx, {
+  warm() { tone(392, 0.22, 0.08, 'sine'); tone(494, 0.3, 0.08, 'sine', 0.12); },
+  sink() { tone(330, 0.3, 0.08, 'sine', 0, 262); },
+  xp() { for (let i = 0; i < 5; i++) tone(620 + i * 70, 0.07, 0.05, 'triangle', i * 0.07); },
+  point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
+});
+let noteT = 0, awardT = 0;
+function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
+function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
+function spirit(delta, why, key) {   // a comfort or a hardship. With a key it counts once a day
+  const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
+  const was = spiritBand()[1]; save.spirit = clamp(save.spirit + delta, 0, 100); T.log.push([why, delta, 0]); persist(); const now = spiritBand()[1];
+  rpgNote(why + ' \u00B7 Spirit ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); spiritHud();
+}
+function earn(base, title, detail, key) {   // experience for a piece of work. Each kind pays once a day, for the best result that day: a better one pays the difference, a worse one nothing
+  const T = rpgDay(), k = 'x:' + key, had = T.paid[k] || 0, b = spiritBand(), amt = Math.round(base * b[3]), gain = Math.max(0, amt - had), from = save.xp; let pts = 0;
+  if (gain) { T.paid[k] = amt; save.xp += gain; while (save.xp >= 100) { save.xp -= 100; save.sp++; save.spEver = (save.spEver || 0) + 1; pts++; } T.log.push([title, 0, gain]); persist(); }
+  const e = $('award'); $('awTitle').textContent = title; $('awDetail').textContent = detail || '';
+  $('awXp').textContent = gain ? '+' + gain + ' experience' + (b[3] !== 1 ? ' \u00B7 ' + b[1].toLowerCase() + (b[3] > 1 ? ' +' : ' \u2212') + Math.abs(amt - base) : '') : had ? 'Already paid today \u00B7 a better result earns the difference' : 'No experience';
+  const fill = $('awFill'); fill.style.transition = 'none'; fill.style.width = from + '%'; void fill.offsetWidth; fill.style.transition = 'width 1.3s ease-out'; fill.style.width = (pts ? 100 : save.xp) + '%';
+  $('awPoint').textContent = pts ? (pts > 1 ? pts + ' skill points earned' : 'Skill point earned') : ''; $('awBar').textContent = pts ? '' : save.xp + ' / 100 to the next skill point';
+  e.classList.add('on'); awardT = pts ? 7.5 : 5.5; if (gain) sfx.xp(); if (pts) { after(1.3, () => { sfx.point(); fill.style.transition = 'none'; fill.style.width = save.xp + '%'; $('awBar').textContent = save.xp + ' / 100 to the next skill point'; }); } rpgMark();
+}
+function rpgMark() { }   // when skills can be bought, a point waiting to be spent will be marked here (on the button, and by the stamina bar)
+function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
+
+// ---- the player screen: You, Kit, The men, Record ----
+const SHEET_TABS = [['you', 'You'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']]; let sheetTab = 'you';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function sheetBar(name, value, max, word, marks) { const w = el('div', 'sbar'), top = el('div', 'stop'); top.append(el('span', '', name), el('b', '', word)); const bar = el('div', 'bar'), fill = el('i'); fill.style.width = clamp(value / max * 100, 0, 100) + '%'; bar.append(fill); for (const m of marks || []) { const t = el('u'); t.style.left = m + '%'; bar.append(t); } w.append(top, bar); return w; }
+function sheetStates() {   // every state shows three things: what caused it, what it costs, how to clear it
+  const out = [], b = spiritBand(), T = rpgDay();
+  if ((save.rested || 0) !== (save.day || 1) && (save.day || 1) > 1) out.push(['Tired', 'You did not sleep last night.', 'Stamina comes back at the ordinary rate, without the lift a night in your bunk gives.', 'Sleep in your bunk.']);
+  if (T.log.some(l => l[0] === 'A missed meal')) out.push(['Hungry', 'You missed a meal today.', 'Your Spirit dropped.', 'Be at the next mess call.']);
+  if (b[1] === 'Low spirits' || b[1] === 'Worn out') out.push([b[1], 'Hardship without comfort: missed meals, no sleep.', b[4], 'A hot meal, a shower, a night of sleep, a game of cards.']);
+  return out;
+}
+function drawSheet() {
+  const tabs = $('shTabs'), body = $('shBody'); tabs.textContent = ''; body.textContent = '';
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? '' : 'ghost', name); t.onclick = () => { sheetTab = id; drawSheet(); }; tabs.append(t); }
+  const p = player, b = spiritBand(), T = rpgDay();
+  if (sheetTab === 'you') {
+    body.append(sheetBar('Stamina', p.stamina, p.maxSt, Math.round(p.stamina) + ' of ' + Math.round(p.maxSt)), sheetBar('Spirit', save.spirit, 100, b[1], [15, 40, 75]), el('p', 'dim', b[4]),
+      sheetBar('Experience', save.xp, 100, Math.round(save.xp) + ' of 100'), el('p', save.sp ? 'amber' : 'dim', 'Skill points: ' + save.sp + '. A full bar of experience makes one.'));
+    const st = sheetStates(); body.append(el('h3', '', 'How you are')); if (!st.length) body.append(el('p', 'dim', 'Nothing is wrong with you.'));
+    for (const [name, cause, cost, cure] of st) { const d = el('div', 'state'); d.append(el('b', '', name), el('span', '', cause + ' ' + cost), el('i', '', 'To clear it: ' + cure)); body.append(d); }
+    body.append(el('h3', '', 'Today')); if (!T.log.length) body.append(el('p', 'dim', 'Nothing yet today.'));
+    for (const [why, ds, dx] of T.log) { const r = el('div', 'row'); r.append(el('span', '', why), el('b', ds < 0 ? 'bad' : 'good', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' experience')); body.append(r); }
+  } else if (sheetTab === 'kit') {
+    body.append(el('h3', '', 'On you \u00B7 ' + save.carry.length + ' of ' + CARRY_MAX)); for (const id of save.carry) { const d = el('div', 'state'); d.append(el('b', '', ITEMS[id][0]), el('span', '', ITEMS[id][1])); body.append(d); }
+    body.append(el('p', 'amber', 'Money in your pocket: ' + money(save.cash || 0)), el('p', 'dim', 'What you carry is changed at your footlocker.'));
+  } else if (sheetTab === 'men') {
+    body.append(el('h3', '', 'Your platoon')); for (const m of mates) { const r = el('div', 'row'); r.append(el('span', '', m.name), el('b', 'dim', 'Not yet known')); body.append(r); }
+    body.append(el('p', 'dim', 'What each man thinks of you, and what you learn about him, will be written here.'));
+  } else {
+    const rows = [['Rank', 'Second Lieutenant'], ['Company', 'Dog Company, 2nd Battalion'], ['Day', String(save.day || 1)], ['Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'], ['Mountain runs', String(save.runs || 0)], ['Meals with the men', String(save.meals || 0)], ['Meals missed', String(save.missedMeals || 0)], ['Skill points earned', String(save.spEver || 0)]];
+    for (const [k, v] of rows) { const r = el('div', 'row'); r.append(el('span', '', k), el('b', '', v)); body.append(r); }
+  }
+}
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; drawSheet(); $('sheet').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
+function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; drawSheet(); }
+$('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();
 // ---------- controls ----------
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
+  if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); return; }
   if (mode === 'chest' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab')) { e.preventDefault(); return $('chClose').onclick(); } if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
-  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openChest(true); }
+  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openSheet(); }
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -3176,8 +3272,9 @@ function pollPad() {
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
+  if (mode === 'sheet') { if (b || hit(12) || hit(8)) closeSheet(); else if (hit(5) || hit(15)) sheetStep(1); else if (hit(4) || hit(14)) sheetStep(-1); return; }   /* the player screen: shoulder buttons or the d-pad turn its pages */
   if (mode === 'chest' && (b || xb || hit(12) || hit(8))) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
-  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openChest(true); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
+  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(12) || hit(8)) openSheet(); /* the d-pad's up, or the back button: what you are carrying */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } setTimeout(() => $('hint').classList.add('hidden'), 12000); }
@@ -3217,7 +3314,7 @@ $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || documen
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 $('dRoam').onclick = () => { beginRoam(); start(); };
 $('back').onclick = toMenu;
-$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 I kit \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
+$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 I player \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
     if (LOOK || !window.claude || !window.claude.use) return;
@@ -3302,7 +3399,7 @@ function updateLife(dt) {
 
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 function update(dt) {
-  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt);
+  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
@@ -3333,7 +3430,7 @@ function update(dt) {
     let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? 2.4 : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
     if (moving && p.grounded) speed *= clamp(1 - (heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z)) * 0.75, 0.58, 1.12);
     if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You are in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you will go down.`, 4); } } p.sinceSprint = 0; }
-    else { p.sinceSprint += dt; if (p.sinceSprint > 0.7) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? 26 : strolling || low ? 15 : 5) * p.regenMul * dt); }
+    else { p.sinceSprint += dt; if (p.sinceSprint > 0.7) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? 26 : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
     // running on empty: the red builds, and if it fills you go down
     if (redlining && !downed) { p.red = Math.min(1, p.red + dt / 4.5); if (p.red >= 1) { p.down = 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He is out. Hold up, platoon!']), 4); } }
     else p.red = Math.max(0, p.red - dt / (moving ? 7 : 3.5));
@@ -3478,7 +3575,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
