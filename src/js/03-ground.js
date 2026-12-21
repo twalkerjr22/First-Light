@@ -79,12 +79,11 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
       if (dOut > 48 || trailDT(x, z) < 3.4 || flatMask(x, z) < 0.03 || Math.abs(z - 20) < 6 || !free(x, z, 0.8)) continue;
       take(x, z, 0.8); spots.bush.push({ x, z, s: 0.9 + u * 0.9, yaw });
     } }
-  /* the mountain: clear the new trail, plant up the old one, and let the trees thin out and shrink toward a bare, rocky top so that it reads as a mountain and not a wooded hill */
+  /* the mountain: clear the new trail, plant up the old one, and plant the summit, so that the woods run unbroken from the fence to the very top */
   { let sd = 18641942; const r4 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     for (let i = 30; i < TR_OLD.length - 4; i += 2) for (let k = 0; k < 2; k++) { const p = TR_OLD[i], x = p.x + (r4() - 0.5) * 8, z = p.z + (r4() - 0.5) * 8, w = r4(), u = r4(), yaw = r4() * 6.283; if (trailD(x, z) < 5 || !free(x, z, 2.1)) continue; take(x, z, 2.1); spots[w < 0.4 ? 'pineA' : w < 0.8 ? 'pineB' : 'ash'].push({ x, z, s: 0.74 + u * 0.5, yaw }); }
-    for (const kind in spots) spots[kind] = spots[kind].filter(p => { const dp = Math.hypot(p.x - PEAK.x, p.z - PEAK.z), h = hash(Math.round(p.x * 7), Math.round(p.z * 7));
-      if (trailD(p.x, p.z) < (kind === 'bush' ? 3.4 : 4.2) || dp < 44 || (dp < 96 && h > smooth(44, 96, dp) * 0.9 + 0.1)) return false;
-      if (dp < 125) p.s *= lerp(0.5, 1, smooth(46, 125, dp)); return true; }); }
+    for (let i = 0, n = LOW ? 1000 : 1400; i < n; i++) { const a = r4() * 6.283, d = Math.sqrt(r4()) * 72, x = PEAK.x + Math.sin(a) * d, z = PEAK.z + Math.cos(a) * d, w = r4(), u = r4(), yaw = r4() * 6.283; if (d < 5 || trailD(x, z) < 4.4 || !free(x, z, 2)) continue; take(x, z, 2); spots[w < 0.42 ? 'pineA' : w < 0.84 ? 'pineB' : w < 0.92 ? 'ash' : 'oak'].push({ x, z, s: 0.76 + u * 0.44, yaw }); }   /* Troy: cover the top in trees too. The mountain is wooded to its summit, like the real one. */
+    for (const kind in spots) spots[kind] = spots[kind].filter(p => trailD(p.x, p.z) >= (kind === 'bush' ? 3.4 : 4.2)); }
 }
 
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------
@@ -158,7 +157,7 @@ async function buildGround() {
   g.fillStyle = '#00ff00'; g.fillRect(0, 0, S, S);
   g.globalCompositeOperation = 'multiply';   // shade pooled under each crown
   g.globalCompositeOperation = 'darken';   /* the darkest of them, not their product, or close woods would go black */
-  { const r = 78 * m, gr = g.createRadialGradient(px(PEAK.x), px(PEAK.z), 0, px(PEAK.x), px(PEAK.z), r); gr.addColorStop(0, '#ff6aff'); gr.addColorStop(0.55, '#ff8cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(PEAK.x) - r, px(PEAK.z) - r, r * 2, r * 2); }   /* the bare top of the mountain is darker, stonier ground, so the summit stands out against the sky */
+  { const r = 78 * m, gr = g.createRadialGradient(px(PEAK.x), px(PEAK.z), 0, px(PEAK.x), px(PEAK.z), r); gr.addColorStop(0, '#ff6aff'); gr.addColorStop(0.55, '#ff8cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(PEAK.x) - r, px(PEAK.z) - r, r * 2, r * 2); }   /* the top of the mountain is darker ground under its trees */
   for (const kind in spots) if (kind !== 'bush') for (const p of spots[kind]) { if (p.s < 0.5) continue; const r = 15 * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, '#ff3cff'); gr.addColorStop(0.5, '#ff5cff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }   /* where trees stand close the whole floor of the wood is dim, so from far off a wood reads as a wood and not as trees dotted on a lawn; glades and the camp stay bright */
   g.globalCompositeOperation = 'multiply';
   for (const kind in spots) for (const p of spots[kind]) { const big = kind !== 'bush', r = (big ? 6.5 : 2) * p.s * m, gr = g.createRadialGradient(px(p.x), px(p.z), 0, px(p.x), px(p.z), r); gr.addColorStop(0, big ? '#ff58ff' : '#ff90ff'); gr.addColorStop(1, '#ffffff'); g.fillStyle = gr; g.fillRect(px(p.x) - r, px(p.z) - r, r * 2, r * 2); }
