@@ -37,7 +37,7 @@ function fire() {
   if (!game.rifle || game.cool > 0 || game.reload > 0 || mode !== 'play' || player.down > 0) return;
   if (game.clip <= 0) { reload(); return; }
   game.clip--; game.shots++; game.cool = 0.32; updateAmmo(); sfx.shot();
-  const p = player, spread = lerp(0.03, 0.0012, game.ads) + (Math.hypot(p.vx, p.vz) > 1 ? 0.02 : 0), yaw = p.yaw + (Math.random() - 0.5) * spread, pitch = p.pitch + p.recoil + (Math.random() - 0.5) * spread, cp = Math.cos(pitch);
+  const p = player, spread = (lerp(0.03, 0.0012, game.ads) + (Math.hypot(p.vx, p.vz) > 1 ? 0.02 : 0)) * aimMul(), yaw = p.yaw + (Math.random() - 0.5) * spread, pitch = p.pitch + p.recoil + (Math.random() - 0.5) * spread, cp = Math.cos(pitch);
   rO.set(p.x, p.y + p.eye, p.z); rD.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); ray.set(rO, rD); ray.far = 400;
   for (const b of targetBoards) b.updateWorldMatrix(true, false);
   const hit = ray.intersectObjects(targetBoards, false)[0];
@@ -54,7 +54,7 @@ function fire() {
     });
   }
 }
-function reload() { if (!game.rifle || game.reload > 0 || game.clip === 8 || game.reserve <= 0) return; game.reload = 2.1; game.wantAds = false; after(1.5, sfx.bolt); }
+function reload() { if (!game.rifle || game.reload > 0 || game.clip === 8 || game.reserve <= 0) return; game.reload = game.reloadT = 2.1 * reloadMul(); game.wantAds = false; after(1.5 * reloadMul(), sfx.bolt); }
 
 // ---------- the canteen ----------
 const hasCanteen = () => !!save.carry && save.carry.includes('canteen');

@@ -87,7 +87,7 @@ function update(dt) {
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }
-    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && game.reload <= 0 && !downed ? 1 : 0, 1 - Math.exp(-dt * 14));
+    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && game.reload <= 0 && !downed ? 1 : 0, 1 - Math.exp(-dt * 14 * (1 + 0.25 * skill('quick'))));
     p.recoil = lerp(p.recoil, 0, 1 - Math.exp(-dt * 9));
     // where you are on the mountain, for the platoon to keep station on
     const [td, ti] = p.z > -38 && Math.abs(p.x) < 30 ? [0, -1] : nearTrail(p.x, p.z), ns = ti < 0 ? -(p.z + 38) : td < 30 ? ti * SEGLEN : trackS; trackV = lerp(trackV, (ns - trackS) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 4)); trackS = ns;
@@ -135,7 +135,7 @@ function render() {
   else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
-    const rl = game.reload > 0 ? Math.sin(Math.min(1, (2.1 - game.reload) / 2.1) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
+    const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
     gunKick.z = lerp(gunKick.z, 0, 0.2); gunKick.rot = lerp(gunKick.rot, 0, 0.18);
     gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }

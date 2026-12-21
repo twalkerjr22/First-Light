@@ -8,7 +8,35 @@ const SPIRIT_BANDS = [   // from, name, what it does to stamina coming back, wha
   [15, 'Low spirits', 0.88, 0.75, 'Stamina comes back slower. You earn a quarter less experience.'],
   [0, 'Worn out', 0.75, 0.5, 'Stamina comes back much slower. You earn half the experience.'],
 ];
-const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); }, spiritRegen = () => spiritBand()[2];
+const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); };
+// The skills: three branches of four, three levels each, bought with skill points and never given automatically. A skill is an edge, never a gate, and none of them
+// changes how much damage is taken or dealt. A skill whose part of the game is not built yet is shown, with what it waits for, and cannot be bought.
+const SKILLS = [
+  ['Rifleman', [
+    ['marksman', 'Marksman', 'Your shots fall closer to where you aim.', ['Shots stray 15% less.', 'Shots stray 30% less.', 'Shots stray 45% less.'], null],
+    ['quick', 'Quick hands', 'You reload faster and bring the rifle up sooner.', ['Reload 12% faster. Rifle up sooner.', 'Reload 24% faster. Rifle up sooner still.', 'Reload 36% faster. Rifle up at once.'], null],
+    ['grenadier', 'Grenadier', 'Your throws go farther and land truer.', [], 'grenades'],
+    ['cool', 'Cool head', 'You are pinned for less time, and your sight steadies sooner after a near miss.', [], 'the first firefight'],
+  ]],
+  ['Paratrooper', [
+    ['endurance', 'Endurance', 'You have more stamina and it comes back faster.', ['8 more stamina. It comes back 5% faster.', '16 more stamina. It comes back 10% faster.', '24 more stamina. It comes back 15% faster.'], null],
+    ['fieldcraft', 'Fieldcraft', 'You are quieter and harder to spot, and you dig in faster.', [], 'fighting in the field'],
+    ['firstaid', 'First aid', 'You bandage faster and surer, and can keep a man alive until the medic reaches him.', [], 'wounds and bandages'],
+    ['jump', 'Jump training', 'You land nearer your mark, on your feet, with your kit.', [], 'jump school'],
+  ]],
+  ['Leader', [
+    ['voice', 'Command voice', 'Your orders carry farther and are acted on sooner.', [], 'the order wheel'],
+    ['presence', 'Steady presence', 'Men near you hold under fire, and their morale drains more slowly.', [], 'the order wheel'],
+    ['tactician', 'Tactician', 'Better orders: covering fire that pins harder, a true flank, moving by bounds.', [], 'the order wheel'],
+    ['know', 'Know your men', 'Their trust grows faster, and a comfort you share lifts the platoon more.', [], 'the trust of the men'],
+  ]],
+], SKILL_LIST = SKILLS.flatMap(b => b[1].map(k => ({ id: k[0], name: k[1], what: k[2], levels: k[3], waits: k[4], branch: b[0] })));
+const skill = id => (save.skills && save.skills[id]) || 0;
+const spiritRegen = () => spiritBand()[2] * (1 + 0.05 * skill('endurance')), aimMul = () => (1 - 0.15 * skill('marksman')) * (2 - spiritBand()[2]), reloadMul = () => 1 - 0.12 * skill('quick');   /* aim also follows Spirit: steadier in high spirits, shakier in low */
+function skillBuy(id) {   // one point, one level. It cannot be undone, so the screen asks twice
+  const k = SKILL_LIST.find(q => q.id === id); if (!k || k.waits || save.sp < 1 || skill(id) >= 3) return false;
+  if (!save.skills) save.skills = {}; save.skills[id] = skill(id) + 1; save.sp--; if (id === 'endurance') { player.maxSt += 8; save.maxSt = player.maxSt; } persist(); sfx.point(); return true;
+}
 function rpgDay() {   // the day's account: what moved Spirit and experience, and what has already paid today
   if (typeof save.spirit !== 'number' || isNaN(save.spirit)) save.spirit = 60; if (typeof save.xp !== 'number') save.xp = 0; if (typeof save.sp !== 'number') save.sp = 0;   /* a save from before any of this existed starts steady */
   if (!save.today || save.today.day !== (save.day || 1)) { if (save.today) save.spirit += (55 - save.spirit) * 0.15;   /* overnight it drifts a little way back toward the middle, so one bad day is never a spiral */
@@ -45,7 +73,7 @@ function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.o
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
 // marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
 LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
-const SHEET_TABS = [['you', 'You'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0 }; let sheetTab = 'you';
+const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0 }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind
   if (SH.scene) return; const sc = SH.scene = new THREE.Scene(); sc.background = new THREE.Color(0x23261c);
@@ -68,30 +96,43 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   if (b[1] === 'Low spirits' || b[1] === 'Worn out') out.push([b[1], 'Hardship without comfort: missed meals, no sleep.', b[4], 'A hot meal, a shower, a night of sleep, a game of cards.']);
   return out;
 }
+const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < 3; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
+function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? save.carry.slice() : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
+function sheetMove(d) { const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); }
+function sheetAct() { if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits || save.sp < 1 || skill(k.id) >= 3) return; if (SH.sure !== k.id) { SH.sure = k.id; return drawSheet(); } SH.sure = 0; skillBuy(k.id); drawSheet(); }
 function drawSheet() {
   const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'); tabs.textContent = ''; L.textContent = ''; R.textContent = '';
-  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); t.onclick = () => { sheetTab = id; drawSheet(); }; tabs.append(t); }
-  const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; };
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && save.sp > 0) t.append(el('em', '', String(save.sp))); t.onclick = () => { sheetTab = id; SH.sure = 0; drawSheet(); }; tabs.append(t); }
+  const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; }, paper = (...kids) => { const c = el('div', 'paper'); c.append(...kids); return c; };
   if (sheetTab === 'you') {
-    L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points', String(save.sp), 'brass'));
-    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(el('p', '', 'Fit for duty. Nothing is wrong with you.'));
-    for (const [name, cause, cost, cure] of st) { const d = el('div', 'state'); d.append(el('b', '', name), el('span', '', cause + ' ' + cost), el('i', '', 'To clear it: ' + cure)); R.append(d); }
-    R.append(el('h2', '', 'Today')); if (!T.log.length) R.append(el('p', '', 'Nothing has happened yet today.'));
-    for (const [why, ds, dx, at] of T.log) { const r = el('div', 'row'); r.append(el('span', '', (at ? at + '  ' : '') + why), el('b', ds < 0 ? 'bad' : 'brass', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' experience')); R.append(r); }
+    L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
+    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
+    for (const [name, cause, cost, cure] of st) R.append(paper(el('b', 'stamp', name), el('p', '', cause + ' ' + cost), el('p', 'cure', 'To clear it: ' + cure)));
+    R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
+    for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
+  } else if (sheetTab === 'skills') {
+    L.append(row('Skill points to spend', String(save.sp), 'brass'));
+    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const r = el('button', 'pick skill' + (k[0] === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')); r.append(el('span', '', k[1]), chevrons(skill(k[0]))); r.onclick = () => { SH.skill = k[0]; SH.sure = 0; drawSheet(); }; L.append(r); } }
+    const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)); R.append(el('h2', '', 'The skill'), card);
+    if (k.waits) card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.'));
+    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', 'Level ' + lv + ' of 3'), chevrons(lv, 'ink')); card.append(lvRow); k.levels.forEach((t, n) => { const r = el('div', 'line lv' + (n < lv ? ' have' : n === lv ? ' next' : '')); r.append(el('span', 'at', String(n + 1)), el('span', '', t), el('b', '', n < lv ? 'Trained' : n === lv ? 'Next' : '')); card.append(r); });
+      const can = lv < 3 && save.sp > 0, btn = el('button', 'train', lv >= 3 ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === k.id ? 'Press again to spend 1 skill point' : 'Train ' + k.name + ' to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = sheetAct; R.append(btn);
+      if (lv < 3 && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.')); }
   } else if (sheetTab === 'kit') {
     if (!save.carry.includes(SH.kit)) SH.kit = save.carry[0]; L.append(el('h2', '', 'On you'), el('p', '', save.carry.length + ' of ' + CARRY_MAX + ' things. What you carry is changed at your footlocker.'));
     for (const id of save.carry) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : ''), ITEMS[id][0]); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
-    if (SH.kit) R.append(el('h2', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
+    if (SH.kit) R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1]))); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; drawSheet(); }; L.append(r); });
-    R.append(el('h2', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.'));
+    R.append(el('h2', '', 'The man'), paper(el('h3', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.')));
   } else {
-    L.append(el('h2', '', 'Service'), row('Name', 'Mercer, Daniel'), row('Rank', 'Second Lieutenant'), row('Unit', 'Dog Company, 2nd Battalion'), row('Station', 'Camp Toccoa, Georgia'), row('Day', String(save.day || 1)), row('Skill points earned', String(save.spEver || 0)));
-    R.append(el('h2', '', 'Training'), row('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), row('Mountain runs', String(save.runs || 0)), el('h2', '', 'With the men'), row('Meals taken with them', String(save.meals || 0)), row('Meals missed', String(save.missedMeals || 0)));
+    const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
+    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
+    R.append(el('h2', '', 'Training'), paper(line('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), line('Mountain runs', String(save.runs || 0))), el('h2', '', 'With the men'), paper(line('Meals taken with them', String(save.meals || 0)), line('Meals missed', String(save.missedMeals || 0))));
   }
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
 function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
-function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; drawSheet(); }
+function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; drawSheet(); }
 { const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
 $('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();
