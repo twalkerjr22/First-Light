@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>/*{{STYLE}}*/</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","ez-tree":"https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"}}</script>
 </head>
 <body>
@@ -38,7 +38,7 @@
   <div id="cgBets"></div>
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
-<div id="sheet" class="hidden"><div class="card"><div class="tag">Lt. Daniel Mercer · Dog Company</div><div id="shTabs"></div><div id="shBody"></div><button id="shClose">Close</button></div></div>
+<div id="sheet" class="hidden"><div id="shTop"><div id="shTabs"></div><button id="shClose">Close</button></div><div id="shLeft" class="board"></div><div id="shMid"><div id="shPlate"><b>2nd Lt. Daniel Mercer</b><span>Dog Company, 506th Parachute Infantry</span></div></div><div id="shRight" class="board"></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
