@@ -69,7 +69,9 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 @media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}body.touch #hint{bottom:auto;top:46%}}
 @media (orientation:landscape) and (max-height:560px){
 #mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:115px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
-#sL,#sR{bottom:14px}#objective{max-width:44vw}#objV{font-size:16px}
+#sL,#sR{bottom:14px}
+/* the objective on a phone held sideways: a small note in the corner, not a banner (Troy: it took up a lot of space and the text was huge). A faint dark plate behind it keeps the small type readable over the scenery */
+#objective{left:12px;top:9px;max-width:min(236px,30vw);border-left-width:2px;padding:3px 10px 4px 8px;background:linear-gradient(90deg,rgba(10,11,8,.5),rgba(10,11,8,.28) 70%,rgba(10,11,8,0))}#objK{font-size:8.5px;letter-spacing:.18em}#objV{font-size:12px;line-height:1.28;letter-spacing:.03em;margin-top:1px}#objSteps{margin-top:3px;font-size:8.5px;gap:1px 9px}
 #bJump{right:150px;bottom:18px}#bCrouch{right:150px;bottom:72px}#bSprint{right:236px;bottom:144px}#bUse{right:22px;bottom:184px;max-width:40vw}
 #bFire{right:236px;bottom:16px;width:64px;height:64px}#bAim{right:236px;bottom:90px}#bReload{right:150px;bottom:126px}
 #bFire2{left:150px;bottom:70px;width:58px;height:58px}#bDrink{left:150px;bottom:16px}
@@ -79,6 +81,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 @media (max-height:520px){#menu{align-items:flex-start;overflow:auto}h1{font-size:36px}#campaign{display:none}}
 #lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
 @media (orientation:portrait){#lookbar{top:178px}}
+@media (orientation:landscape) and (max-height:560px){#lookbar{left:calc(50% + 46px);top:6px;gap:4px;flex-wrap:nowrap}#lookbar button{font-size:9px;padding:5px 6px;letter-spacing:.08em}}   /* on a phone held sideways the buttons sit between the objective and the Menu button, touching neither */
 
 #cards{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}#cards .card{max-width:560px;width:100%;background:rgba(20,21,15,.9);padding:14px 14px 10px;border:1px solid rgba(241,234,216,.18)}
 #cards .hands{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;margin-top:10px}#cards h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#cards h3 span{color:var(--dim);letter-spacing:.06em}
