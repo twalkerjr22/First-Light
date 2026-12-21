@@ -105,21 +105,44 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 
 #wet{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;backdrop-filter:blur(7px) brightness(1.08);-webkit-backdrop-filter:blur(7px) brightness(1.08);background:radial-gradient(ellipse at 50% 40%,rgba(190,225,235,.10),rgba(120,170,190,.24))}#drops{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}#drops i{position:absolute;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.78),rgba(215,240,248,.3) 38%,rgba(150,200,215,.14) 70%,rgba(255,255,255,.32));box-shadow:inset 0 -2px 3px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.2);backdrop-filter:blur(2px) brightness(1.2);-webkit-backdrop-filter:blur(2px) brightness(1.2);animation:drip linear forwards}@keyframes drip{0%{transform:translateY(0);opacity:0}8%{opacity:.95}60%{opacity:.8}100%{transform:translateY(var(--fall));opacity:0}}
 #wet::after{content:"";position:absolute;left:0;right:0;top:-100px;bottom:-100px;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.13) 23px 24px,transparent 24px 61px,rgba(255,255,255,.09) 61px 63px,transparent 63px 97px,rgba(255,255,255,.11) 97px 98px,transparent 98px 131px);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);animation:pour .26s linear infinite}@keyframes pour{to{transform:translateY(95px)}}
-#spiritV{margin-top:3px}#spiritV.good,#rpgNote.good,#sheet b.good{color:#e6c877}#spiritV.bad,#rpgNote.bad,#sheet b.bad{color:#d99a86}
+#spiritV{margin-top:3px}#spiritV.good,#rpgNote.good,#spiritV.bad,#rpgNote.bad,
 #rpgNote{position:fixed;left:18px;bottom:96px;z-index:3;font-family:Oswald,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;pointer-events:none}
 #award{position:fixed;left:50%;top:232px;transform:translate(-50%,-14px);z-index:4;min-width:290px;max-width:86vw;padding:12px 18px 13px;background:rgba(14,15,12,.84);border:1px solid rgba(227,180,90,.55);text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none}
 #award.on{opacity:1;transform:translate(-50%,0)}#awTitle{font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}#awDetail{font-size:12px;color:var(--dim);margin-top:2px}#awXp{font-size:14px;margin:8px 0 6px;color:#f3ead2}
-#award .bar,#sheet .bar{position:relative;height:7px;background:rgba(255,255,255,.14);overflow:hidden}#award .bar i,#sheet .bar i{display:block;height:100%;background:var(--amber)}#awBar{font-size:11px;color:var(--dim);margin-top:5px}#awPoint{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#fff3cf;margin-top:6px}#awPoint:empty,#awBar:empty,#awDetail:empty{display:none}
+#award .bar,#award .bar i,#awBar{font-size:11px;color:var(--dim);margin-top:5px}#awPoint{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#fff3cf;margin-top:6px}#awPoint:empty,#awBar:empty,#awDetail:empty{display:none}
 #kitB.mark::after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(227,180,90,.9)}
-#sheet{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.76);display:flex;align-items:center;justify-content:center;padding:16px}#sheet .card{max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;background:rgba(17,18,14,.97);border:1px solid rgba(227,180,90,.35);padding:18px 18px 16px;box-sizing:border-box}
-#shTabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0 10px}#shTabs button{margin:0;padding:7px 12px;font-size:11px}#shBody{text-align:left;overflow-y:auto;flex:1;padding-right:4px}
-#sheet h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:16px 0 6px}#sheet p{font-size:12px;margin:4px 0 8px}#sheet p.dim,#sheet b.dim{color:var(--dim)}#sheet p.amber{color:var(--amber)}
-#sheet .sbar{margin:10px 0 4px}#sheet .stop{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}#sheet .stop span{font-family:Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase}#sheet .stop b{font-weight:400;color:#f3ead2}#sheet .bar{height:9px}#sheet .bar u{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.55)}
-#sheet .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07)}#sheet .row b{font-weight:400;white-space:nowrap}
-#sheet .state{font-size:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}#sheet .state b{display:block;font-weight:400;color:#f3ead2}#sheet .state span{display:block;color:var(--dim);margin-top:2px}#sheet .state i{display:block;font-style:normal;color:var(--amber);margin-top:2px}
+
+
+
+
+
+
+
+/* the player screen: olive drab boards lettered by stencil, either side of the man himself */
+#sheet{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:minmax(260px,31fr) 38fr minmax(260px,31fr);grid-template-rows:auto 1fr;font-family:'Courier Prime','Courier New',monospace;color:#e6dfc6;--od:#4a5033;--od2:#3a3f27;--paint:#ece5cd;--khaki:#b9ad82;--brass:#d2aa4f;--grease:#d0705c}
+#shTop{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;padding:14px 22px 0;background:#262a1c;border-bottom:3px solid #1a1d12}
+#shTabs{display:flex;gap:4px}#shTabs button,#shClose{margin:0;border:0;border-radius:0;font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:19px;letter-spacing:.05em;text-transform:uppercase;padding:10px 20px 8px;background:#33381f;color:var(--khaki);cursor:pointer}
+#shTabs button.on{background:var(--od);color:var(--paint);padding-bottom:12px;margin-bottom:-3px;box-shadow:inset 0 3px 0 var(--brass)}#shClose{font-size:15px;background:none;color:var(--khaki);padding:8px 4px 12px}#shClose:hover,#shTabs button:hover{color:var(--paint)}
+#sheet button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#sheet .board{overflow-y:auto;padding:26px 28px 30px;text-align:left;background-color:var(--od);background-image:repeating-linear-gradient(180deg,transparent 0 118px,rgba(0,0,0,.2) 118px 120px,rgba(255,255,255,.035) 120px 121px),repeating-linear-gradient(92deg,rgba(0,0,0,.035) 0 3px,transparent 3px 11px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
+#shLeft{border-right:3px solid #1a1d12}#shRight{border-left:3px solid #1a1d12}
+#shMid{position:relative;cursor:grab;touch-action:none;box-shadow:inset 0 0 90px rgba(0,0,0,.6)}#shMid:active{cursor:grabbing}
+#shPlate{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) rotate(-1.2deg);background:#ded5b6;color:#2a2618;padding:9px 16px 8px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}#shPlate b{display:block;font-size:16px}#shPlate span{display:block;font-size:12px;margin-top:1px}
+#sheet h2{font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:25px;letter-spacing:.04em;text-transform:uppercase;color:var(--paint);opacity:.93;margin:26px 0 12px;line-height:1}#sheet h2:first-child{margin-top:0}
+#sheet p{font-size:15px;line-height:1.45;margin:8px 0 12px;max-width:44ch}
+#sheet .gauge{position:relative;height:26px;margin-top:4px;background:repeating-linear-gradient(90deg,rgba(236,229,205,.5) 0 1px,transparent 1px 5%) bottom/100% 9px no-repeat,rgba(0,0,0,.28);border-bottom:2px solid var(--paint)}#sheet .gauge i{position:absolute;left:0;top:0;bottom:0;background:rgba(185,173,130,.42)}#sheet .gauge u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--paint)}
+#sheet .gauge em{position:absolute;top:-9px;margin-left:-8px;border:8px solid transparent;border-top:11px solid var(--brass);border-bottom:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#sheet .bands{display:flex;font-size:12px;color:var(--khaki);margin-top:5px}#sheet .bands span{box-sizing:border-box;padding-left:3px;white-space:nowrap}#sheet .bands span.on{color:var(--paint);font-weight:700}
+#sheet .tally{display:flex;gap:5px;margin-top:4px}#sheet .tally span{flex:1;height:22px;border:2px solid var(--paint);background:rgba(0,0,0,.25)}#sheet .tally i{display:block;height:100%;background:var(--paint)}
+#sheet .row{display:flex;justify-content:space-between;gap:14px;font-size:15px;padding:8px 0;border-bottom:1px dashed rgba(236,229,205,.28)}#sheet .row b{font-weight:700;white-space:nowrap}#sheet b.brass{color:var(--brass)}#sheet b.bad{color:var(--grease)}
+#sheet .state{font-size:15px;line-height:1.4;padding:4px 0 12px;border-bottom:1px dashed rgba(236,229,205,.28);margin-bottom:10px}#sheet .state b{display:inline-block;border:2px solid var(--grease);color:var(--grease);padding:1px 8px;margin-bottom:6px;transform:rotate(-1.5deg);text-transform:uppercase;font-size:13px;letter-spacing:.08em}#sheet .state span{display:block}#sheet .state i{display:block;font-style:normal;color:var(--brass);margin-top:4px}
+#sheet .pick{display:block;width:100%;margin:0;border:0;border-radius:0;border-bottom:1px dashed rgba(236,229,205,.28);background:none;color:#e6dfc6;font-family:inherit;font-size:15px;text-align:left;padding:9px 8px;text-transform:none;letter-spacing:0;cursor:pointer}#sheet .pick:hover{background:rgba(0,0,0,.16)}#sheet .pick.on{background:rgba(0,0,0,.3);box-shadow:inset 4px 0 0 var(--brass);font-weight:700}
+@media (orientation:portrait){#sheet{grid-template-columns:1fr;grid-template-rows:auto 34vh auto auto;overflow-y:auto}#shMid{grid-row:2}#shLeft,#shRight{border:0;border-top:3px solid #1a1d12;overflow:visible}#shTabs button{font-size:15px;padding:9px 11px 7px}}
+body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
+@media (max-height:520px){#shPlate{bottom:6px;padding:4px 10px 3px}#shPlate b{font-size:12px}#shPlate span{font-size:10px}#sheet .board{padding:16px 18px 20px}#sheet h2{font-size:20px;margin:18px 0 9px}#shTabs button{font-size:15px;padding:7px 14px 6px}#shTop{padding-top:8px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","ez-tree":"https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"}}</script>
 </head>
 <body>
@@ -150,7 +173,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
   <div id="cgBets"></div>
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
-<div id="sheet" class="hidden"><div class="card"><div class="tag">Lt. Daniel Mercer · Dog Company</div><div id="shTabs"></div><div id="shBody"></div><button id="shClose">Close</button></div></div>
+<div id="sheet" class="hidden"><div id="shTop"><div id="shTabs"></div><button id="shClose">Close</button></div><div id="shLeft" class="board"></div><div id="shMid"><div id="shPlate"><b>2nd Lt. Daniel Mercer</b><span>Dog Company, 506th Parachute Infantry</span></div></div><div id="shRight" class="board"></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
@@ -3171,12 +3194,12 @@ function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.c
 function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
 function spirit(delta, why, key) {   // a comfort or a hardship. With a key it counts once a day
   const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
-  const was = spiritBand()[1]; save.spirit = clamp(save.spirit + delta, 0, 100); T.log.push([why, delta, 0]); persist(); const now = spiritBand()[1];
+  const was = spiritBand()[1]; save.spirit = clamp(save.spirit + delta, 0, 100); T.log.push([why, delta, 0, hhmm(DAY.t)]); persist(); const now = spiritBand()[1];
   rpgNote(why + ' \u00B7 Spirit ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); spiritHud();
 }
 function earn(base, title, detail, key) {   // experience for a piece of work. Each kind pays once a day, for the best result that day: a better one pays the difference, a worse one nothing
   const T = rpgDay(), k = 'x:' + key, had = T.paid[k] || 0, b = spiritBand(), amt = Math.round(base * b[3]), gain = Math.max(0, amt - had), from = save.xp; let pts = 0;
-  if (gain) { T.paid[k] = amt; save.xp += gain; while (save.xp >= 100) { save.xp -= 100; save.sp++; save.spEver = (save.spEver || 0) + 1; pts++; } T.log.push([title, 0, gain]); persist(); }
+  if (gain) { T.paid[k] = amt; save.xp += gain; while (save.xp >= 100) { save.xp -= 100; save.sp++; save.spEver = (save.spEver || 0) + 1; pts++; } T.log.push([title, 0, gain, hhmm(DAY.t)]); persist(); }
   const e = $('award'); $('awTitle').textContent = title; $('awDetail').textContent = detail || '';
   $('awXp').textContent = gain ? '+' + gain + ' experience' + (b[3] !== 1 ? ' \u00B7 ' + b[1].toLowerCase() + (b[3] > 1 ? ' +' : ' \u2212') + Math.abs(amt - base) : '') : had ? 'Already paid today \u00B7 a better result earns the difference' : 'No experience';
   const fill = $('awFill'); fill.style.transition = 'none'; fill.style.width = from + '%'; void fill.offsetWidth; fill.style.transition = 'width 1.3s ease-out'; fill.style.width = (pts ? 100 : save.xp) + '%';
@@ -3187,9 +3210,25 @@ function rpgMark() { }   // when skills can be bought, a point waiting to be spe
 function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
 
 // ---- the player screen: You, Kit, The men, Record ----
-const SHEET_TABS = [['you', 'You'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']]; let sheetTab = 'you';
+// Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
+// marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
+LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
+const SHEET_TABS = [['you', 'You'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0 }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-function sheetBar(name, value, max, word, marks) { const w = el('div', 'sbar'), top = el('div', 'stop'); top.append(el('span', '', name), el('b', '', word)); const bar = el('div', 'bar'), fill = el('i'); fill.style.width = clamp(value / max * 100, 0, 100) + '%'; bar.append(fill); for (const m of marks || []) { const t = el('u'); t.style.left = m + '%'; bar.append(t); } w.append(top, bar); return w; }
+function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind
+  if (SH.scene) return; const sc = SH.scene = new THREE.Scene(); sc.background = new THREE.Color(0x23261c);
+  sc.add(new THREE.HemisphereLight(0xe6e9ea, 0x3a3524, 1.15)); const key = new THREE.DirectionalLight(0xfff0d2, 2.3); key.position.set(2.2, 3.6, 4.2); const rim = new THREE.DirectionalLight(0xa9bdd0, 1.3); rim.position.set(-3, 2.6, -3.4); sc.add(key, rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a4636, roughness: 1 })); const shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 })); shade.position.y = 0.004; sc.add(floor, shade);
+  SH.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40); SH.cam.position.set(0, 1.1, 5.0); SH.cam.lookAt(0, 0.93, 0);
+  const m = SH.man = makeMan('mercer', 0, 0, 0, 'stand', null); scene.remove(m.o); men.splice(men.indexOf(m), 1); m.o.position.set(0, 0, 0); m.o.scale.setScalar(1); sc.add(m.o);   /* built like any other man, then taken out of the camp and stood here */
+}
+function sheetRender() { sheetStage(); const now = performance.now(), dt = Math.min(0.05, (now - (SH.last || now)) / 1000); SH.last = now; SH.cam.aspect = innerWidth / innerHeight; SH.cam.updateProjectionMatrix();
+  SH.man.o.rotation.set(0, SH.yaw + Math.PI, 0); SH.man.mx.update(dt); renderer.setRenderTarget(null); renderer.render(SH.scene, SH.cam); }
+function sheetGauge() {   // Spirit as a ruled scale: the three long marks are where one band ends and the next begins, and the brass pointer is where you stand
+  const g = el('div', 'gauge'), fill = el('i'), pt = el('em'); fill.style.width = save.spirit + '%'; pt.style.left = save.spirit + '%'; g.append(fill); for (const m of [15, 40, 75]) { const u = el('u'); u.style.left = m + '%'; g.append(u); } g.append(pt);
+  const names = el('div', 'bands'), b = spiritBand(); for (const [w, n] of [[15, 'Worn out'], [25, 'Low'], [35, 'Steady'], [25, 'High']]) { const sp = el('span', b[1].startsWith(n) ? 'on' : '', n === 'Worn out' ? 'Worn' : n); sp.style.width = w + '%'; names.append(sp); } const w = el('div'); w.append(g, names); return w;
+}
+function sheetTally() { const t = el('div', 'tally'); for (let i = 0; i < 10; i++) { const bx = el('span'), f = el('i'); f.style.width = clamp((save.xp - i * 10) / 10, 0, 1) * 100 + '%'; bx.append(f); t.append(bx); } return t; }   // experience as ten boxes of ten, inked in as it comes
 function sheetStates() {   // every state shows three things: what caused it, what it costs, how to clear it
   const out = [], b = spiritBand(), T = rpgDay();
   if ((save.rested || 0) !== (save.day || 1) && (save.day || 1) > 1) out.push(['Tired', 'You did not sleep last night.', 'Stamina comes back at the ordinary rate, without the lift a night in your bunk gives.', 'Sleep in your bunk.']);
@@ -3198,30 +3237,31 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   return out;
 }
 function drawSheet() {
-  const tabs = $('shTabs'), body = $('shBody'); tabs.textContent = ''; body.textContent = '';
-  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? '' : 'ghost', name); t.onclick = () => { sheetTab = id; drawSheet(); }; tabs.append(t); }
-  const p = player, b = spiritBand(), T = rpgDay();
+  const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'); tabs.textContent = ''; L.textContent = ''; R.textContent = '';
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); t.onclick = () => { sheetTab = id; drawSheet(); }; tabs.append(t); }
+  const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; };
   if (sheetTab === 'you') {
-    body.append(sheetBar('Stamina', p.stamina, p.maxSt, Math.round(p.stamina) + ' of ' + Math.round(p.maxSt)), sheetBar('Spirit', save.spirit, 100, b[1], [15, 40, 75]), el('p', 'dim', b[4]),
-      sheetBar('Experience', save.xp, 100, Math.round(save.xp) + ' of 100'), el('p', save.sp ? 'amber' : 'dim', 'Skill points: ' + save.sp + '. A full bar of experience makes one.'));
-    const st = sheetStates(); body.append(el('h3', '', 'How you are')); if (!st.length) body.append(el('p', 'dim', 'Nothing is wrong with you.'));
-    for (const [name, cause, cost, cure] of st) { const d = el('div', 'state'); d.append(el('b', '', name), el('span', '', cause + ' ' + cost), el('i', '', 'To clear it: ' + cure)); body.append(d); }
-    body.append(el('h3', '', 'Today')); if (!T.log.length) body.append(el('p', 'dim', 'Nothing yet today.'));
-    for (const [why, ds, dx] of T.log) { const r = el('div', 'row'); r.append(el('span', '', why), el('b', ds < 0 ? 'bad' : 'good', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' experience')); body.append(r); }
+    L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points', String(save.sp), 'brass'));
+    const st = sheetStates(); R.append(el('h2', '', 'How you are')); if (!st.length) R.append(el('p', '', 'Fit for duty. Nothing is wrong with you.'));
+    for (const [name, cause, cost, cure] of st) { const d = el('div', 'state'); d.append(el('b', '', name), el('span', '', cause + ' ' + cost), el('i', '', 'To clear it: ' + cure)); R.append(d); }
+    R.append(el('h2', '', 'Today')); if (!T.log.length) R.append(el('p', '', 'Nothing has happened yet today.'));
+    for (const [why, ds, dx, at] of T.log) { const r = el('div', 'row'); r.append(el('span', '', (at ? at + '  ' : '') + why), el('b', ds < 0 ? 'bad' : 'brass', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' experience')); R.append(r); }
   } else if (sheetTab === 'kit') {
-    body.append(el('h3', '', 'On you \u00B7 ' + save.carry.length + ' of ' + CARRY_MAX)); for (const id of save.carry) { const d = el('div', 'state'); d.append(el('b', '', ITEMS[id][0]), el('span', '', ITEMS[id][1])); body.append(d); }
-    body.append(el('p', 'amber', 'Money in your pocket: ' + money(save.cash || 0)), el('p', 'dim', 'What you carry is changed at your footlocker.'));
+    if (!save.carry.includes(SH.kit)) SH.kit = save.carry[0]; L.append(el('h2', '', 'On you'), el('p', '', save.carry.length + ' of ' + CARRY_MAX + ' things. What you carry is changed at your footlocker.'));
+    for (const id of save.carry) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : ''), ITEMS[id][0]); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
+    if (SH.kit) R.append(el('h2', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])); R.append(el('h2', '', 'Money'), row('In your pocket', money(save.cash || 0), 'brass'));
   } else if (sheetTab === 'men') {
-    body.append(el('h3', '', 'Your platoon')); for (const m of mates) { const r = el('div', 'row'); r.append(el('span', '', m.name), el('b', 'dim', 'Not yet known')); body.append(r); }
-    body.append(el('p', 'dim', 'What each man thinks of you, and what you learn about him, will be written here.'));
+    SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; drawSheet(); }; L.append(r); });
+    R.append(el('h2', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.'));
   } else {
-    const rows = [['Rank', 'Second Lieutenant'], ['Company', 'Dog Company, 2nd Battalion'], ['Day', String(save.day || 1)], ['Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'], ['Mountain runs', String(save.runs || 0)], ['Meals with the men', String(save.meals || 0)], ['Meals missed', String(save.missedMeals || 0)], ['Skill points earned', String(save.spEver || 0)]];
-    for (const [k, v] of rows) { const r = el('div', 'row'); r.append(el('span', '', k), el('b', '', v)); body.append(r); }
+    L.append(el('h2', '', 'Service'), row('Name', 'Mercer, Daniel'), row('Rank', 'Second Lieutenant'), row('Unit', 'Dog Company, 2nd Battalion'), row('Station', 'Camp Toccoa, Georgia'), row('Day', String(save.day || 1)), row('Skill points earned', String(save.spEver || 0)));
+    R.append(el('h2', '', 'Training'), row('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), row('Mountain runs', String(save.runs || 0)), el('h2', '', 'With the men'), row('Meals taken with them', String(save.meals || 0)), row('Meals missed', String(save.missedMeals || 0)));
   }
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; drawSheet(); $('sheet').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
-function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
 function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; drawSheet(); }
+{ const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
 $('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();
 // ---------- controls ----------
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
@@ -3499,6 +3539,7 @@ function update(dt) {
 const homeTag = document.createElement('div'); homeTag.className = 'ntag hidden'; homeTag.textContent = 'Your bunk'; $('tags').appendChild(homeTag);
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });
 function render() {
+  if (mode === 'sheet') return sheetRender();   /* the player screen: the world waits, and Lt. Mercer stands in its place */
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
   else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
