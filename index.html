@@ -97,6 +97,11 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 .pc.down{background:repeating-linear-gradient(45deg,#7a2a26 0 4px,#632220 4px 8px);border:2px solid #efe8d2;box-sizing:border-box}
 #cgMsg{min-height:2.6em;font-size:13px;margin:10px 0 2px}#cgCash{font-size:12px;color:var(--dim);margin:0 0 6px}#cgBets button{margin:2px 3px;padding:6px 12px;font-size:12px}#cgBets button:disabled{opacity:.5}#cards button{margin:8px 3px 2px;padding:10px 14px;font-size:13px}
 #chMoney{font-size:12.5px;text-align:left;color:var(--amber);margin:4px 0 0}
+
+#kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}
+@media (orientation:portrait){#kitB{top:186px;right:22px}}
+@media (orientation:landscape) and (max-height:560px){#kitB{top:44px;right:120px;padding:6px 10px;font-size:10px}}
+#chest.kit .cols{grid-template-columns:1fr}#chest.kit #chInCol{display:none}#chest.kit .items button{display:none}#chest.kit .card{max-width:420px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -105,7 +110,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 <body>
 <canvas id="c"></canvas>
 <div id="badge" class="hidden"></div>
-<button id="back" class="ghost hidden">Menu</button>
+<button id="back" class="ghost hidden">Menu</button><button id="kitB" class="ghost">Kit</button>
 <div id="hint" class="hidden"></div>
 <div id="night"></div><div id="tired"></div><div id="red"></div><div id="black"><div id="sleepText"></div></div>
 <div id="hud" class="hidden">
@@ -130,8 +135,8 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
   <div><button id="cgDeal">Deal</button><button id="cgHit">Another card</button><button id="cgStand">Stand</button><button id="cgLeave" class="ghost">Leave the game</button></div>
 </div></div>
 <div id="chest" class="hidden"><div class="card">
-  <div class="tag">Your footlocker · Lt. D. Mercer</div>
-  <div class="cols"><div><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
+  <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
+  <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
   <p id="chDesc">Tap a thing to look at it.</p><p id="chMoney"></p><button id="chClose">Close the lid</button>
 </div></div>
 <button id="bJump" class="tb hidden">Jump</button><button id="bSprint" class="tb hidden">Sprint</button><button id="bCrouch" class="tb hidden">Crouch</button>
@@ -2806,7 +2811,7 @@ const ITEMS = {
   socks: ['Dry socks', 'Two pairs. The mountain teaches every man what dry socks are worth.'],
 };
 if (!save.day) save.day = 1; if (typeof save.clock === 'number') DAY.t = save.clock; if (!save.chest) save.chest = ['uniform', 'letters', 'photo', 'manual', 'shaving', 'ration', 'socks']; if (!save.carry) save.carry = ['tags', 'watch', 'canteen'];
-const CARRY_MAX = 6; let chestSel = null;
+const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'Money in your pocket: ' + money(save.cash || 0);
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
@@ -2818,7 +2823,8 @@ function drawChest() {
     if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.style.color = 'var(--dim)'; e.style.cursor = 'default'; box.append(e); }
   }
 }
-function openChest() { mode = 'chest'; chestSel = null; $('chDesc').textContent = 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+$('kitB').onclick = () => openChest(true);
 $('chClose').onclick = () => { $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
 let sleepT = 0, sleepDone = false, sleepNap = false;
@@ -2993,7 +2999,7 @@ addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
   if (mode === 'chest' && e.code === 'Escape') return $('chClose').onclick(); if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
-  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig();
+  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openChest(true); }
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -3036,7 +3042,7 @@ function pollPad() {
   padS.run = down(5); if (hit(10)) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ padS.jump = down(0); padS.ads = down(6);
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rt = hit(7); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
   if (mode === 'chest' && (b || xb)) return $('chClose').onclick(); if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); return; }
-  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
+  if (mode === 'play') { if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (hit(8)) openChest(true); if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
   else if (mode === 'menu' && (a || st) && !$('go').disabled) $('go').onclick(); else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } setTimeout(() => $('hint').classList.add('hidden'), 12000); }
@@ -3076,7 +3082,7 @@ $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || documen
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 $('dRoam').onclick = () => { beginRoam(); start(); };
 $('back').onclick = toMenu;
-$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
+$('hint').textContent = TOUCH ? 'Left thumb to move \u00B7 Sprint button to run flat out \u00B7 right thumb to look \u00B7 tap the map to open it' : 'WASD move \u00B7 Shift sprint \u00B7 Space jump \u00B7 C crouch \u00B7 E use or talk \u00B7 Q drink \u00B7 M map \u00B7 I kit \u00B7 click fire \u00B7 right click aim \u00B7 R reload \u00B7 Esc menu';
 (async () => {   // the save in your account, where the page is allowed one
   try {
     if (LOOK || !window.claude || !window.claude.use) return;
@@ -3165,7 +3171,7 @@ function update(dt) {
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.yaw0 || 0) + (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
-  if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
+  if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
