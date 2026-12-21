@@ -3529,15 +3529,11 @@ Object.assign(sfx, {
   sink() { tone(330, 0.3, 0.08, 'sine', 0, 262); },
   xp() { for (let i = 0; i < 5; i++) tone(620 + i * 70, 0.07, 0.05, 'triangle', i * 0.07); },
   point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
-  // The notices for the men are drummed, the way a camp keeps time (Troy: "a little like a drum sound, like military"). A snare is a crack of noise over a short low note; a bass drum is a low note falling.
-  snare(at = 0, vol = 0.24) { burst(2400, 0.7, 0.085, vol, 'highpass', at); burst(950, 1.1, 0.06, vol * 0.55, 'bandpass', at); tone(190, 0.07, vol * 0.45, 'triangle', at, 125); },
-  bass(at = 0, vol = 0.3) { tone(74, 0.3, vol, 'sine', at, 44); burst(150, 1, 0.05, vol * 0.5, 'lowpass', at); },
-  muffled(at = 0, vol = 0.24, f = 118) { tone(f, 0.2, vol, 'sine', at, f * 0.66); burst(320, 0.9, 0.09, vol * 0.6, 'lowpass', at); },   /* a drum with the snares off: flat and low */
-  plus() { sfx.snare(0, 0.1); sfx.snare(0.065, 0.13); sfx.snare(0.15, 0.27); },   /* rat-a-TAT: something went the right way with the men */
-  minus() { sfx.muffled(0, 0.24, 124); sfx.muffled(0.24, 0.22, 98); },   /* two flat beats, the second lower */
+  plus() { tone(784, 0.09, 0.07, 'sine'); tone(1175, 0.34, 0.09, 'sine', 0.08); tone(1568, 0.3, 0.035, 'sine', 0.08); },   /* a small bright two-note chime: something went the right way with the men */
+  minus() { tone(392, 0.12, 0.08, 'sine'); tone(294, 0.4, 0.09, 'sine', 0.1); },
   moraleUp() { tone(294, 0.2, 0.09, 'sine'); tone(370, 0.2, 0.09, 'sine', 0.13); tone(440, 0.36, 0.1, 'sine', 0.26); },   /* three low notes climbing: the platoon lifting */
-  moraleDown() { sfx.muffled(0, 0.26, 112); sfx.bass(0, 0.2); sfx.muffled(0.4, 0.23, 100); sfx.muffled(0.8, 0.2, 88); sfx.bass(0.8, 0.18); },   /* three slow muffled beats: a level lost */
-  bond() { for (let i = 0; i < 9; i++) sfx.snare(i * 0.034, 0.05 + i * 0.017); sfx.snare(0.34, 0.34); sfx.bass(0.34, 0.3); sfx.snare(0.52, 0.3); sfx.bass(0.52, 0.26); },   /* a short roll swelling into two struck beats with the bass drum under them: a level reached */
+  moraleDown() { tone(330, 0.24, 0.09, 'sine'); tone(262, 0.24, 0.09, 'sine', 0.16); tone(208, 0.42, 0.09, 'sine', 0.32); },
+  bond() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(392, 0.5, 0.1, 'triangle', 0.14); tone(494, 0.5, 0.1, 'triangle', 0.14); tone(587, 0.7, 0.11, 'triangle', 0.3); tone(784, 0.8, 0.09, 'triangle', 0.46); },   /* the stamp, then a full chord: a man has made up his mind about you, or the platoon is at its best */
   stamp() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(659, 0.14, 0.08, 'triangle', 0.1); tone(880, 0.3, 0.08, 'triangle', 0.2); },   /* a rubber stamp coming down, then a small lift */
   inhale() { burst(1100, 0.7, 0.4, 0.07, 'bandpass'); },
   // the menus: every press answers. Paper and canvas sounds, kept quiet, because they are heard hundreds of times
