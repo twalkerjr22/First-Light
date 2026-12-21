@@ -20,6 +20,7 @@ const LOOKS = {
   od1: { seed: 3, uni: { skin: SK.olive, hair: HR.black }, eye: '#33241a', face: { nose: 1.15, mouth: 22, lipT: 3.8, brow: 7.5, blush: 0.12 } },
   od2: { seed: 7, uni: { skin: SK.fair, hair: HR.sandy }, eye: '#5a7a4a', freckles: true, face: { eyeGap: 25, nose: 0.9, mouth: 19, brow: 5 } },
   od3: { seed: 15, uni: { skin: SK.bronze, hair: HR.black }, eye: '#2e2018', stubble: true, face: { nose: 1.2, mouth: 22, brow: 8, browTilt: 2, eyeW: 12, blush: 0.1 } },
+  od4c: { seed: 17, carved: true, uni: { skin: SK.light, hair: HR.black }, eye: '#3a2a1c', stubble: true, face: { brow: 9, browTilt: 3, eyeGap: 29, nose: 1.1 } },   // the same man as od4, in the carved build on trial
   od4: { seed: 17, uni: { skin: SK.light, hair: HR.black }, eye: '#3a2a1c', stubble: true, face: { brow: 9, browTilt: 3, eyeGap: 29, nose: 1.1 } },
   od5: { seed: 19, uni: { skin: SK.olive, hair: HR.dark }, eye: '#4a3a2a', moustache: true, face: { eyeH: 5, eyeW: 10, nose: 1.15, mouth: 20 } },
   od6: { seed: 21, uni: { skin: SK.fair, hair: HR.red }, eye: '#5b7f9a', freckles: true, face: { eyeGap: 26, brow: 5.5, mouth: 22, smile: -2, blush: 0.3 } },
@@ -41,7 +42,7 @@ const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
 function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 function makeMan(look, x, z, yaw, mode, ctrl) {
-  const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
+  const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.carved ? 'carved' : L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.material = SKINS[key]; q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
