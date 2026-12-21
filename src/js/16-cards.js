@@ -7,14 +7,27 @@ const money = c => '$' + (c / 100).toFixed(2), coins = c => c < 100 ? c + '\u00A
 if (typeof save.cash !== 'number') save.cash = 0;
 function payTick() { if (!inCamp() || save.paidDay === save.day) return; save.paidDay = save.day; save.cash += PAY_IN_HAND; persist(); toast('Pay day \u00B7 ' + money(PAY_IN_HAND) + ' in hand'); }
 
-// where the games are: the middle of each table, the way a man walks in to it from the camp's streets, and which of the platoon sit there (the first of them holds the bank)
+// where the games are: the middle of each table, the way a man walks in to it from the camp's streets, and which of the platoon holds the bank there
 const CARD_SPOTS = [
-  { x: -10, z: 39.6, via: [[-2, 26], [-2, 39.6], [-6.4, 39.6]], who: [2, 5, 8] },      // between two barracks, west of the company street
-  { x: 34.5, z: 38, via: [[34.5, 27], [34.5, 35.6]], who: [4, 7, 10] },                // on the open ground west of the tents
+  { x: -10, z: 39.6, via: [[-2, 26], [-2, 39.6], [-6.4, 39.6]], bank: 2 },      // between two barracks, west of the company street
+  { x: 34.5, z: 38, via: [[34.5, 27], [34.5, 35.6]], bank: 4 },                // on the open ground west of the tents
 ];
 const CARD_SEATS = [[0.42, -0.8, 0], [-0.42, -0.8, 0], [-0.42, 0.8, Math.PI]], CARD_YOU = [0.42, 0.8];   // three of the platoon (the bank faces you across the board), and the empty crate
-const cardSeatOf = k => { for (const sp of CARD_SPOTS) { const i = sp.who.indexOf(k); if (i >= 0) return { sp, x: sp.x + CARD_SEATS[i][0], z: sp.z + CARD_SEATS[i][1], yaw: CARD_SEATS[i][2] }; } return null; };
-const cardBank = sp => mates[sp.who[0]], cardsOn = sp => inCamp() && DAY.block === 'free' && !!cardBank(sp) && cardBank(sp).cards && cardBank(sp).mode === 'sit';
+// Who sits down changes from day to day (Troy: the same faces every night is not a living camp, and this carries to later camps). The two bank men hold their tables;
+// the other places go to whoever feels like a game tonight, by how keen each man is. Worked out from the day's number, so a day reloaded looks the same.
+const CARD_KEEN = { 'Cpl. Dunne': 0.15, 'Pvt. Hollis': 0.2, 'Pvt. Oyler': 0.7, 'Pvt. Lindqvist': 0.9, 'Pvt. Castellano': 0.5, 'Pvt. Rudd': 0.75, 'Pfc. Novak': 0.55, 'Pvt. Avery': 0.6, 'T/5 Pruitt': 0.25 };
+let cardNightDay = -1, cardNight = new Map();
+function cardSeats() {
+  const day = save.day || 1; if (day === cardNightDay) return cardNight; cardNightDay = day; cardNight = new Map();
+  let on = CARD_SPOTS.filter((sp, t) => mates[sp.bank] && hash(day * 7919 + t * 104729, 31 + t) < 0.85); if (!on.length) on = [CARD_SPOTS[day % CARD_SPOTS.length]];   /* now and then a table stands empty, never both */
+  const seat = (k, sp, i) => cardNight.set(k, { sp, x: sp.x + CARD_SEATS[i][0], z: sp.z + CARD_SEATS[i][1], yaw: CARD_SEATS[i][2] });
+  on.forEach(sp => seat(sp.bank, sp, 0));
+  const keen = mates.filter(m => hash(day * 31 + m.k, 7) < (CARD_KEEN[m.name] || 0)).sort((a, b) => hash(day * 57 + a.k, 11) - hash(day * 57 + b.k, 11));
+  keen.slice(0, on.length * 2).forEach((m, n) => seat(m.k, on[n % on.length], 1 + (n / on.length | 0)));   /* dealt round the tables, so neither bank sits alone while the other has a crowd */
+  return cardNight;
+}
+const cardSeatOf = k => cardSeats().get(k) || null;
+const cardBank = sp => mates[sp.bank], cardsOn = sp => inCamp() && DAY.block === 'free' && !!cardBank(sp) && cardBank(sp).cards && cardBank(sp).mode === 'sit';
 function buildCards() {   // a plank across a packing case, a box to sit on at each place, a lantern, and the cards and small change of a game in progress
   const TIN = 0xb8b4a8, PAPER = 0xe9e2cc;
   for (const sp of CARD_SPOTS) { const { x, z } = sp;
