@@ -152,7 +152,8 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   return out;
 }
 const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < SKILL_MAX; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
-function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? [...save.carry, 'money'] : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
+function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? [...save.carry, 'money'] : sheetTab === 'men' ? rosterOrder() : []; }
+const RANK_ORDER = ['Sgt.', 'S/Sgt.', 'Cpl.', 'T/5', 'Pfc.', 'Pvt.'], rosterOrder = () => mates.map((m, i) => i).sort((a, b) => mates[a].squad - mates[b].squad || RANK_ORDER.indexOf(mates[a].name.split(' ')[0]) - RANK_ORDER.indexOf(mates[b].name.split(' ')[0]) || a - b);   // the platoon as a roster reads: by squad, and by rank within it
 function sheetMove(d) {   // up and down: through the list on the left, or, once a skill has been opened, through its Train button and its perks on the right
   if (sheetTab === 'skills' && SH.col === 1) { const k = SKILL_LIST.find(q => q.id === SH.skill), n = 1 + k.perks.length; SH.ri = (SH.ri + d + n) % n; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
   const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; sfx.uiMove(); drawSheet(); $('shLeft').querySelector('.pick.on')?.scrollIntoView({ block: 'nearest' }); }
@@ -190,7 +191,7 @@ function drawSheet() {
     if (SH.kit === 'money') R.append(el('h2', '', 'In your hand'), paper(el('h3', '', 'Money'), el('p', '', money(cash) + ' in your pocket. Only this can be spent or staked at cards.'), el('p', '', stash ? money(stash) + ' more is put away in your footlocker.' : 'Money can be put away in your footlocker, where it cannot be spent or lost.')));
     else R.append(el('h2', '', 'In your hand'), paper(el('h3', '', ITEMS[SH.kit][0]), el('p', '', ITEMS[SH.kit][1])));
   } else if (sheetTab === 'men') {
-    SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon. How the company is holding up, and what each man makes of you, will be kept here.'), el('h2', '', 'Your platoon')); mates.forEach((m, i) => { const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
+    SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon. How the company is holding up, and what each man makes of you, will be kept here.'), el('p', 'key', 'Your platoon: ' + mates.length + ' men.')); let sq = -1; rosterOrder().forEach(i => { const m = mates[i]; if (m.squad !== sq) { sq = m.squad; L.append(el('h2', '', SQUADS[sq])); } const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
     R.append(el('h2', '', 'The man'), paper(el('h3', '', mates[SH.mate].name), el('p', '', 'You do not know him yet. What he thinks of you, and what you learn about him, will be written here.')));
   } else {
     const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };

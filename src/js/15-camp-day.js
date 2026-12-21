@@ -106,19 +106,23 @@ function stepTo(m, x, z, dt, tol, base = 0) {
   return d - st <= tol;
 }
 function dayMate(m, dt) {
-  const k = m.k, b = DAY.block, n = mates.length, cols = n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;
+  const k = m.k, b = DAY.block, n = mates.length, cols = n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast
   if (m.asleep) { m.speed = 0; m.lift = 0; return; }
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
   if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
-  else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = 'aim'; }
+  else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = k < KNOWN ? 'aim' : k % 3 === 1 ? 'hips' : 'stand'; }
   else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
   else if (b === 'free') { const cs = cardSeatOf(k);   // off duty: a few sit down to cards at the tables out of doors, the rest stand about in their groups
     if (cs && !m.cards && !m.snap && DAY.t < 1081 + hash(k * 7, save.day || 1) * 14) { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = 'stand'; }   /* they do not all set off for the tables on the stroke of the call: each drifts over in his own time */
     else if (cs) { tx = cs.x; tz = cs.z; yaw = cs.yaw; md = 'sit'; m.cards = true; if (m.snap) m.task = 0; if (m.task == null) { m.task = 0; m.via = [...(m.via || []), ...cs.sp.via.map(q => q.slice())]; } }
     else { const [x, z, f] = roamSpot(k); tx = x; tz = z; yaw = f; md = k % 3 === 1 ? 'hips' : 'stand'; } }
+  else if (b === 'mess' && k >= 18) {   // the hall seats eighteen: the rest of the platoon wait their turn in a file along its south wall (a bigger hall, or sittings, is still to come)
+    const h = MESS.hall, i = k - 18; tx = h.x0 - 0.6 + i * 1.0; tz = h.z1 + 1.35; yaw = -Math.PI / 2; md = i % 4 === 2 ? 'hips' : 'stand';
+    if (m.task == null && !m.snap) { m.task = 9; const e4 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (e4[1] < h.z1 && e4[0] > h.x0 - 3) m.via = [...(m.via || []), [h.x0 - 2.7, Math.min(e4[1], h.z0 - 1.8)], [h.x0 - 2.7, h.z1 + 1.35]]; }   /* round the hall's west end, never through it */
+  }
   else if (b === 'mess') {   // through the serving line, then to his place on the bench
-    const table = MESS.tables[1 + (k / 6 | 0) % 2], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
+    const table = MESS.tables[k < KNOWN ? 1 + (k / 6 | 0) % 2 : 0], j = k % 6, sd = j & 1 ? 1 : -1, sz = MESS.seat0 + (j >> 1) * 1.9; m.aisle = table + sd * 1.5;
     if (m.snap) m.task = 2;
     if (m.task == null) { if (DAY.since < k * 0.9) { yaw = m.yaw; } else { m.task = 0; m.locked = false; const e2 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; const h = MESS.hall, round = e2[0] > h.x1 && e2[1] > h.z0 - 1 && e2[1] < h.z1 + 1 ? [[h.x1 + 2, h.z1 + 2.8]] : [], cnr = e2[0] > h.x0 - 2 ? [[h.x0 - 2.7, e2[1] < MESS.z ? h.z0 - 1.8 : h.z1 + 1.8]] : [];   /* from the east he goes round the hall, never through its wall */
       m.via = [...(m.via || []), ...(e2[0] < 30 ? [[38, 15]] : []), ...round, ...cnr, MESS.door[0].slice(), MESS.door[1].slice(), [MESS.door[1][0], MESS.north], [68.3, MESS.north]]; } }   /* a way already being walked (back in from the range) is finished first */

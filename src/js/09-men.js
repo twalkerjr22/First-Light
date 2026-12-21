@@ -89,6 +89,18 @@ function setFace(m, F) {   // paint this man's own skin sheet and hang it on him
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { inf[n] = (F.shape && F.shape[k]) || 0; });   // the cut of his face
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
+// Mercer's platoon at its real size: 35 men in a headquarters, two rifle squads of twelve and a 60 mm mortar squad of six (the February 1942 table for a parachute rifle platoon).
+// The first twelve (NAMES) are the men you come to know. The rest (PLATOON_MORE) have a name, a face, a rank and a squad, and say little.
+// Each row: name, the kit he is made in, complexion, hair, squad. Names are drafts for Troy to change.
+const SQUADS = ['Headquarters', '1st Squad', '2nd Squad', 'Mortar squad'];
+const SQUAD_OF = { 'Sgt. Whitlock': 0, 'T/5 Pruitt': 0, 'Cpl. Dunne': 1, 'Pfc. Marchetti': 1, 'Pvt. Hollis': 1, 'Pvt. Brennan': 1, 'Pvt. Oyler': 1, 'Pvt. Lindqvist': 2, 'Pvt. Castellano': 2, 'Pvt. Rudd': 2, 'Pfc. Novak': 2, 'Pvt. Avery': 2 };
+const PLATOON_MORE = [
+  ['T/5 Garrity', 'od2', 'light', 'brown', 0], ['Pvt. Weiss', 'od4', 'fair', 'dark', 0], ['Pvt. Tate', 'od8', 'sun', 'sandy', 0],
+  ['Sgt. Kessler', 'nco', 'light', 'blond', 1], ['Pfc. Halloran', 'od6', 'fair', 'brown', 1], ['Pvt. Bowers', 'od0', 'tan', 'brown', 1], ['Pvt. Kowalczyk', 'od2', 'fair', 'blond', 1], ['Pvt. Sutter', 'od9', 'sun', 'dark', 1], ['Pvt. Morales', 'od3', 'bronze', 'black', 1], ['Pvt. Fenn', 'od4', 'light', 'sandy', 1],
+  ['Sgt. Maddox', 'nco', 'tan', 'dark', 2], ['Cpl. Reyes', 'baines', 'olive', 'black', 2], ['Pfc. Driscoll', 'od6', 'fair', 'red', 2], ['Pvt. Yancey', 'od5', 'sun', 'brown', 2], ['Pvt. Petrakis', 'od1', 'olive', 'black', 2], ['Pvt. Ames', 'od8', 'light', 'brown', 2], ['Pvt. Coates', 'od7', 'gold', 'dark', 2],
+  ['Sgt. Dobbs', 'nco', 'sun', 'brown', 3], ['Cpl. Vance', 'baines', 'light', 'dark', 3], ['Pfc. Abbott', 'od2', 'fair', 'sandy', 3], ['Pvt. Zielinski', 'od4', 'light', 'blond', 3], ['Pvt. Harlan', 'od3', 'tan', 'black', 3], ['Pvt. Mabry', 'od7', 'gold', 'brown', 3],
+];
+const KNOWN = 12;   // how many of the platoon are the known men; they keep the places they always had in every scene
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
 function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 function makeMan(look, x, z, yaw, mode, ctrl) {
@@ -157,12 +169,12 @@ const watch = (s, dt) => { const dx = player.x - s.x, dz = player.z - s.z, near 
 // the captain walks to each event, briefs the platoon and shows how it is done
 const capt = { path: [], speed: 5.6, go(pts, speed = 5.6) { capt.path = pts.map(p => p.slice()); capt.speed = speed; }, idle: () => capt.path.length === 0 };
 const LANE_OFF = [2.5, -2, 4.2, -3.6, 6, -5.2, 7.6, -6.8, 9.2, -8.4, 10.8, -10];
-const STATION = k => [38 + (k % 6) * 1.5, CZ + 8.4 + (k / 6 | 0) * 1.5], rangeSlot = k => [RXO - 45.4, RZ + (k < 6 ? -(k + 1) : k - 5) * 2.15];
+const STATION = k => [38 + (k % 6) * 1.5, CZ + 8.4 + (k / 6 | 0) * 1.5], rangeSlot = k => k < KNOWN ? [RXO - 45.4, RZ + (k < 6 ? -(k + 1) : k - 5) * 2.15] : [RXO - 39.4 + ((k - KNOWN) / 12 | 0) * 1.4, RZ + ((k - KNOWN) % 12 - 5.5) * 1.25];   // twelve places on the firing line; the rest of the platoon wait their relay in two ranks behind it
 // the way to the rifle range from anywhere in camp: along the north verge of the main street, out by the west gate, and round to the right
 const fromRange = () => [[RXO - 40.5, 3], [-124.5, 16.5], [-119, 19.2], [-106, 17]];
 const toRange = s => { const P = []; if (s.x > 40 && s.z < 2) P.push([44, CZ + 7.8]); if (s.x > -106) P.push([clamp(s.x, -100, 38), 16], [-108, 16]); if (s.x > -121) P.push([-119, 19.2], [-124.5, 16.5]); P.push([RXO - 40.5, 3]); return P; };
-const ROAM = [[-10, -26.5], [30, -9], [-13, 27.4]];
-const roamSpot = k => { const c = ROAM[k % 3], a = (k / 3 | 0) * 1.571 + (k % 3) * 0.7; return [c[0] + Math.sin(a) * 1.35, c[1] + Math.cos(a) * 1.35, Math.atan2(-Math.sin(a), -Math.cos(a))]; };
+const ROAM = [[-10, -26.5], [30, -9], [-13, 27.4]], ROAM_MORE = [[31, 30], [5.5, 26.6], [30.5, 47], [17, -14], [0, 50.5], [14, 26.8]];   // where the men stand about off duty: the known men's three groups, and six more for the rest of the platoon
+const roamSpot = k => { const c = k < KNOWN ? ROAM[k % 3] : ROAM_MORE[(k - KNOWN) % 6], a = k < KNOWN ? (k / 3 | 0) * 1.571 + (k % 3) * 0.7 : ((k - KNOWN) / 6 | 0) * 1.571 + ((k - KNOWN) % 6) * 0.5; return [c[0] + Math.sin(a) * 1.35, c[1] + Math.cos(a) * 1.35, Math.atan2(-Math.sin(a), -Math.cos(a))]; };
 function squadMode(m) { squadState = m; if (m === 'gate') mates.forEach(q => { q.s = -(2.4 + q.row * 1.9); q.v = 0; q.dir = 1; q.path = null; lineAt(q.s, tp); q.x = tp.x - tp.dz * q.lat; q.z = tp.z + tp.dx * q.lat; q.yaw = Math.PI; q.lift = 0; }); }
 function placeRoam() { mates.forEach((q, k) => { const [x, z, f] = roamSpot(k); Object.assign(q, { x, z, yaw: f, face: f, path: null, rest: k % 3 === 1 ? 'hips' : 'stand', lift: 0, v: 0, speed: 0 }); }); }
 function mateRun(m, dt) {   // on the mountain: keep station on the lieutenant, the front pair beside him, the rest close behind (and leading him home on the way down)
@@ -175,7 +187,7 @@ function mateCtrl(m, dt) {
   const st = game.stage, k = m.k; m.aim = false;
   if (st === 'roam' && game.started) return dayMate(m, dt);   // in camp the platoon lives by the clock
   if (st === 'run' && squadState !== 'hold') return mateRun(m, dt);
-  if (st === 'course' && game.cp >= 1) {   // on the course with you: each man holds a place ahead of or behind you and takes every obstacle
+  if (st === 'course' && game.cp >= 1 && !m.extra) {   // on the course with you (the rest of the platoon stand by at the start and take it after): each man holds a place ahead of or behind you and takes every obstacle
     m.path = null; const lz = CZ + [-2.3, -0.8, 0.8, 2.3][k % 4], xt = clamp(player.x + LANE_OFF[k], 46, 148.6 + (k % 6) * 1.3);
     if (m.x < 49.8) { const tx = Math.min(Math.max(xt, m.x), 50), dx = tx - m.x, dz = lz - m.z, dist = Math.hypot(dx, dz); if (dist > 0.15 && xt > 47) { const step = Math.min(dist, 5.8 * dt); m.x += dx / dist * step; m.z += dz / dist * step; m.yaw = Math.atan2(dx, dz); m.mode = 'run'; m.speed = 5.8; } else { m.mode = 'stand'; m.speed = 0; } m.lift = 0; }
     else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }
@@ -206,6 +218,10 @@ function buildMen() {
   if (hi) { makeMan('od3', RXO - 40.5, -24.5, Math.PI / 2, 'stand'); makeMan('od8', RXO - 41.4, -25.6, 1.2, 'hips'); makeMan('od5', -78.5, 37, 2.4, 'stand'); makeMan('od6', -79.6, 36.2, -0.6, 'hips'); }
   makeMan('pt0', 71.1, MESS.z - 1.3, -Math.PI / 2, 'stand'); if (hi) makeMan('pt2', 71.1, MESS.z + 1.0, -Math.PI / 2, 'hips');   // the cooks behind the serving line
   if (LOOK) lookBuild();
+  mates.forEach(m => { m.squad = SQUAD_OF[m.name] ?? 1; });
+  // the rest of the platoon, made last so that nobody else in camp changes his face
+  PLATOON_MORE.forEach(([name, look, skin, hair, squad]) => { const m = makeMan(look, 0, 0, 0, 'stand', mateCtrl), k = mates.length; m.name = name; setFace(m, { ...manFace(m.L, m.i), skin: SK[skin], hair: HR[hair] }); Object.assign(m, { mate: true, extra: true, squad, k, row: k >> 1, lat: (k & 1 ? 1 : -1) * 0.85, s: 0, v: 0, dir: 1, path: null }); mates.push(m); });
+  placeRoam();
   for (const m of men) if (!m.mate && !m.keep) m.amb = true;   // everyone but your own platoon turns in at lights out and is simply gone until reveille
   buildSleepers(mates.length); mealBuild();
   stats.men = men.length;
