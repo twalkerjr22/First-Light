@@ -87,7 +87,7 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 #cgMsg{min-height:2.6em;font-size:13px;margin:10px 0 2px}#cgCash{font-size:12px;color:var(--dim);margin:0 0 6px}#cgBets button{margin:2px 3px;padding:6px 12px;font-size:12px}#cgBets button:disabled{opacity:.5}#cards button{margin:8px 3px 2px;padding:10px 14px;font-size:13px}
 #chMoney{font-size:12.5px;text-align:left;color:var(--amber);margin:4px 0 0}
 
-#kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}
+#kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}body:not(.touch) #kitB{display:none}   /* with a keyboard or a controller it is a key, not a button on the screen */
 @media (orientation:portrait){#kitB{top:186px;right:22px}}
 @media (orientation:landscape) and (max-height:560px){#kitB{top:44px;right:120px;padding:6px 10px;font-size:10px}}
 #chest.kit .cols{grid-template-columns:1fr}#chest.kit #chInCol{display:none}#chest.kit .items button{display:none}#chest.kit .card{max-width:420px}
