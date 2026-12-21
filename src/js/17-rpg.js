@@ -10,38 +10,81 @@ const SPIRIT_BANDS = [   // from, name, what it does to stamina coming back, wha
 ];
 const spiritBand = () => { rpgDay(); return SPIRIT_BANDS.find(b => save.spirit >= b[0]); };
 // Wording rule (Troy): say what the player gets, in plain words and with the number. No soldier's or shooter's jargon: most players have never been in the Army.
-// The skills: three branches of four, three levels each, bought with skill points and never given automatically. A skill is an edge, never a gate, and none of them
-// changes how much damage is taken or dealt. A skill whose part of the game is not built yet is shown, with what it waits for, and cannot be bought.
+// The skills: three branches of four, five levels each, bought with skill points and never given automatically. Every level gives a small fixed gain and one perk,
+// which the player chooses from the skill's own list; a perk opens at level 1, 3 or 5, and with five picks from eight nobody has them all. A skill is an edge, never a
+// gate, and nothing here changes how much damage is taken or dealt. A skill whose part of the game is not built yet is shown, with what it waits for, and cannot be bought.
+// Each skill: id, name, what it is, what n levels give (a phrase that follows "Every level:"), what it waits for, and its perks as [id, level that opens it, name, what you get].
+const SKILL_MAX = 5;
 const SKILLS = [
   ['Rifleman', [
-    ['marksman', 'Marksman', 'Your shots are more accurate.', ['Your shots are 15% more accurate.', 'Your shots are 30% more accurate.', 'Your shots are 45% more accurate.'], null],
-    ['quick', 'Quick hands', 'You reload faster and aim faster.', ['Reload 12% faster. Aim 25% faster.', 'Reload 24% faster. Aim 50% faster.', 'Reload 36% faster. Aim 75% faster.'], null],
-    ['grenadier', 'Grenadier', 'Your throws go farther and land truer.', [], 'grenades'],
-    ['cool', 'Cool head', 'You are pinned for less time, and your sight steadies sooner after a near miss.', [], 'the first firefight'],
+    ['marksman', 'Marksman', 'Your shots are more accurate.', n => 'your shots are ' + 5 * n + '% more accurate', null, [
+      ['hip', 1, 'From the hip', 'Shots fired without aiming are 30% more accurate.'],
+      ['move', 1, 'On the move', 'Shots fired while moving are 50% more accurate.'],
+      ['kneel', 1, 'Kneeling shot', 'Shots fired while crouched are 25% more accurate.'],
+      ['first', 3, 'First shot', 'The first shot after a reload is 30% more accurate.'],
+      ['grip', 3, 'Firm grip', 'The rifle jumps 40% less when you fire, so your next shot is on target sooner.'],
+      ['patient', 3, 'Take your time', 'Aim for 2 seconds before firing and that shot is 35% more accurate.'],
+      ['eye', 5, 'Sharp eye', 'Aiming zooms in 30% closer.'],
+      ['hold', 5, 'Hold your breath', 'While aiming, hold the run button and your shots are 50% more accurate. It uses stamina.'],
+    ]],
+    ['quick', 'Quick hands', 'You reload faster.', n => 'you reload ' + 6 * n + '% faster', null, [
+      ['snap', 1, 'Snap aim', 'You aim 50% faster.'],
+      ['swig', 1, 'Quick swig', 'A drink from your canteen takes half the time.'],
+      ['ready', 1, 'Clip ready', 'When the rifle runs empty you start reloading at once, with no pause.'],
+      ['empty', 3, 'Empty reload', 'Reloading an empty rifle is 30% faster.'],
+      ['topup', 3, 'Top up', 'Reloading before the rifle is empty is 30% faster.'],
+      ['trigger', 3, 'Quick trigger', 'You can fire 20% faster.'],
+      ['eyes', 5, 'Eyes on target', 'You keep aiming while you reload.'],
+      ['aimwalk', 5, 'Aim and walk', 'You move 50% faster while aiming.'],
+    ]],
+    ['grenadier', 'Grenadier', 'Your throws go farther and land closer to where you aim.', null, 'grenades', []],
+    ['cool', 'Cool head', 'Enemy fire rattles you for less time.', null, 'the first firefight', []],
   ]],
   ['Paratrooper', [
-    ['endurance', 'Endurance', 'You can run for longer and catch your breath faster.', ['8 more stamina. It refills 5% faster.', '16 more stamina. It refills 10% faster.', '24 more stamina. It refills 15% faster.'], null],
-    ['fieldcraft', 'Fieldcraft', 'You are quieter and harder to spot, and you dig in faster.', [], 'fighting in the field'],
-    ['firstaid', 'First aid', 'You bandage faster and surer, and can keep a man alive until the medic reaches him.', [], 'wounds and bandages'],
-    ['jump', 'Jump training', 'You land nearer your mark, on your feet, with your kit.', [], 'jump school'],
+    ['endurance', 'Endurance', 'You can run for longer.', n => 'you have ' + 6 * n + ' more stamina', null, [
+      ['legs', 1, 'Long legs', 'Running uses 15% less stamina.'],
+      ['wind', 1, 'Second wind', 'After you stop running, your stamina starts refilling twice as soon.'],
+      ['deep', 1, 'Deep drink', 'Each drink from your canteen gives 30% more stamina.'],
+      ['hills', 3, 'Hill legs', 'Hills slow you down half as much.'],
+      ['still', 3, 'Catch your breath', 'Stamina refills 40% faster while you stand still.'],
+      ['hard', 3, 'Hard to wear down', 'A missed meal or a night without sleep lowers your Spirit half as much.'],
+      ['push', 5, 'Push through', 'With no stamina left, you can keep running twice as long before you collapse.'],
+      ['up', 5, 'Back on your feet', 'If you collapse, you get up twice as fast and with more stamina.'],
+    ]],
+    ['fieldcraft', 'Fieldcraft', 'You are quieter and harder to spot, and you dig in faster.', null, 'fighting in the field', []],
+    ['firstaid', 'First aid', 'You bandage faster, and can keep a man alive until the medic reaches him.', null, 'wounds and bandages', []],
+    ['jump', 'Jump training', 'You land closer to where you meant to, on your feet, with your kit.', null, 'jump school', []],
   ]],
   ['Leader', [
-    ['voice', 'Command voice', 'Your orders carry farther and are acted on sooner.', [], 'the order wheel'],
-    ['presence', 'Steady presence', 'Men near you hold under fire, and their morale drains more slowly.', [], 'the order wheel'],
-    ['tactician', 'Tactician', 'Better orders: covering fire that pins harder, a true flank, moving by bounds.', [], 'the order wheel'],
-    ['know', 'Know your men', 'Their trust grows faster, and a comfort you share lifts the platoon more.', [], 'the trust of the men'],
+    ['voice', 'Command voice', 'Your men hear your orders from farther away and act on them sooner.', null, 'giving orders', []],
+    ['presence', 'Steady presence', 'Men near you stay and fight under fire.', null, 'giving orders', []],
+    ['tactician', 'Tactician', 'You can give better orders.', null, 'giving orders', []],
+    ['know', 'Know your men', 'Your men come to trust you faster.', null, 'the trust of the men', []],
   ]],
-], SKILL_LIST = SKILLS.flatMap(b => b[1].map(k => ({ id: k[0], name: k[1], what: k[2], levels: k[3], waits: k[4], branch: b[0] })));
-const skill = id => (save.skills && save.skills[id]) || 0;
-const spiritRegen = () => spiritBand()[2] * (1 + 0.05 * skill('endurance')), aimMul = () => (1 - 0.15 * skill('marksman')) * (2 - spiritBand()[2]), reloadMul = () => 1 - 0.12 * skill('quick');   /* aim also follows Spirit: steadier in high spirits, shakier in low */
+], SKILL_LIST = SKILLS.flatMap(b => b[1].map(k => ({ id: k[0], name: k[1], what: k[2], gain: k[3], waits: k[4], perks: k[5], branch: b[0] })));
+const skill = id => (save.skills && save.skills[id]) || 0, perksOf = id => (save.perks && save.perks[id]) || [];
+const perk = id => { const P = save.perks; if (P) for (const k in P) if (P[k].includes(id)) return true; return false; };
+const picksLeft = id => Math.max(0, skill(id) - perksOf(id).length);   /* one perk for every level trained */
+const picksOpen = id => { const k = SKILL_LIST.find(q => q.id === id); return !k || k.waits ? 0 : Math.min(picksLeft(id), k.perks.filter(q => q[1] <= skill(id) && !perk(q[0])).length); };
+const picksWaiting = () => SKILL_LIST.reduce((n, k) => n + picksOpen(k.id), 0);
+// What the skills and perks do. Each is one factor in a sum that already existed, so nothing is hidden and nothing stacks in a way the page does not say.
+const spiritRegen = () => spiritBand()[2], aimMul = () => (1 - 0.05 * skill('marksman')) * (2 - spiritBand()[2]);   /* aim also follows Spirit: steadier in high spirits, shakier in low */
+const reloadMul = () => (1 - 0.06 * skill('quick')) * (perk(game.clip === 0 ? 'empty' : 'topup') ? 0.7 : 1);
+function shotMul() { const p = player;   // called for a shot before the round leaves the clip
+  return (game.ads < 0.5 && perk('hip') ? 0.7 : 1) * (Math.hypot(p.vx, p.vz) > 1 && perk('move') ? 0.5 : 1) * (p.crouch && perk('kneel') ? 0.75 : 1) * (game.clip === 8 && perk('first') ? 0.7 : 1) * (game.aimT >= 2 && perk('patient') ? 0.65 : 1) * (game.breath ? 0.5 : 1); }
 function skillBuy(id) {   // one point, one level. It cannot be undone, so the screen asks twice
-  const k = SKILL_LIST.find(q => q.id === id); if (!k || k.waits || save.sp < 1 || skill(id) >= 3) return false;
-  if (!save.skills) save.skills = {}; save.skills[id] = skill(id) + 1; save.sp--; if (id === 'endurance') { player.maxSt += 8; save.maxSt = player.maxSt; } persist(); sfx.point(); return true;
+  const k = SKILL_LIST.find(q => q.id === id); if (!k || k.waits || save.sp < 1 || skill(id) >= SKILL_MAX) return false;
+  if (!save.skills) save.skills = {}; save.skills[id] = skill(id) + 1; save.sp--; if (id === 'endurance') { player.maxSt += 6; save.maxSt = player.maxSt; } persist(); sfx.point(); return true;
+}
+function perkPick(id, pid) {   // one perk for each level trained, from those the level has opened. It cannot be undone either
+  const k = SKILL_LIST.find(q => q.id === id), q = k && k.perks.find(r => r[0] === pid); if (!q || k.waits || perk(pid) || q[1] > skill(id) || !picksLeft(id)) return false;
+  if (!save.perks) save.perks = {}; (save.perks[id] = perksOf(id).slice()).push(pid); persist(); sfx.stamp(); return true;
 }
 function rpgDay() {   // the day's account: what moved Spirit and experience, and what has already paid today
   if (typeof save.spirit !== 'number' || isNaN(save.spirit)) save.spirit = 60; if (typeof save.xp !== 'number') save.xp = 0; if (typeof save.sp !== 'number') save.sp = 0;   /* a save from before any of this existed starts steady */
   if (!save.today || save.today.day !== (save.day || 1)) { if (save.today) save.spirit += (55 - save.spirit) * 0.15;   /* overnight it drifts a little way back toward the middle, so one bad day is never a spiral */
     save.today = { day: save.day || 1, log: [], paid: {} }; }
+  if (save.rpgV !== 2) { const e = skill('endurance'); if (e && save.maxSt) { save.maxSt -= 2 * e; if (player.maxSt > save.maxSt) player.maxSt = save.maxSt; } save.rpgV = 2; }   /* a level of Endurance used to give 8 stamina and now gives 6 */
   return save.today;
 }
 Object.assign(sfx, {
@@ -49,12 +92,15 @@ Object.assign(sfx, {
   sink() { tone(330, 0.3, 0.08, 'sine', 0, 262); },
   xp() { for (let i = 0; i < 5; i++) tone(620 + i * 70, 0.07, 0.05, 'triangle', i * 0.07); },
   point() { tone(523, 0.16, 0.13, 'triangle'); tone(659, 0.16, 0.13, 'triangle', 0.15); tone(784, 0.16, 0.13, 'triangle', 0.3); tone(1047, 0.5, 0.14, 'triangle', 0.45); },
+  stamp() { burst(170, 1, 0.09, 0.4, 'lowpass'); tone(92, 0.1, 0.2, 'sine'); tone(659, 0.14, 0.08, 'triangle', 0.1); tone(880, 0.3, 0.08, 'triangle', 0.2); },   /* a rubber stamp coming down, then a small lift */
+  inhale() { burst(1100, 0.7, 0.4, 0.07, 'bandpass'); },
 });
 let noteT = 0, awardT = 0;
 function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
 function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
 function spirit(delta, why, key) {   // a comfort or a hardship. With a key it counts once a day
   const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
+  if (delta < 0 && perk('hard') && /meal|sleep/i.test(why)) delta = Math.round(delta / 2);
   const was = spiritBand()[1]; save.spirit = clamp(save.spirit + delta, 0, 100); T.log.push([why, delta, 0, hhmm(DAY.t)]); persist(); const now = spiritBand()[1];
   rpgNote(why + ' \u00B7 Spirit ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); spiritHud();
 }
@@ -74,7 +120,7 @@ function rpgTick(dt) { if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.o
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
 // marks everything it owns. The left board holds what the page is about; the right board holds what you have picked out or what follows from it.
 LOOKS.mercer = { seed: 41, cap: true, web: false, rank: 'none', uni: { jacket: 0xa3956a, trousers: 0x8c7d70, skin: SK.light, hair: HR.brown, patch: 0x9a8a6e }, eye: '#4a3a2a', face: { brow: 6.5, mouth: 21 } };
-const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0 }; let sheetTab = 'you';
+const SHEET_TABS = [['you', 'You'], ['skills', 'Skills'], ['kit', 'Kit'], ['men', 'The men'], ['record', 'Record']], SH = { scene: null, cam: null, man: null, yaw: 0.4, drag: null, last: 0, kit: null, mate: 0, skill: 'marksman', sure: 0, col: 0, ri: 0, drawn: '' }; let sheetTab = 'you';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function sheetStage() {   // the place he stands: a dark canvas backdrop, a patch of floor, a warm light from the front and a cool one behind
   if (SH.scene) return; const sc = SH.scene = new THREE.Scene(); sc.background = new THREE.Color(0x23261c);
@@ -97,13 +143,20 @@ function sheetStates() {   // every state shows three things: what caused it, wh
   if (b[1] === 'Low spirits' || b[1] === 'Worn out') out.push([b[1], 'Hardship without comfort: missed meals, no sleep.', b[4], 'A hot meal, a shower, a night of sleep, a game of cards.']);
   return out;
 }
-const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < 3; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
+const chevrons = (n, cls) => { const w = el('span', 'chev ' + (cls || '')); for (let i = 0; i < SKILL_MAX; i++) w.append(el('i', i < n ? 'on' : '')); return w; };   // a level is a stripe, as on a sleeve
 function sheetList() { return sheetTab === 'skills' ? SKILL_LIST.map(k => k.id) : sheetTab === 'kit' ? [...save.carry, 'money'] : sheetTab === 'men' ? mates.map((m, i) => i) : []; }
-function sheetMove(d) { const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); }
-function sheetAct() { if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits || save.sp < 1 || skill(k.id) >= 3) return; if (SH.sure !== k.id) { SH.sure = k.id; return drawSheet(); } SH.sure = 0; skillBuy(k.id); drawSheet(); }
+function sheetMove(d) {   // up and down: through the list on the left, or, once a skill has been opened, through its Train button and its perks on the right
+  if (sheetTab === 'skills' && SH.col === 1) { const k = SKILL_LIST.find(q => q.id === SH.skill), n = 1 + k.perks.length; SH.ri = (SH.ri + d + n) % n; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
+  const list = sheetList(); if (!list.length) return; const key = sheetTab === 'skills' ? 'skill' : sheetTab === 'kit' ? 'kit' : 'mate', i = Math.max(0, list.indexOf(SH[key])); SH[key] = list[(i + d + list.length) % list.length]; SH.sure = 0; drawSheet(); $('shLeft').querySelector('.pick.on')?.scrollIntoView({ block: 'nearest' }); }
+function sheetAct() {   // on a skill: open it. On its Train button or one of its perks: the first press asks, the second does it, because neither can be undone
+  if (sheetTab !== 'skills') return; const k = SKILL_LIST.find(q => q.id === SH.skill); if (!k || k.waits) return; const lv = skill(k.id);
+  if (SH.col !== 1) { const first = k.perks.findIndex(q => !perk(q[0]) && q[1] <= lv); SH.col = 1; SH.ri = picksLeft(k.id) && first >= 0 ? first + 1 : 0; SH.sure = 0; drawSheet(); $('shRight').querySelector('.at')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (SH.ri === 0) { if (save.sp < 1 || lv >= SKILL_MAX) return; if (SH.sure !== 'train') { SH.sure = 'train'; return drawSheet(); } SH.sure = 0; skillBuy(k.id); return drawSheet(); }
+  const q = k.perks[SH.ri - 1]; if (!q || perk(q[0]) || q[1] > lv || !picksLeft(k.id)) { SH.sure = 0; return drawSheet(); } if (SH.sure !== q[0]) { SH.sure = q[0]; return drawSheet(); } SH.sure = 0; perkPick(k.id, q[0]); drawSheet(); }
+function sheetBack() { if (sheetTab === 'skills' && SH.col === 1) { SH.col = 0; SH.sure = 0; drawSheet(); } else closeSheet(); }   // back out of a skill first, then out of the screen
 function drawSheet() {
-  const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'); tabs.textContent = ''; L.textContent = ''; R.textContent = '';
-  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && save.sp > 0) t.append(el('em', '', String(save.sp))); t.onclick = () => { sheetTab = id; SH.sure = 0; drawSheet(); }; tabs.append(t); }
+  const tabs = $('shTabs'), L = $('shLeft'), R = $('shRight'), sl = L.scrollTop, sr = R.scrollTop, what = sheetTab + (sheetTab === 'skills' ? SH.skill : ''), todo = save.sp + picksWaiting(); tabs.textContent = ''; L.textContent = ''; R.textContent = '';   /* redrawing must not throw a scrolled board back to its top */
+  for (const [id, name] of SHEET_TABS) { const t = el('button', id === sheetTab ? 'on' : '', name); if (id === 'skills' && todo > 0) t.append(el('em', '', String(todo))); t.onclick = () => { sheetTab = id; SH.sure = 0; SH.col = 0; drawSheet(); }; tabs.append(t); }
   const b = spiritBand(), T = rpgDay(), row = (k, v, cls) => { const r = el('div', 'row'); r.append(el('span', '', k), el('b', cls || '', v)); return r; }, paper = (...kids) => { const c = el('div', 'paper'); c.append(...kids); return c; };
   if (sheetTab === 'you') {
     L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
@@ -112,13 +165,17 @@ function drawSheet() {
     R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
     for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
   } else if (sheetTab === 'skills') {
-    L.append(row('Skill points to spend', String(save.sp), 'brass'), el('p', 'key', 'Each skill has three levels, shown as three stripes. A brass stripe is a level you have trained.'));
-    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const r = el('button', 'pick skill' + (k[0] === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')); const have = el('span', 'lv', skill(k[0]) ? 'Level ' + skill(k[0]) : ''), end = el('span', 'end'); end.append(have, chevrons(skill(k[0]))); r.append(el('span', '', k[1]), end); r.onclick = () => { SH.skill = k[0]; SH.sure = 0; drawSheet(); }; L.append(r); } }
-    const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)); R.append(el('h2', '', 'The skill'), card);
-    if (k.waits) card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.'));
-    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', lv ? 'Level ' + lv + ' of 3' : 'Not trained yet'), chevrons(lv, 'ink')); card.append(lvRow); k.levels.forEach((t, n) => { const r = el('div', 'line lv' + (n < lv ? ' have' : n === lv ? ' next' : '')); r.append(el('span', 'at', String(n + 1)), el('span', '', t), el('b', '', n < lv ? 'Trained' : n === lv ? 'Next' : '')); card.append(r); });
-      const can = lv < 3 && save.sp > 0, btn = el('button', 'train', lv >= 3 ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === k.id ? 'Press again to spend 1 skill point' : 'Train ' + k.name + ' to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = sheetAct; R.append(btn);
-      if (lv < 3 && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.')); }
+    L.append(row('Skill points to spend', String(save.sp), 'brass'), el('p', 'key', 'Each skill has five levels, shown as five stripes. Every level makes you better at it and lets you choose one perk.'));
+    for (const [branch, list] of SKILLS) { L.append(el('h2', '', branch)); for (const k of list) { const id = k[0], r = el('button', 'pick skill' + (id === SH.skill ? ' on' : '') + (k[4] ? ' wait' : '')), end = el('span', 'end'), due = picksOpen(id); if (due) end.append(el('em', 'due', String(due))); end.append(chevrons(skill(id))); r.append(el('span', '', k[1]), end); r.onclick = () => { SH.skill = id; SH.col = 0; SH.sure = 0; drawSheet(); }; L.append(r); } }
+    const k = SKILL_LIST.find(q => q.id === SH.skill), lv = skill(k.id), card = paper(el('h3', '', k.name), el('p', 'sub', k.branch), el('p', '', k.what)), again = TOUCH ? 'Tap again' : 'Press again'; R.append(el('h2', '', 'The skill'), card);
+    if (k.waits) { SH.col = 0; card.append(el('p', 'cure', 'Not open yet. It opens with ' + k.waits + '.')); }
+    else { const lvRow = el('div', 'line'); lvRow.append(el('span', '', lv ? 'Level ' + lv + ' of ' + SKILL_MAX : 'Not trained yet'), chevrons(lv, 'ink')); card.append(lvRow, el('p', '', 'Every level: ' + k.gain(1) + ', and you choose one perk.')); if (lv) card.append(el('p', 'cure', 'So far: ' + k.gain(lv) + '.'));
+      const can = lv < SKILL_MAX && save.sp > 0, btn = el('button', 'train' + (SH.col === 1 && SH.ri === 0 ? ' at' : ''), lv >= SKILL_MAX ? 'Fully trained' : !save.sp ? 'No skill points to spend' : SH.sure === 'train' ? again + ' to spend 1 skill point' : 'Train to level ' + (lv + 1)); btn.disabled = !can; btn.onclick = () => { SH.col = 1; SH.ri = 0; sheetAct(); }; R.append(btn);
+      if (lv < SKILL_MAX && !save.sp) R.append(el('p', '', 'A full bar of experience makes a skill point.')); else if (can) R.append(el('p', '', 'Costs 1 skill point. It cannot be undone.'));
+      const left = picksLeft(k.id), open = picksOpen(k.id), list = paper(); list.classList.add('perks'); R.append(el('h2', '', 'Perks'), row('Perks to choose', String(open), open ? 'brass' : ''));
+      k.perks.forEach(([pid, need, name, what], i) => { const have = perk(pid), locked = lv < need, pickable = !have && !locked && left > 0, b2 = el('button', 'perk' + (have ? ' have' : locked ? ' locked' : pickable ? ' can' : '') + (SH.col === 1 && SH.ri === i + 1 ? ' at' : ''));
+        b2.append(el('i', 'box'), el('b', '', name), el('em', '', have ? 'Chosen' : locked ? 'Level ' + need : pickable ? (SH.sure === pid ? again : 'Choose') : ''), el('span', '', what)); b2.onclick = () => { SH.col = 1; SH.ri = i + 1; sheetAct(); }; list.append(b2); });
+      R.append(list, el('p', '', !lv ? 'Train the skill to choose your first perk.' : open ? 'A perk cannot be changed once it is chosen.' : lv < SKILL_MAX ? 'Train another level to choose another perk.' : 'You have chosen all five of your perks.')); }
   } else if (sheetTab === 'kit') {
     const things = [...save.carry, 'money'], cash = save.cash || 0, stash = save.stash || 0; if (!things.includes(SH.kit)) SH.kit = things[0]; L.append(el('h2', '', 'Inventory'));
     for (const id of things) { const r = el('button', 'pick' + (id === SH.kit ? ' on' : '')); r.append(el('span', '', id === 'money' ? 'Money' : ITEMS[id][0])); if (id === 'money') r.append(el('span', 'lv', money(cash))); r.onclick = () => { SH.kit = id; drawSheet(); }; L.append(r); }
@@ -132,9 +189,10 @@ function drawSheet() {
     L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
     R.append(el('h2', '', 'Training'), paper(line('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), line('Mountain runs', String(save.runs || 0))), el('h2', '', 'With the men'), paper(line('Meals taken with them', String(save.meals || 0)), line('Meals missed', String(save.missedMeals || 0))));
   }
+  L.scrollTop = sl; R.scrollTop = what === SH.drawn ? sr : 0; SH.drawn = what;
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; SH.col = 0; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
 function closeSheet() { if (mode !== 'sheet') return; $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
-function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; drawSheet(); }
+function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; SH.col = 0; drawSheet(); }
 { const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
 $('shClose').onclick = closeSheet; $('kitB').onclick = () => openSheet(); rpgDay(); spiritHud(); rpgMark();

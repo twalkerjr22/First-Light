@@ -136,4 +136,16 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 @media (orientation:portrait){#sheet{grid-template-columns:1fr;grid-template-rows:auto 34vh auto auto;overflow-y:auto}#shMid{grid-row:2}#shLeft,#shRight{border:0;border-top:3px solid #171a10;overflow:visible}#shTabs button{font-size:14px;padding:9px 9px 7px}}
 @media (max-height:520px){#shPlate{bottom:6px;padding:4px 10px 3px}#shPlate b{font-size:12px}#shPlate span{font-size:10px}#sheet .board{padding:16px 18px 20px}#sheet h2{font-size:20px;margin:20px 0 10px}#shTabs button{font-size:15px;padding:8px 13px 6px}#shTop{padding-top:8px}}
 body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
-#sheet p.key{font-size:13px;color:var(--khaki);margin:10px 0 0}#sheet .pick .end{display:inline-flex;align-items:center;gap:10px;flex:none}#sheet .pick .lv{font-size:12px;font-weight:400;color:var(--khaki)}
+#sheet p.key{font-size:13px;color:var(--khaki);margin:10px 0 0}
+#sheet .pick .chev{gap:2px}#sheet .pick .chev i{width:13px;height:8px}#sheet .pick .due{font-style:normal;font-size:12px;font-weight:700;color:#23271a;background:var(--brass);border-radius:50%;width:18px;height:18px;line-height:19px;text-align:center}
+#sheet h2+.row{margin-top:0}#sheet .train.at{box-shadow:0 0 0 2px var(--od),0 0 0 4px var(--paint)}
+#sheet .paper.perks{padding:3px 0;transform:none}
+#sheet .perk{display:grid;grid-template-columns:auto 1fr auto;gap:9px 11px;align-items:start;width:100%;margin:0;border:0;border-bottom:1px solid rgba(43,38,25,.2);border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;text-transform:none;letter-spacing:0;padding:10px 14px 9px;cursor:default}
+#sheet .perk:last-child{border-bottom:0}#sheet .perk .box{box-sizing:border-box;width:14px;height:14px;border:2px solid var(--ink);margin-top:3px}
+#sheet .perk.have .box{background:linear-gradient(45deg,transparent 40%,var(--ink) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--ink) 40% 60%,transparent 60%)}
+#sheet .perk b{font-weight:700}#sheet .perk>span{grid-column:2/-1;font-size:13.5px;line-height:1.35;margin-top:-7px}
+#sheet .perk em{font-style:normal;font-size:12px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;margin-top:2px;color:#6a6048}
+#sheet .perk.locked{color:#857a5d}#sheet .perk.locked .box{border-color:#857a5d}#sheet .perk.locked em{color:#857a5d}
+#sheet .perk.can{cursor:pointer}#sheet .perk.can em{color:var(--grease);border:2px solid var(--grease);padding:2px 7px 0;transform:rotate(-2deg)}
+#sheet .perk.can:hover,#sheet .perk.at{background:rgba(43,38,25,.1)}#sheet .perk.at{box-shadow:inset 4px 0 0 var(--ink)}#sheet .perk:disabled{opacity:1}
+#perkV{margin-top:3px;color:var(--amber)!important}#sheet .pick .end{display:inline-flex;align-items:center;gap:10px;flex:none}#sheet .pick .lv{font-size:12px;font-weight:400;color:var(--khaki)}

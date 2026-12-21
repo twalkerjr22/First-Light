@@ -52,21 +52,22 @@ function update(dt) {
     if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;
     const sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), dx = fx * cs - fz * sn, dz = -fx * sn - fz * cs;
-    if (sprintOn && (!moving || fz <= 0 || low || game.ads >= 0.3)) { if ((sprintIdle += dt) > 0.35) setSprint(false); } else sprintIdle = 0;   // a sprint switched on by the button or a click of the stick ends when you stop, crouch or aim...
+    if (sprintOn && (game.ads >= 0.3 ? !perk('hold') : !moving || fz <= 0 || low)) { if ((sprintIdle += dt) > 0.35) setSprint(false); } else sprintIdle = 0;   // a sprint switched on by the button or a click of the stick ends when you stop, crouch or aim...
     if (sprintOn && p.stamina <= 1) setSprint(false);   // ...or when you are spent: it never runs you into the red by itself (holding the key still can)
     const sprint = (keys.ShiftLeft || keys.ShiftRight || padS.run || sprintOn) && moving && fz > 0 && !low && p.grounded && game.ads < 0.3;   // pushing the stick all the way is a jog, which costs nothing
+    const breath = !!(game.rifle && game.ads > 0.7 && p.stamina > 0 && !downed && (keys.ShiftLeft || keys.ShiftRight || padS.run || sprintOn) && perk('hold')); if (breath !== game.breath) { game.breath = breath; if (breath) sfx.inhale(); } if (breath) { p.stamina = Math.max(0, p.stamina - 9 * dt); p.sinceSprint = 0; }   /* Hold your breath: the run button, while aiming, steadies the shot and spends stamina */
     const redlining = sprint && p.stamina <= 0, strolling = !(keys.KeyW || keys.ArrowUp) && ((joyMag > 0.18 && joyMag < 0.55) || (padMag > 0.18 && padMag < 0.55)), inside = floorAt(p.x, p.z) > -1e8;
     p.sprinting = sprint;
-    let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? 2.4 : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
-    if (moving && p.grounded) speed *= clamp(1 - (heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z)) * 0.75, 0.58, 1.12);
-    if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You are in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you will go down.`, 4); } } p.sinceSprint = 0; }
-    else { p.sinceSprint += dt; if (p.sinceSprint > 0.7) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? 26 : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
+    let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? (perk('aimwalk') ? 3.6 : 2.4) : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
+    if (moving && p.grounded) { const dh = heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z), easy = dh > 0 && perk('hills'); speed *= clamp(1 - dh * (easy ? 0.375 : 0.75), easy ? 0.79 : 0.58, 1.12); }
+    if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * (perk('legs') ? 0.85 : 1) * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You are in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you will go down.`, 4); } } p.sinceSprint = 0; }
+    else { p.sinceSprint += dt; if (p.sinceSprint > (perk('wind') ? 0.35 : 0.7)) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? (perk('still') ? 36.4 : 26) : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
     // running on empty: the red builds, and if it fills you go down
-    if (redlining && !downed) { p.red = Math.min(1, p.red + dt / 4.5); if (p.red >= 1) { p.down = 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He is out. Hold up, platoon!']), 4); } }
+    if (redlining && !downed) { p.red = Math.min(1, p.red + dt / (perk('push') ? 9 : 4.5)); if (p.red >= 1) { p.down = p.downT = perk('up') ? 2.1 : 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He is out. Hold up, platoon!']), 4); } }
     else p.red = Math.max(0, p.red - dt / (moving ? 7 : 3.5));
-    if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * 0.4; say('Sgt. Whitlock', 'On your feet, sir. Jog it from here.', 3.5); } }
+    if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'On your feet, sir. Jog it from here.', 3.5); } }
     if (p.red > 0.04 && (hbT -= dt) <= 0) { hbT = lerp(0.78, 0.34, p.red); tone(62, 0.1, 0.18 + 0.4 * p.red); tone(52, 0.13, 0.12 + 0.3 * p.red, 'sine', 0.13); if (p.red > 0.3) burst(520, 0.7, 0.28, 0.1 * p.red, 'bandpass', 0.2); }
-    if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + 38 * dt); p.red = Math.max(0, p.red - dt * 0.5); }
+    if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + (game.drinkRate || 38) * dt); p.red = Math.max(0, p.red - dt * 0.5); }
     const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2));
     p.vx = lerp(p.vx, moving ? dx * speed : 0, acc); p.vz = lerp(p.vz, moving ? dz * speed : 0, acc);
     if ((keys.Space || padS.jump) && p.grounded && !low && !downed && !p.seat && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
@@ -87,7 +88,8 @@ function update(dt) {
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }
-    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && game.reload <= 0 && !downed ? 1 : 0, 1 - Math.exp(-dt * 14 * (1 + 0.25 * skill('quick'))));
+    game.ads = lerp(game.ads, (game.wantAds || padS.ads) && game.rifle && (game.reload <= 0 || perk('eyes')) && !downed ? 1 : 0, 1 - Math.exp(-dt * (perk('snap') ? 21 : 14)));
+    game.aimT = game.ads > 0.9 ? (game.aimT || 0) + dt : 0; { const word = game.breath ? 'Holding breath' : game.aimT >= 2 && perk('patient') ? 'Steady aim' : ''; if (word !== game.perkWord) { game.perkWord = word; $('perkV').textContent = word; if (word === 'Steady aim') tone(990, 0.05, 0.035, 'sine'); } }   /* a perk that is working says so by the stamina bar */
     p.recoil = lerp(p.recoil, 0, 1 - Math.exp(-dt * 9));
     // where you are on the mountain, for the platoon to keep station on
     const [td, ti] = p.z > -38 && Math.abs(p.x) < 30 ? [0, -1] : nearTrail(p.x, p.z), ns = ti < 0 ? -(p.z + 38) : td < 30 ? ti * SEGLEN : trackS; trackV = lerp(trackV, (ns - trackS) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 4)); trackS = ns;
@@ -132,8 +134,8 @@ function render() {
   if (mode === 'sheet') return sheetRender();   /* the player screen: the world waits, and Lt. Mercer stands in its place */
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
-  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, (4.2 - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
-  const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
+  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, ((p.downT || 4.2) - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
+  const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, perk('eye') ? 27.7 : 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
     gunKick.z = lerp(gunKick.z, 0, 0.2); gunKick.rot = lerp(gunKick.rot, 0, 0.18);
