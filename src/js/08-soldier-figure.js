@@ -501,6 +501,7 @@ function buildTrooper(gltf) {
       src.updateMatrixWorld(true); const tracks = [], T = [0, 2.3, 4.6], mine = {};
       for (const B1 of sk.bones) { const q = B1.quaternion.toArray(), nm = B1.name.replace(/^mixamorig:?/, ''); let q2 = q;
         if (nm === 'Spine1' || nm === 'Spine2') { B1.getWorldQuaternion(bw); B1.parent.getWorldQuaternion(pq); q2 = pq.invert().multiply(tq.setFromAxisAngle(right, -0.011)).multiply(bw).toArray(); }   // breathing in, the chest lifts a little
+        if (q2 === q) q2 = tq.fromArray(q).multiply(bw.setFromAxisAngle(a.set(1, 0, 0), 0.0016)).toArray();   // every bone is given the least stir, never a held value: the animation only sets a bone again when its value has changed, and a bone it leaves alone would keep whatever a stance or a glance added to it, frame after frame, until the man was bent double (as Troy's phone showed)
         mine[B1.name + '.quaternion'] = [...q, ...q2, ...q]; }
       // every part the other clips move is given its place here too (from the clip of the bound pose), so nothing is left where the last clip put it
       for (const tr of C.TPose.tracks) { const quat = tr.name.endsWith('.quaternion'), n = quat ? 4 : 3, v = Array.from(tr.values.slice(0, n));

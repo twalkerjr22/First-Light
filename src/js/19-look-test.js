@@ -34,7 +34,13 @@ const LOOK_NOTICES = [
   { kind: 'morale', main: 'Platoon morale \u00B7 Low', why: 'The platoon is low.', good: false, big: true, level: 0 },
 ];
 function lookNotice() { LT.note = ((LT.note ?? -1) + 1) % LOOK_NOTICES.length; menQ.length = 0; menT = 0; menGap = 0; menCard({ ...LOOK_NOTICES[LT.note] }); }
-function lookBarPos() { if (LT.bar) LT.bar.style.top = innerHeight > innerWidth ? Math.round(Math.max(186, $('objective').getBoundingClientRect().bottom + 12)) + 'px' : ''; }   // on a tall screen the buttons sit under the heading, however many lines it runs to
+function lookBarPos() {   // the test buttons take whatever room is free at the top and never sit on anything: beside the heading on a wide screen, under it on a tall one. Measured, because the heading changes length and a phone gets turned
+  const bar = LT.bar; if (!bar || bar.classList.contains('hidden')) return; const o = $('objective').getBoundingClientRect(), side = [$('back'), $('kitB')].map(e => e.getBoundingClientRect()).filter(r => r.width), W = innerWidth, s = bar.style;
+  s.transform = 'none'; s.flexWrap = 'wrap';
+  if (innerHeight > W) { const top = Math.round(Math.max(o.bottom, 40) + 10), beside = side.filter(r => r.bottom > top - 4), lim = beside.length ? Math.min(...beside.map(r => r.left)) : W; s.left = '10px'; s.top = top + 'px'; s.width = ''; s.maxWidth = Math.round(lim - 20) + 'px'; s.justifyContent = 'flex-start'; }
+  else { const L = Math.round(Math.max(o.right, 0) + 8), R = Math.round(Math.min(W, ...side.map(r => r.left)) - 8); s.left = L + 'px'; s.top = '6px'; s.width = Math.max(140, R - L) + 'px'; s.maxWidth = 'none'; s.justifyContent = 'center'; }
+}
+for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { lookBarPos(); setTimeout(lookBarPos, 350); });   // a turned phone: once now and once when the page has settled
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
@@ -48,4 +54,5 @@ function lookStep(dt) {   // the first tent's lantern and the glow of its canvas
   if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   LT.bar.classList.toggle('hidden', mode !== 'play');
+  if ((LT.barT = (LT.barT || 0) + dt) > 0.5) { LT.barT = 0; lookBarPos(); }
 }

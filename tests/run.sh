@@ -2,6 +2,7 @@
 # Build the test page, serve it on port $FL_PORT (8767 if unset), and run the checks in a headless browser.
 #   tests/run.sh                      every check
 #   tests/run.sh menu camp-day        just those
+#   tests/run.sh hud                         phone screen sizes: overlapping buttons, and men still upright after a long stand
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
 # The libraries come from $FL_NODE_MODULES (three@0.170.0 and @dgreenheck/ez-tree@1.1.0); Playwright and Chrome are expected
 # where this workspace has them (see the import at the top of each check).
@@ -20,5 +21,6 @@ if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
 if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; exit; fi
 if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi
 if [ "$1" = studio ]; then node "$ROOT/tests/studio.mjs" "$2"; exit; fi
+if [ "$1" = hud ]; then node "$ROOT/tests/hud.mjs"; exit; fi
 if [ "$1" = look ]; then node "$ROOT/tests/look.mjs" "${2:-desktop}" $3; exit; fi
 for t in ${@:-menu bunk camp-day first-day routines meal}; do echo "== $t"; node "$ROOT/tests/$t.mjs"; done
