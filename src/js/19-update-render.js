@@ -31,10 +31,10 @@ function updateLife(dt) {
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 let stamShowT = 0;
 function update(dt) {
-  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
+  pollPad(); time.value += dt; if (mode !== 'order') game.time += dt; /* while an orders slip is up the game's own clock holds, and with it every stopwatch and everything due "a little later" */ music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
-  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
+  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick();
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.yaw0 || 0) + (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);

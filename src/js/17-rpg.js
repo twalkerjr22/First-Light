@@ -242,6 +242,8 @@ function drawSheet() {
     L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
     const st = sheetStates(); R.append(el('h2', '', 'Your status')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
     for (const [name, cause, cost, cure] of st) R.append(paper(el('b', 'stamp', name), el('p', '', cause + ' ' + cost), el('p', 'cure', 'To clear it: ' + cure)));
+    { const od = T.orders || [], op = paper(); R.append(el('h2', '', 'Orders')); if (!od.length) op.append(el('p', '', 'No orders yet today.'));   /* every orders slip you have acknowledged today: the newest is the one in force */
+      for (let i = od.length - 1; i >= 0; i--) { const [at, who, title, todo] = od[i], r = el('div', 'line ord' + (i < od.length - 1 ? ' lv' : '')); r.append(el('span', 'at', at), el('span', '', title), el('b', '', i === od.length - 1 ? 'Current' : ''), el('i', '', todo + ' From ' + who + '.')); op.append(r); } R.append(op); }
     R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
     for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
   } else if (sheetTab === 'skills') {

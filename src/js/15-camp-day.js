@@ -65,7 +65,7 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
   if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
-  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); say(who, text, 5.5);
+  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud();
 }

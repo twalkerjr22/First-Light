@@ -43,7 +43,7 @@ function enterStage(stage) {
   game.stage = stage; game.cp = 0; game.running = false; game.t = 0; game.seq++; game.courseOpen = false; game.mud = 0; game.brief = 0; game.demoStep = 0; game.rangeDone = false;
   $('timer').classList.add('hidden'); rifleProp.visible = false;
   if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]);
-    const hale = () => say('Sgt. Hale', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', 7), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
+    const hale = () => order('Sgt. Hale', 'The mountain', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', runLabels[0], { key: 'stage' }), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
     const opened = !!game.intro; game.intro = false; if (opened) after(4.4, () => { if (fresh() && !game.brief) hale(); }); else hale();   /* a new game opens on a card (where, when, who): the sergeant waits for it to lift */
     after(opened ? 6.2 : 1.5, () => { if (fresh()) tip(how('[W][A][S][D] move \u00B7 the mouse looks \u00B7 [E] use a thing or talk to a man', 'Left stick moves \u00B7 right stick looks \u00B7 [X] use a thing or talk to a man', 'Left thumb moves \u00B7 right thumb looks \u00B7 the amber button uses a thing or talks to a man'), 12); }); }
   if (stage === 'course') {
@@ -80,7 +80,7 @@ function advance() {
       else if (game.spentCount >= 3) text += ` And you ran yourself into the red ${game.spentCount} times. Pace.`;
       say('Capt. Rourke', text, 6.5);
       after(6.6, () => { tipLater('page', how('[I] opens your own page: experience, skills, your men. [M] opens the map.', 'D-pad up opens your own page: experience, skills, your men. [Y] opens the map.', 'Player opens your own page: experience, skills, your men. Tap the round map to open it.'), 12, true); });
-      after(6.8, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) say('Sgt. Hale', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 6); });
+      after(sayFor(text, 6.5) + 0.3, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) order('Sgt. Hale', 'Obstacle course', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 'Join your platoon at the obstacle course, east of the parade ground.', { key: 'stage' }); });   /* once the captain has had his say on your run */
       enterStage('course');
     } else { setObjective('The Mountain', runLabels[game.cp]); placeBeacon(runCPs[game.cp]); }
   } else if (game.stage === 'course') {
@@ -90,7 +90,8 @@ function advance() {
       game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course'); morale(fail ? -2 : 2, fail ? 'You did not pass the obstacle course' : 'You took the obstacle course with them', 'course');
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
-        say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);
+        const said = fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }); say('Capt. Rourke', said, 6.5);
+        after(sayFor(said, 6.5) + 0.3, () => { if (mode === 'play' && game.stage === 'range' && game.brief === 0) order('Sgt. Hale', 'Rifle range', 'The captain wants the platoon on the rifle range, sir. Out the west gate. Sergeant Tolliver has your rifle.', 'Go to the rifle range, outside the west gate.', { key: 'stage' }); });
         if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 stamina comes back 30% faster'); }
         enterStage('range');
       }
@@ -105,7 +106,7 @@ function advance() {
     } else { setObjective("Captain's orders", penLabels[game.cp]); placeBeacon(penCPs[game.cp]); }
   }
 }
-function punish(ret, text) { say('Capt. Rourke', text, 7.5); game.penalty = ret; enterStage('penalty'); }
+function punish(ret, text) { game.penalty = ret; enterStage('penalty'); order('Capt. Rourke', "Captain's orders", text, 'Run the mountain again: up to the halfway marker and back down to the gate. Then you get one more try.', { key: 'stage' }); }   /* the captain's punishment is an order, not a remark */
 function startRange() {
   game.cp = 1; beacon.visible = false; equip(true); game.rangeDone = false;
   game.clip = 8; game.reserve = 16; game.shots = 0; game.hits = 0; updateAmmo();
@@ -120,12 +121,14 @@ function finishMission() {
   game.stage = 'done'; mode = 'done'; tipOff(); $('done').classList.remove('hidden'); NAV.i = 0; NAV.on = NAV.on || padS.on; setTimeout(navMark, 0); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
 }
 function begin(stage = 'run', keep = false) {
+  ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');   // no orders slip waits over from another game
   const p = player, at = stage === 'course' ? [30, CZ + 7, -Math.PI / 2] : stage === 'range' ? [RXO - 38, -11, Math.PI / 2] : [0, -22, 0];
   Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
   for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
 }
 function beginRoam(load = false) {
+  ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');
   if (load) {   // coming back to a save: where you stood, as fit as you were
     const p = player, at = Array.isArray(save.pos) && save.lay === 2 ? save.pos : [0, -22, 0];   /* a place saved before the camp was laid out afresh may now be inside a wall: start on the parade ground instead */ Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
     Object.assign(game, { results: { ...(save.results || {}) }, retry: {}, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true }); equip(false); resetMen();

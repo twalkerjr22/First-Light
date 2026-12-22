@@ -34,6 +34,8 @@ const sfx = {
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
+  order() { for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes. Nothing else in the game sounds like it
+  orderOk() { burst(3400, 0.7, 0.07, 0.16, 'highpass'); burst(520, 1.2, 0.05, 0.2, 'bandpass', 0.05); },   // the slip put away
   bird() { const b = 2400 + Math.random() * 1600; for (let i = 0; i < 3; i++) tone(b + i * 220, 0.09, 0.035, 'sine', i * 0.12, b * 1.25); },
   far() { burst(900, 0.5, 0.3, 0.2, 'lowpass'); burst(300, 0.4, 0.5, 0.07, 'lowpass', 0.05); },
   gulp() { for (let i = 0; i < 3; i++) tone(210 - i * 18, 0.13, 0.13, 'sine', i * 0.34, 430); },

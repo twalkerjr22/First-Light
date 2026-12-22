@@ -4,6 +4,7 @@
 #   tests/run.sh menu camp-day        just those
 #   tests/run.sh sit                         sitting down, seated at the mess and getting up: pictures and heights
 #   tests/run.sh food                        food on the plates at the mess, the tray in your hands, your own plate: pictures
+#   tests/run.sh orders                      the orders slip, the corner note after it, and the Orders list: pictures
 #   tests/run.sh hud                         phone screen sizes: overlapping buttons, and men still upright after a long stand
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
 # The libraries come from $FL_NODE_MODULES (three@0.170.0 and @dgreenheck/ez-tree@1.1.0); Playwright and Chrome are expected
@@ -27,6 +28,7 @@ if [ "$1" = sit ]; then node "$ROOT/tests/sit.mjs"; exit; fi
 if [ "$1" = flicker ]; then node "$ROOT/tests/flicker.mjs" "$2"; exit; fi
 if [ "$1" = smoke ]; then node "$ROOT/tests/smoke.mjs"; exit; fi
 if [ "$1" = acts ]; then node "$ROOT/tests/acts.mjs"; exit; fi
+if [ "$1" = orders ]; then node "$ROOT/tests/orders.mjs"; exit; fi
 if [ "$1" = food ]; then node "$ROOT/tests/food.mjs"; exit; fi
 if [ "$1" = hud ]; then node "$ROOT/tests/hud.mjs"; exit; fi
 if [ "$1" = look ]; then node "$ROOT/tests/look.mjs" "${2:-desktop}" $3; exit; fi

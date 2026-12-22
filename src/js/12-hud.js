@@ -1,12 +1,40 @@
 // ---------- the heads-up display ----------
 let subT = 0, toastT = 0; const timers = [], after = (sec, fn) => timers.push({ t: game.time + sec, fn });   // things that happen a little later, on the game's own clock
 const pick = a => a[(Math.random() * a.length) | 0];
-function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text); $('sub').style.opacity = 1; subT = dur; }
+// A spoken line stays long enough to be read by someone who was looking at the camp, not at the bottom of the screen (Troy, 22 Dec: "I was missing messages as it
+// pops up and then goes away"): a third longer than it used to, and never less than its own length asks for (about sixteen letters a second, after a beat to find it).
+const sayFor = (text, dur = 5.5) => Math.max(dur * 1.3, 2.5 + String(text ?? '').length / 16);
+function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text ?? ''); $('sub').style.opacity = 1; subT = sayFor(text, dur); }
+const sayLine = say;   // the same thing under a name the start-up code does not reuse for its own loading messages (the checks call it)
 function seq(lines) {   // a run of spoken lines, dropped if the event changes under them
   const id = ++game.seq; let t = 0;
-  for (const [who, text, dur = 5] of lines) { after(t, () => { if (game.seq === id && mode !== 'menu') say(who, text, dur); }); t += dur + 0.3; }
+  for (const [who, text, dur = 5] of lines) { after(t, () => { if (game.seq === id && mode !== 'menu') say(who, text, dur); }); t += sayFor(text, dur) + 0.3; }
   return t;
 }
+// ---------- orders ----------
+// There are two kinds of message. Chatter is a line at the bottom of the screen and goes away by itself (say). An order is something you are told to do or a place you
+// are wanted: it comes up as a typed orders slip in the middle of the screen, with its own sound, and the game holds until you say you have read it (Troy, 22 Dec:
+// "nothing tells me this is important" / "having to acknowledge it too may be useful. Like some type of mission brief pop up"). After that it lives in the corner note,
+// which pulses, and on the Orders list of your own page. An order waits its turn: it never comes up over a menu, a card game, your own page, or a running stopwatch.
+const ORD = { q: [], cur: null, at: 0 };
+const orderAuto = () => TEST && !window.__orders;   // the automatic checks play whole days with nobody to press Understood: there an order is filed unseen, unless the check asks to see the slips
+function order(who, title, text, todo, opt = {}) {
+  const o = { who, title, text, todo, ...opt }; if (o.key) for (let i = ORD.q.length - 1; i >= 0; i--) if (ORD.q[i].key === o.key) ORD.q.splice(i, 1);   /* a newer call replaces one you never saw: only the latest is still an order */
+  if (orderAuto()) { orderFile(o); if (o.then) o.then(); return; } ORD.q.push(o);
+}
+function orderFile(o) { const T = rpgDay(), L = T.orders || (T.orders = []); L.push([hhmm(DAY.t), o.who, o.title, o.todo]); if (L.length > 12) L.shift(); }
+function orderTick() {
+  if (ORD.cur || !ORD.q.length || mode !== 'play' || game.running || player.down > 0) return; const o = ORD.cur = ORD.q.shift(); ORD.at = performance.now(); mode = 'order'; game.wantAds = false;
+  $('orFrom').textContent = `From ${o.who} \u00B7 ${hhmm(DAY.t)} hours`; $('orTitle').textContent = o.title; $('orSay').textContent = '\u201C' + o.text + '\u201D'; $('orDo').textContent = o.todo;
+  keyText($('orKeys'), how('[E] or [Enter]', '[A]', '')); $('order').classList.remove('hidden'); $('sub').style.opacity = 0; subT = 0; if (!o.quiet) sfx.order();
+}
+function orderAck() {   // "Understood": the slip is filed, the game goes on, and the corner note says where you are wanted
+  const o = ORD.cur; if (!o || performance.now() - ORD.at < 450) return;   /* a key already going down as the slip arrives does not dismiss it unread */
+  ORD.cur = null; $('order').classList.add('hidden'); mode = 'play'; sfx.orderOk(); orderFile(o); if (o.then) o.then();
+  const e = $('objective'); e.classList.remove('flash', 'pulse'); void e.offsetWidth; e.classList.add('pulse');
+}
+function orderAside() { if (ORD.cur) { ORD.q.unshift(ORD.cur); ORD.cur = null; $('order').classList.add('hidden'); } }   // the pause menu opened over a slip: it comes back when play does
+$('orOk').onclick = () => orderAck(); $('orOk').addEventListener('touchstart', e => { e.preventDefault(); orderAck(); }, { passive: false });
 // A short notice about you (a marker reached, pay day, a meal eaten). It used to be written across the middle of the screen; now it is shown on your own badge at the
 // left, the same round mark the men's notices use at the right: what happened in capitals, and what you got beneath it.
 function toast(text) { $('toast').textContent = text; const m = /^(.*?)(?: \u00B7 |: |\. )(.+)$/.exec(text), why = m ? m[2] : ''; youCard({ main: m ? m[1] : text, why: why && why[0].toUpperCase() + why.slice(1) }); }
