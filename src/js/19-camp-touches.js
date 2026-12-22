@@ -73,7 +73,7 @@ function buildGlints() {   // every small light in one drawing: lamp glows, fire
           float a = uTime * (2.4 + iPar.z * 2.2) + ph, r = 0.24 + 0.15 * sin(uTime * 1.7 + ph * 2.0); p += vec3(cos(a) * r, sin(a * 1.31 + ph) * 0.13, sin(a) * r); k = sw(iPar.w) * 0.8; }
         else {   /* dust in the low evening sun: a few motes hanging in the air round you, brightest looking toward the sun */
           vec3 q = iPos + vec3(sin(uTime * 0.21 + ph), 0.0, cos(uTime * 0.19 + ph * 1.3)) * 0.5 + uTime * vec3(0.22, 0.0, 0.05); p.xz = cameraPosition.xz + mod(q.xz - cameraPosition.xz + 11.0, 22.0) - 11.0; p.y = cameraPosition.y - 1.6 + iPos.y + sin(uTime * 0.17 + ph * 2.0) * 0.3;
-          vec3 to = p - cameraPosition; float dC = length(to); k = uMote * smoothstep(11.0, 7.0, dC) * smoothstep(0.7, 2.2, dC) * (0.12 + 0.88 * pow(max(dot(to / max(dC, 0.01), uSun), 0.0), 2.0)); }
+          vec3 to = p - cameraPosition; float dC = length(to); k = uMote * smoothstep(9.0, 5.0, dC) * smoothstep(0.7, 2.2, dC) * (0.12 + 0.88 * pow(max(dot(to / max(dC, 0.01), uSun), 0.0), 2.0)); }
         vec4 mv = modelViewMatrix * vec4(p, 1.0); float px = projectionMatrix[1][1] * uH * 0.5, least = 2.6 * -mv.z / px;   /* never smaller than a couple of dots of the screen, so far lights hold steady and do not sparkle */
         if (size < least) { k *= (size * size) / (least * least); size = least; }
         mv.xy += position.xy * size * 0.5; vUv = position.xy; vC = iCol * k; gl_Position = k > 0.003 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`,
@@ -85,15 +85,15 @@ function buildGlints() {   // every small light in one drawing: lamp glows, fire
   m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
 }
 function plantFireflies() {   // Georgia in summer: at dusk they come up out of the grass along the edge of the woods
-  let sd = 77031; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, G = NIGHT.glints, want = LOW ? 170 : 420; let n = 0;
+  let sd = 77031; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, G = NIGHT.glints, want = LOW ? 220 : 640; let n = 0;
   for (let i = 0; i < 6000 && n < want; i++) {
     const x = -150 + r() * 330, z = -70 + r() * 180, edge = Math.min(Math.abs(z - 78), Math.abs(z + 38), Math.abs(x + 120), Math.abs(x - 156)), h = r(), per = r(), ph = r();   // near the fence, either side of it
     const lawn = x > 24 && x < 92 && z > 26 && z < 76 && r() < 0.16, back = Math.abs(x) < 26 && z > 60 && r() < 0.3;   // and a few over the grass among the tents and behind the huts
-    if (!(edge < 16 && r() < 1 - edge / 18) && !lawn && !back) continue; if (clayAt(x, z) > 0.3 || inFootprint(x, z) || Math.abs(z - 20) < 8) continue;
-    G.pos.push(x, heightAt(x, z) + 0.35 + h * h * 2.4, z); G.par.push(0.085, 1, ph, per); G.col.push(1.5, 2.3, 0.55); n++;
+    if (!(edge < 18 && r() < 1 - edge / 20) && !lawn && !back) continue; if (clayAt(x, z) > 0.3 || inFootprint(x, z) || Math.abs(z - 20) < 8) continue;
+    G.pos.push(x, heightAt(x, z) + 0.35 + h * h * 2.4, z); G.par.push(0.1, 1, ph, per); G.col.push(1.5, 2.3, 0.55); n++;
   }
   NIGHT.flies = n;
-  for (let i = 0, m = LOW ? 80 : 200; i < m; i++) { G.pos.push(r() * 22, 0.25 + r() * 4.2, r() * 22); G.par.push(0.026, 3, r(), 0); G.col.push(1.7, 1.25, 0.7); }   // and the motes of dust that show in the last of the sun
+  for (let i = 0, m = LOW ? 60 : 150; i < m; i++) { G.pos.push(r() * 22, 0.25 + r() * 4.2, r() * 22); G.par.push(0.028, 3, r(), 0); G.col.push(1.25, 0.8, 0.34); }   // and the motes of dust that show in the last of the sun
 }
 
 // --- cloth in the wind
@@ -116,7 +116,7 @@ function buildFlag(FX, FZ, tex) {   // the camp's flag: raised before reveille, 
 }
 function buildGuidon(x, z) {   // the company's guidon on its staff at the head of the company street: our own parachute mark and the company's letter
   const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#27406e'; g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 0); g.lineTo(196, 96); g.lineTo(256, 192); g.lineTo(0, 192); g.closePath(); g.fill();
-  gateChute(g, 84, 74, 0.86, '#ece6d2'); g.fillStyle = '#ece6d2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('D', 168, 100);
+  gateChute(g, 84, 74, 0.86, '#ece6d2'); g.fillStyle = '#ece6d2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px Oswald, Impact, "Arial Narrow", sans-serif'; g.save(); g.translate(168, 100); g.scale(-1, 1); g.fillText('D', 0, 0); g.restore();   /* drawn turned about, so it reads the right way from the main street, which is the side it is seen from */
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const F = waver(0.74, 0.52, 6, 2, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true, alphaTest: 0.5 })); F.m.position.set(x + 0.03, 2.42, z); scene.add(F.m); FLAG.guidon = F;
   put(cyl(0.022, 0.026, 2.75, 6), C.wood, x, 1.375, z, 0, WD); put(new THREE.ConeGeometry(0.035, 0.12, 6), 0xc9a13a, x, 2.81, z, 0, { lo: 0.9, hi: 1.4 }); put(cyl(0.12, 0.16, 0.14, 8), C.foot, x, 0.07, z); addBox(x - 0.14, x + 0.14, z - 0.14, z + 0.14);
 }
@@ -129,11 +129,12 @@ function washLine(x, z0, z1, seed) {   // a line of washing strung between two p
     const c = new THREE.Color(col); for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n, wa = w * (1 - taper * a) / 2, wb = w * (1 - taper * b) / 2, ya = top - len * a, yb = top - len * b, f = 0.92 + 0.14 * hash(j + (zc * 31 | 0), seed);
       for (const [zz, yy, hg] of [[zc - wa, ya, a], [zc + wa, ya, a], [zc + wb, yb, b], [zc - wa, ya, a], [zc + wb, yb, b], [zc - wb, yb, b]]) { W.pos.push(x, yy, zz); W.col.push(c.r * f, c.g * f, c.b * f); W.sw.push(hg * len, ph); } } };
   const WHITE = 0xe2ddcc, OD = UNI.jacket, KHAKI = 0xb7a777, GREY = 0x9aa0a0;
-  for (let s = 0.07; s < 0.94;) { const kind = r() * 6 | 0, zc = z0 + L * s, top = lineY(s) + 0.01, ph = r() * 6.28;
+  const order = [0, 1, 4, 3, 2, 5].sort(() => r() - 0.5); let q = 0;
+  for (let s = 0.07; s < 0.94;) { const kind = order[q++ % 6], zc = z0 + L * s, top = lineY(s) + 0.01, ph = r() * 6.28;
     if (kind === 0) { strip(zc, top, 0.52, 0.66, WHITE, ph); strip(zc - 0.33, top - 0.02, 0.16, 0.2, WHITE, ph + 0.4, 2); strip(zc + 0.33, top - 0.02, 0.16, 0.2, WHITE, ph - 0.4, 2); s += 0.95 / L; }   // an undershirt
     else if (kind === 1) { strip(zc, top, 0.54, 0.72, OD, ph); strip(zc - 0.36, top - 0.02, 0.17, 0.62, OD, ph + 0.5, 4, 0.25); strip(zc + 0.36, top - 0.02, 0.17, 0.62, OD, ph - 0.5, 4, 0.25); s += 1.05 / L; }   // a wool shirt, its sleeves hanging
     else if (kind === 2) { strip(zc - 0.12, top, 0.22, 0.98, UNI.trousers, ph, 5, 0.2); strip(zc + 0.12, top, 0.22, 0.98, UNI.trousers, ph + 0.3, 5, 0.2); s += 0.62 / L; }   // trousers, pegged by the cuffs
-    else if (kind === 3) { for (let q = 0; q < 4; q++) strip(zc - 0.24 + q * 0.16, top, 0.09, 0.36, q < 2 ? GREY : KHAKI, ph + q, 2); s += 0.82 / L; }   // socks, two pair
+    else if (kind === 3) { for (let j = 0; j < 4; j++) strip(zc - 0.24 + j * 0.16, top, 0.09, 0.36, j < 2 ? GREY : KHAKI, ph + j, 2); s += 0.82 / L; }   // socks, two pair
     else if (kind === 4) { strip(zc, top, 0.44, 0.74, 0xd0cab8, ph); s += 0.62 / L; }   // a towel
     else { strip(zc, top, 0.46, 0.4, WHITE, ph, 3); s += 0.64 / L; }   // drawers
   }
@@ -144,7 +145,7 @@ function buildWashing() {
   const sway = sh => { sh.uniforms.uTime = time; sh.uniforms.uWind = WIND.u;   // the lower a point hangs, the further the wind carries it
     sh.vertexShader = 'attribute vec2 aSw; uniform float uTime; uniform vec3 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float hg = aSw.x * aSw.x, fl = sin(uTime * (1.5 + uWind.z * 1.6) + aSw.y + aSw.x * 2.6) * (0.035 + 0.09 * uWind.z) + sin(uTime * 3.9 + aSw.y * 1.7 + aSw.x * 5.0) * 0.016 * uWind.z;
-      transformed.xz += uWind.xy * (hg * (0.1 + 0.42 * uWind.z) + fl * aSw.x); transformed.y += hg * 0.14 * uWind.z;`); };
+      transformed.xz += uWind.xy * (hg * (0.05 + 0.3 * uWind.z) + fl * aSw.x); transformed.y += hg * 0.1 * uWind.z;`); };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, roughness: 0.95, metalness: 0 }); mat.onBeforeCompile = sway;
   const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.customDepthMaterial.onBeforeCompile = sway; scene.add(m); W.mesh = m;
 }
@@ -207,7 +208,7 @@ function hutDress(b) {   // what stands round a hut's door, and the light in its
   }
 }
 function tentDress(x, z, a, h, top) {   // a lantern-lit tent after dark: the canvas glows dimly all over, brighter where the lantern hangs behind it, and light falls out of the door on to the lane
-  nightCtx(0, 0.08 + hash(x | 0, z | 0) * 0.9); const k = 0.7 + 0.3 * hash(z | 0, x | 0), lo = tint(WARM, 0.07 * k), mid = tint(WARM, 0.2 * k), hot = tint(WARM, 0.62 * k), A = a + 0.05, E = a * 1.05 + 0.03, ctr = [x, z], G = NIGHT.pools;
+  nightCtx(0, 0.08 + hash(x | 0, z | 0) * 0.9); const k = 0.7 + 0.3 * hash(z | 0, x | 0), lo = tint(WARM, 0.07 * k), mid = tint(WARM, 0.2 * k), hot = tint(WARM, 0.5 * k), A = a + 0.05, E = a * 1.05 + 0.03, ctr = [x, z], G = NIGHT.pools;
   const wall = (x0, z0, x1, z1, u0, u1) => { const P = [[x0, 0.07, z0], [x1, 0.07, z1], [x1, h, z1], [x0, h, z0]]; glowQuad(G, P, [lo, lo, mid, mid], UV0, 0, ctr); glowQuad(G, P, [hot, hot, hot, hot], [[u0, 0.95], [u1, 0.95], [u1, 0.12], [u0, 0.12]], 0, ctr); };
   wall(x - A, z + A, x + A, z + A, -0.8, 0.8); wall(x - A, z - A, x - A, z + A, -0.8, 0.8); wall(x + A, z + A, x + A, z - A, -0.8, 0.8); wall(x - A, z - A, x - 0.72, z - A, -0.8, -0.25); wall(x + 0.72, z - A, x + A, z - A, 0.25, 0.8);
   for (const [sx, sz, tx, tz] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]) { const P = [[x + sx * E, h + 0.01, z + sz * E], [x + tx * E, h + 0.01, z + tz * E], [x, top + 0.045, z]];
