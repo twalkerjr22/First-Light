@@ -9,7 +9,7 @@ const REC_ARM_R = recMask(['RightShoulder', 'RightArm', 'RightForeArm', 'RightHa
 const SMOKERS = { 'Pfc. Novak': 1, 'Pvt. Rudd': 1, 'Pvt. Oyler': 1, 'Pvt. Brennan': 1, 'Pfc. Marchetti': 1, 'Sgt. Hale': 1, 'S/Sgt. Tolliver': 1, 'Cpl. Baines': 1, 'Pvt. Avery': 0, 'Pvt. Castellano': 0, 'Pvt. Hollis': 0, 'Cpl. Dunne': 0, 'Sgt. Whitlock': 0, 'Pvt. Lindqvist': 0, 'T/5 Pruitt': 0, 'Capt. Rourke': 0 };
 const smokerOf = m => m.smk ?? (m.smk = m.name in SMOKERS ? !!SMOKERS[m.name] : hash(m.i, 31) < 0.4);
 // moments in the smoking clip, in its own seconds: the cigarette is out of the pack, the match is at it, it is at his mouth, his hand is back down at his chest, he flicks it away, he is done
-const SMK = { out: 2.6, lit: 6.9, mouth: 8.05, chest: 9.0, flick: 11.6, end: 12.8 };
+const SMK = { pack0: 0.9, out: 2.6, pack1: 4.7, lighter0: 5.2, flame0: 6.45, lit: 6.9, flame1: 7.6, lighter1: 8.5, mouth: 8.05, chest: 9.0, flick: 11.6, end: 12.8 };   // also: the pack is in his other hand from pack0 to pack1, the lighter from lighter0 to lighter1, its flame from flame0 to flame1
 const PUFFS = []; let puffTex = null;
 function puff(x, y, z, vx, vz, size = 1, life = 2.8) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
   if (!puffTex) puffTex = glowTex([[0, 'rgba(238,238,232,.7)'], [0.45, 'rgba(230,230,224,.3)'], [1, 'rgba(222,222,216,0)']]);
@@ -29,14 +29,21 @@ function cigShow(m, on, lit) { const c = cigOf(m); if (!c) return; c.visible = o
 // points when it gets there; back is how far the wrist lies from the spot along the hand; k how far the move is taken. A recording was made on another body with another head, so a hand that
 // must arrive somewhere (the brow in a salute, the mouth with a cigarette) is put there, not left where the recording leaves it (the same rule as hands on the mess table).
 const actT = new THREE.Vector3(), actD = new THREE.Vector3(), actP = new THREE.Vector3(), actB = new THREE.Vector3(), actC = new THREE.Vector3(), actQ = new THREE.Quaternion(), actW = new THREE.Quaternion(), actPQ = new THREE.Quaternion(); let HAND_BACK = null;
-function handTo(m, hr, hu, hf, dr, du, df, back, br, bu, bf, k) {   // (br, bu, bf): which way the back of the hand faces when it is there (up for a salute's flat palm-down hand; away from his face with a cigarette)
-  if (k < 0.01 || !m.B.Head) return; const B = m.B, c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y, W = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f); m.o.updateMatrixWorld(true);
-  W(actD, dr, du, df).normalize(); actT.setFromMatrixPosition(B.Head.matrixWorld).add(W(actP, hr, hu, hf).multiplyScalar(sc)).addScaledVector(actD, -back * sc); W(actP, 0.9, -0.25, 0.1);
-  const kw = POSE_W, hd = B.RightHand; POSE_W = k; reach(B.RightArm, B.RightForeArm, hd, actT, actP); const fg = B.RightHandMiddle1 || B.RightHandIndex1; if (fg) pointW(hd, fg, actD); POSE_W = kw;
-  if (CIG_AT) { HAND_BACK = HAND_BACK || CIG_AT[1].clone().sub(CIG_AT[0]).normalize(); hd.getWorldQuaternion(actW); actB.copy(HAND_BACK).applyQuaternion(actW); actB.addScaledVector(actD, -actB.dot(actD)).normalize(); W(actC, br, bu, bf); actC.addScaledVector(actD, -actC.dot(actD)).normalize();
+function handTo(m, hr, hu, hf, dr, du, df, back, br, bu, bf, k, side = 'Right', pr = 0.9, pu = -0.25, pf = 0.1) {   // (pr, pu, pf): which way the elbow goes (out to the side for a salute; down for a hand at the mouth)
+    // (br, bu, bf): which way the back of the hand faces when it is there (up for a salute's flat palm-down hand; away from his face with a cigarette)
+  if (k < 0.01 || !m.B.Head) return; const B = m.B, c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y, W = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f), sg = side === 'Right' ? 1 : -1; m.o.updateMatrixWorld(true);
+  W(actD, dr, du, df).normalize(); actT.setFromMatrixPosition(B.Head.matrixWorld).add(W(actP, hr, hu, hf).multiplyScalar(sc)).addScaledVector(actD, -back * sc); W(actP, pr * sg, pu, pf);
+  const kw = POSE_W, hd = B[side + 'Hand']; POSE_W = k; reach(B[side + 'Arm'], B[side + 'ForeArm'], hd, actT, actP); const fg = B[side + 'HandMiddle1'] || B[side + 'HandIndex1']; if (fg) pointW(hd, fg, actD); POSE_W = kw;
+  const H = HAND_AT[side]; if (H) { hd.getWorldQuaternion(actW); actB.copy(H.Z).applyQuaternion(actW); actB.addScaledVector(actD, -actB.dot(actD)).normalize(); W(actC, br, bu, bf); actC.addScaledVector(actD, -actC.dot(actD)).normalize();
     const ang = Math.atan2(actP.crossVectors(actB, actC).dot(actD), actB.dot(actC)); actQ.setFromAxisAngle(actD, ang * k); hd.parent.getWorldQuaternion(actPQ); hd.quaternion.copy(actPQ.invert().multiply(actQ).multiply(actW)); hd.updateMatrixWorld(true); }   // the hand turned about its own length until its back faces that way
 }
-const toMouth = (m, k) => handTo(m, 0.02, 0.075, 0.15, -0.5, 0.85, -0.05, 0.115, 0, 0.1, 1, k), toBrow = (m, k) => handTo(m, 0.098, 0.192, 0.085, -0.8, 0.5, 0.32, 0.185, 0.05, 1, 0.3, k);
+const toMouth = (m, k) => handTo(m, 0.03, 0.05, 0.17, -0.45, 0.88, -0.05, 0.115, 0, 0.1, 1, k, 'Right', 0.45, -0.85, 0.15), toBrow = (m, k) => handTo(m, 0.098, 0.192, 0.085, -0.8, 0.5, 0.32, 0.185, 0.05, 1, 0.3, k);
+// the left fist brought up in front of his mouth, thumb uppermost, so that the flame standing out of it is at the end of the cigarette
+const toLight = (m, k) => handTo(m, 0.0, -0.045, 0.235, 0.5, 0.3, 0.7, 0.09, -0.8, 0.05, 0.5, k, 'Left', 0.4, -0.9, 0.1);
+// Everything an action needs is there (Troy, 22 Dec: "Smoking a cigarette needs a cigarette and a lighter. So just add it. I shouldn't have to ask for that"): the pack he takes it from,
+// the lighter and its flame, and the butt he treads out when he is done. These ride in his left hand and are made the first time he needs them.
+function leftHold(m, what, flame) { if (m.pack === undefined) { m.pack = packMake(); m.lighter = lighterMake(); for (const o of [m.pack, m.lighter]) if (o && m.B.LeftHand) m.B.LeftHand.add(o); }
+  if (m.pack) m.pack.visible = what === 'pack'; if (m.lighter) { m.lighter.visible = what === 'lighter'; const f = m.lighter.flame; f.visible = what === 'lighter' && flame; if (f.visible) { const q = 0.85 + Math.random() * 0.3; f.scale.set(1, q, 1); } } }
 function actsStep(m, dt, md, ease, d2) {
   const out = floorAt(m.x, m.z) <= heightAt(m.x, m.z) + 0.06;   // out of doors: nobody salutes or lights up under a roof
   // --- a cigarette
@@ -48,13 +55,13 @@ function actsStep(m, dt, md, ease, d2) {
       else if ((S.t -= dt) < 0) { S.d = 0.001; S.pf = false; } }
     else if (S.st === 'cards') { S.st = 'wait'; S.next = 40 + Math.random() * 90; m.dragK = 0; cigShow(m, false); }
     else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.age = 0; S.life = 120 + Math.random() * 60; S.pf = false; }   /* a cigarette lasts two to three minutes (Troy, 22 Dec: "smoking a cigarette should last at least 2-3 minutes") */ }
-    else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); }   // called away: it is dropped and he is a soldier again
+    else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); if (m.pack !== undefined) leftHold(m, ''); S.gl = 0; }   // called away: it is dropped and he is a soldier again
     else { S.t += dt; S.age += dt; let ct, w = 1, mask = REC_UPPER;
-      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 5 + Math.random() * 5; } }
+      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); leftHold(m, ct > SMK.pack0 && ct < SMK.pack1 ? 'pack' : ct > SMK.lighter0 && ct < SMK.lighter1 ? 'lighter' : '', ct > SMK.flame0 && ct < SMK.flame1); S.gl = ct > SMK.pack0 && ct < SMK.pack1 ? 0.4 : ct > SMK.lighter0 && ct < SMK.lighter1 ? 0.75 : 0; if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 5 + Math.random() * 5; leftHold(m, ''); S.gl = 0; } }
       else if (S.st === 'hold') { ct = SMK.chest; mask = REC_ARM_R; w = 0.92; if (S.t > S.hold) { S.st = S.age < S.life - 5 ? 'drag' : 'end'; S.t = 0; S.pf = false; } }
       else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.8, 3.8, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up;  if (S.t > 3.0 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.8) { S.st = 'hold'; S.t = 0; S.hold = 6 + Math.random() * 7; } }   /* a drag about every ten seconds, the hand at his mouth for a good second and a half */
-      else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 60 + Math.random() * 120; } }
-      if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(7.5, 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); } } }
+      else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick && m.cig && m.cig.visible) { cigShow(m, false); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); buttDrop(m.x + sy * 0.3 - cy * 0.12, Math.max(heightAt(m.x, m.z), floorAt(m.x, m.z)), m.z + cy * 0.3 + sy * 0.12, m.seed * 3); } if (ct >= SMK.end) { S.st = 'wait'; S.next = 60 + Math.random() * 120; } }
+      if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(S.st === 'light' ? 5.9 : 7.5, S.st === 'light' ? 6.4 : 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); if (S.st === 'light') toLight(m, smooth(5.9, 6.45, ct) * (1 - smooth(7.65, 8.2, ct))); } } }   /* the cigarette is at his lips from before the flame comes up until after his first drag */
   if (m.sm) smokeAir(m, dt, !!(m.cig && m.cig.visible && m.cig.ember.visible), d2 < 28 * 28);
   // --- the salute: an enlisted man who sees the lieutenant come up out of doors salutes him, once, and not again for a good while
   if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
