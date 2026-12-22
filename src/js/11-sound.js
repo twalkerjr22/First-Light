@@ -44,22 +44,23 @@ const sfx = {
 // at first light; crickets and katydids after dark, an owl, a whip-poor-will, a train a long way off. Near things are heard near them: the halyard
 // tapping the flagpole, the cooks' pots at the mess hall. Indoors the outdoors is muffled.
 // NOBODY HAS HEARD THESE YET: they were written without ears. Every level is in this one table so they can be set by ear; 0 switches a sound off.
+// Measured at the output with the music off (21 Dec): the bed by day about -46 dBFS, the dawn chorus and the night some 6 to 10 dB above that; for scale, the chime is about -39 and the whistle -34.
 const AMB = {
   all: 1,            // everything below, together
   indoors: 0.5,      // how much of the outdoors comes through a hut's walls
   wind: 0.05,        // the steady air in the trees
   gust: 0.055,       // the hiss of the pines when the wind gets up
   birds: 0.03,       // single birds through the day
-  chorus: 1.3,       // how much louder the birds are in the dawn chorus, about 0445 to 0700 (this one multiplies; the rest are levels)
+  chorus: 1.0,       // how much louder the birds are in the dawn chorus, about 0445 to 0700 (this one multiplies; the rest are levels)
   dove: 0.04, quail: 0.032, knock: 0.05,   // a mourning dove, a bobwhite, a woodpecker a long way off
   cicada: 0.01,      // the drone of a hot afternoon
-  crickets: 0.02,    // after dark: the crickets near you
-  field: 0.012,      // and the far field of them
-  katydid: 0.014,
+  crickets: 0.012,   // after dark: the crickets near you
+  field: 0.008,      // and the far field of them
+  katydid: 0.009,
   owl: 0.06, whip: 0.03, train: 0.05,
-  halyard: 0.07,     // the rope tapping the flagpole, heard near it
-  flap: 0.03,        // the flag itself in a stiff wind
-  kitchen: 0.05,     // pots and tins at the mess hall round meal times
+  halyard: 0.04,     // the rope tapping the flagpole, heard near it
+  flap: 0.02,        // the flag itself in a stiff wind
+  kitchen: 0.035,    // pots and tins at the mess hall round meal times
   door: 0.05,        // a hut door somewhere in the company area
   grit: 0.035, swish: 0.03,   // in your own step: grit on earth, the swish of grass
 };
@@ -118,7 +119,7 @@ function ambTick(dt) {   // called every frame; does its thinking five times a s
   set(amb.gField.gain, AMB.field * nightK, 2); set(amb.gKat.gain, AMB.katydid * nightK * smooth(1200, 1260, t < 720 ? t + 1440 : t) * (1 - smooth(1560, 1700, t < 720 ? t + 1440 : t)), 2); set(amb.gCic.gain, AMB.cicada * heat * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.37), 2)), 1.5);
   for (const c of amb.cr) { if ((c.rest -= step) < 0) { c.rest = rr(4, 16); c.k = Math.random() < 0.22 ? 0 : rr(0.45, 1); } set(c.g.gain, AMB.crickets * nightK * c.k, 0.6); }   // each falls silent now and then, and starts again
   // birds
-  if (lightK > 0.05 && due('bird', 2)) { amb.T.bird = chorus > 0.3 ? rr(0.5, 1.7) : rr(2.5, 9) / (0.4 + 0.6 * lightK); const kind = BIRD_PICK[Math.random() * BIRD_PICK.length | 0], far = Math.random() < 0.4, v = (AMB[kind] ?? AMB.birds) * (chorus > 0.3 ? AMB.chorus : 1) * rr(0.35, 1) * lightK; BIRDS[kind](v, ambPan(rr(-0.9, 0.9), far)); }
+  if (lightK > 0.05 && due('bird', 2)) { amb.T.bird = chorus > 0.3 ? rr(0.7, 2.2) : rr(2.5, 9) / (0.4 + 0.6 * lightK); const kind = BIRD_PICK[Math.random() * BIRD_PICK.length | 0], far = Math.random() < 0.4, v = (AMB[kind] ?? AMB.birds) * (chorus > 0.3 ? AMB.chorus : 1) * rr(0.35, 1) * lightK; BIRDS[kind](v, ambPan(rr(-0.9, 0.9), far)); }
   // night voices
   if (nightK > 0.7) { if (due('owl', rr(25, 60))) { amb.T.owl = rr(50, 130); ambOwl(AMB.owl * rr(0.5, 1)); } if (due('whip', rr(8, 30))) { amb.T.whip = rr(70, 170); if (t > 1180 || t < 120) ambWhip(AMB.whip * rr(0.5, 1)); } }
   if ((nightK > 0.5 || chorus > 0.2 || t > 1140) && due('train', rr(40, 120))) { amb.T.train = rr(240, 480); ambTrain(AMB.train * rr(0.6, 1)); }

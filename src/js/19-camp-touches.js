@@ -10,7 +10,7 @@ const WIND = { x: 1, z: 0, k: 0.45, u: { value: new THREE.Vector3(1, 0, 0.45) } 
 // Four switches, worked out from the clock: 0 the men's quarters (lit from dusk to lights out, and from 0500 until the company has fallen out),
 // 1 the mess hall (the cooks are up first; the hall is lit through the evening), 2 lamps that burn all night (headquarters, the guard, the street), 3 spare.
 // Each lit thing also has a place in the queue (0 to 1), so the huts light one after another at dusk and go dark one after another at lights out.
-const NIGHT = { uK: { value: new THREE.Vector4() }, uFly: { value: 0 }, uMote: { value: 0 }, uH: { value: 720 }, g: 0, off: 0, known: new Set(),
+const NIGHT = { uK: { value: new THREE.Vector4() }, uFly: { value: 0 }, uMote: { value: 0 }, uDay: { value: 0 }, uH: { value: 720 }, g: 0, off: 0, known: new Set(),
   panes: { pos: [], col: [], uv: [], go: [], ctr: [] }, pools: { pos: [], col: [], uv: [], go: [], ctr: [] }, glints: { pos: [], par: [], col: [] }, flies: 0 };
 const WARM = [1.0, 0.62, 0.27];   // lamplight
 function nightCtx(g, off) { NIGHT.g = g; NIGHT.off = off; }   // what is built next belongs to this switch, at this place in the queue
@@ -94,6 +94,29 @@ function plantFireflies() {   // Georgia in summer: at dusk they come up out of 
   }
   NIGHT.flies = n;
   for (let i = 0, m = LOW ? 60 : 150; i < m; i++) { G.pos.push(r() * 22, 0.25 + r() * 4.2, r() * 22); G.par.push(0.028, 3, r(), 0); G.col.push(1.25, 0.8, 0.34); }   // and the motes of dust that show in the last of the sun
+}
+
+// --- butterflies over the grass on a warm day: a dozen or so, each two small wings that beat as it wanders. One drawing, moved entirely by the picture's own program
+function buildButterflies() {
+  let sd = 5150; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, pos = [], par = [], col = [], COLS = [[0.92, 0.9, 0.8], [0.95, 0.82, 0.3], [0.92, 0.9, 0.8], [0.9, 0.5, 0.16]];
+  const PATCH = [[26, 37, 31, 68], [104, 120, 4, 13], [-24, -6, 72.5, 76], [6, 24, 72.5, 76], [42, 86, 68.5, 75], [76, 100, -6, 3], [-40, -28, 27, 60]];   // stretches of open grass: x0, x1, z0, z1
+  for (let i = 0, n = LOW ? 8 : 18; i < n; i++) { const P = PATCH[i % PATCH.length], c = COLS[r() * COLS.length | 0]; pos.push(lerp(P[0], P[1], r()), 0.55 + r() * 0.6, lerp(P[2], P[3], r())); par.push(r(), 0.7 + r() * 0.6, 1.2 + r() * 1.6, 0); col.push(...c); }
+  const g = new THREE.InstancedBufferGeometry(), W = []; for (const s of [-1, 1]) W.push(0, 0, 0.02, s * 0.05, 0, 0.034, s * 0.042, 0, -0.012, 0, 0, 0.02, s * 0.042, 0, -0.012, 0, 0, -0.024);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); g.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(pos), 3)); g.setAttribute('iPar', new THREE.InstancedBufferAttribute(new Float32Array(par), 4)); g.setAttribute('iCol', new THREE.InstancedBufferAttribute(new Float32Array(col), 3)); g.instanceCount = pos.length / 3;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: time, uDay: NIGHT.uDay }, side: THREE.DoubleSide, fog: false,
+    vertexShader: `attribute vec3 iPos; attribute vec4 iPar; attribute vec3 iCol; uniform float uTime, uDay; varying vec3 vC;
+      void main(){ float ph = iPar.x * 6.2832, t = uTime * iPar.y, R = iPar.z;
+        vec3 c = iPos + vec3(sin(t * 0.37 + ph) * R + sin(t * 1.3 + ph * 2.0) * 0.4, sin(t * 0.9 + ph * 1.7) * 0.28 + sin(t * 3.1 + ph) * 0.07, cos(t * 0.29 + ph * 1.3) * R + cos(t * 1.1 + ph) * 0.4);
+        vec2 v = vec2(cos(t * 0.37 + ph) * 0.37 * R + cos(t * 1.3 + ph * 2.0) * 0.52, -sin(t * 0.29 + ph * 1.3) * 0.29 * R - sin(t * 1.1 + ph) * 0.44);   /* which way it is heading */
+        float h = atan(v.x, v.y), fl = 0.15 + 1.1 * abs(sin(uTime * (8.0 + iPar.x * 4.0) + ph)), ax = abs(position.x);
+        vec3 p = vec3(sign(position.x) * ax * cos(fl), ax * sin(fl), position.z) * uDay, w = vec3(p.x * cos(h) + p.z * sin(h), p.y, -p.x * sin(h) + p.z * cos(h));
+        vC = iCol * (0.72 + 0.28 * cos(fl)); gl_Position = uDay > 0.02 ? projectionMatrix * viewMatrix * vec4(c + w, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: `varying vec3 vC;
+      void main(){ gl_FragColor = vec4(vC, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  m.frustumCulled = false; scene.add(m);
 }
 
 // --- cloth in the wind
@@ -270,7 +293,7 @@ function campDress() {   // the rest of the Army's clutter, placed by hand. Call
 function touchBuild() {   // once the camp is up: turn what was collected into the few drawings that show it
   nightCtx(0, 0.35); for (const e of SKY.lamps) if (!NIGHT.known.has(e)) { NIGHT.known.add(e); nightHalo(e[0], e[1] + 0.05, e[2], 1.0); }   // lanterns that others put out (the card tables) glow too
   NIGHT.paneMesh = glowMesh(NIGHT.panes, { side: THREE.FrontSide }); NIGHT.poolMesh = glowMesh(NIGHT.pools, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
-  buildGlints(); buildWashing(); buildSigns(); setTimeout(contactShade, 0);
+  buildGlints(); buildButterflies(); buildWashing(); buildSigns(); setTimeout(contactShade, 0);
 }
 function contactShade() {   // a soft shade painted on the ground at the foot of every wall, so buildings stand on the earth and not on top of it. Painted once into the ground's own picture of light and shade
   if (!splatCanvas || !splatTex) return; const S = splatCanvas.width, g = splatCanvas.getContext('2d'), m = S / WORLD, X = v => (v / WORLD + 0.5) * S; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(255,230,255)';   /* five thin washes, each a little further in, so the shade deepens toward the wall */
@@ -283,7 +306,7 @@ function touchTick(dt) {   // the few numbers that move: the wind, the switches 
   WIND.k = clamp(0.46 + 0.2 * Math.sin(T * 0.071) + 0.15 * Math.sin(T * 0.19 + 1.3) + 0.11 * Math.sin(T * 0.53 + 4.1), 0.04, 1); WIND.u.value.set(WIND.x, WIND.z, WIND.k);
   const pre = t < 720, dusk = smooth(1166, 1202, t), dawnOff = 1 - smooth(334, 358, t), K = NIGHT.uK.value;
   K.x = pre ? smooth(296, 306, t) * dawnOff : dusk * (1 - smooth(1318, 1334, t)); K.y = pre ? smooth(262, 272, t) * dawnOff : dusk * (1 - smooth(1264, 1276, t)); K.z = pre ? dawnOff : dusk; K.w = K.z;
-  NIGHT.uFly.value = smooth(1150, 1200, t) * (1 - smooth(1385, 1435, t)); NIGHT.uH.value = renderer.domElement.height; NIGHT.uMote.value = t > 900 ? SKY.sunK * (1 - smooth(0.1, 0.45, SUN.y)) : 0;
+  NIGHT.uFly.value = smooth(1150, 1200, t) * (1 - smooth(1385, 1435, t)); NIGHT.uH.value = renderer.domElement.height; NIGHT.uMote.value = t > 900 ? SKY.sunK * (1 - smooth(0.1, 0.45, SUN.y)) : 0; NIGHT.uDay.value = smooth(440, 500, t) * (1 - smooth(1085, 1140, t));   /* butterflies are out from about eight until the sun gets low */
   const F = FLAG.flag; if (F) { const up = smooth(316, 328, t) * (1 - smooth(1172, 1184, t)); F.m.visible = up > 0.004; if (F.m.visible) { F.m.position.y = lerp(2.1, 11, up); F.m.rotation.y = Math.sin(T * 0.23) * 0.16 + Math.sin(T * 0.61) * 0.05; waveTick(F, T, WIND.k * (0.35 + 0.65 * up)); } }
   if (FLAG.guidon) { FLAG.guidon.m.rotation.y = Math.sin(T * 0.31 + 2) * 0.22; waveTick(FLAG.guidon, T * 1.25, WIND.k * 0.9); }
 }
