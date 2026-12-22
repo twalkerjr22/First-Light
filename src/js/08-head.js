@@ -80,8 +80,8 @@ function headPoint(deg, y, S = {}, O = {}) {
   return [x, yo, z];
 }
 // the columns and rows of points the head is cut with: close together where the face has its detail, wide apart on the back of the skull
-const HEAD_DEG = (() => { const h = [0, 2.2, 4.5, 7, 9.5, 12.5, 15.5, 18.5, 21.5, 25, 28.5, 32, 36, 40, 45, 50, 56, 62, 69, 76, 82, 86, 90, 95, 101, 106, 110, 116, 126, 138, 152, 166, 180]; return h.slice(1).reverse().map(d => -d).concat(h); })();
-const HEAD_Y = [-0.085, -0.07, -0.055, -0.042, -0.032, -0.024, -0.018, -0.013, -0.008, -0.002, 0.004, 0.01, 0.0155, 0.02, 0.0238, 0.0272, 0.0302, 0.0326, 0.034, 0.0354, 0.0374, 0.0396, 0.0425, 0.0462, 0.05, 0.0528, 0.0556, 0.0584, 0.0612, 0.0645, 0.069, 0.0745, 0.08, 0.0855, 0.0905, 0.0945, 0.098, 0.1015, 0.105, 0.108, 0.1105, 0.113, 0.1155, 0.1182, 0.1215, 0.1265, 0.134, 0.144, 0.156, 0.168, 0.176, 0.186, 0.198, 0.209, 0.218, 0.2245, 0.228];
+const HEAD_DEG = (() => { const h = [0, 2.6, 5.2, 8, 11, 14.5, 18, 21.5, 25, 29, 33.5, 38.5, 44, 50, 57, 65, 74, 83, 89, 95, 101, 107, 113, 128, 150, 180]; return h.slice(1).reverse().map(d => -d).concat(h); })();
+const HEAD_Y = [-0.085, -0.06, -0.04, -0.028, -0.02, -0.014, -0.008, -0.002, 0.005, 0.012, 0.019, 0.0238, 0.0272, 0.0302, 0.0326, 0.034, 0.0354, 0.0376, 0.04, 0.0435, 0.048, 0.052, 0.0552, 0.0584, 0.0615, 0.0655, 0.071, 0.077, 0.083, 0.089, 0.094, 0.098, 0.1015, 0.105, 0.1085, 0.112, 0.115, 0.118, 0.1215, 0.127, 0.136, 0.148, 0.158, 0.17, 0.18, 0.192, 0.204, 0.214, 0.222, 0.228];
 // where a point of the head lies on its sheet of paint (0 to 1 across and up): the face gets most of the sheet, the back of the head little
 const headU = deg => { const t = Math.abs(deg), g = t <= 60 ? 0.34 * t / 60 : t <= 120 ? 0.34 + 0.11 * (t - 60) / 60 : 0.45 + 0.05 * (t - 120) / 60; return 0.5 + (deg < 0 ? -g : g); };
 const headV = y => y <= HEAD.under ? 0.08 * (y - HEAD.neck0) / (HEAD.under - HEAD.neck0) : y <= HEAD.hair ? 0.08 + 0.84 * (y - HEAD.under) / (HEAD.hair - HEAD.under) : 0.92 + 0.08 * (y - HEAD.hair) / (HEAD.crown - HEAD.hair);

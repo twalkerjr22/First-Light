@@ -181,7 +181,7 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
   // Everything is placed in metres on the head itself (x across from the middle, y up), through the same sums that cut the head, so paint and shape agree.
   const face2 = (w, h) => {
     const S = UNI.skin, F = o.face || {}, HR2 = UNI.hair, mm = 0.97 * w / 256, X = (x, y) => w * headU(headDeg(x, y)), Yy = y => h * (1 - headV(y)), XD = d => w * headU(d), P = (x, y) => [X(x, y), Yy(y)];
-    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0022 * gap, eyeA = 0.0129 * clamp(F.eyeW ?? 11, 9.6, 12.6) / 11, eyeB = 0.0056 * clamp(F.eyeH ?? 6, 3.8, 5.8) / 6, tilt = (F.eyeTilt || 0) * 0.0007, bt = (F.brow ?? 6.5) / 6.5, bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * 0.4, helm = !o.bare && !o.cap;
+    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0022 * gap, eyeA = 0.0137 * clamp(F.eyeW ?? 11, 9.6, 12.6) / 11, eyeB = 0.006 * clamp(F.eyeH ?? 6, 3.8, 5.8) / 6, tilt = (F.eyeTilt || 0) * 0.0007, bt = (F.brow ?? 6.5) / 6.5, bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * 0.4, helm = !o.bare && !o.cap;
     const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); }, poly = (pts, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; path(pts); g.closePath(); g.fill(); g.globalAlpha = 1; };
     const curve = (a, c, b, n = 14) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } return out; };   // a bent line, in metres on the face
     const stroke = (ptsM, col, wmm, a = 1) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = wmm * mm; g.lineCap = g.lineJoin = 'round'; path(ptsM.map(([x, y]) => P(x, y))); g.stroke(); g.globalAlpha = 1; };
@@ -194,10 +194,10 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
     for (const s of [-1, 1]) { const x0 = XD(s * 50), x1 = XD(s * 96); band(Math.min(x0, x1), Yy(0.172), Math.abs(x1 - x0), Yy(-0.02) - Yy(0.172), s > 0 ? 'rgba(40,24,30,0)' : 'rgba(40,24,30,.16)', s > 0 ? 'rgba(40,24,30,.16)' : 'rgba(40,24,30,0)', false); }   // the sides of the head, turned from the light
     // -- the neck and the underside of the jaw: in the jaw's own shade, darkest close under it --
     { const top = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; top.push([XD(d), Yy(H_JAW(Math.abs(d)) - 0.002)]); }
-      g.save(); path(top.concat([[w, h], [0, h]])); g.clip(); for (let k = 0; k < 5; k++) { g.globalAlpha = 0.055; g.strokeStyle = dark; g.lineWidth = (4 + k * 7) * mm; path(top); g.stroke(); } g.globalAlpha = 1; band(0, Yy(-0.04), w, h - Yy(-0.04), 'rgba(30,12,6,0)', 'rgba(30,12,6,.34)'); g.restore(); }
+      g.save(); path(top.concat([[w, h], [0, h]])); g.clip(); for (let k = 0; k < 5; k++) { g.globalAlpha = 0.035; g.strokeStyle = dark; g.lineWidth = (4 + k * 7) * mm; path(top); g.stroke(); } g.globalAlpha = 1; band(0, Yy(-0.04), w, h - Yy(-0.04), 'rgba(30,12,6,0)', 'rgba(30,12,6,.34)'); g.restore(); }
     // -- shade in the hollows --
     for (const s of [-1, 1]) {
-      blob(s * (ex0 + 0.001), HEAD.eye + 0.003, 21, dark, 0.44, 0.66); blob(s * (ex0 - 0.012), HEAD.eye + 0.004, 10, dark, 0.3);   // the socket, deepest by the nose
+      blob(s * (ex0 + 0.001), HEAD.eye + 0.003, 21, dark, 0.3, 0.66); blob(s * (ex0 - 0.012), HEAD.eye + 0.004, 10, dark, 0.24);   // the socket, deepest by the nose
       stroke(curve([s * 0.008, HEAD.brow - 0.0075], [s * 0.03, HEAD.brow - 0.0045], [s * 0.054, HEAD.brow - 0.0095]), dark, 4.2, 0.3);   // under the brow's edge
       stroke([[s * 0.0095, 0.104], [s * 0.0125, 0.085], [s * 0.0175, 0.066]], dark, 4.5, 0.16); blob(s * 0.019, 0.0585, 5.5, dark, 0.3);   // down the side of the nose, and behind its wing
       g.globalAlpha = 0.62; g.fillStyle = '#2a0f08'; g.beginPath(); g.ellipse(X(s * 0.0062, 0.0548), Yy(0.0548), 2.7 * mm, 1.35 * mm, s * 0.35, 0, 7); g.fill(); g.globalAlpha = 1;   // nostril
@@ -225,10 +225,10 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
     // -- the eyes --
     for (const s of [-1, 1]) { const ey = HEAD.eye, inn = [s * (ex0 - eyeA), ey - 0.0006 - tilt * 0.5], outc = [s * (ex0 + eyeA), ey + 0.0008 + tilt], lidDrop = (F.lid || 0) * 0.0007, upC = [s * (ex0 - eyeA * 0.12), ey + eyeB * 2.05 - lidDrop], loC = [s * (ex0 + eyeA * 0.1), ey - eyeB * 1.5];
       const upper = curve(inn, upC, outc), lower = curve(outc, loC, inn), almond = upper.concat(lower).map(([x, y]) => P(x, y)), cxp = X(s * ex0, ey), cyp = Yy(ey + 0.0003), ri = Math.min(0.0056, eyeB * 1.22) * 1000 * mm;
-      g.save(); path(almond); g.closePath(); g.clip(); g.fillStyle = '#c4bcac'; g.fillRect(cxp - 30 * mm, cyp - 20 * mm, 60 * mm, 40 * mm);
+      g.save(); path(almond); g.closePath(); g.clip(); g.fillStyle = '#d0c9b9'; g.fillRect(cxp - 30 * mm, cyp - 20 * mm, 60 * mm, 40 * mm);
       { const gr = g.createRadialGradient(cxp, cyp, ri * 0.2, cxp, cyp, ri); gr.addColorStop(0, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 1.25)); gr.addColorStop(0.75, o.eye || '#4a5f6e'); gr.addColorStop(1, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 0.45)); g.fillStyle = gr; g.beginPath(); g.arc(cxp, cyp, ri, 0, 7); g.fill(); }
       g.fillStyle = '#0c0907'; g.beginPath(); g.arc(cxp, cyp, ri * 0.46, 0, 7); g.fill();
-      band(cxp - 30 * mm, Yy(ey + eyeB * 2.1), 60 * mm, Yy(ey + 0.0005) - Yy(ey + eyeB * 2.1), 'rgba(30,14,10,.62)', 'rgba(30,14,10,0)');   // the lid's shade across the top of the eye
+      band(cxp - 30 * mm, Yy(ey + eyeB * 2.1), 60 * mm, Yy(ey + 0.0005) - Yy(ey + eyeB * 2.1), 'rgba(30,14,10,.5)', 'rgba(30,14,10,0)');   // the lid's shade across the top of the eye
       g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(cxp - ri * 0.34, cyp - ri * 0.3, ri * 0.13, 0, 7); g.fill(); g.restore();
       stroke(upper.concat([[s * (ex0 + eyeA + 0.0022), ey + 0.0018 + tilt * 1.3]]), '#1c100a', F.lash ? 2.0 : 1.6, 1); stroke(lower, css(S, 0.5), 0.9, 0.6);   // the upper lid's dark edge runs a little past the corner
       stroke(curve([s * (ex0 - eyeA * 0.9), ey + eyeB * 1.55 + 0.0012], [s * ex0, ey + eyeB * 2.05 + 0.0031 - lidDrop * 0.4], [s * (ex0 + eyeA * 1.05), ey + eyeB * 1.2 + 0.002 + tilt]), css(S, 0.5), 1.0, 0.62);   // the fold above the lid
@@ -256,7 +256,7 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
     else if (F.scar) { const q = F.scarSide || 1; stroke(curve([q * 0.033, 0.086], [q * 0.045, 0.066], [q * 0.04, 0.05]), css(S, 1.42), 2, 0.9); stroke(curve([q * 0.0335, 0.086], [q * 0.0455, 0.066], [q * 0.0405, 0.05]), css(S, 0.62), 0.6, 0.45); }
     if (F.mole) { const [mx2, my2] = Array.isArray(F.mole) ? F.mole : [-30, 0.27], x = mx2 * 0.00105, y = -0.012 + my2 * 0.19; g.fillStyle = css(S, 0.42); g.beginPath(); g.arc(X(x, y), Yy(y), 1.25 * mm, 0, 7); g.fill(); }
     // -- the shade of what he wears on his head --
-    if (helm) { const rim = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; rim.push([XD(d), Yy(helmetRim(d) + 0.004)]); } poly([[0, 0]].concat(rim, [[w, 0]]), '#000', 0.66); g.save(); path([[0, h]].concat(rim, [[w, h]])); g.closePath(); g.clip(); for (let k = 1; k <= 5; k++) { g.globalAlpha = 0.13; g.strokeStyle = '#120a06'; g.lineWidth = k * 5.2 * mm; path(rim); g.stroke(); } g.globalAlpha = 1; g.restore(); }
+    if (helm) { const rim = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; rim.push([XD(d), Yy(helmetRim(d) + 0.004)]); } poly([[0, 0]].concat(rim, [[w, 0]]), '#000', 0.6); g.save(); path([[0, h]].concat(rim, [[w, h]])); g.closePath(); g.clip(); for (let k = 1; k <= 4; k++) { g.globalAlpha = 0.1; g.strokeStyle = '#120a06'; g.lineWidth = k * 5.2 * mm; path(rim); g.stroke(); } g.globalAlpha = 1; g.restore(); }
     else if (o.cap) band(0, Yy(0.15), w, Yy(0.118) - Yy(0.15), 'rgba(0,0,0,.6)', 'rgba(0,0,0,0)');
   };
   region(A.head, UNI.skin, face2, 14);
@@ -346,7 +346,7 @@ function buildTrooper(gltf) {
     tube([{ f: hips, y: -0.112, w: 0.232, d: 0.165, v: 0, wk: legW }, { f: hips, y: -0.117, w: 0.25, d: 0.181, v: 0.05, wk: legW }, { f: hips, y: -0.04, w: 0.24, d: 0.171, v: 0.6, wk: legW }, { f: hips, y: 0.03, w: 0.221, d: 0.157, v: 1, b2: B('Spine'), k2: 0.2 }], A.skirt, { n: 16, caps: [false, false] });
     tube([{ f: hips, y: 0.02, w: 0.219, d: 0.155, v: 0, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.026, w: 0.238, d: 0.172, v: 0.1, b2: B('Spine'), k2: 0.15 }, { f: hips, y: 0.082, w: 0.235, d: 0.17, v: 0.9, b2: B('Spine'), k2: 0.3 }, { f: hips, y: 0.088, w: 0.212, d: 0.151, v: 1, b2: B('Spine'), k2: 0.3 }], A.belt, { n: 16, caps: [false, false] });
     const NK = { b2: B('Neck'), k2: 0.4, oz: -0.012 };
-    tube([{ f: sp2, y: sp2.L + 0.008, w: 0.142, d: 0.122, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.052, w: 0.106, d: 0.104, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.07, w: 0.095, d: 0.097, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.066, w: 0.075, d: 0.08, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });
+    tube([{ f: sp2, y: sp2.L + 0.004, w: 0.146, d: 0.126, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.027, w: 0.116, d: 0.11, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.04, w: 0.102, d: 0.101, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.034, w: 0.086, d: 0.088, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });   // a collar that lies down round the base of the neck, not a funnel up to the jaw
     const chest = lerpWD([[-0.09, 0.228, 0.155], [0, 0.256, 0.166], [sp2.L * 0.5, 0.282, 0.17], [sp2.L * 0.92, 0.262, 0.142]]), skirt = lerpWD([[-0.117, 0.25, 0.181], [-0.04, 0.24, 0.171], [0.03, 0.221, 0.157]]);
     for (const s of [-1, 1]) { const a = (x) => Math.PI + s * x;
       panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.021, A.cpocket); panel(sp2, chest, a(0.11), a(0.57), 0.05, 0.095, 0.032, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
@@ -361,14 +361,14 @@ function buildTrooper(gltf) {
   block(sp2, 0, sp2.L * 0.02, 0.215, 0.28, 0.27, 0.12, A.pack, { taper: 0.92 });
   }
   // neck, head, nose, helmet
-  const neck = frame('Neck', 'Head'), head = frame('Head', 'HeadTop_End');
+  const neck = frame('Neck', 'Head'), head0 = frame('Head', 'HeadTop_End'), head = { ...head0, o: at(head0, 0, 0.058, 0) };   // this skeleton turns its head from low in the neck; the carved head is measured from a hand's breadth above that, so the neck shows above the collar
   if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
   // The head and neck are one carved skin (08-head.js), from inside the collar to the crown: the neck turns with the neck's bone and the head with the head's.
-  const nj = J('Neck').sub(head.o), neckAt = [nj.dot(head.Y) / U, nj.dot(head.Z) / U], headPts = [];
+  const nj = J('Neck').sub(head.o), neckAt = [nj.dot(head.Y) / U, nj.dot(head.Z) / U], headPts = []; stats.neckAt = neckAt; stats.neckL = neck.L; stats.sp2L = sp2.L;
   const skinOn = (f, C, R, wfn, keep) => { for (const t of C.T) for (const k of t) { const q = C.P[k], n = C.N[k], [u, v] = C.UV[k], wk = wfn ? wfn(q) : null, k2 = wk ? wk[1] : 0, p = at(f, q[0], q[1], q[2]);
     if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
     uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
-  const headC = headCarve(shape, {}, neckAt), neckW = q => [B('Neck'), hSst(-0.014, neckAt[0] + 0.02, q[1])];
+  const headC = headCarve(shape, {}, neckAt), neckW = q => [B('Neck'), hSst(-0.045, neckAt[0] + 0.004, q[1])];
   skinOn(head, headC, A.head, neckW, headPts);
   if (shape === 'helmet') skinOn(head, helmetCarve(), A.helmet);
   else if (shape === 'cap') {   // an officer's service cap: a band round the head, the crown standing out over it, and a curved peak
@@ -377,7 +377,7 @@ function buildTrooper(gltf) {
   // arms: shoulder to cuff in one piece, bending at the elbow; big hands
   for (const s of ['Left', 'Right']) {
     const ua = lean(frame(s + 'Arm', s + 'ForeArm'), 'arm'), fa = lean(frame(s + 'ForeArm', s + 'Hand'), 'arm'), hd = frame(s + 'Hand', bi[s + 'HandMiddle1'] !== undefined ? s + 'HandMiddle1' : J(s + 'Hand').add(fa.Y.clone().multiplyScalar(U * 0.09))), m = s === 'Right';
-    tube([{ f: ua, y: -0.085, w: 0.06, d: 0.06, v: 0 }, { f: ua, y: -0.015, w: 0.114, d: 0.114, v: 0.07 }, { f: ua, y: 0.08, w: 0.102, d: 0.102, v: 0.2 }, { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.09, d: 0.09, v: 0.6 }, { f: fa, y: fa.L - 0.09, w: 0.068, d: 0.068, v: 0.855 }, { f: fa, y: fa.L - 0.084, w: 0.083, d: 0.083, v: 0.88 }, { f: fa, y: fa.L + 0.004, w: 0.08, d: 0.08, v: 0.985, b2: B(s + 'Hand'), k2: 0.3 }, { f: fa, y: fa.L + 0.008, w: 0.06, d: 0.06, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
+    tube([{ f: ua, y: -0.07, w: 0.066, d: 0.066, v: 0, b2: B('Spine2'), k2: 0.8 }, { f: ua, y: -0.012, w: 0.108, d: 0.11, v: 0.07, b2: B('Spine2'), k2: 0.34 }, { f: ua, y: 0.08, w: 0.102, d: 0.102, v: 0.2 },   /* the top of the sleeve stays with the shoulder: turned with the arm it stood up like a pad when the arm hung down */ { f: ua, y: ua.L - 0.04, w: 0.08, d: 0.08, v: 0.42 }, { f: fa, y: 0, w: 0.076, d: 0.076, v: 0.5, b2: B(s + 'Arm'), k2: 0.5 }, { f: fa, y: 0.065, w: 0.09, d: 0.09, v: 0.6 }, { f: fa, y: fa.L - 0.09, w: 0.068, d: 0.068, v: 0.855 }, { f: fa, y: fa.L - 0.084, w: 0.083, d: 0.083, v: 0.88 }, { f: fa, y: fa.L + 0.004, w: 0.08, d: 0.08, v: 0.985, b2: B(s + 'Hand'), k2: 0.3 }, { f: fa, y: fa.L + 0.008, w: 0.06, d: 0.06, v: 1, b2: B(s + 'Hand'), k2: 0.3 }], A.arm, { n: 12, down: true, mirror: m });
     // The hand is ONE skin. An earlier build pushed five finger tubes into a palm tube, and wherever two pieces met the join caught the light as a line, however
     // it was shaped (Troy: "why can't it just be one whole hand?"). So the palm's last ring of points IS the first ring of each finger: the skin of the back of
     // the hand runs on down every finger without a break, with a small web between each pair, and the light falls across the knuckles as on one surface.
@@ -459,7 +459,21 @@ function buildTrooper(gltf) {
         done.push([tr, out]); }
       act.stop(); for (const [tr, out] of done) tr.values = out;
       for (const n of toes) { const tr = clip.tracks.find(t => t.name === n + '.quaternion'); if (tr) for (let i = 0; i < tr.times.length; i++) tr.values.set(toe0[n], i * 4); } }
-    mx.stopAllAction(); mx.uncacheRoot(src); for (const n in bones) { } }
+    mx.stopAllAction(); mx.uncacheRoot(src);
+    // "Stand": a man standing straight, as a soldier stands. The skeleton's own idle is a fighting crouch (weight forward, one foot ahead, head down): right in a
+    // fight, wrong on a parade ground. This one is made here from the pose the skeleton was bound in: legs straight, back and head upright, the arms brought down to
+    // the sides, and a slow breath through the chest. Men standing in ranks or about the camp use it; sitting, aiming and the exercises keep the idle they were set on.
+    { sk.pose(); src.updateMatrixWorld(true); const bw = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3(), want = new THREE.Vector3(), tq = new THREE.Quaternion(), bn = n => bones[sk.bones[bi[n]].name];
+      const wp = n => bn(n).getWorldPosition(new THREE.Vector3()), up = wp('Head').sub(wp('Hips')).normalize(), right = wp('RightArm').sub(wp('LeftArm')).normalize(), fwd = new THREE.Vector3().crossVectors(up, right).normalize();   // up, his right and ahead, as the world sees them (the figure itself is measured in the skeleton's own space)
+      const aim = (n, c, r, u, f) => { const B1 = bn(n), C1 = bn(c); src.updateMatrixWorld(true); B1.getWorldPosition(a); C1.getWorldPosition(b); b.sub(a).normalize(); want.set(0, 0, 0).addScaledVector(right, r).addScaledVector(up, u).addScaledVector(fwd, f).normalize();
+        tq.setFromUnitVectors(b, want); B1.getWorldQuaternion(bw); B1.parent.getWorldQuaternion(pq); B1.quaternion.copy(pq.invert()).multiply(tq).multiply(bw); };
+      for (const [S, sg] of [['Left', -1], ['Right', 1]]) { aim(S + 'Arm', S + 'ForeArm', sg * 0.15, -1, -0.02); aim(S + 'ForeArm', S + 'Hand', sg * 0.07, -1, 0.14); if (bi[S + 'HandMiddle1'] !== undefined) aim(S + 'Hand', S + 'HandMiddle1', sg * 0.02, -1, 0.16); }
+      src.updateMatrixWorld(true); const tracks = [], T = [0, 2.3, 4.6];
+      for (const B1 of sk.bones) { const q = B1.quaternion.toArray(), nm = B1.name.replace(/^mixamorig:?/, ''); let q2 = q;
+        if (nm === 'Spine1' || nm === 'Spine2') { B1.getWorldQuaternion(bw); B1.parent.getWorldQuaternion(pq); q2 = pq.invert().multiply(tq.setFromAxisAngle(right, -0.011)).multiply(bw).toArray(); }   // breathing in, the chest lifts a little
+        tracks.push(new THREE.QuaternionKeyframeTrack(B1.name + '.quaternion', T, [...q, ...q2, ...q])); }
+      const hp = bn('Hips'); tracks.push(new THREE.VectorKeyframeTrack(hp.name + '.position', [0], hp.position.toArray()));
+      C.Stand = new THREE.AnimationClip('Stand', 4.6, tracks); sk.pose(); src.updateMatrixWorld(true); } }
   stats.trooperTris = pos.length / 9; trooperSkin = tex;
 }
 
