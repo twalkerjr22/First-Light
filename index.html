@@ -331,6 +331,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { Tree } from 'ez-tree';
 
 const $ = id => document.getElementById(id);
@@ -416,6 +417,10 @@ if (!LOW) {
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.8, 0.95));
   composer.addPass(new OutputPass());
+  // Edges are smoothed a second time over the finished picture (Troy, 22 Dec, high quality on his phone: "a shimmer look especially edges... pixelated some especially at distance").
+  // The first smoothing is done by the graphics chip as it draws, and not every phone does it for this kind of picture; this one is done by the game, so it is there on every device.
+  // It only touches edges: the paint inside a surface stays as sharp as it was.
+  composer.addPass(new SMAAPass(innerWidth * PR, innerHeight * PR));
   grade = new ShaderPass({   // a lens: vignette, a touch of grain, slightly lifted shadows
     uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -763,7 +768,7 @@ async function buildGround() {
 // ---------- trees: grown procedurally with photographic bark and leaves, then planted as instances ----------
 const time = { value: 0 }, sunVU = { value: new THREE.Vector3() };
 function leafMaterial(map, far) {
-  const m = new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.2 : 0.34, side: THREE.DoubleSide, roughness: 0.72, metalness: 0, envMapIntensity: 0.9 });
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.2 : 0.34, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 0.72, metalness: 0, envMapIntensity: 0.9 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time; sh.uniforms.uSunV = sunVU;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -1070,7 +1075,7 @@ async function buildGrass(gltf) {
   } else {
     const src = gltf.scene.getObjectByProperty('isMesh', true) || gltf.scene.children[0]; geo = src.geometry.clone();
     { const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
-    mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
+    mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   }
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time;
