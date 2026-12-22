@@ -10,7 +10,7 @@ const WIND = { x: 1, z: 0, k: 0.45, u: { value: new THREE.Vector3(1, 0, 0.45) } 
 // Four switches, worked out from the clock: 0 the men's quarters (lit from dusk to lights out, and from 0500 until the company has fallen out),
 // 1 the mess hall (the cooks are up first; the hall is lit through the evening), 2 lamps that burn all night (headquarters, the guard, the street), 3 spare.
 // Each lit thing also has a place in the queue (0 to 1), so the huts light one after another at dusk and go dark one after another at lights out.
-const NIGHT = { uK: { value: new THREE.Vector4() }, uFly: { value: 0 }, uMote: { value: 0 }, uDay: { value: 0 }, uH: { value: 720 }, g: 0, off: 0, known: new Set(),
+const NIGHT = { uK: { value: new THREE.Vector4() }, uFly: { value: 0 }, uMote: { value: 0 }, uDay: { value: 0 }, uDark: { value: 1 }, uH: { value: 720 }, g: 0, off: 0, known: new Set(),
   panes: { pos: [], col: [], uv: [], go: [], ctr: [] }, pools: { pos: [], col: [], uv: [], go: [], ctr: [] }, glints: { pos: [], par: [], col: [] }, flies: 0 };
 const WARM = [1.0, 0.62, 0.27];   // lamplight
 function nightCtx(g, off) { NIGHT.g = g; NIGHT.off = off; }   // what is built next belongs to this switch, at this place in the queue
@@ -42,10 +42,10 @@ function gooseneck(x, y, z, dx, dz, len = 0.5) {   // an enamel shade on a bent 
   const lx = x + dx * len, lz = z + dz * len; beam(x, y + 0.16, z, lx, y + 0.16, lz, 0.035, C.steel); put(bx(0.035, 0.16, 0.035), C.steel, lx, y + 0.08, lz);
   put(new THREE.ConeGeometry(0.21, 0.13, 8, 1, true), 0x2f3a2a, lx, y - 0.04, lz, 0, { lo: 0.9, hi: 1.2 }); put(new THREE.IcosahedronGeometry(0.05, 0), 0xe6e0cc, lx, y - 0.1, lz, 0, flat(1.05)); return [lx, y - 0.1, lz];   /* plain glass by day: out in the sun a lit bulb would flare. After dark its glow is drawn over it */
 }
-const glowVS = `attribute vec3 aCol; attribute vec3 aGO; attribute vec2 aC; uniform vec4 uK; varying vec3 vC; varying vec2 vUv;
+const glowVS = `attribute vec3 aCol; attribute vec3 aGO; attribute vec2 aC; uniform vec4 uK; uniform float uDark; varying vec3 vC; varying vec2 vUv;
   float sw(float g){ return g < 0.5 ? uK.x : g < 1.5 ? uK.y : g < 2.5 ? uK.z : uK.w; }
   void main(){ float k = smoothstep(aGO.y * 0.8, aGO.y * 0.8 + 0.2, sw(aGO.x)); vec2 d = abs(cameraPosition.xz - aC); k *= smoothstep(2.45, 3.3, max(d.x, d.y));   /* a tent's canvas only glows for someone outside it */
-    vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol * k * (1.0 - aGO.z * smoothstep(170.0, 250.0, -mv.z)); vUv = uv; gl_Position = k > 0.003 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol * k * mix(1.0, uDark, aGO.z) * (1.0 - aGO.z * smoothstep(170.0, 250.0, -mv.z));   /* light lying on the ground shows only as far as the day has gone dark: a lamp still burning at dawn throws no pool on sunlit earth */ vUv = uv; gl_Position = k > 0.003 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`;
 const glowFS = `varying vec3 vC; varying vec2 vUv;
   void main(){ float a = 1.0 - smoothstep(0.0, 1.0, length(vUv)); gl_FragColor = vec4(vC * a * a, 1.0);
     #include <tonemapping_fragment>
@@ -54,7 +54,7 @@ const glowFS = `varying vec3 vC; varying vec2 vUv;
 function glowMesh(src, opt) {
   if (!src.pos.length) return null; const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
   g.setAttribute('position', F(src.pos, 3)); g.setAttribute('aCol', F(src.col, 3)); g.setAttribute('uv', F(src.uv, 2)); g.setAttribute('aGO', F(src.go, 3)); g.setAttribute('aC', F(src.ctr, 2));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uK: NIGHT.uK }, vertexShader: glowVS, fragmentShader: glowFS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...opt }));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uK: NIGHT.uK, uDark: NIGHT.uDark }, vertexShader: glowVS, fragmentShader: glowFS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...opt }));
   m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m;
 }
 function buildGlints() {   // every small light in one drawing: lamp glows, fireflies, moths. Each is a little card that always faces you
@@ -260,7 +260,7 @@ function campDress() {   // the rest of the Army's clutter, placed by hand. Call
     signPost([['WASH MESS KITS', 1], ['HERE', 0.9]], h.x0 + 1.25, h.z0 - 1.2, -Math.PI / 2, 0.95, 0.4, 'board', 1.55);
     for (let i = 0; i < 9; i++) put(bx(0.3, 0.035, 0.9), C.wood, h.x0 + 1.7 + i * 0.36, 0.045, h.z0 - 1.9, 0, { tex: 'wood', lo: 0.8 + (i % 3) * 0.06, hi: 0.9 + (i % 3) * 0.06 }); for (const k of [-0.32, 0.32]) put(bx(3.3, 0.03, 0.07), C.wallD, h.x0 + 3.14, 0.018, h.z0 - 1.9 + k); }   // duckboards where the men stand to wash their kits
   // a water trailer by the mess hall. You can fill your canteen at its taps
-  { const tx = 50.6, tz = 16.05, T = (g, hex, x, y, z, ry, o) => put(g, hex, tx + x, y, tz + z, ry, o);
+  { const tx = 50.6, tz = 14.7, T = (g, hex, x, y, z, ry, o) => put(g, hex, tx + x, y, tz + z, ry, o);
     T(cyl(0.52, 0.52, 2.0, 12).rotateZ(Math.PI / 2), V.od, 0, 1.18, 0, 0, { lo: 0.8, hi: 1.12 }); for (const k of [-1.0, 1.0]) T(cyl(0.5, 0.36, 0.14, 12).rotateZ(Math.PI / 2), V.od, k * 1.06, 1.18, 0, k > 0 ? 0 : Math.PI, flat(0.95));
     T(cyl(0.16, 0.16, 0.08, 8), V.odD, 0, 1.73, 0, 0, flat(1.1)); T(cbox(2.5, 0.1, 1.0, 0.03), V.steel, 0, 0.62, 0); for (const k of [-0.55, 0.55]) T(bx(0.1, 0.16, 0.9), V.odD, k, 0.7, 0);
     moved(() => wheel(0, 0, 0, 0.42, 0.26, 0.7), (x, y, z) => [tx + z, y + 0.42, tz - 0.66 + x]); moved(() => wheel(0, 0, 0, 0.42, 0.26, 2.1), (x, y, z) => [tx + z, y + 0.42, tz + 0.66 + x]);
@@ -305,7 +305,7 @@ function touchTick(dt) {   // the few numbers that move: the wind, the switches 
   const T = time.value, t = DAY.t;
   WIND.k = clamp(0.46 + 0.2 * Math.sin(T * 0.071) + 0.15 * Math.sin(T * 0.19 + 1.3) + 0.11 * Math.sin(T * 0.53 + 4.1), 0.04, 1); WIND.u.value.set(WIND.x, WIND.z, WIND.k);
   const pre = t < 720, dusk = smooth(1166, 1202, t), dawnOff = 1 - smooth(334, 358, t), K = NIGHT.uK.value;
-  K.x = pre ? smooth(296, 306, t) * dawnOff : dusk * (1 - smooth(1318, 1334, t)); K.y = pre ? smooth(262, 272, t) * dawnOff : dusk * (1 - smooth(1264, 1276, t)); K.z = pre ? dawnOff : dusk; K.w = K.z;
+  K.x = pre ? smooth(296, 306, t) * dawnOff : dusk * (1 - smooth(1318, 1334, t)); K.y = pre ? smooth(262, 272, t) * dawnOff : dusk * (1 - smooth(1264, 1276, t)); K.z = pre ? 1 - smooth(320, 338, t) : dusk; K.w = K.z; NIGHT.uDark.value = clamp(SKY.night * 1.7, 0, 1);   /* the street lamps go out as reveille sounds; the huts stay lit a little longer while the men turn out */
   NIGHT.uFly.value = smooth(1150, 1200, t) * (1 - smooth(1385, 1435, t)); NIGHT.uH.value = renderer.domElement.height; NIGHT.uMote.value = t > 900 ? SKY.sunK * (1 - smooth(0.1, 0.45, SUN.y)) : 0; NIGHT.uDay.value = smooth(440, 500, t) * (1 - smooth(1085, 1140, t));   /* butterflies are out from about eight until the sun gets low */
   { const lit = K.x + K.y + K.z > 0.003; if (NIGHT.paneMesh) NIGHT.paneMesh.visible = lit; if (NIGHT.poolMesh) NIGHT.poolMesh.visible = lit; if (NIGHT.glintMesh) NIGHT.glintMesh.visible = lit || NIGHT.uFly.value > 0.003 || NIGHT.uMote.value > 0.003; if (NIGHT.flyMesh) NIGHT.flyMesh.visible = NIGHT.uDay.value > 0.02; }   // what cannot be seen at this hour is not drawn at all
   const F = FLAG.flag; if (F) { const up = smooth(316, 328, t) * (1 - smooth(1172, 1184, t)); F.m.visible = up > 0.004; if (F.m.visible) { F.m.position.y = lerp(2.1, 11, up); F.m.rotation.y = Math.sin(T * 0.23) * 0.16 + Math.sin(T * 0.61) * 0.05; waveTick(F, T, WIND.k * (0.35 + 0.65 * up)); } }
