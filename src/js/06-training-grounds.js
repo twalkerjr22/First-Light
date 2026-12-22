@@ -80,7 +80,7 @@ function weather(mesh, dust = 0.34, top = 1.25) {   // paint in what the sun wou
   c.needsUpdate = true; return mesh;
 }
 const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0x1e1e1f, canvas: 0x8d8559, canvasD: 0x6f6a45, wood: 0x76603f, seat: 0x4a3a28, lens: 0xfff2c8, red: 0x8a2a20 };
-function moved(fn, to) { const k = campParts.pos.length; fn(); const q = campParts.pos; for (let i = k; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   // build something at the origin, then carry it to where it belongs
+function moved(fn, to) { const k = campParts.pos.length, kt = thinParts.pos.length; fn(); for (const [q, k0] of [[campParts.pos, k], [thinParts.pos, kt]]) for (let i = k0; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   /* the thin parts too (a tyre's tread, a hub's nuts): outside a moving piece they are kept on their own list, and were left behind at the middle of the map */   // build something at the origin, then carry it to where it belongs
 function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre on a dished hub; the axle runs across the vehicle
   // Evenly spaced lugs strobe: at phone frame rates they seem to crawl or run backwards. So the tread is fine and quiet,
   // and what catches the eye is on the hub: the valve and five nuts. Those can only be read turning the right way.
