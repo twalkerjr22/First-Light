@@ -106,6 +106,7 @@ function stepTo(m, x, z, dt, tol, base = 0) {
   return d - st <= tol;
 }
 function dayMate(m, dt) {
+  m.easy = DAY.block === 'free' || (DAY.block === 'range' && m.k >= KNOWN);   // off duty, and waiting his turn on the range, a man stands as he likes; in ranks he stands as he is told
   const k = m.k, b = DAY.block, n = mates.length, cols = n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast
   if (m.asleep) { m.speed = 0; m.lift = 0; return; }
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
