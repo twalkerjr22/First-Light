@@ -46,7 +46,7 @@ function lookSmoke() {   // see the smoking without waiting for it or looking fo
 }
 function lookSmokeGo() {
   const ms = mates.filter(m => smokerOf(m) && !m.cards && !cardSeatOf(m.k) && m.sitK <= 0 && !m.asleep).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z)).slice(0, 4);
-  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; if (m.sm.st === 'wait') m.sm.next = 1.2 + k * 2.5; });
+  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; m.sm.day = save.day || 1; if (m.sm.st === 'wait') m.sm.next = 1.2 + k * 2.5; });
   if (ms.length) { const m = ms[0], sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); Object.assign(player, { x: m.x + sy * 2.6 - cy * 0.4, z: m.z + cy * 2.6 + sy * 0.4, vx: 0, vz: 0, pitch: 0.04 }); player.yaw = Math.atan2(-(m.x - player.x), -(m.z - player.z)); player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z)); m.salCd = Math.max(m.salCd || 0, 30); }
   toast(ms.length ? ms.map(m => m.name).join(', ') + (ms.length > 1 ? ' are lighting up' : ' is lighting up') + ' \u00B7 ' + ms[0].name + ' is in front of you' : 'No smoker is standing about just now');
 }
