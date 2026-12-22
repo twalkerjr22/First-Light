@@ -106,7 +106,7 @@ function setFace(m, F) {   // paint this man's own skin sheet and hang it on him
   if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { inf[n] = sh[k] || 0; });   // the cut of his face
-  if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
+  if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && HEAD_STYLE !== 'painted' && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 // Mercer's platoon at its real size: 35 men in a headquarters, two rifle squads of twelve and a 60 mm mortar squad of six (the February 1942 table for a parachute rifle platoon).

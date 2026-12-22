@@ -182,9 +182,9 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
 
   // ---- the face, painted on the carved head (08-head.js). The carving gives the face its shape, so the paint is only colour, shade, the eyes and the hair. ----
   // Everything is placed in metres on the head itself (x across from the middle, y up), through the same sums that cut the head, so paint and shape agree.
-  const face2 = (w, h) => {
+  const face2 = (w, h) => { const BD = FACE_BOLD;   // how boldly the features are painted: see FACE_BOLD
     const S = UNI.skin, F = o.face || {}, HR2 = UNI.hair, mm = 0.97 * w / 256, X = (x, y) => w * headU(headDeg(x, y)), Yy = y => h * (1 - headV(y)), XD = d => w * headU(d), P = (x, y) => [X(x, y), Yy(y)];
-    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0032 * gap, eyeA = 0.0152 * (1 + (clamp(F.eyeW ?? 11, 9.6, 12.8) - 11) * 0.085), eyeB = 0.0068 * (1 + (clamp(F.eyeH ?? 6, 3.8, 7.2) - 5.6) * 0.14), tilt = (F.eyeTilt || 0) * 0.0007, bt = (F.brow ?? 6.5) / 6.5, bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * 0.4, helm = !o.bare && !o.cap;
+    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0032 * gap, eyeA = (0.0152 + 0.0012 * BD) * (1 + (clamp(F.eyeW ?? 11, 9.6, 12.8) - 11) * 0.085), eyeB = (0.0068 + 0.0014 * BD) * (1 + (clamp(F.eyeH ?? 6, 3.8, 7.2) - 5.6) * (0.14 + 0.05 * BD)), tilt = (F.eyeTilt || 0) * (0.0007 + 0.0005 * BD), bt = (F.brow ?? 6.5) / 6.5 * (1 + 0.55 * BD) * (1 + ((F.brow ?? 6.5) - 6.5) * 0.06 * BD), bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * (0.4 + 0.5 * BD), helm = !o.bare && !o.cap;
     const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); }, poly = (pts, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; path(pts); g.closePath(); g.fill(); g.globalAlpha = 1; };
     const curve = (a, c, b, n = 14) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } return out; };   // a bent line, in metres on the face
     const stroke = (ptsM, col, wmm, a = 1) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = wmm * mm; g.lineCap = g.lineJoin = 'round'; path(ptsM.map(([x, y]) => P(x, y))); g.stroke(); g.globalAlpha = 1; };
@@ -194,18 +194,18 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
     for (const s of [-1, 1]) { blob(s * 0.04, 0.066, 24, '#b8402e', blush * 0.75); blob(s * 0.02, 0.07, 16, '#c0503a', 0.08); }
     blob(0, 0.064, 12, '#c04a36', 0.13 + blush * 0.2);
     for (let i = 0; i < 90; i++) { const x = (rr() - 0.5) * 0.13, y = -0.01 + rr() * 0.18, l = 0.006 + rr() * 0.012, up = rr() - 0.5; stroke([[x, y], [x + l * (0.3 + up), y + l * (0.9 - Math.abs(up))]], rr() < 0.5 ? css(S, 1.13) : css(S, 0.86), 2.2 + rr() * 3, 0.05 + rr() * 0.05); }   // brush marks
-    for (const s of [-1, 1]) { const x0 = XD(s * 50), x1 = XD(s * 96); band(Math.min(x0, x1), Yy(0.172), Math.abs(x1 - x0), Yy(-0.02) - Yy(0.172), s > 0 ? 'rgba(40,24,30,0)' : 'rgba(40,24,30,.16)', s > 0 ? 'rgba(40,24,30,.16)' : 'rgba(40,24,30,0)', false); }   // the sides of the head, turned from the light
+    for (const s of [-1, 1]) { const x0 = XD(s * 50), x1 = XD(s * 96); band(Math.min(x0, x1), Yy(0.172), Math.abs(x1 - x0), Yy(-0.02) - Yy(0.172), s > 0 ? 'rgba(40,24,30,0)' : `rgba(40,24,30,${0.16 - 0.08 * BD})`, s > 0 ? `rgba(40,24,30,${0.16 - 0.08 * BD})` : 'rgba(40,24,30,0)', false); }   // the sides of the head, turned from the light
     // -- the neck and the underside of the jaw: in the jaw's own shade, darkest close under it --
     { const top = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; top.push([XD(d), Yy(H_JAW(Math.abs(d)) - 0.002)]); }
       g.save(); path(top.concat([[w, h], [0, h]])); g.clip(); for (let k = 0; k < 5; k++) { g.globalAlpha = 0.035; g.strokeStyle = dark; g.lineWidth = (4 + k * 7) * mm; path(top); g.stroke(); } g.globalAlpha = 1; band(0, Yy(-0.04), w, h - Yy(-0.04), 'rgba(30,12,6,0)', 'rgba(30,12,6,.34)'); g.restore(); }
     // -- shade in the hollows --
     for (const s of [-1, 1]) {
-      blob(s * (ex0 + 0.001), HEAD.eye + 0.003, 21, dark, 0.3, 0.66); blob(s * (ex0 - 0.012), HEAD.eye + 0.004, 10, dark, 0.24);   // the socket, deepest by the nose
-      stroke(curve([s * 0.008, HEAD.brow - 0.0075], [s * 0.03, HEAD.brow - 0.0045], [s * 0.054, HEAD.brow - 0.0095]), dark, 4.2, 0.3);   // under the brow's edge
+      blob(s * (ex0 + 0.001), HEAD.eye + 0.003, 21, dark, 0.3 - 0.16 * BD, 0.66); blob(s * (ex0 - 0.012), HEAD.eye + 0.004, 10, dark, 0.24 - 0.1 * BD);   // the socket, deepest by the nose
+      stroke(curve([s * 0.008, HEAD.brow - 0.0075], [s * 0.03, HEAD.brow - 0.0045], [s * 0.054, HEAD.brow - 0.0095]), dark, 4.2, 0.3 - 0.14 * BD);   // under the brow's edge
       stroke([[s * 0.0095, 0.104], [s * 0.0125, 0.085], [s * 0.0175, 0.066]], dark, 4.5, 0.16); blob(s * 0.019, 0.0585, 5.5, dark, 0.3);   // down the side of the nose, and behind its wing
       g.globalAlpha = 0.62; g.fillStyle = '#2a0f08'; g.beginPath(); g.ellipse(X(s * 0.0062, 0.0548), Yy(0.0548), 2.7 * mm, 1.35 * mm, s * 0.35, 0, 7); g.fill(); g.globalAlpha = 1;   // nostril
       stroke(curve([s * 0.02, 0.056], [s * 0.0285, 0.046], [s * 0.0275, 0.031]), css(S, 0.55), 1.5, F.old ? 0.6 : 0.26);   // the fold from nose to mouth
-      blob(s * 0.047, 0.05, 20, dark, 0.07); if (F.cheek > 0) blob(s * 0.042, 0.06, 19, lite, 0.1 * F.cheek);
+      blob(s * 0.047, 0.05, 20, dark, 0.07 * (1 - BD)); if (F.cheek > 0) blob(s * 0.042, 0.06, 19, lite, 0.1 * F.cheek);
       g.globalAlpha = 0.2; g.fillStyle = dark; g.beginPath(); g.ellipse(XD(s * 66), Yy(0.127), 9 * mm, 15 * mm, 0, 0, 7); g.fill(); g.globalAlpha = 1;   // the temple
       // the ear: a little blood in it, its hollow in shade
       { const ex = XD(s * 97), ey0 = Yy(HEAD.ear[1]), ey1 = Yy(HEAD.ear[0]), ew2 = Math.abs(XD(s * 104) - XD(s * 90)) / 2, cy = (ey0 + ey1) / 2, eh2 = (ey1 - ey0) / 2;
@@ -221,25 +221,25 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
       band(0, Yy(0.052), w, Yy(0.02) - Yy(0.052), c + '0)', c + a + ')'); g.fillStyle = c + a + ')'; g.fillRect(0, Yy(0.02), w, Yy(-0.03) - Yy(0.02)); g.restore(); }
     if (F.beard) { g.save(); path([P(-0.03, 0.048), P(0.03, 0.048), P(0.052, 0.04), [XD(86), Yy(0.085)], [XD(86), Yy(-0.03)], [XD(-86), Yy(-0.03)], [XD(-86), Yy(0.085)], P(-0.052, 0.04)]); g.clip(); g.globalAlpha = 0.78; g.fillStyle = css(HR2); g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.restore(); }
     // -- the mouth: the lips are carved, so they are only given their colour, and the line where they meet --
-    { const sm = (Math.max(-0.4, F.smile || 0) + 0.5) * 0.0006, cy = HEAD.mouth, lipC = F.lip || '#8a4238', cor = y => [[-mwm, cy - sm + y], [mwm, cy - sm + y]];
+    { const sm = BD > 0.5 ? (F.smile || 0) * 0.00085 : (Math.max(-0.4, F.smile || 0) + 0.5) * 0.0006, cy = HEAD.mouth, lipC = F.lip || '#8a4238', cor = y => [[-mwm, cy - sm + y], [mwm, cy - sm + y]];
       const upper = [[-mwm, cy - sm], [-mwm * 0.55, cy + 0.0042 * lipT], [-0.0052, cy + 0.0066 * lipT], [0, cy + 0.0052 * lipT], [0.0052, cy + 0.0066 * lipT], [mwm * 0.55, cy + 0.0042 * lipT], [mwm, cy - sm]], lower = curve([-mwm * 0.92, cy - sm * 0.8], [0, cy - (F.lowLip ? 0.0125 : 0.0098) * lipT], [mwm * 0.92, cy - sm * 0.8]);
       poly(upper.concat(curve([mwm, cy - sm], [0, cy + 0.0006], [-mwm, cy - sm])).map(([x, y]) => P(x, y)), lipC, 0.5); poly(lower.concat(curve([mwm * 0.92, cy - sm * 0.8], [0, cy + 0.0005], [-mwm * 0.92, cy - sm * 0.8])).map(([x, y]) => P(x, y)), lipC, 0.34);
-      blob(0, cy - 0.0052 * lipT, 6, '#ffd9c2', 0.2, 0.5); stroke(curve([-mwm, cy - sm], [0, cy + 0.0009], [mwm, cy - sm]), '#2c110c', 1.25, 0.92); for (const s of [-1, 1]) { blob(s * (mwm + 0.0012), cy - sm, 2.6, dark, 0.5); } }
+      blob(0, cy - 0.0052 * lipT, 6, '#ffd9c2', 0.2, 0.5); stroke(curve([-mwm, cy - sm], [0, cy + 0.0009], [mwm, cy - sm]), '#2c110c', 1.25 + 0.75 * BD, 0.92); for (const s of [-1, 1]) { blob(s * (mwm + 0.0012), cy - sm, 2.6, dark, 0.5); } }
     // -- the eyes --
     for (const s of [-1, 1]) { const ey = HEAD.eye, inn = [s * (ex0 - eyeA), ey - 0.0006 - tilt * 0.5], outc = [s * (ex0 + eyeA), ey + 0.0008 + tilt], lidDrop = (F.lid || 0) * 0.0007, upC = [s * (ex0 - eyeA * 0.12), ey + eyeB * 2.05 - lidDrop], loC = [s * (ex0 + eyeA * 0.1), ey - eyeB * 1.5];
       const upper = curve(inn, upC, outc), lower = curve(outc, loC, inn), almond = upper.concat(lower).map(([x, y]) => P(x, y)), cxp = X(s * ex0, ey), cyp = Yy(ey + 0.0003), ri = Math.min(0.0066, eyeB * 1.12) * 1000 * mm;
-      g.save(); path(almond); g.closePath(); g.clip(); g.fillStyle = '#d0c9b9'; g.fillRect(cxp - 30 * mm, cyp - 20 * mm, 60 * mm, 40 * mm);
+      g.save(); path(almond); g.closePath(); g.clip(); g.fillStyle = BD > 0.5 ? '#ebe5d6' : '#d0c9b9'; g.fillRect(cxp - 30 * mm, cyp - 20 * mm, 60 * mm, 40 * mm);
       { const gr = g.createRadialGradient(cxp, cyp, ri * 0.2, cxp, cyp, ri); gr.addColorStop(0, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 1.25)); gr.addColorStop(0.75, o.eye || '#4a5f6e'); gr.addColorStop(1, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 0.45)); g.fillStyle = gr; g.beginPath(); g.arc(cxp, cyp, ri, 0, 7); g.fill(); }
       g.fillStyle = '#0c0907'; g.beginPath(); g.arc(cxp, cyp, ri * 0.46, 0, 7); g.fill();
-      band(cxp - 30 * mm, Yy(ey + eyeB * 2.1), 60 * mm, Yy(ey + 0.0005) - Yy(ey + eyeB * 2.1), 'rgba(30,14,10,.5)', 'rgba(30,14,10,0)');   // the lid's shade across the top of the eye
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(cxp - ri * 0.34, cyp - ri * 0.3, ri * 0.13, 0, 7); g.fill(); g.restore();
-      stroke(upper.concat([[s * (ex0 + eyeA + 0.0022), ey + 0.0018 + tilt * 1.3]]), '#1c100a', F.lash ? 2.0 : 1.6, 1); stroke(lower, css(S, 0.5), 0.9, 0.6);   // the upper lid's dark edge runs a little past the corner
+      band(cxp - 30 * mm, Yy(ey + eyeB * 2.1), 60 * mm, Yy(ey + 0.0005) - Yy(ey + eyeB * 2.1), `rgba(30,14,10,${0.5 - 0.22 * BD})`, 'rgba(30,14,10,0)');   // the lid's shade across the top of the eye
+      g.fillStyle = `rgba(255,255,255,${0.5 + 0.4 * BD})`; g.beginPath(); g.arc(cxp - ri * 0.34, cyp - ri * 0.3, ri * (0.13 + 0.07 * BD), 0, 7); g.fill(); g.restore();
+      stroke(upper.concat([[s * (ex0 + eyeA + 0.0022), ey + 0.0018 + tilt * 1.3]]), '#1c100a', (F.lash ? 2.0 : 1.6) + 0.7 * BD, 1); stroke(lower, css(S, 0.5), 0.9, 0.6);   // the upper lid's dark edge runs a little past the corner
       stroke(curve([s * (ex0 - eyeA * 0.9), ey + eyeB * 1.55 + 0.0012], [s * ex0, ey + eyeB * 2.05 + 0.0031 - lidDrop * 0.4], [s * (ex0 + eyeA * 1.05), ey + eyeB * 1.2 + 0.002 + tilt]), css(S, 0.5), 1.0, 0.62);   // the fold above the lid
       stroke(curve([s * (ex0 - eyeA * 0.75), ey - eyeB * 1.5 - 0.0022], [s * ex0, ey - eyeB * 1.6 - 0.0042], [s * (ex0 + eyeA * 0.8), ey - eyeB * 1.2 - 0.002]), css(S, 0.6), F.bags ? 1.7 : 0.9, F.bags ? 0.6 : 0.3);
       if (F.crow) for (const dy of [-1, 0.2, 1.4]) stroke([[s * (ex0 + eyeA + 0.003), ey + dy * 0.0012], [s * (ex0 + eyeA + 0.0095), ey + dy * 0.003 - 0.0005]], css(S, 0.6), 0.7, 0.5);
       // the brow: a tapering shape lying on the ridge, low over the eye, with the grain of the hairs in it
       { const bc = css(F.browC ?? HR2, 0.92), y0 = HEAD.brow + 0.0012, x0 = 0.0092, x1 = 0.0498 + (F.browLong || 0) * 0.0009, top = [], bot = [], n = 12;
-        for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, mid = y0 - (0.0012 + bk * 0.00075) * (1 - t) + bk * 0.0003 * t + (0.0022 + Math.min(1.2, F.arch || 0) * 0.0008) * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.3) - 0.004 * Math.max(0, t - 0.72) / 0.28, th = (0.0031 * (1 - t * 0.72) + 0.0004) * bt * (0.55 + 0.45 * Math.min(1, t * 6)); top.push([s * x, mid + th]); bot.push([s * x, mid - th]); }
+        for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, mid = y0 + 0.0014 * BD - (0.0012 + bk * (0.00075 + 0.0005 * BD)) * (1 - t) + bk * (0.0003 + 0.0003 * BD) * t + (0.0022 + Math.min(1.2 + 2.2 * BD, F.arch || 0) * (0.0008 + 0.0003 * BD)) * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.3) - 0.004 * Math.max(0, t - 0.72) / 0.28, th = (0.0031 * (1 - t * 0.72) + 0.0004) * bt * (0.55 + 0.45 * Math.min(1, t * 6)); top.push([s * x, mid + th]); bot.push([s * x, mid - th]); }
         poly(top.concat(bot.reverse()).map(([x, y]) => P(x, y)), bc, 0.92); bot.reverse();
         for (let i = 0; i < 26; i++) { const t = rr(), k = Math.min(n - 1, (t * n) | 0), a = bot[k], b = top[Math.min(n, k + 1)], u = rr(); stroke([[a[0], a[1] + (b[1] - a[1]) * u * 0.6], [a[0] + s * 0.0034, a[1] + (b[1] - a[1]) * (u * 0.6 + 0.55)]], rr() < 0.5 ? css(F.browC ?? HR2, 0.6) : css(F.browC ?? HR2, 1.35), 0.5, 0.5); } }
       if (F.sideburn) poly([[XD(s * 77), Yy(0.115)], [XD(s * 86), Yy(0.115)], [XD(s * 85.5), Yy(0.112 - F.sideburn * 0.1)], [XD(s * 81), Yy(0.112 - F.sideburn * 0.1)]], css(HR2), 0.4);
@@ -259,10 +259,10 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
     else if (F.scar) { const q = F.scarSide || 1; stroke(curve([q * 0.033, 0.086], [q * 0.045, 0.066], [q * 0.04, 0.05]), css(S, 1.42), 2, 0.9); stroke(curve([q * 0.0335, 0.086], [q * 0.0455, 0.066], [q * 0.0405, 0.05]), css(S, 0.62), 0.6, 0.45); }
     if (F.mole) { const [mx2, my2] = Array.isArray(F.mole) ? F.mole : [-30, 0.27], x = mx2 * 0.00105, y = -0.012 + my2 * 0.19; g.fillStyle = css(S, 0.42); g.beginPath(); g.arc(X(x, y), Yy(y), 1.25 * mm, 0, 7); g.fill(); }
     // -- the shade of what he wears on his head --
-    if (helm) { const rim = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; rim.push([XD(d), Yy(helmetRim(d) + 0.004)]); } poly([[0, 0]].concat(rim, [[w, 0]]), '#000', 0.6); g.save(); path([[0, h]].concat(rim, [[w, h]])); g.closePath(); g.clip(); for (let k = 1; k <= 4; k++) { g.globalAlpha = 0.1; g.strokeStyle = '#120a06'; g.lineWidth = k * 5.2 * mm; path(rim); g.stroke(); } g.globalAlpha = 1; g.restore(); }
+    if (helm) { const rim = [], n = 60; for (let i = 0; i <= n; i++) { const d = -180 + 360 * i / n; rim.push([XD(d), Yy(helmetRim(d) + 0.004)]); } poly([[0, 0]].concat(rim, [[w, 0]]), '#000', 0.6 - 0.2 * BD); g.save(); path([[0, h]].concat(rim, [[w, h]])); g.closePath(); g.clip(); for (let k = 1; k <= 4; k++) { g.globalAlpha = 0.1 - 0.05 * BD; g.strokeStyle = '#120a06'; g.lineWidth = k * 5.2 * mm; path(rim); g.stroke(); } g.globalAlpha = 1; g.restore(); }
     else if (o.cap) band(0, Yy(0.15), w, Yy(0.118) - Yy(0.15), 'rgba(0,0,0,.6)', 'rgba(0,0,0,0)');
   };
-  region(A.head, UNI.skin, face2, 14);
+  if (HEAD_STYLE === 'painted') region(A.head, UNI.skin, (w, h) => face(w, h, false), 18); else region(A.head, UNI.skin, face2, 14);
   region(A.sleep, UNI.skin, (w, h) => { g.scale(w / 256, h / 224); face(256, 224, true); }, 8);
   region(A.neck, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(40,15,8,.5)', 'rgba(40,15,8,.1)'); }, 4);
   region(A.skin, UNI.skin, (w, h) => { band(0, 0, w, h, 'rgba(255,225,190,.25)', 'rgba(60,20,10,.25)'); }, 2);
@@ -311,7 +311,7 @@ function buildTrooper(gltf) {
   // The build of the figure. Everything hung on a bone is laid out across it (x) and through it (z) in the heavy-set measure the figure was first drawn in; `lean` then
   // draws a part in toward its bone, so the man is lean and long-limbed, and his pockets, pouches, pack and straps come in with him. [across, through]
   const LEAN = { torso: [0.8, 0.86], arm: [0.76, 0.76], thigh: [0.84, 0.84], shin: [0.88, 0.88], boot: [0.93, 0.96] }, lean = (f, k) => { f.sx = LEAN[k][0]; f.sz = LEAN[k][1]; return f; };
-  const at = (f, x, y, z) => f.o.clone().addScaledVector(f.X, x * U * (f.sx || 1)).addScaledVector(f.Y, y * U).addScaledVector(f.Z, z * U * (f.sz || 1));
+  const at = (f, x, y, z) => f.o.clone().addScaledVector(f.X, x * U * (f.sx || 1)).addScaledVector(f.Y, y * U * (f.sy || 1)).addScaledVector(f.Z, z * U * (f.sz || 1));
   const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tN = new THREE.Vector3();
   // A smooth tube through rings {f, y, w, d, v, ox, oz, b2, k2}: rounded, weighted to bend at the joints, and wrapped in region R of the painted skin
   function tube(rings, R, { n = 12, caps = [true, true], turn = 0, down = false, mirror = false } = {}) {
@@ -364,19 +364,33 @@ function buildTrooper(gltf) {
   block(sp2, 0, sp2.L * 0.02, 0.215, 0.28, 0.27, 0.12, A.pack, { taper: 0.92 });
   }
   // neck, head, nose, helmet
-  const neck = frame('Neck', 'Head'), head0 = frame('Head', 'HeadTop_End'), head = { ...head0, o: at(head0, 0, 0.058, 0) };   // this skeleton turns its head from low in the neck; the carved head is measured from a hand's breadth above that, so the neck shows above the collar
-  if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
+  const neck = frame('Neck', 'Head'), head0 = frame('Head', 'HeadTop_End'), PAINTED = HEAD_STYLE === 'painted', head = PAINTED ? { ...head0, o: at(head0, 0, 0.026, 0), sx: 0.9, sz: 0.9, sy: 0.9 } : { ...head0, o: at(head0, 0, 0.058, 0) };   // this skeleton turns its head from low in the neck; the carved head is measured from a hand's breadth above that, so the neck shows above the collar
+  if (!eyeM) eyeM = new THREE.Matrix4().makeBasis(head.X, head.Y, head.Z).scale(new THREE.Vector3(U, U, U).multiplyScalar(head.sx || 1)).setPosition(head.o).premultiply(sk.boneInverses[bi.Head]);   // carries a point given in metres on the head (right, up, back) into the head bone's own space, so things set on the face ride every nod
+  const headPts = []; let headC = null, neckAt = null, h0 = 0, n0 = 0, n1 = 0;
+  if (PAINTED) {   // the first head, kept at Troy's word ("I kinda like the old faces better"): a smooth turned head with the whole face painted on it, a little smaller now and standing on a neck
+  tube([{ f: neck, y: -0.045, w: 0.06, d: 0.064, v: 0 }, { f: neck, y: neck.L + 0.03, w: 0.055, d: 0.06, v: 0.6, b2: B('Head'), k2: 0.5 }, { f: head0, y: 0.036, w: 0.052, d: 0.058, v: 1, oz: 0.004 }], A.neck, { n: 10, caps: [false, false] });   // the neck stands up out of the collar to the head
+  h0 = pos.length;
+  tube([{ f: head, y: -0.03, w: 0.058, d: 0.066, v: 0, oz: -0.012 }, { f: head, y: 0.008, w: 0.066, d: 0.082, v: 0.08, oz: -0.018 }, { f: head, y: 0.05, w: 0.086, d: 0.102, v: 0.22, oz: -0.012 }, { f: head, y: 0.095, w: 0.096, d: 0.113, v: 0.38, oz: -0.006 }, { f: head, y: 0.135, w: 0.1, d: 0.117, v: 0.52 }, { f: head, y: 0.17, w: 0.1, d: 0.117, v: 0.64 }, { f: head, y: 0.215, w: 0.092, d: 0.108, v: 0.8 }, { f: head, y: 0.255, w: 0.06, d: 0.07, v: 1 }], A.head, { n: 16 });
+  n0 = pos.length;
+  { const nw = 1;   // one nose, modelled, and toned like the face behind it
+  tube([{ f: head, y: 0.074, w: 0.018 * nw, d: 0.012, v: 0.04, oz: -0.116 }, { f: head, y: 0.082, w: 0.024 * nw, d: 0.022, v: 0.1, oz: -0.123 }, { f: head, y: 0.096, w: 0.021 * nw, d: 0.026, v: 0.16, oz: -0.124 }, { f: head, y: 0.142, w: 0.012, d: 0.012, v: 0.28, oz: -0.111 }], A.skin, { n: 8 }); }
+  n1 = pos.length;
+  if (shape === 'helmet') tube([{ f: head, y: 0.172, w: 0.15, d: 0.182, v: 0, oz: 0.008 }, { f: head, y: 0.186, w: 0.135, d: 0.162, v: 0.09, oz: 0.008 }, { f: head, y: 0.24, w: 0.132, d: 0.156, v: 0.4, oz: 0.008 }, { f: head, y: 0.3, w: 0.115, d: 0.136, v: 0.68, oz: 0.008 }, { f: head, y: 0.342, w: 0.078, d: 0.092, v: 0.88, oz: 0.008 }, { f: head, y: 0.362, w: 0.03, d: 0.036, v: 1, oz: 0.008 }], A.helmet, { n: 16 });
+  else if (shape === 'cap') { tube([{ f: head, y: 0.166, w: 0.104, d: 0.122, v: 0, oz: 0.004 }, { f: head, y: 0.212, w: 0.107, d: 0.125, v: 0.3, oz: 0.004 }, { f: head, y: 0.25, w: 0.132, d: 0.15, v: 0.6, oz: 0.0 }, { f: head, y: 0.27, w: 0.122, d: 0.14, v: 0.85, oz: 0.004 }, { f: head, y: 0.278, w: 0.04, d: 0.05, v: 1, oz: 0.006 }], A.helmet, { n: 14 }); block(head, 0, 0.176, -0.15, 0.17, 0.016, 0.1, A.pouch, { taper: 0.9 }); }
+  else tube([{ f: head, y: 0.16, w: 0.103, d: 0.121, v: 0, oz: 0.016 }, { f: head, y: 0.2, w: 0.106, d: 0.125, v: 0.3, oz: 0.014 }, { f: head, y: 0.25, w: 0.098, d: 0.116, v: 0.6, oz: 0.012 }, { f: head, y: 0.285, w: 0.068, d: 0.082, v: 0.85, oz: 0.01 }, { f: head, y: 0.298, w: 0.02, d: 0.026, v: 1, oz: 0.01 }], A.helmet, { n: 12 });
+  } else {
   // The head and neck are one carved skin (08-head.js), from inside the collar to the crown: the neck turns with the neck's bone and the head with the head's.
-  const nj = J('Neck').sub(head.o), neckAt = [nj.dot(head.Y) / U, nj.dot(head.Z) / U], headPts = []; stats.neckAt = neckAt; stats.neckL = neck.L; stats.sp2L = sp2.L;
+  const nj = J('Neck').sub(head.o); neckAt = [nj.dot(head.Y) / U, nj.dot(head.Z) / U]; stats.neckAt = neckAt; stats.neckL = neck.L; stats.sp2L = sp2.L;
   const skinOn = (f, C, R, wfn, keep) => { for (const t of C.T) for (const k of t) { const q = C.P[k], n = C.N[k], [u, v] = C.UV[k], wk = wfn ? wfn(q) : null, k2 = wk ? wk[1] : 0, p = at(f, q[0], q[1], q[2]);
     if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
     uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
-  const headC = headCarve(shape, {}, neckAt), neckW = q => [B('Neck'), hSst(-0.045, neckAt[0] + 0.004, q[1])];
+  headC = headCarve(shape, {}, neckAt); const neckW = q => [B('Neck'), hSst(-0.045, neckAt[0] + 0.004, q[1])];
   skinOn(head, headC, A.head, neckW, headPts);
   if (shape === 'helmet') skinOn(head, helmetCarve(), A.helmet);
   else if (shape === 'cap') {   // an officer's service cap: a band round the head, the crown standing out over it, and a curved peak
     tube([{ f: head, y: 0.131, w: 0.0795, d: 0.0945, v: 0, oz: 0.006 }, { f: head, y: 0.157, w: 0.0815, d: 0.0965, v: 0.3, oz: 0.006 }, { f: head, y: 0.188, w: 0.105, d: 0.119, v: 0.6, oz: 0.0 }, { f: head, y: 0.203, w: 0.099, d: 0.113, v: 0.85, oz: 0.004 }, { f: head, y: 0.209, w: 0.03, d: 0.036, v: 1, oz: 0.006 }], A.helmet, { n: 16 });
     for (const C of capPeak()) skinOn(head, C, A.pouch); }
+  }
   // arms: shoulder to cuff in one piece, bending at the elbow; big hands
   for (const s of ['Left', 'Right']) {
     const ua = lean(frame(s + 'Arm', s + 'ForeArm'), 'arm'), fa = lean(frame(s + 'ForeArm', s + 'Hand'), 'arm'), hd = frame(s + 'Hand', bi[s + 'HandMiddle1'] !== undefined ? s + 'HandMiddle1' : J(s + 'Hand').add(fa.Y.clone().multiplyScalar(U * 0.09))), m = s === 'Right';
@@ -426,6 +440,19 @@ function buildTrooper(gltf) {
   }
   // how each point of the head and nose moves for each way the face can be cut, measured on the head itself (x across, y up, z back; the face looks down -z)
   const mph = MORPHS.map(() => new Float32Array(pos.length));
+  if (PAINTED)
+  { const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), sm = (a, b, x) => clamp((x - a) / (b - a), 0, 1), d = new THREE.Vector3(), put = (k, i, dx, dy, dz) => { d.set(0, 0, 0).addScaledVector(head.X, dx * U * 0.9).addScaledVector(head.Y, dy * U * 0.9).addScaledVector(head.Z, dz * U * 0.9); mph[k][i] += d.x; mph[k][i + 1] += d.y; mph[k][i + 2] += d.z; };
+    for (let i = h0; i < n1; i += 3) { d.set(pos[i], pos[i + 1], pos[i + 2]).sub(head.o); const lx = d.dot(head.X) / U / 0.9, ly = d.dot(head.Y) / U / 0.9, lz = d.dot(head.Z) / U / 0.9, front = sm(0.03, -0.05, lz), side = Math.min(1, Math.abs(lx) / 0.08), sg = Math.sign(lx), rl = Math.hypot(lx, lz) || 1;
+      put(0, i, sg * 0.014 * bell(ly, 0.028, 0.03) * side, 0, 0);   // jaw: its corners stand wider (a square jaw) or are drawn in (a narrow one)
+      put(1, i, 0, -0.016 * sm(0.05, -0.005, ly) * front, 0);   // chin: longer or shorter
+      put(2, i, 0, 0, -0.01 * sm(0.05, 0, ly) * front * (1 - side * 0.7));   // jut: the chin set forward or back
+      { const w = 0.011 * bell(ly, 0.062, 0.026) * front * bell(Math.abs(lx), 0.06, 0.035); put(3, i, lx / rl * w, 0, lz / rl * w); }   // cheek: full or hollow
+      put(4, i, 0, 0, -0.009 * bell(ly, 0.153, 0.013) * front * (1 - 0.5 * side));   // brow: a heavy ridge or a smooth one
+      { const w = 0.008 * bell(ly, 0.094, 0.014) * bell(Math.abs(lx), 0.075, 0.025) * front; put(5, i, lx / rl * w, 0, lz / rl * w); }   // cheekbones: standing proud or flat
+      if (i >= n0) { put(6, i, lx * 0.32, (ly - 0.1) * 0.2, (lz + 0.112) * 0.38);   // the nose: bigger or smaller,
+        put(7, i, 0, -0.004 * sm(0.12, 0.075, ly), -0.01 * sm(0.13, 0.08, ly)); put(8, i, sg * 0.0055 * sm(0.115, 0.08, ly) * Math.min(1, Math.abs(lx) / 0.01), 0, 0); put(9, i, 0, 0, -0.008 * bell(ly, 0.118, 0.014)); }   // longer at the tip, broader at the base, high or scooped in the bridge
+    } }
+  else
   { const d = new THREE.Vector3();   // each way the face can be cut is the same head carved again with that much of it; what each point moved is kept
     MORPHS.forEach((name, q) => { const C2 = headCarve(shape, { [name]: 1 }, neckAt); for (const [pi, k] of headPts) { const a = headC.P[k], b2 = C2.P[k], dx = b2[0] - a[0], dy = b2[1] - a[1], dz = b2[2] - a[2]; if (!dx && !dy && !dz) continue;
       d.set(0, 0, 0).addScaledVector(head.X, dx * U).addScaledVector(head.Y, dy * U).addScaledVector(head.Z, dz * U); mph[q][pi] = d.x; mph[q][pi + 1] = d.y; mph[q][pi + 2] = d.z; } }); }

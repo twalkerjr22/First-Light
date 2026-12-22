@@ -5,6 +5,12 @@
 // Everything is measured on the head itself, in metres: x across (the man's own side to side), y up from the joint where the head turns, z back.
 // The face looks down -z. One function, headPoint, says where the skin is for an angle round the head and a height; the mesh and the paint both ask it,
 // so a painted eye always lies in its socket.
+// Which head the men wear. 'painted': the first one, a smooth turned head with the whole face painted on it (Troy, shown the carved heads beside it, 21 Dec: "I'm really
+// starting to think maybe the old style, it's something about it that looks more interesting"). 'carved': the head below, kept in case it is wanted again.
+const HEAD_STYLE = (typeof HEAD_STYLE_SET === 'string' && HEAD_STYLE_SET) ? HEAD_STYLE_SET : 'painted';
+// How boldly a face is painted, from 0 (quiet: small shaded eyes, thin brows, everything in half-tones) to 1 (bold: large clear eyes, heavy brows of very different
+// shapes, a mouth with an attitude, clean warm skin). Troy, shown the quiet faces: "I kinda like the old faces better. It looks more unique." The old faces were bold.
+const FACE_BOLD = (typeof FACE_BOLD_SET === 'number') ? FACE_BOLD_SET : 1;
 const HEAD = { neck0: -0.085, under: -0.022, chin: -0.012, mouth: 0.034, noseBase: 0.052, noseTip: 0.06, noseTop: 0.11, eye: 0.1, eyeX: 0.0315, brow: 0.1165, hair: 0.172, crown: 0.228, z0: 0.005, ear: [0.06, 0.111] };
 const hSpline = T => { const n = T.length, m = []; for (let i = 0; i < n; i++) { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)]; m.push((b[1] - a[1]) / (b[0] - a[0])); }
   return y => { if (y <= T[0][0]) return T[0][1]; if (y >= T[n - 1][0]) return T[n - 1][1]; let i = 0; while (y > T[i + 1][0]) i++; const h = T[i + 1][0] - T[i][0], t = (y - T[i][0]) / h, t2 = t * t, t3 = t2 * t;
@@ -36,7 +42,7 @@ function headPoint(deg, y, S = {}, O = {}) {
     f += (0.0062 + 0.0044 * s('brow')) * v * (0.62 + 0.38 * hSst(0.003, 0.016, ax)) * (1 - hSst(0.047, 0.066, ax)); }
   { // eyes: a socket under the brow, and in it the round of the eye and its lids
     const ex = (ax - HEAD.eyeX - 0.0032 * s('eyeGap')), ey = ye - HEAD.eye, sock = hDome(ex / 0.0262, ey / 0.0168);
-    f -= (0.0098 + 0.002 * s('brow')) * Math.pow(sock, 0.75); f += 0.006 * Math.sqrt(hDome(ex / 0.0176, ey / 0.0112)); }
+    f -= (0.0098 - 0.0036 * FACE_BOLD + 0.002 * s('brow')) * Math.pow(sock, 0.75); f += 0.006 * Math.sqrt(hDome(ex / 0.0176, ey / 0.0112)); }
   { // nose: a flat-topped ridge with plane sides, growing from between the brows to the tip; cut back underneath
     const tip = HEAD.noseTip - 0.0062 * s('noseLong') + 0.003 * s('noseUp'), base = HEAD.noseBase - 0.0052 * s('noseLong'), top = HEAD.noseTop;
     if (ye < top + 0.005 && ye > base - 0.003) { const t = Math.min(1, Math.max(0, (top - ye) / (top - tip)));
