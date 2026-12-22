@@ -1,5 +1,5 @@
 // ---------- the paratrooper: our own figure, cut in facets and painted, on a realistic moving skeleton ----------
-const UNI = { jacket: 0x746943, trousers: 0x635939, helmet: 0x3b4327, boots: 0x4e301e, web: 0xa59968, skin: 0xc8956f, pack: 0x5c5c37, canteen: 0x4d502b, patch: 0x8b8057, hair: 0x3a2a1c };   // a little darker and richer than the cloth was first mixed: in full sun the first mix washed out to straw
+const UNI = { jacket: 0x746943, trousers: 0x635939, helmet: 0x3b4327, boots: 0x4e301e, web: 0xa59968, skin: 0xc8956f, pack: 0x5c5c37, canteen: 0x4d502b, patch: 0x7c7250, hair: 0x3a2a1c };   // a little darker and richer than the cloth was first mixed: in full sun the first mix washed out to straw
 // The paratrooper is one smooth, rounded figure with a hand-painted skin: the folds, seams, pockets, laces and face are all painted on.
 // How finely a man's sheet of paint is drawn. The painting is always laid out on a 1024 sheet; on a computer or a handheld PC it is drawn at twice that, so seams,
 // stitching, pockets, buttons and faces stay sharp when a man stands close (the player screen above all). Phones keep the smaller sheet, for memory.
@@ -9,7 +9,7 @@ const SLEEP_R = [864, 416, 160, 140];
 // the same kit. SKIN_SHEET says where each of those lies on the small sheet; the figure's skin faces are sorted into a second group that wears it.
 // The cut of a man's face. The figure's head is one shape, and each of these is a way it can be pushed: a man is so much of each, either way (see manFace).
 // They are worked out once, as the head is built, and each man only sets how much of each he has, so sixty different heads cost no more than one.
-const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull'];
+const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide'];
 const SKIN_SHEET = { head: [0, 0, 256, 224], hand: [256, 0, 128, 160], neck: [384, 0, 128, 72], skin: [384, 72, 64, 64] }, SKIN_W = 512, SKIN_H = 224;   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, K = SKIN_K, SKN = part === 'skin', cv = document.createElement('canvas'); cv.width = (SKN ? SKIN_W : AT) * K; cv.height = (SKN ? SKIN_H : AT) * K; const g = cv.getContext('2d'); g.scale(K, K); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
@@ -29,7 +29,10 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
   };
   const punch = (R, a = 0.5) => { if (SKN) return; g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.drawImage(cv, R[0] * K, R[1] * K, R[2] * K, R[3] * K, R[0], R[1], R[2], R[3]); g.globalCompositeOperation = 'screen'; g.globalAlpha = a * 0.09; g.fillStyle = '#ffe9c0'; g.fillRect(R[0], R[1], R[2], R[3]); g.restore(); };
   const region = (R, base, fn, mott = 26) => { if (R[0] >= 9000) return; g.save(); g.beginPath(); g.rect(R[0], R[1], R[2], R[3]); g.clip(); g.translate(R[0], R[1]); g.fillStyle = css(base); g.fillRect(0, 0, R[2], R[3]); for (let i = 0; i < mott; i++) soft(rr() * R[2], rr() * R[3], 14 + rr() * 34, rr() < 0.5 ? '#fff' : '#000', 0.07, 0.6 + rr()); if (base === UNI.jacket || base === UNI.trousers) { g.lineWidth = 0.7; for (const [dir, col] of [[1, 'rgba(0,0,0,.055)'], [-1, 'rgba(255,240,200,.035)']]) { g.strokeStyle = col; g.beginPath(); for (let d = -R[3]; d < R[2] + R[3]; d += dir > 0 ? 3.1 : 6.2) { g.moveTo(d, 0); g.lineTo(d + dir * R[3], R[3]); } g.stroke(); } }   /* the weave of the cloth: a fine slanting twill, seen only close to */
-    fn(R[2], R[3]); g.restore(); };
+    fn(R[2], R[3]);
+    if (!SKN && (base === UNI.jacket || base === UNI.trousers || base === UNI.pack)) { const n = Math.round(R[2] * R[3] / 5200);   // laid on with a broad brush: long soft strokes a shade lighter or darker, mostly following the hang of the cloth
+      for (let i = 0; i < n; i++) { const x = rr() * R[2], y = rr() * R[3], l = 26 + rr() * 60, a = Math.PI / 2 + (rr() - 0.5) * 0.9, lt = rr() < 0.5; g.globalAlpha = 0.045 + rr() * 0.05; g.strokeStyle = lt ? css(base, 1.4) : css(base, 0.55); g.lineWidth = 7 + rr() * 13; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (rr() - 0.5) * 12, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } g.globalAlpha = 1; }
+    g.restore(); };
   const A = { torso: [0, 0, 512, 400], head: [512, 0, 256, 224], helmet: [768, 0, 256, 160], arm: [512, 224, 224, 360], leg: [0, 400, 288, 624], boot: [288, 400, 224, 320], hand: [736, 224, 128, 160], pack: [864, 160, 160, 160], pouch: [864, 320, 80, 96], canteen: [944, 320, 80, 96], neck: [736, 384, 128, 72], skin: [736, 456, 64, 64], strap: [800, 456, 64, 64],
     web: [528, 600, 480, 256], skirt: [512, 872, 512, 104], belt: [512, 976, 512, 48], cpocket: [288, 720, 112, 140], cargo: [400, 720, 112, 160], collar: [288, 880, 224, 48], sleep: SLEEP_R };   // the layers that stand off the body; and his face asleep, for the man in his cot
   if (SKN) for (const k in A) A[k] = SKIN_SHEET[k] || [A[k][0] + 9000, A[k][1], A[k][2], A[k][3]];   // a skin sheet: only the skin is painted, each part where the small sheet keeps it; everything else is set aside
@@ -181,7 +184,7 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
   // Everything is placed in metres on the head itself (x across from the middle, y up), through the same sums that cut the head, so paint and shape agree.
   const face2 = (w, h) => {
     const S = UNI.skin, F = o.face || {}, HR2 = UNI.hair, mm = 0.97 * w / 256, X = (x, y) => w * headU(headDeg(x, y)), Yy = y => h * (1 - headV(y)), XD = d => w * headU(d), P = (x, y) => [X(x, y), Yy(y)];
-    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0022 * gap, eyeA = 0.0137 * clamp(F.eyeW ?? 11, 9.6, 12.6) / 11, eyeB = 0.006 * clamp(F.eyeH ?? 6, 3.8, 5.8) / 6, tilt = (F.eyeTilt || 0) * 0.0007, bt = (F.brow ?? 6.5) / 6.5, bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * 0.4, helm = !o.bare && !o.cap;
+    const dark = '#38222a', lite = '#ffe9c8', gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), ex0 = HEAD.eyeX + 0.0032 * gap, eyeA = 0.0152 * (1 + (clamp(F.eyeW ?? 11, 9.6, 12.8) - 11) * 0.085), eyeB = 0.0068 * (1 + (clamp(F.eyeH ?? 6, 3.8, 7.2) - 5.6) * 0.14), tilt = (F.eyeTilt || 0) * 0.0007, bt = (F.brow ?? 6.5) / 6.5, bk = F.browTilt ?? 0, mwm = 0.0232 * (F.mouth ?? 21) / 21, lipT = (F.lipT ?? 3.4) / 3.4, blush = (F.blush ?? 0.2) * 0.4, helm = !o.bare && !o.cap;
     const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); }, poly = (pts, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; path(pts); g.closePath(); g.fill(); g.globalAlpha = 1; };
     const curve = (a, c, b, n = 14) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } return out; };   // a bent line, in metres on the face
     const stroke = (ptsM, col, wmm, a = 1) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = wmm * mm; g.lineCap = g.lineJoin = 'round'; path(ptsM.map(([x, y]) => P(x, y))); g.stroke(); g.globalAlpha = 1; };
@@ -224,7 +227,7 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
       blob(0, cy - 0.0052 * lipT, 6, '#ffd9c2', 0.2, 0.5); stroke(curve([-mwm, cy - sm], [0, cy + 0.0009], [mwm, cy - sm]), '#2c110c', 1.25, 0.92); for (const s of [-1, 1]) { blob(s * (mwm + 0.0012), cy - sm, 2.6, dark, 0.5); } }
     // -- the eyes --
     for (const s of [-1, 1]) { const ey = HEAD.eye, inn = [s * (ex0 - eyeA), ey - 0.0006 - tilt * 0.5], outc = [s * (ex0 + eyeA), ey + 0.0008 + tilt], lidDrop = (F.lid || 0) * 0.0007, upC = [s * (ex0 - eyeA * 0.12), ey + eyeB * 2.05 - lidDrop], loC = [s * (ex0 + eyeA * 0.1), ey - eyeB * 1.5];
-      const upper = curve(inn, upC, outc), lower = curve(outc, loC, inn), almond = upper.concat(lower).map(([x, y]) => P(x, y)), cxp = X(s * ex0, ey), cyp = Yy(ey + 0.0003), ri = Math.min(0.0056, eyeB * 1.22) * 1000 * mm;
+      const upper = curve(inn, upC, outc), lower = curve(outc, loC, inn), almond = upper.concat(lower).map(([x, y]) => P(x, y)), cxp = X(s * ex0, ey), cyp = Yy(ey + 0.0003), ri = Math.min(0.0066, eyeB * 1.12) * 1000 * mm;
       g.save(); path(almond); g.closePath(); g.clip(); g.fillStyle = '#d0c9b9'; g.fillRect(cxp - 30 * mm, cyp - 20 * mm, 60 * mm, 40 * mm);
       { const gr = g.createRadialGradient(cxp, cyp, ri * 0.2, cxp, cyp, ri); gr.addColorStop(0, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 1.25)); gr.addColorStop(0.75, o.eye || '#4a5f6e'); gr.addColorStop(1, css(new THREE.Color(o.eye || '#4a5f6e').getHex(), 0.45)); g.fillStyle = gr; g.beginPath(); g.arc(cxp, cyp, ri, 0, 7); g.fill(); }
       g.fillStyle = '#0c0907'; g.beginPath(); g.arc(cxp, cyp, ri * 0.46, 0, 7); g.fill();
@@ -468,11 +471,13 @@ function buildTrooper(gltf) {
       const aim = (n, c, r, u, f) => { const B1 = bn(n), C1 = bn(c); src.updateMatrixWorld(true); B1.getWorldPosition(a); C1.getWorldPosition(b); b.sub(a).normalize(); want.set(0, 0, 0).addScaledVector(right, r).addScaledVector(up, u).addScaledVector(fwd, f).normalize();
         tq.setFromUnitVectors(b, want); B1.getWorldQuaternion(bw); B1.parent.getWorldQuaternion(pq); B1.quaternion.copy(pq.invert()).multiply(tq).multiply(bw); };
       for (const [S, sg] of [['Left', -1], ['Right', 1]]) { aim(S + 'Arm', S + 'ForeArm', sg * 0.15, -1, -0.02); aim(S + 'ForeArm', S + 'Hand', sg * 0.07, -1, 0.14); if (bi[S + 'HandMiddle1'] !== undefined) aim(S + 'Hand', S + 'HandMiddle1', sg * 0.02, -1, 0.16); }
-      src.updateMatrixWorld(true); const tracks = [], T = [0, 2.3, 4.6];
+      src.updateMatrixWorld(true); const tracks = [], T = [0, 2.3, 4.6], mine = {};
       for (const B1 of sk.bones) { const q = B1.quaternion.toArray(), nm = B1.name.replace(/^mixamorig:?/, ''); let q2 = q;
         if (nm === 'Spine1' || nm === 'Spine2') { B1.getWorldQuaternion(bw); B1.parent.getWorldQuaternion(pq); q2 = pq.invert().multiply(tq.setFromAxisAngle(right, -0.011)).multiply(bw).toArray(); }   // breathing in, the chest lifts a little
-        tracks.push(new THREE.QuaternionKeyframeTrack(B1.name + '.quaternion', T, [...q, ...q2, ...q])); }
-      const hp = bn('Hips'); tracks.push(new THREE.VectorKeyframeTrack(hp.name + '.position', [0], hp.position.toArray()));
+        mine[B1.name + '.quaternion'] = [...q, ...q2, ...q]; }
+      // every part the other clips move is given its place here too (from the clip of the bound pose), so nothing is left where the last clip put it
+      for (const tr of C.TPose.tracks) { const quat = tr.name.endsWith('.quaternion'), n = quat ? 4 : 3, v = Array.from(tr.values.slice(0, n));
+        tracks.push(quat ? new THREE.QuaternionKeyframeTrack(tr.name, T, mine[tr.name] || [...v, ...v, ...v]) : new THREE.VectorKeyframeTrack(tr.name, [0], v)); }
       C.Stand = new THREE.AnimationClip('Stand', 4.6, tracks); sk.pose(); src.updateMatrixWorld(true); } }
   stats.trooperTris = pos.length / 9; trooperSkin = tex;
 }

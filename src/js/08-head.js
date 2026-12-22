@@ -25,7 +25,7 @@ function headRad(deg, y, W, D) { const a = deg * Math.PI / 180, c = Math.abs(Mat
 function headPoint(deg, y, S = {}, O = {}) {
   const s = k => S[k] || 0, a = deg * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a), ad = Math.abs(deg);
   const ye = y;   // the features are placed by the height asked for; a long or short chin moves the points afterwards
-  let W = H_W(ye) * (1 + 0.035 * s('skull')) + s('jaw') * 0.0065 * Math.exp(-(((ye - 0.026) / 0.026) ** 2)) + s('cheekbone') * 0.003 * Math.exp(-(((ye - 0.085) / 0.02) ** 2));
+  let W = H_W(ye) * (1 + 0.05 * s('skull') + 0.06 * s('wide') * hSst(0.17, 0.1, ye)) + s('jaw') * 0.009 * Math.exp(-(((ye - 0.026) / 0.026) ** 2)) + s('cheekbone') * 0.004 * Math.exp(-(((ye - 0.085) / 0.02) ** 2));
   const D = cs >= 0 ? H_F(ye) : H_B(ye) * (1 + 0.03 * s('skull')), r = headRad(deg, ye, W, D);
   let x = r * sn, z = -r * cs + HEAD.z0, yo = y;
   const ax = Math.abs(x), front = hSst(0.05, 0.5, cs);
@@ -33,34 +33,34 @@ function headPoint(deg, y, S = {}, O = {}) {
   let f = 0, out = 0;
   { // brow: a ridge that overhangs the eyes, sloping away above into the forehead, cut sharply beneath
     const by = HEAD.brow - 0.0035 * hSst(0.036, 0.06, ax), up = ye - by, v = up >= 0 ? Math.pow(Math.max(0, 1 - up / 0.024), 1.6) : Math.max(0, 1 + up / 0.0055);
-    f += (0.0062 + 0.0034 * s('brow')) * v * (0.62 + 0.38 * hSst(0.003, 0.016, ax)) * (1 - hSst(0.047, 0.066, ax)); }
+    f += (0.0062 + 0.0044 * s('brow')) * v * (0.62 + 0.38 * hSst(0.003, 0.016, ax)) * (1 - hSst(0.047, 0.066, ax)); }
   { // eyes: a socket under the brow, and in it the round of the eye and its lids
-    const ex = (ax - HEAD.eyeX - 0.0022 * s('eyeGap')), ey = ye - HEAD.eye, sock = hDome(ex / 0.0245, ey / 0.0158);
-    f -= (0.0098 + 0.002 * s('brow')) * Math.pow(sock, 0.75); f += 0.0058 * Math.sqrt(hDome(ex / 0.0158, ey / 0.0098)); }
+    const ex = (ax - HEAD.eyeX - 0.0032 * s('eyeGap')), ey = ye - HEAD.eye, sock = hDome(ex / 0.0262, ey / 0.0168);
+    f -= (0.0098 + 0.002 * s('brow')) * Math.pow(sock, 0.75); f += 0.006 * Math.sqrt(hDome(ex / 0.0176, ey / 0.0112)); }
   { // nose: a flat-topped ridge with plane sides, growing from between the brows to the tip; cut back underneath
-    const tip = HEAD.noseTip - 0.0045 * s('noseLong'), base = HEAD.noseBase - 0.004 * s('noseLong'), top = HEAD.noseTop;
+    const tip = HEAD.noseTip - 0.0062 * s('noseLong') + 0.003 * s('noseUp'), base = HEAD.noseBase - 0.0052 * s('noseLong'), top = HEAD.noseTop;
     if (ye < top + 0.005 && ye > base - 0.003) { const t = Math.min(1, Math.max(0, (top - ye) / (top - tip)));
-      let h = 0.0034 + (0.0212 + 0.0055 * s('nose')) * Math.pow(t, 1.12) + 0.0036 * s('bridge') * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.5);
-      const flat = 0.0034 + 0.003 * t, wide = (0.0086 + 0.0082 * Math.pow(t, 1.5)) * (1 + 0.2 * s('noseWide')) * (1 + 0.1 * s('nose'));
+      let h = 0.0034 + (0.0212 + 0.0078 * s('nose') - 0.002 * s('noseUp')) * Math.pow(t, 1.12 + 0.25 * s('noseUp')) + 0.005 * s('bridge') * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (1 - t * 0.5);
+      const flat = 0.0034 + 0.003 * t, wide = (0.0086 + 0.0082 * Math.pow(t, 1.5)) * (1 + 0.27 * s('noseWide')) * (1 + 0.1 * s('nose'));
       if (ye < tip) h *= Math.pow(Math.max(0, (ye - base) / (tip - base)), 0.75);
       h *= hSst(top + 0.005, top - 0.006, ye); f += h * Math.pow(1 - Math.min(1, Math.max(0, (ax - flat) / (wide - flat))), 1.08); }
     f += 0.0042 * hDome(ax / 0.0112, (ye - tip - 0.0035) / 0.009) * (1 + 0.3 * s('nose'));   // the ball of the tip
     f += 0.0042 * (1 + 0.45 * s('noseWide')) * hDome((ax - 0.0118 * (1 + 0.14 * s('noseWide'))) / 0.0066, (ye - tip - 0.002) / 0.0076); }   // the wings
   { // mouth and chin, down the middle of the face: the upper lip, the parting, the fuller lower lip, the hollow under it, the chin
-    const lip = 1 + 0.5 * s('lips'), mw = hDome(ax / 0.0265, 0) , c = ye;
+    const lip = 1 + 0.65 * s('lips'), mw = hDome(ax / (0.0265 * (1 + 0.16 * s('mouthWide'))), 0) , c = ye;
     const up = 0.0036 * lip * Math.max(0, 1 - Math.abs(c - 0.0388) / (c > 0.0388 ? 0.0075 : 0.0046)), lo = 0.0044 * lip * Math.max(0, 1 - Math.abs(c - 0.0282) / (c > 0.0282 ? 0.0052 : 0.0068));
     const part = -0.0019 * Math.max(0, 1 - Math.abs(c - HEAD.mouth) / 0.0022), sul = -0.0024 * Math.max(0, 1 - Math.abs(c - 0.0185) / 0.0075);
     f += (up + lo + part) * Math.pow(mw, 0.8) + sul * hDome(ax / 0.022, 0);
     f += 0.0032 * hDome(ax / 0.034, (c - 0.036) / 0.026);   // the mouth stands a little forward of the cheeks
-    f += (0.0052 + 0.0055 * s('jut')) * hDome(ax / (0.023 + 0.004 * s('jaw')), (c - 0.003) / 0.017);   // the chin
-    f += 0.0055 * s('jut') * hSst(0.03, 0, c) * hDome(ax / 0.05, 0); }
+    f += (0.0052 + 0.007 * s('jut')) * hDome(ax / (0.023 + 0.006 * s('jaw')), (c - 0.003) / 0.017);   // the chin
+    f += 0.0065 * s('jut') * hSst(0.03, 0, c) * hDome(ax / 0.05, 0); }
   { // cheeks: the bone standing under the eye's outer corner, the plane beneath it flat or hollow
-    const cb = hDome((ax - 0.05) / 0.021, (ye - 0.0835) / 0.0155); f += (0.0038 + 0.003 * s('cheekbone')) * cb; out += (0.002 + 0.0022 * s('cheekbone')) * cb;
-    const hol = hDome((ax - 0.046) / 0.02, (ye - 0.05) / 0.025); f -= (0.0032 - 0.0042 * s('cheek')) * hol; out -= (0.0016 - 0.003 * s('cheek')) * hol * hSst(0.3, 0.8, Math.abs(sn));
+    const cb = hDome((ax - 0.05) / 0.021, (ye - 0.0835) / 0.0155); f += (0.0038 + 0.004 * s('cheekbone')) * cb; out += (0.002 + 0.003 * s('cheekbone')) * cb;
+    const hol = hDome((ax - 0.046) / 0.02, (ye - 0.05) / 0.025); f -= (0.0032 - 0.0056 * s('cheek')) * hol; out -= (0.0016 - 0.004 * s('cheek')) * hol * hSst(0.3, 0.8, Math.abs(sn));
     out -= 0.0028 * hDome((ad - 66) / 22, (ye - 0.128) / 0.026); }   // the temples are a little hollow
   z -= f * front;
   { // ears: a flat shell standing off the side of the head, a little behind its middle
-    const e = (0.0175 + 0.006 * s('ears')) * hTrap(ad, 84, 93, 102, 108) * hTrap(ye, HEAD.ear[0] - 0.004, HEAD.ear[0] + 0.007, HEAD.ear[1] - 0.008, HEAD.ear[1] + 0.003) * (0.72 + 0.28 * hSst(HEAD.ear[0], HEAD.ear[1] - 0.012, ye));
+    const e = (0.0175 + 0.008 * s('ears')) * hTrap(ad, 84, 93, 102, 108) * hTrap(ye, HEAD.ear[0] - 0.004, HEAD.ear[0] + 0.007, HEAD.ear[1] - 0.008, HEAD.ear[1] + 0.003) * (0.72 + 0.28 * hSst(HEAD.ear[0], HEAD.ear[1] - 0.012, ye));
     out += e; z += e * 0.55; }
   if (O.hair) { // hair: a step where it begins, then its own mass; a full head of hair is longer on top and combed over in a few thick locks
     const hl = H_HAIR(ad), k = hSst(hl - 0.001, hl + 0.007, ye);
@@ -69,9 +69,9 @@ function headPoint(deg, y, S = {}, O = {}) {
       out += h * k; } }
   x += out * sn; z -= out * cs;   // what stands off the sides and back of the head (cheekbones, ears, hair) stands straight out from it
   // ---- a long or a short chin: everything below the mouth is drawn down or up ----
-  yo -= 0.0085 * s('chin') * hSst(0.034, -0.008, y) * (0.35 + 0.65 * front);
+  yo -= 0.011 * s('chin') * hSst(0.034, -0.008, y) * (0.35 + 0.65 * front) + 0.0125 * s('long') * hSst(0.098, -0.012, y) + 0.0045 * s('lipLong') * hSst(0.05, 0.038, y) * (0.3 + 0.7 * front);   // and the whole face below the eyes long or short; the upper lip long or short
   // ---- the neck, under the jaw's line ----
-  const jl = H_JAW(ad) - 0.0085 * s('chin') * hSst(60, 20, ad) - 0.002 * s('jaw') * hTrap(ad, 50, 66, 82, 96), k = hSst(jl - 0.0095 - 0.013 * hSst(48, 86, ad), jl + 0.0012, y);
+  const jl = H_JAW(ad) - 0.011 * s('chin') * hSst(60, 20, ad) - 0.002 * s('jaw') * hTrap(ad, 50, 66, 82, 96), k = hSst(jl - 0.0095 - 0.013 * hSst(48, 86, ad), jl + 0.0012, y);
   const N = O.neck || [-0.1, 0.03]; if (y < -0.03) yo = -0.03 + (y + 0.03) * (N[0] - 0.012 + 0.03) / (HEAD.neck0 + 0.03);   // the neck is as long as this skeleton's neck
   if (k < 1) { const dn = Math.min(1, Math.max(0, yo / N[0])), zc = 0.0135 + (N[1] - 0.0135) * dn, flare = hSst(-0.045, HEAD.neck0, y);
     const nw = 0.056 + 0.008 * flare, nd = 0.058 + 0.008 * flare, rn = 1 / Math.sqrt((cs / nd) ** 2 + (sn / nw) ** 2);
