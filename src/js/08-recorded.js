@@ -11,9 +11,9 @@ const SEAT_H = 0.54;   // how high a seated man's hips are above the floor, for 
 const recQ = new THREE.Quaternion(), recQ2 = new THREE.Quaternion(), recH = [0, 0, 0], recH2 = [0, 0, 0]; let HIP_REST;
 const recAt = (c, t, loop) => { const last = c.n - 1; let f = t * c.fps; if (loop) f = ((f % last) + last) % last; else f = f < 0 ? 0 : f > last ? last : f; return f; };
 // lay a recording's pose on a man: every body bone turned as it was at that moment, w of the way from however he is now
-function recPose(m, name, t, w, loop) {
+function recPose(m, name, t, w, loop, mask) {   // mask: only these bones (one true or false for each in REC.bones), when a recording is to take just an arm or the upper body
   const c = REC.c[name], nb = REC.bones.length, f = recAt(c, t, loop), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1), a = f - i0, q = c.q, bl = m.rb || (m.rb = REC.bones.map(n => m.B[n]));
-  for (let j = 0; j < nb; j++) { const b = bl[j]; if (!b) continue; recQ.fromArray(q, (i0 * nb + j) * 4); if (a > 0.002) { recQ2.fromArray(q, (i1 * nb + j) * 4); recQ.slerp(recQ2, a); } if (w >= 1) b.quaternion.copy(recQ); else b.quaternion.slerp(recQ, w); }
+  for (let j = 0; j < nb; j++) { const b = bl[j]; if (!b || (mask && !mask[j])) continue; recQ.fromArray(q, (i0 * nb + j) * 4); if (a > 0.002) { recQ2.fromArray(q, (i1 * nb + j) * 4); recQ.slerp(recQ2, a); } if (w >= 1) b.quaternion.copy(recQ); else b.quaternion.slerp(recQ, w); }
 }
 // where the recording has his hips at that moment, put in the seat's terms: out[0] sideways and out[2] back from where he ends up sitting (metres, his own left and back), out[1] their height above the floor
 function recHip(name, t, loop, out) {

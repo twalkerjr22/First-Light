@@ -105,7 +105,7 @@ function setFace(m, F) {   // paint this man's own skin sheet and hang it on him
   m.skinMat = trooperMat(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
-  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
+  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
   if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && HEAD_STYLE !== 'painted' && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
@@ -177,12 +177,12 @@ function atEase(m, dt) {   // standing about off duty: his own way of standing e
   // a look about: every few seconds his head goes to something new and stays a while (his face comes back to you when you are close: see eyeMan)
   if ((m.glT = (m.glT ?? hash(m.i, 5) * 4) - dt) < 0) { m.glT = 2.2 + Math.random() * 5.5; const far = Math.random() < 0.3; m.glY = (Math.random() - 0.5) * (far ? 1.5 : 0.7); m.glP = (Math.random() - 0.45) * 0.22; }
   m.gy = lerp(m.gy || 0, m.glY || 0, 1 - Math.exp(-dt * 2.6)); m.gp = lerp(m.gp || 0, m.glP || 0, 1 - Math.exp(-dt * 2.6));
-  // a habit: rubbing the back of his neck, or shifting his weight to the other leg
+  // a habit: rubbing his jaw, or shifting his weight to the other leg
   if ((m.fidT = (m.fidT ?? 6 + hash(m.i, 9) * 14) - dt) < 0) { m.fidT = 9 + Math.random() * 16; if (Math.random() < 0.5) m.fid = 2.6; else G.side = -G.side; }
   m.sideK = lerp(m.sideK ?? G.side, G.side, 1 - Math.exp(-dt * 1.6)); const fk = m.fid > 0 ? smooth(0, 0.5, m.fid) * (1 - smooth(2.1, 2.6, m.fid)) : 0; if (m.fid > 0) m.fid -= dt;
   const pose = STANCE_POSE[G.stance === 'onehip' ? 'hips' : G.stance];
   if (pose) { POSE_W = w; for (const [S, s] of [['Left', -1], ['Right', 1]]) { if (G.stance === 'onehip' && s !== G.side) continue; if (fk > 0.02 && s === 1) continue; const [a, f] = pose(s); point(m, B[S + 'Arm'], B[S + 'ForeArm'], a[0], a[1], a[2]); point(m, B[S + 'ForeArm'], B[S + 'Hand'], f[0], f[1], f[2]); } }
-  if (fk > 0.02) { POSE_W = fk; point(m, B.RightArm, B.RightForeArm, 0.5, -0.12, 0.42); point(m, B.RightForeArm, B.RightHand, -0.62, 0.78, -0.3); }   /* the right hand up to the back of his neck */
+  if (fk > 0.02) { POSE_W = fk; point(m, B.RightArm, B.RightForeArm, 0.12, -0.92, 0.36); point(m, B.RightForeArm, B.RightHand, -0.42, 0.86, 0.3); }   /* the right hand up to his jaw, elbow down. (It went to the back of his neck with the elbow out, which from the front read as a salute: Troy took it for one, 22 Dec. Nothing but a salute may look like a salute.) */
   POSE_W = 1; const tr = 1 - (m.track || 0);
   if (B.Hips) B.Hips.rotateZ(m.sideK * 0.04 * w); if (B.Spine) B.Spine.rotateZ(-m.sideK * 0.065 * w); carriage(m, G, w);
   if (B.Neck) { B.Neck.rotateY(m.gy * 0.4 * tr * w); B.Neck.rotateX((m.gp * 0.5 + fk * 0.12) * tr * w); } if (B.Head) { B.Head.rotateY(m.gy * 0.6 * tr * w); B.Head.rotateX(m.gp * 0.5 * tr * w); }
@@ -227,7 +227,7 @@ function recSit(m) {
   if (m.over && m.sitK < 0.62) for (const [Sd, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.12, -0.18, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, -0.2); } }   // the second leg is still coming over the bench as he starts down
   const down = smooth(0.6, 1, S.p), T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, pc = m.cards, table = m.over || pc;
   const bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), hold = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : 0;
-  for (const [Sd, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : hold;
+  for (const [Sd, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? Math.max(bite, m.dragK || 0) : hold;   /* at cards a smoker's right hand also comes up for a drag */
     POSE_W = down; if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.13, -0.05, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, 0.07); }
     /* at a mess table a hand is the recording's only while it is up off the board (a drink at the mouth, a gesture): the person recorded had no table in front of him, so a hand he rests in his lap would come up through ours. Below that height the arm lies on the board as it always did */
     const hd = B[Sd + 'Hand'], own = pc || !hd ? 0 : S.sw * smooth(S.gy + 0.86, S.gy + 1.0, hd.matrixWorld.elements[13]);
@@ -366,13 +366,14 @@ function updateMen(dt) {
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
     if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
-      let gl = 0, gr = 0; if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3;
+      let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') gr = 0.2;
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
-  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone();
+  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
 }
 // talking to the men
 const TALK = {

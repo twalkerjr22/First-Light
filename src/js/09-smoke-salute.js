@@ -1,0 +1,61 @@
+// ---------- a cigarette off duty, and a salute for the lieutenant ----------
+// Both are recorded movement (see 08-recorded.js) laid over a standing man: the smoking clip (take one out, light it, a drag, flick it away) and the salute.
+// Troy, 21 Dec: "guys can smoke cigarettes... randomly... that's what a lot of people around camp" did; never in ranks, at meals, on the range or on the run.
+// Troy, 22 Dec: "we need to make sure we get the salute animation right."
+const recMask = names => REC ? REC.bones.map(n => names.includes(n)) : null;
+const REC_ARM_R = recMask(['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand']), REC_ARMS = recMask(['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'Spine1', 'Spine2']),
+  REC_UPPER = recMask(['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand']);
+// who smokes: set by hand for the men whose types are written (the men's page), dealt for the rest (about two in five)
+const SMOKERS = { 'Pfc. Novak': 1, 'Pvt. Rudd': 1, 'Pvt. Oyler': 1, 'Pvt. Brennan': 1, 'Pfc. Marchetti': 1, 'Sgt. Hale': 1, 'S/Sgt. Tolliver': 1, 'Cpl. Baines': 1, 'Pvt. Avery': 0, 'Pvt. Castellano': 0, 'Pvt. Hollis': 0, 'Cpl. Dunne': 0, 'Sgt. Whitlock': 0, 'Pvt. Lindqvist': 0, 'T/5 Pruitt': 0, 'Capt. Rourke': 0 };
+const smokerOf = m => m.smk ?? (m.smk = m.name in SMOKERS ? !!SMOKERS[m.name] : hash(m.i, 31) < 0.4);
+// moments in the smoking clip, in its own seconds: the cigarette is out of the pack, the match is at it, it is at his mouth, his hand is back down at his chest, he flicks it away, he is done
+const SMK = { out: 2.6, lit: 6.9, mouth: 8.05, chest: 9.0, flick: 11.6, end: 12.8 };
+const PUFFS = []; let puffTex = null;
+function puff(x, y, z, vx, vz) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
+  if (!puffTex) puffTex = glowTex([[0, 'rgba(236,236,230,.55)'], [0.45, 'rgba(228,228,222,.24)'], [1, 'rgba(222,222,216,0)']]);
+  let p = PUFFS.find(q => q.t <= 0); if (!p) { if (PUFFS.length >= 16) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(s); p = { s, t: 0 }; PUFFS.push(p); }
+  Object.assign(p, { t: 2.8, x, y, z, vx, vz }); p.s.visible = true;
+}
+function puffsStep(dt) { const dim = DAY.night ? 0.3 : 1; for (const p of PUFFS) if (p.t > 0) { p.t -= dt; const a = 1 - p.t / 2.8; p.x += p.vx * dt * (1 - a); p.z += p.vz * dt * (1 - a); p.y += dt * 0.15; p.s.position.set(p.x, p.y, p.z); p.s.scale.setScalar(0.07 + a * 0.3); p.s.material.color.setScalar(dim); p.s.material.opacity = 0.6 * (1 - a) * Math.min(1, a * 9); if (p.t <= 0) p.s.visible = false; } }
+const actV = new THREE.Vector3();
+function breathe(m) { if (!m.B.Head) return; actV.setFromMatrixPosition(m.B.Head.matrixWorld); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); puff(actV.x + sy * 0.14, actV.y + 0.06, actV.z + cy * 0.14, sy * 0.35, cy * 0.35); }
+function cigOf(m) { if (m.cig === undefined) { m.cig = cigMake(); if (m.cig && m.B.RightHand) m.B.RightHand.add(m.cig); else m.cig = null; } return m.cig; }
+function cigShow(m, on, lit) { const c = cigOf(m); if (!c) return; c.visible = on; c.ember.visible = on && lit; }
+// Bring the right hand to a place by his head: (hr, hu, hf) is the spot, measured from the joint at the top of his neck in his own terms (to his right, up, ahead); (dr, du, df) the way the hand
+// points when it gets there; back is how far the wrist lies from the spot along the hand; k how far the move is taken. A recording was made on another body with another head, so a hand that
+// must arrive somewhere (the brow in a salute, the mouth with a cigarette) is put there, not left where the recording leaves it (the same rule as hands on the mess table).
+const actT = new THREE.Vector3(), actD = new THREE.Vector3(), actP = new THREE.Vector3(), actB = new THREE.Vector3(), actC = new THREE.Vector3(), actQ = new THREE.Quaternion(), actW = new THREE.Quaternion(), actPQ = new THREE.Quaternion(); let HAND_BACK = null;
+function handTo(m, hr, hu, hf, dr, du, df, back, br, bu, bf, k) {   // (br, bu, bf): which way the back of the hand faces when it is there (up for a salute's flat palm-down hand; away from his face with a cigarette)
+  if (k < 0.01 || !m.B.Head) return; const B = m.B, c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y, W = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f); m.o.updateMatrixWorld(true);
+  W(actD, dr, du, df).normalize(); actT.setFromMatrixPosition(B.Head.matrixWorld).add(W(actP, hr, hu, hf).multiplyScalar(sc)).addScaledVector(actD, -back * sc); W(actP, 0.9, -0.25, 0.1);
+  const kw = POSE_W, hd = B.RightHand; POSE_W = k; reach(B.RightArm, B.RightForeArm, hd, actT, actP); const fg = B.RightHandMiddle1 || B.RightHandIndex1; if (fg) pointW(hd, fg, actD); POSE_W = kw;
+  if (CIG_AT) { HAND_BACK = HAND_BACK || CIG_AT[1].clone().sub(CIG_AT[0]).normalize(); hd.getWorldQuaternion(actW); actB.copy(HAND_BACK).applyQuaternion(actW); actB.addScaledVector(actD, -actB.dot(actD)).normalize(); W(actC, br, bu, bf); actC.addScaledVector(actD, -actC.dot(actD)).normalize();
+    const ang = Math.atan2(actP.crossVectors(actB, actC).dot(actD), actB.dot(actC)); actQ.setFromAxisAngle(actD, ang * k); hd.parent.getWorldQuaternion(actPQ); hd.quaternion.copy(actPQ.invert().multiply(actQ).multiply(actW)); hd.updateMatrixWorld(true); }   // the hand turned about its own length until its back faces that way
+}
+const toMouth = (m, k) => handTo(m, 0.02, 0.075, 0.15, -0.5, 0.85, -0.05, 0.115, 0, 0.1, 1, k), toBrow = (m, k) => handTo(m, 0.098, 0.192, 0.085, -0.8, 0.5, 0.32, 0.185, 0.05, 1, 0.3, k);
+function actsStep(m, dt, md, ease, d2) {
+  const out = floorAt(m.x, m.z) <= heightAt(m.x, m.z) + 0.06;   // out of doors: nobody salutes or lights up under a roof
+  // --- a cigarette
+  if (REC.c.smoke && (m.sm || (m.mate && smokerOf(m)))) {
+    const S = m.sm || (m.sm = { st: 'wait', t: 0, next: 6 + hash(m.i, 41) * 80, n: 0 }), ok = ease && out && m.mate && DAY.block === 'free' && !m.sal, atCards = m.cards && m.sitK === 1;
+    if (atCards) {   // seated at the card table he just has one going, and takes a drag now and then with the hand that holds his cards
+      if (S.st !== 'cards') { S.st = 'cards'; S.t = 4 + hash(m.i, 43) * 14; S.d = 0; } cigShow(m, true, true);
+      if (S.d > 0) { S.d += dt; m.dragK = smooth(0, 0.8, S.d) * (1 - smooth(1.8, 2.6, S.d)); if (S.d > 1.9 && !S.pf) { S.pf = true; breathe(m); } if (S.d > 2.6) { S.d = 0; S.t = 9 + Math.random() * 14; m.dragK = 0; } }
+      else if ((S.t -= dt) < 0) { S.d = 0.001; S.pf = false; } }
+    else if (S.st === 'cards') { S.st = 'wait'; S.next = 40 + Math.random() * 90; m.dragK = 0; cigShow(m, false); }
+    else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.n = 3 + (Math.random() * 4 | 0); S.pf = false; } }
+    else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); }   // called away: it is dropped and he is a soldier again
+    else { S.t += dt; let ct, w = 1, mask = REC_UPPER;
+      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 3 + Math.random() * 5; } }
+      else if (S.st === 'hold') { ct = SMK.chest; mask = REC_ARM_R; w = 0.92; if (S.t > S.hold) { S.st = S.n-- > 0 ? 'drag' : 'end'; S.t = 0; S.pf = false; } }
+      else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.0, 3.0, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up; if (m.cig) m.cig.ember.scale.y = m.cig.ember.scale.x * (1.6 + up * 1.2); if (S.t > 2.1 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.0) { S.st = 'hold'; S.t = 0; S.hold = 4 + Math.random() * 7; } }
+      else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 80 + Math.random() * 160; } }
+      if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(7.5, 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); } } }
+  // --- the salute: an enlisted man who sees the lieutenant come up out of doors salutes him, once, and not again for a good while
+  if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
+    if (!m.sal && m.salCd <= 0 && d2 < 5.5 * 5.5 && d2 > 1 && out && inCamp() && !player.seat && !m.aim && m.sitK <= 0 && (ease || md === 'walk') && !(m.sm && m.sm.st !== 'wait')) {
+      const dx = camP.x - m.x, dz = camP.z - m.z, d = Math.sqrt(d2), facing = (Math.sin(m.yaw) * dx + Math.cos(m.yaw) * dz) / d;   /* he must be able to see you: you are in front of him */
+      if (facing > 0.2 && floorAt(camP.x, camP.z) <= heightAt(camP.x, camP.z) + 0.06) { m.sal = { t: 0, walk: md === 'walk' }; m.salCd = 90 + Math.random() * 60; } }
+    if (m.sal) { const A = m.sal, D = REC.c.salute.dur; A.t += dt * (A.t > 0.95 && A.t < 1.5 ? 0.38 : 1);   /* the hand is held at the brow a moment longer than the recording holds it */
+      if (A.t >= D || m.sitK > 0 || m.aim) m.sal = null; else { recPose(m, 'salute', A.t, smooth(0, 0.22, A.t) * (1 - smooth(D - 0.4, D, A.t)), false, A.walk ? REC_ARM_R : REC_ARMS); toBrow(m, smooth(0.35, 0.75, A.t) * (1 - smooth(1.55, 1.95, A.t))); } } }   /* upper arm out level, forearm up, a flat hand, the forefinger's tip at the brow */
+}

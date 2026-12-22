@@ -37,5 +37,17 @@
   "t0": 0.0,
   "t1": 6.0,
   "face": 1
+ },
+ {
+  "name": "smoke",
+  "file": "smoking",
+  "t0": 0.4,
+  "t1": 13.6,
+  "face": 1
+ },
+ {
+  "name": "salute",
+  "file": "salute",
+  "face": 1
  }
 ]

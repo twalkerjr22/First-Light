@@ -9,8 +9,8 @@ const SLEEP_R = [864, 416, 160, 140];
 // the same kit. SKIN_SHEET says where each of those lies on the small sheet; the figure's skin faces are sorted into a second group that wears it.
 // The cut of a man's face. The figure's head is one shape, and each of these is a way it can be pushed: a man is so much of each, either way (see manFace).
 // They are worked out once, as the head is built, and each man only sets how much of each he has, so sixty different heads cost no more than one.
-const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide', 'gripL', 'gripR'];   // the last two close a hand round what it holds
-const GRIP_L = MORPHS.indexOf('gripL'), GRIP_R = MORPHS.indexOf('gripR');
+const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide', 'gripL', 'gripR', 'flatR'];   // the last three are the hands: two close a hand round what it holds, one lays the right hand out flat with the fingers straight (a salute)
+const GRIP_L = MORPHS.indexOf('gripL'), GRIP_R = MORPHS.indexOf('gripR'), FLAT_R = MORPHS.indexOf('flatR');
 const SKIN_SHEET = { head: [0, 0, 256, 224], hand: [256, 0, 128, 160], neck: [384, 0, 128, 72], skin: [384, 72, 64, 64] }, SKIN_W = 512, SKIN_H = 224;   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, K = SKIN_K, SKN = part === 'skin', cv = document.createElement('canvas'); cv.width = (SKN ? SKIN_W : AT) * K; cv.height = (SKN ? SKIN_H : AT) * K; const g = cv.getContext('2d'); g.scale(K, K); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
@@ -300,6 +300,11 @@ function clothRelief(cv, n) {   // kept as one number a point (a sheet a quarter
   a.width = a.height = s.width = s.height = 1;
   const t = new THREE.DataTexture(out, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+// a cigarette, made to ride on a man's right hand bone: a paper tube with an ember at the far end (hidden until it is lit)
+let CIG_AT = null, CIG_GEO = null, CIG_MAT = null;
+function cigMake() { if (!CIG_AT) return null; const [a, b] = CIG_AT, d = b.clone().sub(a), L = d.length(), r = L / 0.072 * 0.0042, g = new THREE.Group(); CIG_GEO = CIG_GEO || new THREE.CylinderGeometry(1, 1, 1, 6); CIG_MAT = CIG_MAT || new THREE.MeshStandardMaterial({ color: 0xf1ecdf, roughness: 0.92 });
+  const paper = new THREE.Mesh(CIG_GEO, CIG_MAT); paper.scale.set(r, L, r); const ember = new THREE.Mesh(CIG_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.15, 0.25), fog: false })); ember.scale.set(r * 1.08, L * 0.08, r * 1.08); ember.position.y = L * 0.5; ember.visible = false;
+  g.add(paper, ember); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.ember = ember; return g; }
 const GRIP_BEND = [1.2, 2.6, 3.6], GRIP_THUMB = [1.5, 0.45];   // a hand closed round a handle about three centimetres through: how far each finger joint has turned by then, and the thumb's bend and swing
 const trooperMat = (tex, cv) => {
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, alphaTest: 0.5 }); if (cv && CLOTH_RELIEF) { mat.bumpMap = clothRelief(cv, LOW ? 512 : 1024); mat.bumpScale = CLOTH_RELIEF; }   // less light poured in from all round, so the carved brow, nose and jaw throw shade of their own
@@ -436,11 +441,12 @@ function buildTrooper(gltf) {
       for (let f = 0; f < 4; f++) grow([web[f], K.top[3 * f], K.top[3 * f + 1], K.top[3 * f + 2], web[f + 1], K.bot[3 * f + 2], K.bot[3 * f + 1], K.bot[3 * f]], [0, FY[f], FZ[f]], FL[f], FR[f], bend ? bend.map(q => q * (0.97 + 0.03 * f)) : FC[f]);
       // the thumb grows from the forefinger side of the palm, low down. Its root lies inside the palm and takes the palm's own facing, so it rises out of the hand without an edge
       const TC = [-0.003, 0.01, -0.024], TR = 0.0146, tb = RING.map(([z, u]) => add(TC[0] + u * TR * 0.92, TC[1] + z * TR * Math.sin(0.6), TC[2] + z * TR * Math.cos(0.6))), thumbRoot = new Set(tb); grow(tb, TC, 0.07, TR, tCurl, tPsi); return { V, T, thumbRoot }; };
-      const { V, T, thumbRoot } = shapeHand(null, 0.4, 0.6), VG = shapeHand(GRIP_BEND, GRIP_THUMB[0], GRIP_THUMB[1]).V, gripAt = []; grips.push({ name: m ? 'gripR' : 'gripL', hd, ps, V, VG, at: gripAt });
+      const { V, T, thumbRoot } = shapeHand(null, 0.4, 0.6), VG = shapeHand(GRIP_BEND, GRIP_THUMB[0], GRIP_THUMB[1]).V, gripAt = []; grips.push({ name: m ? 'gripR' : 'gripL', hd, ps, V, VG, at: gripAt }); if (m) grips.push({ name: 'flatR', hd, ps, V, VG: shapeHand([0.03, 0.08, 0.13], 0.12, 0.22).V, at: gripAt });
       const HS = 1.12, W = V.map(([u, y, z]) => at(hd, -ps * u * HS, y * HS, z * HS)),   /* HS: the hand's size against the body. The figure is heavy-set, with broad cuffs, and a true-to-life hand looked small on him (Troy) */
        N = V.map(() => new THREE.Vector3()), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), cen = new THREE.Vector3();
       for (const t of T) { const [a, b, c, ref] = t; e1.subVectors(W[b], W[a]); e2.subVectors(W[c], W[a]); fn.crossVectors(e1, e2); cen.copy(W[a]).add(W[b]).add(W[c]).multiplyScalar(1 / 3).sub(at(hd, -ps * ref[0] * HS, ref[1] * HS, ref[2] * HS)); if (fn.dot(cen) < 0) { t[1] = c; t[2] = b; fn.negate(); } N[a].add(fn); N[b].add(fn); N[c].add(fn); }   // every face turned outward; each point's facing is the sum of the faces round it, so the skin shades as one surface
       N.forEach((n, k) => { if (thumbRoot.has(k)) { const [u, , z] = V[k]; n.copy(hd.X).multiplyScalar(-ps * u / (0.0225 * 0.0225)).addScaledVector(hd.Z, z / (0.039 * 0.039)); } n.normalize(); });
+      if (m && !CIG_AT) { const bInv = sk.boneInverses[bi['RightHand']], P = (u, y, z) => at(hd, -ps * u * HS, y * HS, z * HS).applyMatrix4(bInv); CIG_AT = [P(-0.03, 0.112, -0.0245), P(0.042, 0.112, -0.0245)]; }   // where a cigarette lies in the right hand, in the hand bone's own terms: between the first two fingers, the lit end out past their backs
       for (const [a, b, c] of T) for (const k of [a, b, c]) { const q = W[k], n = N[k]; gripAt.push([pos.length, k]); pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uvs.push((R[0] + 0.5 * R[2]) / AT, 1 - (R[1] + clamp((V[k][1] + 0.024) / 0.19, 0.03, 0.97) * R[3]) / AT); si.push(hd.bone, hd.bone, 0, 0); sw.push(1, 0, 0, 0); } }
   }
   // legs: hip to the bloused cuff in one piece, bending at the knee; heavy jump boots
