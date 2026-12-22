@@ -34,47 +34,69 @@ function useItem(id) {   // on yourself: a cigarette, a bar of chocolate. Each k
 function spendItem(id, all) { const G = GOODS[id]; save.uses = save.uses || {}; const left = all ? 0 : (save.uses[id] ?? G.uses) - 1; if (left > 0) save.uses[id] = left; else { delete save.uses[id]; save.carry.splice(save.carry.indexOf(id), 1); } persist(); }
 function giveItem(id, s) {   // to one of the men you know: it is his, and he thinks the better of you
   const G = GOODS[id]; if (!G || !save.carry.includes(id) || !known(s.name)) return; spendItem(id, true);
-  if (!regard(s.name, G.gift, 'You gave him ' + ITEMS[id][0].toLowerCase(), 'gift' + id)) rpgNote(s.name + ' thanks you. He has had the same from you today.', true); morale(1, 'You looked after one of the men', 'gift'); }
+  if (!regard(s.name, G.gift, 'You gave him ' + ITEMS[id][0].toLowerCase(), 'gift' + id)) youCard({ main: s.name + ' thanks you', why: 'He has had the same from you today, so it changes nothing more.' }); morale(1, 'You looked after one of the men', 'gift'); }
+// ---- every button of a menu can be reached without a mouse: the arrow keys or the d-pad move a mark from button to button, and Enter or A presses it ----
+// (A controller could open the trade, give and footlocker screens and then press nothing in them. The title screen and the captain's report use the same mark.)
+const NAV = { on: false, i: 0 };
+const navRoot = () => mode === 'menu' ? $('menu') : mode === 'chest' ? $('chest') : mode === 'done' ? $('done') : null;
+function navList() { const r = navRoot(); return r ? [...r.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent !== null) : []; }
+function navMark() {   // draw the mark where it stands; called again after anything is redrawn
+  document.querySelectorAll('.navat').forEach(e => e.classList.remove('navat')); document.querySelectorAll('.items div.at').forEach(e => e.classList.remove('at')); if (!NAV.on) return;
+  const L = navList(); if (!L.length) return; NAV.i = clamp(NAV.i, 0, L.length - 1); const b = L[NAV.i]; b.classList.add('navat');
+  const row = b.closest('.items > div'); if (row) { row.classList.add('at'); if (row.dataset.desc && NAV.read) $('chDesc').textContent = row.dataset.desc; } NAV.read = false; b.scrollIntoView?.({ block: 'nearest' });
+}
+function navOpen() { NAV.i = 0; NAV.on = NAV.on || padS.on; NAV.read = true; navMark(); }   // a screen has just opened: the mark starts on its first button, if a controller or the keys are in use
+function navMove(dx, dy) {   // to the nearest button that way
+  const L = navList(); if (!L.length) return; if (!NAV.on) { NAV.on = true; NAV.read = true; return navMark(); }
+  const a = L[clamp(NAV.i, 0, L.length - 1)].getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = -1, bs = 1e9;
+  L.forEach((b, i) => { if (i === NAV.i) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx); if (along < 4) return; const sc = along + across * 2.5; if (sc < bs) { bs = sc; best = i; } });
+  if (best >= 0) { NAV.i = best; NAV.read = true; sfx.uiMove(); navMark(); }
+}
+function navAct(direct) {   // press the marked button. `direct`: where the first button is the obvious one (the title screen), Enter presses it even before the mark has been shown
+  const L = navList(); if (!L.length) return; if (!NAV.on) { NAV.on = true; if (!direct) { NAV.read = true; return navMark(); } } L[clamp(NAV.i, 0, L.length - 1)].click(); navMark(); }
+const chKeys = () => keyText($('chKeys'), how('[Arrows] move \u00B7 [Enter] choose \u00B7 [Esc] close', '[D-pad] move \u00B7 [A] choose \u00B7 [B] close', '')), lookAt = () => how('Click a thing to read about it.', 'Move to a thing to read about it.', 'Tap a thing to read about it.');
 let manAt = null;
 function drawMan() {
-  const s = manAt, shop = s.name === NOVAK && novakOpen(); $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'In your pocket: ' + money(save.cash || 0);
-  const row = (box, text, btn, fn, off) => { const r = document.createElement('div'), n = document.createElement('span'); n.textContent = text; r.append(n); if (btn) { const b = document.createElement('button'); b.textContent = btn; b.className = 'ghost'; b.disabled = !!off; b.onclick = e => { e.stopPropagation(); fn(); drawMan(); }; r.append(b); } box.append(r); return r; };
+  const s = manAt, shop = s.name === NOVAK && novakOpen(); $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = 'In your pocket: ' + money(cashFix());
+  const row = (box, text, btn, fn, off, desc) => { const r = document.createElement('div'), n = document.createElement('span'); n.textContent = text; r.append(n); if (desc) { r.dataset.desc = desc; r.onclick = () => { $('chDesc').textContent = desc; }; } else r.className = 'none'; if (btn) { const b = document.createElement('button'); b.textContent = btn; b.disabled = !!off; b.onclick = e => { e.stopPropagation(); fn(); drawMan(); }; r.append(b); } box.append(r); return r; };
   const In = $('chIn'), Out = $('chOut'); In.textContent = ''; Out.textContent = '';
-  if (shop) { let any = 0; for (const id in GOODS) { const n = novakStock(id), G = GOODS[id]; if (!n) continue; any++; const r = row(In, ITEMS[id][0] + ' \u00B7 ' + coins(G.price) + (n > 1 ? ' \u00B7 ' + n + ' left' : ' \u00B7 the last one'), 'Buy', () => {
-        if ((save.cash || 0) < G.price) return $('chDesc').textContent = 'You have not the money in your pocket.'; if (save.carry.includes(id)) return $('chDesc').textContent = 'You are carrying some already. Use it or give it away first.'; if (save.carry.length >= CARRY_MAX) return $('chDesc').textContent = 'Your pockets are full.';
-        save.cash -= G.price; save.carry.push(id); const T = rpgDay(); (T.bought || (T.bought = {}))[id] = ((T.bought || {})[id] || 0) + 1; sfx.uiPick(); persist(); regard(NOVAK, 1, 'You did business with him', 'trade'); $('chDesc').textContent = ITEMS[id][1]; });
-      r.onclick = () => { $('chDesc').textContent = ITEMS[id][1]; }; }
+  if (shop) { let any = 0; for (const id in GOODS) { const n = novakStock(id), G = GOODS[id]; if (!n) continue; any++; row(In, ITEMS[id][0] + ' \u00B7 ' + coins(G.price) + (n > 1 ? ' \u00B7 ' + n + ' left' : ' \u00B7 the last one'), 'Buy', () => {
+        const no = t => { sfx.uiNo(); $('chDesc').textContent = t; };
+        if (cashFix() < G.price) return no('You have not got ' + coins(G.price) + ' in your pocket.'); if (save.carry.includes(id)) return no('You are carrying some already. Use it or give it away first.'); if (save.carry.length >= CARRY_MAX) return no('Your pockets are full.');
+        save.cash -= G.price; save.carry.push(id); const T = rpgDay(); (T.bought || (T.bought = {}))[id] = ((T.bought || {})[id] || 0) + 1; sfx.uiPick(); persist(); regard(NOVAK, 1, 'You did business with him', 'trade'); $('chDesc').textContent = 'Bought for ' + coins(G.price) + '. ' + ITEMS[id][1]; }, false, ITEMS[id][1]); }
     if (!any) row(In, 'Nothing left today. He will have more tomorrow.'); }
-  for (const id of save.carry) { const G = GOODS[id], r = row(Out, ITEMS[id][0] + (G && G.uses > 1 ? ' \u00B7 ' + ((save.uses || {})[id] ?? G.uses) + ' left' : ''), G && known(s.name) ? 'Give' : '', () => { giveItem(id, s); $('chDesc').textContent = 'It is his now.'; }); r.onclick = () => { $('chDesc').textContent = ITEMS[id][1]; }; }
+  for (const id of save.carry) { const G = GOODS[id]; row(Out, ITEMS[id][0] + (G && G.uses > 1 ? ' \u00B7 ' + ((save.uses || {})[id] ?? G.uses) + ' left' : ''), G && known(s.name) ? 'Give' : '', () => { giveItem(id, s); sfx.uiPick(); $('chDesc').textContent = s.name + ' takes it. It is his now.'; }, false, ITEMS[id][1]); }
   if (!save.carry.length) row(Out, 'Nothing on you.');
+  navMark();
 }
 function openMan(s) {   // a man you know, when there is something to hand him; and Novak, when he is selling
   if (mode !== 'play') return; manAt = s; const shop = s.name === NOVAK && novakOpen(), C = $('chest'); C.classList.remove('kit'); C.classList.add('man'); C.classList.toggle('noshop', !shop);
   $('chTag').textContent = s.name + ' \u00B7 ' + MAN_TYPE[s.name]; $('chInCol').querySelector('h3').textContent = 'What he has today'; $('chClose').textContent = 'Done'; mode = 'chest'; chestKit = true;
-  $('chDesc').textContent = shop ? 'Tap a thing to look at it. He sells from his own pocket, so it costs more than it would in town.' : 'Tap a thing to look at it. Anything you bought can be handed to him.'; drawMan(); C.classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+  $('chDesc').textContent = shop ? lookAt() + ' He sells from his own pocket, so it costs more than it would in town.' : lookAt() + ' Anything you bought from Novak can be given to him.'; C.classList.remove('hidden'); chKeys(); sfx.uiOpen(); hideTouch(); document.exitPointerLock?.(); drawMan(); navOpen(); }
 function manUse(s) {   // E on a man: he speaks, as ever; and if there is business to do with him, the screen for it opens
   talk(s); if (!inCamp() || !s.mate || !known(s.name)) return; const shop = s.name === NOVAK && novakOpen();
-  if (shop || save.carry.some(id => GOODS[id])) openMan(s); else if (s.name === NOVAK && !novakOpen()) rpgNote('Novak trades when the platoon is off duty', true); }
+  if (shop || save.carry.some(id => GOODS[id])) openMan(s); else if (s.name === NOVAK && !novakOpen()) youCard({ main: 'Pfc. Novak', why: 'He sells smokes and chocolate when the platoon is off duty: after supper, until lights out.' }); }
 const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = '';
   for (const [box, list, verb, to] of [[$('chIn'), save.chest, 'Take', save.carry], [$('chOut'), save.carry, 'Stow', save.chest]]) {
     box.textContent = '';
-    for (const id of list) { const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button'); name.textContent = ITEMS[id][0]; b.textContent = verb; b.className = 'ghost'; if (id === chestSel) row.className = 'sel';
+    for (const id of list) { const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button'); name.textContent = ITEMS[id][0]; b.textContent = verb; if (id === chestSel) row.className = 'sel'; row.dataset.desc = ITEMS[id][1];
       row.onclick = () => { chestSel = id; $('chDesc').textContent = ITEMS[id][1]; drawChest(); };
-      b.onclick = e => { e.stopPropagation(); if (to === save.carry && save.carry.length >= CARRY_MAX) { $('chDesc').textContent = 'Your pockets are full. Stow something first.'; return; } list.splice(list.indexOf(id), 1); to.push(id); chestSel = id; $('chDesc').textContent = ITEMS[id][1]; persist(); drawChest(); };
+      b.onclick = e => { e.stopPropagation(); if (to === save.carry && save.carry.length >= CARRY_MAX) { sfx.uiNo(); $('chDesc').textContent = 'Your pockets are full. Stow something first.'; return; } sfx.uiPick(); list.splice(list.indexOf(id), 1); to.push(id); chestSel = id; $('chDesc').textContent = ITEMS[id][1]; persist(); drawChest(); };
       row.append(name, b); box.append(row); }
-    if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.style.color = 'var(--dim)'; e.style.cursor = 'default'; box.append(e); }
+    if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.className = 'none'; box.append(e); }
     /* Money is a thing like any other: it is in your pocket or in the footlocker, and you move it between them five dollars at a time or all at once. It takes up no room. */
-    const mine = to === save.chest, have = mine ? save.cash || 0 : save.stash || 0; if (have > 0) { const row = document.createElement('div'), name = document.createElement('span'); name.textContent = 'Money \u00B7 ' + money(have); row.append(name);
-      row.onclick = () => { chestSel = null; $('chDesc').textContent = mine ? 'The money in your pocket. Only this can be spent or staked at cards.' : 'Money put away in your footlocker, where it cannot be spent or lost at cards.'; };
-      for (const amt of have > 500 ? [500, have] : [have]) { const b = document.createElement('button'); b.textContent = verb + (amt === have ? ' all' : ' ' + money(amt)); b.className = 'ghost'; b.onclick = e => { e.stopPropagation(); if (mine) { save.cash -= amt; save.stash = (save.stash || 0) + amt; } else { save.stash -= amt; save.cash = (save.cash || 0) + amt; } persist(); drawChest(); }; row.append(b); }
+    const mine = to === save.chest, have = mine ? cashFix() : save.stash || 0; if (have > 0) { const row = document.createElement('div'), name = document.createElement('span'), what = mine ? 'The money in your pocket. Only this can be spent or staked at cards.' : 'Money put away in your footlocker, where it cannot be spent or lost at cards.'; name.textContent = 'Money \u00B7 ' + money(have); row.append(name); row.dataset.desc = what;
+      row.onclick = () => { chestSel = null; $('chDesc').textContent = what; };
+      for (const amt of have > 500 ? [500, have] : [have]) { const b = document.createElement('button'); b.textContent = verb + (amt === have ? ' all' : ' ' + money(amt)); b.onclick = e => { e.stopPropagation(); sfx.uiPick(); if (mine) { save.cash -= amt; save.stash = (save.stash || 0) + amt; } else { save.stash -= amt; save.cash = cashFix() + amt; } persist(); drawChest(); }; row.append(b); }
       box.append(row); }
   }
+  navMark();
 }
-function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.remove('man', 'noshop'); $('chInCol').querySelector('h3').textContent = 'In the footlocker'; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? 'Tap a thing to look at it. What you carry is changed at your footlocker.' : 'Tap a thing to look at it.'; drawChest(); $('chest').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.remove('man', 'noshop'); $('chInCol').querySelector('h3').textContent = 'In the footlocker'; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? lookAt() + ' What you carry is changed at your footlocker.' : lookAt() + ' Take what you want to carry; stow what you do not.'; $('chest').classList.remove('hidden'); chKeys(); sfx.uiOpen(); hideTouch(); document.exitPointerLock?.(); drawChest(); navOpen(); }
 $('kitB').onclick = () => openChest(true);
-$('chClose').onclick = () => { $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
+$('chClose').onclick = () => { sfx.uiClose(); $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
 let sleepT = 0, sleepDone = false, sleepNap = false;
 function sleep() {

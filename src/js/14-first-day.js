@@ -1,9 +1,9 @@
 // ---------- the first day: the mountain, the obstacle course, the rifle range ----------
 const runCPs = [0, 0.26, 0.52, 0.78, 1, 0.52, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; });
-const runLabels = ['Fall in at the gate', 'Up the trail', 'Keep climbing', 'Push for the summit', 'Touch the summit cairn', 'Back down the mountain', 'Finish at the gate'];
+const runLabels = ['Go to the camp gate. Your platoon is waiting there.', 'Run up the mountain trail', 'Keep climbing', 'Push on to the top', 'Touch the pile of stones at the top', 'Run back down the mountain', 'Finish at the camp gate'];   // plain words, and where to go: most players were never soldiers
 const courseCPs = [52, 82, 104, 114, 138, 146].map(x => ({ x, z: CZ }));
-const courseLabels = ['Report to the obstacle course', 'Clear the hurdles', 'Crawl under the wire', 'Get over the wall', 'Cross the balance log', 'Sprint to the finish'];
-const penCPs = [0, 0.5, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; }), penLabels = ['Report to the gate', 'Up to the halfway marker', 'Back down to the gate'];
+const courseLabels = ['Go to the start of the obstacle course', 'Jump the hurdles', 'Crawl under the wire', 'Get over the wall', 'Walk the log across the mud', 'Sprint to the finish'];
+const penCPs = [0, 0.5, 0].map(u => { const p = trailCurve.getPointAt(u); return { x: p.x, z: p.z }; }), penLabels = ['Go to the camp gate', 'Run up to the halfway marker', 'Run back down to the gate'];
 const PASS = { run: 224, course: 42 };   /* the run is longer since the mountain was raised and the trail given its switchbacks */
 // the captain's remarks change from run to run and with how you did
 const LINES = {
@@ -16,7 +16,7 @@ const LINES = {
   coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I have seen worse from lieutenants.'],
   courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it is done. The mountain. Halfway and back. Then you run my course again.'],
   mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you will show me that log again.'],
-  rangeFail: ['{h} of ten. A paratrooper who cannot shoot is a passenger. The mountain. Halfway and back. Then the firing line again.'],
+  rangeFail: ['{h} of ten. A paratrooper who cannot shoot is a passenger. The mountain. Halfway and back. Then the range again.'],
   rangePass: ['{h} of ten. You will do, Lieutenant.', '{h} of ten. Remember that feeling. It is harder when they shoot back.'],
   rangeSecond: ['{h} of ten. We are out of morning, Mercer. You and I will be back here at dawn.'],
   penalty: ['Run. And think about why you are running.', 'Still here, Lieutenant? The halfway marker is that way.'],
@@ -42,27 +42,30 @@ function saveStage(stage) { save.stage = stage === 'done' ? 'run' : stage; save.
 function enterStage(stage) {
   game.stage = stage; game.cp = 0; game.running = false; game.t = 0; game.seq++; game.courseOpen = false; game.mud = 0; game.brief = 0; game.demoStep = 0; game.rangeDone = false;
   $('timer').classList.add('hidden'); rifleProp.visible = false;
-  if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]); say('Sgt. Hale', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', 7); }
+  if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]);
+    const hale = () => say('Sgt. Hale', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', 7), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
+    const opened = !!game.intro; game.intro = false; if (opened) after(4.4, () => { if (fresh() && !game.brief) hale(); }); else hale();   /* a new game opens on a card (where, when, who): the sergeant waits for it to lift */
+    after(opened ? 6.2 : 1.5, () => { if (fresh()) tip(how('[W][A][S][D] move \u00B7 the mouse looks \u00B7 [E] use a thing or talk to a man', 'Left stick moves \u00B7 right stick looks \u00B7 [X] use a thing or talk to a man', 'Left thumb moves \u00B7 right thumb looks \u00B7 the amber button uses a thing or talks to a man'), 12); }); }
   if (stage === 'course') {
     equip(false); squadMode('hold');
-    if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the course again. Start at the gate.'); placeBeacon(courseCPs[0]); }
-    else { setObjective('Obstacle Course', 'Fall in with your platoon at the course'); placeBeacon({ x: 42, z: CZ + 6.6 }); }
+    if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the obstacle course again. Start at its gate.'); placeBeacon(courseCPs[0]); }
+    else { setObjective('Obstacle Course', 'Join your platoon at the obstacle course, east of the parade ground'); placeBeacon({ x: 42, z: CZ + 6.6 }); }
   }
-  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Report to the rifle range'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
+  if (stage === 'range') { equip(false); squadMode('hold'); for (const t of targets) t.up = false; rifleProp.visible = true; setObjective('Rifle Range', 'Go to the rifle range, outside the west gate'); placeBeacon({ x: RXO - 44.6, z: RZ }); }
   if (stage === 'penalty') { equip(false); setObjective("Captain's orders", penLabels[0]); placeBeacon(penCPs[0]); }
   onStage(stage);
   if (STAGE_NAME[stage]) saveStage(stage); else if (stage === 'penalty' && game.penalty) saveStage(game.penalty);
 }
 function gain() {
-  if (!game.legClean) { toast('No gain on that leg: you went down'); game.legClean = true; return; }
+  if (!game.legClean) { toast('No stamina gained \u00B7 you collapsed on that stretch'); game.legClean = true; return; }
   if (player.maxSt >= 160) return; player.maxSt = Math.min(160, player.maxSt + 5); save.maxSt = player.maxSt; persist(); toast(`Marker reached \u00B7 stamina +5% (now ${player.maxSt}%)`);
 }
-function startClock(pass) { game.running = true; game.t = 0; game.pass = pass; $('timer').classList.remove('hidden', 'late'); $('timerK').textContent = 'PASS ' + fmt(pass).slice(0, 4); sfx.whistle(); }
+function startClock(pass) { game.running = true; game.t = 0; game.pass = pass; $('timer').classList.remove('hidden', 'late'); $('timerK').textContent = 'TIME TO BEAT ' + fmt(pass).slice(0, 4); sfx.whistle(); }
 function advance() {
   sfx.good();
   if (game.stage === 'run') {
     if (game.cp === 0) {
-      startClock(PASS.run); squadMode('follow');
+      startClock(PASS.run); squadMode('follow'); tip(how('Hold [Shift] to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Click the left stick to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Sprint is the button by your right thumb. The bar at the left is your stamina: run it empty and you fall.'), 11);
       const wait = game.brief ? Math.max(0, 6 - (game.time - game.briefAt)) : 0, id = game.seq;
       after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'Run on empty and you go into the red. Stay there too long and you will go down.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
     }
@@ -76,6 +79,7 @@ function advance() {
       if (game.collapses > 0) text += ` And you fell on your face ${game.collapses === 1 ? 'once' : game.collapses + ' times'} in front of your men.`;
       else if (game.spentCount >= 3) text += ` And you ran yourself into the red ${game.spentCount} times. Pace.`;
       say('Capt. Rourke', text, 6.5);
+      after(6.6, () => { tipLater('page', how('[I] opens your own page: experience, skills, your men. [M] opens the map.', 'D-pad up opens your own page: experience, skills, your men. [Y] opens the map.', 'Player opens your own page: experience, skills, your men. Tap the round map to open it.'), 12, true); });
       after(6.8, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) say('Sgt. Hale', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 6); });
       enterStage('course');
     } else { setObjective('The Mountain', runLabels[game.cp]); placeBeacon(runCPs[game.cp]); }
@@ -87,7 +91,7 @@ function advance() {
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
         say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);
-        if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 recovery +30%'); }
+        if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 stamina comes back 30% faster'); }
         enterStage('range');
       }
     } else { setObjective('Obstacle Course', courseLabels[game.cp]); placeBeacon(courseCPs[game.cp]); }
@@ -96,7 +100,7 @@ function advance() {
     game.cp++;
     if (game.cp >= penCPs.length) {
       const ret = game.penalty; game.retry[ret] = true;
-      say('Sgt. Hale', ret === 'course' ? 'Welcome back, sir. The course is waiting. So is the captain.' : 'Welcome back, sir. Firing line. Take your time on the squeeze.', 6);
+      say('Sgt. Hale', ret === 'course' ? 'Welcome back, sir. The course is waiting. So is the captain.' : 'Welcome back, sir. Back to the range. Take your time on the trigger.', 6);
       enterStage(ret);
     } else { setObjective("Captain's orders", penLabels[game.cp]); placeBeacon(penCPs[game.cp]); }
   }
@@ -106,14 +110,14 @@ function startRange() {
   game.cp = 1; beacon.visible = false; equip(true); game.rangeDone = false;
   game.clip = 8; game.reserve = 16; game.shots = 0; game.hits = 0; updateAmmo();
   for (const t of targets) t.up = true;
-  setObjective('Rifle Range', 'Drop all 10 targets. 24 rounds.');
+  setObjective('Rifle Range', 'Knock down all 10 targets. You have 24 rounds.'); tip(how('[Left click] fire \u00B7 [Right click] aim \u00B7 [R] reload', '[RT] fire \u00B7 [LT] aim \u00B7 [X] reload', 'Fire, Aim and Reload are the buttons at the right'), 12);
   say('S/Sgt. Tolliver', `Eight rounds to a clip. ${TOUCH ? 'Tap Aim to steady up' : 'Right click to aim'}, squeeze, do not jerk. Fire when ready.`, 7); sfx.bolt();
 }
 function finishMission() {
   const r = game.results, h = r.hits ?? game.hits, sh = r.shots ?? game.shots, q = h >= 10 && sh <= 12 ? 'Expert' : h >= 10 && sh <= 17 ? 'Sharpshooter' : h >= 7 ? 'Marksman' : 'Unqualified';
   const rows = [['Mountain run', `${fmt(r.run ?? 0)} \u00B7 ${gradeOf(r.run ?? 999, PASS.run)}`], ['Obstacle course', `${fmt(r.course ?? 0)} \u00B7 ${gradeOf(r.course ?? 999, PASS.course)}`], ['Rifle range', `${h}/10 in ${sh} rounds \u00B7 ${q}`], ['Best time on the mountain', save.best !== null && save.best !== undefined ? fmt(save.best) : '\u2013'], ['Stamina', Math.round(player.maxSt) + '%']];
   const tb = $('resTable'); tb.textContent = ''; for (const [a, b] of rows) { const tr = document.createElement('tr'), x = document.createElement('td'), y = document.createElement('td'); x.textContent = a; y.textContent = b; tr.append(x, y); tb.append(tr); }
-  game.stage = 'done'; mode = 'done'; $('done').classList.remove('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
+  game.stage = 'done'; mode = 'done'; tipOff(); $('done').classList.remove('hidden'); NAV.i = 0; NAV.on = NAV.on || padS.on; setTimeout(navMark, 0); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
 }
 function begin(stage = 'run', keep = false) {
   const p = player, at = stage === 'course' ? [30, CZ + 7, -Math.PI / 2] : stage === 'range' ? [RXO - 38, -11, Math.PI / 2] : [0, -22, 0];
@@ -128,6 +132,6 @@ function beginRoam(load = false) {
   }
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
   rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
-  daySnap(); if (!save.dayHint) { save.dayHint = 1; after(9, () => { if (inCamp()) toast('Camp runs on the clock \u00B7 rest on your bunk to skip to the next call'); }); }
+  daySnap(); if (!save.dayHint) { save.dayHint = 1; tipLater('clock', 'From here the camp runs on a clock. The top left says what is on now and what comes next. To skip ahead, rest on your bunk.', 16); }
 }
 
