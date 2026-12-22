@@ -2298,8 +2298,8 @@ function clothRelief(cv, n) {   // kept as one number a point (a sheet a quarter
 }
 // a cigarette, made to ride on a man's right hand bone: a paper tube with an ember at the far end (hidden until it is lit)
 let CIG_AT = null, CIG_GEO = null, CIG_MAT = null;
-function cigMake() { if (!CIG_AT) return null; const [a, b] = CIG_AT, d = b.clone().sub(a), L = d.length(), r = L / 0.072 * 0.0042, g = new THREE.Group(); CIG_GEO = CIG_GEO || new THREE.CylinderGeometry(1, 1, 1, 6); CIG_MAT = CIG_MAT || new THREE.MeshStandardMaterial({ color: 0xf1ecdf, roughness: 0.92 });
-  const paper = new THREE.Mesh(CIG_GEO, CIG_MAT); paper.scale.set(r, L, r); const ember = new THREE.Mesh(CIG_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.15, 0.25), fog: false })); ember.scale.set(r * 1.08, L * 0.08, r * 1.08); ember.position.y = L * 0.5; ember.visible = false;
+function cigMake() { if (!CIG_AT) return null; const [a, b] = CIG_AT, d = b.clone().sub(a), L = d.length(), r = L / 0.092 * 0.0068,   /* a good deal thicker and longer than life: a true-size cigarette could not be seen at all from a few paces (Troy: "there's no cigarette"), and everything on these men is drawn bold */ g = new THREE.Group(); CIG_GEO = CIG_GEO || new THREE.CylinderGeometry(1, 1, 1, 6); CIG_MAT = CIG_MAT || new THREE.MeshStandardMaterial({ color: 0xf1ecdf, roughness: 0.92 });
+  const paper = new THREE.Mesh(CIG_GEO, CIG_MAT); paper.scale.set(r, L, r); const ember = new THREE.Mesh(CIG_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 1.5, 0.3), fog: false })); ember.scale.set(r * 1.12, L * 0.1, r * 1.12); ember.position.y = L * 0.5; ember.visible = false;
   g.add(paper, ember); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.ember = ember; return g; }
 const GRIP_BEND = [1.2, 2.6, 3.6], GRIP_THUMB = [1.5, 0.45];   // a hand closed round a handle about three centimetres through: how far each finger joint has turned by then, and the thumb's bend and swing
 const trooperMat = (tex, cv) => {
@@ -2442,7 +2442,7 @@ function buildTrooper(gltf) {
        N = V.map(() => new THREE.Vector3()), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), cen = new THREE.Vector3();
       for (const t of T) { const [a, b, c, ref] = t; e1.subVectors(W[b], W[a]); e2.subVectors(W[c], W[a]); fn.crossVectors(e1, e2); cen.copy(W[a]).add(W[b]).add(W[c]).multiplyScalar(1 / 3).sub(at(hd, -ps * ref[0] * HS, ref[1] * HS, ref[2] * HS)); if (fn.dot(cen) < 0) { t[1] = c; t[2] = b; fn.negate(); } N[a].add(fn); N[b].add(fn); N[c].add(fn); }   // every face turned outward; each point's facing is the sum of the faces round it, so the skin shades as one surface
       N.forEach((n, k) => { if (thumbRoot.has(k)) { const [u, , z] = V[k]; n.copy(hd.X).multiplyScalar(-ps * u / (0.0225 * 0.0225)).addScaledVector(hd.Z, z / (0.039 * 0.039)); } n.normalize(); });
-      if (m && !CIG_AT) { const bInv = sk.boneInverses[bi['RightHand']], P = (u, y, z) => at(hd, -ps * u * HS, y * HS, z * HS).applyMatrix4(bInv); CIG_AT = [P(-0.03, 0.112, -0.0245), P(0.042, 0.112, -0.0245)]; }   // where a cigarette lies in the right hand, in the hand bone's own terms: between the first two fingers, the lit end out past their backs
+      if (m && !CIG_AT) { const bInv = sk.boneInverses[bi['RightHand']], P = (u, y, z) => at(hd, -ps * u * HS, y * HS, z * HS).applyMatrix4(bInv); CIG_AT = [P(-0.034, 0.112, -0.0245), P(0.058, 0.112, -0.0245)]; }   // where a cigarette lies in the right hand, in the hand bone's own terms: between the first two fingers, the lit end out past their backs
       for (const [a, b, c] of T) for (const k of [a, b, c]) { const q = W[k], n = N[k]; gripAt.push([pos.length, k]); pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uvs.push((R[0] + 0.5 * R[2]) / AT, 1 - (R[1] + clamp((V[k][1] + 0.024) / 0.19, 0.03, 0.97) * R[3]) / AT); si.push(hd.bone, hd.bone, 0, 0); sw.push(1, 0, 0, 0); } }
   }
   // legs: hip to the bloused cuff in one piece, bending at the knee; heavy jump boots
@@ -2976,14 +2976,18 @@ const smokerOf = m => m.smk ?? (m.smk = m.name in SMOKERS ? !!SMOKERS[m.name] : 
 // moments in the smoking clip, in its own seconds: the cigarette is out of the pack, the match is at it, it is at his mouth, his hand is back down at his chest, he flicks it away, he is done
 const SMK = { out: 2.6, lit: 6.9, mouth: 8.05, chest: 9.0, flick: 11.6, end: 12.8 };
 const PUFFS = []; let puffTex = null;
-function puff(x, y, z, vx, vz) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
-  if (!puffTex) puffTex = glowTex([[0, 'rgba(236,236,230,.55)'], [0.45, 'rgba(228,228,222,.24)'], [1, 'rgba(222,222,216,0)']]);
-  let p = PUFFS.find(q => q.t <= 0); if (!p) { if (PUFFS.length >= 16) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(s); p = { s, t: 0 }; PUFFS.push(p); }
-  Object.assign(p, { t: 2.8, x, y, z, vx, vz }); p.s.visible = true;
+function puff(x, y, z, vx, vz, size = 1, life = 2.8) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
+  if (!puffTex) puffTex = glowTex([[0, 'rgba(238,238,232,.7)'], [0.45, 'rgba(230,230,224,.3)'], [1, 'rgba(222,222,216,0)']]);
+  let p = PUFFS.find(q => q.t <= 0); if (!p) { if (PUFFS.length >= 56) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(s); p = { s, t: 0 }; PUFFS.push(p); }
+  Object.assign(p, { t: life, life, size, x, y, z, vx, vz }); p.s.visible = true;
 }
-function puffsStep(dt) { const dim = DAY.night ? 0.3 : 1; for (const p of PUFFS) if (p.t > 0) { p.t -= dt; const a = 1 - p.t / 2.8; p.x += p.vx * dt * (1 - a); p.z += p.vz * dt * (1 - a); p.y += dt * 0.15; p.s.position.set(p.x, p.y, p.z); p.s.scale.setScalar(0.07 + a * 0.3); p.s.material.color.setScalar(dim); p.s.material.opacity = 0.6 * (1 - a) * Math.min(1, a * 9); if (p.t <= 0) p.s.visible = false; } }
+function puffsStep(dt) { const dim = DAY.night ? 0.3 : 1; for (const p of PUFFS) if (p.t > 0) { p.t -= dt; const a = 1 - p.t / p.life; p.x += p.vx * dt * (1 - a); p.z += p.vz * dt * (1 - a); p.y += dt * (0.16 + 0.1 * a); p.s.position.set(p.x, p.y, p.z); p.s.scale.setScalar((0.07 + a * 0.34) * p.size); p.s.material.color.setScalar(dim); p.s.material.opacity = 0.78 * (1 - a) * Math.min(1, a * 9); if (p.t <= 0) p.s.visible = false; } }
 const actV = new THREE.Vector3();
-function breathe(m) { if (!m.B.Head) return; actV.setFromMatrixPosition(m.B.Head.matrixWorld); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); puff(actV.x + sy * 0.14, actV.y + 0.06, actV.z + cy * 0.14, sy * 0.35, cy * 0.35); }
+function breathe(m) { m.exh = 5; m.exhT = 0; }   // he lets the smoke out: a few puffs one after another from his mouth, drifting off ahead of him
+function smokeAir(m, dt, lit, near) {   // the smoke itself: what he breathes out after a drag, and a thin thread rising off the lit end all the while (Troy, 22 Dec: "there's no cigarette. No smoke")
+  if (m.exh > 0 && (m.exhT -= dt) <= 0 && m.B.Head) { m.exh--; m.exhT = 0.16; actV.setFromMatrixPosition(m.B.Head.matrixWorld); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), j = (Math.random() - 0.5) * 0.3; puff(actV.x + sy * 0.15, actV.y + 0.065, actV.z + cy * 0.15, (sy + cy * j) * 0.55, (cy - sy * j) * 0.55, 1.5, 3.4); }
+  if (lit && near && m.cig && (m.wispT = (m.wispT || 0) - dt) <= 0) { m.wispT = 0.45 + Math.random() * 0.3; m.cig.ember.getWorldPosition(actV); puff(actV.x, actV.y + 0.01, actV.z, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, 0.42, 2.2); }
+}
 function cigOf(m) { if (m.cig === undefined) { m.cig = cigMake(); if (m.cig && m.B.RightHand) m.B.RightHand.add(m.cig); else m.cig = null; } return m.cig; }
 function cigShow(m, on, lit) { const c = cigOf(m); if (!c) return; c.visible = on; c.ember.visible = on && lit; }
 // Bring the right hand to a place by his head: (hr, hu, hf) is the spot, measured from the joint at the top of his neck in his own terms (to his right, up, ahead); (dr, du, df) the way the hand
@@ -3011,11 +3015,12 @@ function actsStep(m, dt, md, ease, d2) {
     else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.age = 0; S.life = 120 + Math.random() * 60; S.pf = false; }   /* a cigarette lasts two to three minutes (Troy, 22 Dec: "smoking a cigarette should last at least 2-3 minutes") */ }
     else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); }   // called away: it is dropped and he is a soldier again
     else { S.t += dt; S.age += dt; let ct, w = 1, mask = REC_UPPER;
-      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 7 + Math.random() * 8; } }
+      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 5 + Math.random() * 5; } }
       else if (S.st === 'hold') { ct = SMK.chest; mask = REC_ARM_R; w = 0.92; if (S.t > S.hold) { S.st = S.age < S.life - 5 ? 'drag' : 'end'; S.t = 0; S.pf = false; } }
-      else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.0, 3.0, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up; if (m.cig) m.cig.ember.scale.y = m.cig.ember.scale.x * (1.6 + up * 1.2); if (S.t > 2.1 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.0) { S.st = 'hold'; S.t = 0; S.hold = 9 + Math.random() * 10; } }   /* a drag about every quarter of a minute */
+      else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.8, 3.8, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up;  if (S.t > 3.0 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.8) { S.st = 'hold'; S.t = 0; S.hold = 6 + Math.random() * 7; } }   /* a drag about every ten seconds, the hand at his mouth for a good second and a half */
       else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 60 + Math.random() * 120; } }
       if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(7.5, 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); } } }
+  if (m.sm) smokeAir(m, dt, !!(m.cig && m.cig.visible && m.cig.ember.visible), d2 < 28 * 28);
   // --- the salute: an enlisted man who sees the lieutenant come up out of doors salutes him, once, and not again for a good while
   if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
     if (!m.sal && m.salCd <= 0 && d2 < 5.5 * 5.5 && d2 > 1 && out && inCamp() && !player.seat && !m.aim && m.sitK <= 0 && (ease || md === 'walk') && !(m.sm && m.sm.st !== 'wait')) {
@@ -4995,11 +5000,14 @@ function lookBarPos() {   // the test buttons take whatever room is free at the 
   else { const L = Math.round(Math.max(o.right, 0) + 8), R = Math.round(Math.min(W, ...side.map(r => r.left)) - 8); s.left = L + 'px'; s.top = '6px'; s.width = Math.max(140, R - L) + 'px'; s.maxWidth = 'none'; s.justifyContent = 'center'; }
 }
 for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { lookBarPos(); setTimeout(lookBarPos, 350); });   // a turned phone: once now and once when the page has settled
-function lookSmoke() {   // see the smoking without waiting for it (Troy, 22 Dec: "I haven't found anyone smoking"): the clock goes to off duty if it is not there, and the four nearest smokers who are standing about light up one after another
-  if (DAY.block !== 'free') { DAY.t = 18 * 60 + 6; daySnap(); lookBarPos(); }
+function lookSmoke() {   // see the smoking without waiting for it or looking for it (Troy, 22 Dec: "I haven't found anyone smoking"): the clock goes to off duty if it is not there, the four nearest smokers who are standing about light up one after another, and you are stood in front of the first
+  if (DAY.block !== 'free') { DAY.t = 18 * 60 + 6; daySnap(); lookBarPos(); LT.smokeT = 0.5; toast('Off duty \u00B7 finding a smoker'); } else lookSmokeGo();   // the men are dropped at their off-duty places on the next step, so the choosing waits half a second for them to be there
+}
+function lookSmokeGo() {
   const ms = mates.filter(m => smokerOf(m) && !m.cards && !cardSeatOf(m.k) && m.sitK <= 0 && !m.asleep).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z)).slice(0, 4);
-  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; if (m.sm.st === 'wait') m.sm.next = 0.5 + k * 2.5; });
-  toast(ms.length ? ms.map(m => m.name).join(', ') + (ms.length > 1 ? ' are lighting up' : ' is lighting up') + ' \u00B7 nearest ' + Math.round(Math.hypot(ms[0].x - player.x, ms[0].z - player.z)) + ' m' : 'No smoker is standing about just now');
+  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; if (m.sm.st === 'wait') m.sm.next = 1.2 + k * 2.5; });
+  if (ms.length) { const m = ms[0], sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); Object.assign(player, { x: m.x + sy * 2.6 - cy * 0.4, z: m.z + cy * 2.6 + sy * 0.4, vx: 0, vz: 0, pitch: 0.04 }); player.yaw = Math.atan2(-(m.x - player.x), -(m.z - player.z)); player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z)); m.salCd = Math.max(m.salCd || 0, 30); }
+  toast(ms.length ? ms.map(m => m.name).join(', ') + (ms.length > 1 ? ' are lighting up' : ' is lighting up') + ' \u00B7 ' + ms[0].name + ' is in front of you' : 'No smoker is standing about just now');
 }
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
@@ -5015,6 +5023,7 @@ function lookStep(dt) {   // the first tent's lantern and the glow of its canvas
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   LT.bar.classList.toggle('hidden', mode !== 'play');
   if ((LT.barT = (LT.barT || 0) + dt) > 0.5) { LT.barT = 0; lookBarPos(); }
+  if (LT.smokeT > 0 && (LT.smokeT -= dt) <= 0) lookSmokeGo();
   { const now = performance.now(); LT.fN = (LT.fN || 0) + 1; if (!LT.fT0) LT.fT0 = now; if (now - LT.fT0 >= 600) { const v = LT.fN * 1000 / (now - LT.fT0); LT.fN = 0; LT.fT0 = now; LT.fps.textContent = Math.round(v) + ' fps \u00B7 ' + (LOW ? 'phone quality' : 'high quality'); } }
 }
 const glide = { x: 0, z: 0, yaw: 0, k: 0, seat: null, lx: null, lz: 0, lyaw: 0 };   // the player's view easing on to a seat and off it
