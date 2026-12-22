@@ -76,6 +76,15 @@ body.touch #prompt{display:none}
 #big{width:min(86vw,74vh);height:min(86vw,74vh);border:2px solid rgba(241,234,216,.6);background:#2a3020}
 #legend{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.7;max-width:92vw}
 /* The footlocker, a trade with Novak, a thing handed to a man: one board in olive drab, its lists lettered like the player screen's, what a thing is on a typed card. */
+/* an order: a typed slip in the middle of the screen; the game holds until it is acknowledged (see 12-hud.js) */
+#order{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.34);display:flex;align-items:center;justify-content:center;padding:16px}
+#order .slip{width:100%;max-width:440px;transform:rotate(-.6deg);animation:slipIn .24s ease-out}#order .fine{margin-bottom:8px}#order h3{font-size:22px;margin-bottom:6px}
+#orSay{margin:0}#orDo{font-weight:700;margin-top:11px;padding-top:9px;border-top:1px solid rgba(43,38,25,.35)}
+#orOk{margin:14px 0 0;font-size:16px;padding:10px 18px 8px;background:var(--typed);color:var(--paper)}#orKeys{display:inline;margin-left:12px;color:#6a6048}#orKeys:empty{display:none}
+@keyframes slipIn{from{opacity:0;transform:translateY(-16px) rotate(-2.4deg)}to{opacity:1;transform:rotate(-.6deg)}}
+@media (max-height:520px){#order{padding:8px}#order .slip{max-width:560px;font-size:12.5px;padding:11px 16px 10px}#order h3{font-size:17px;margin-bottom:3px}#order .stamp{font-size:11px;margin-bottom:5px}#order .fine{font-size:11px;margin-bottom:4px}#orDo{margin-top:7px;padding-top:6px}#orOk{margin-top:9px;font-size:14px;padding:8px 16px 6px}}
+@media (prefers-reduced-motion:reduce){#order .slip{animation:none}}
+#objective.pulse{animation:objpulse 2.6s ease-out}@keyframes objpulse{0%,36%,72%{background:rgba(227,178,90,.6)}18%,54%,100%{background:transparent}}
 #chest{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.3);display:flex;align-items:center;justify-content:center;padding:16px}
 #chest .card,#cards .card{width:100%;text-align:left;font-family:'Courier Prime','Courier New',monospace;color:#e9e2ca;background:radial-gradient(ellipse at 50% 0%,#565d3c,var(--od) 55%,#3e432a);border:3px solid #171a10;box-shadow:0 12px 44px rgba(0,0,0,.6);padding:18px 22px 16px}
 #chest .card{max-width:700px;background:rgba(14,16,11,.72);border:1px solid rgba(236,229,205,.24);box-shadow:0 10px 40px rgba(0,0,0,.4)}   /* the footlocker, and trading and giving which share it: a dark pane you can see the room through (Troy, 22 Dec: "I prefer the translucent menu"), not a solid board */
@@ -231,7 +240,7 @@ button.sm{font-size:13px;padding:8px 12px 6px}
 #sheet .paper p{margin:6px 0 0}#sheet .paper p:first-child{margin-top:0}#sheet .paper p.cure{font-weight:700}#sheet .paper p.sub{margin-top:0;font-size:13px;color:#6a6048}#sheet .paper h3{font-family:inherit;font-size:18px;font-weight:700;margin:0;color:var(--ink);letter-spacing:0;text-transform:none}
 #sheet .stamp{display:inline-block;border:2px solid var(--grease);color:var(--grease);padding:2px 9px 0;margin-bottom:8px;transform:rotate(-2deg);text-transform:uppercase;font-size:13px;letter-spacing:.08em}
 #sheet .line{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(43,38,25,.2)}#sheet .line:last-child{border-bottom:0;padding-bottom:0}#sheet .line:first-child{padding-top:0}#sheet .line span.at{color:#6a6048;min-width:2.4em}#sheet .line>span:first-child:not(.at){grid-column:1/3}#sheet .line b{font-weight:700;white-space:nowrap;text-align:right}#sheet .line b.bad{color:var(--grease)}
-#sheet .line.lv{color:#857a5d}#sheet .line.lv.have{color:var(--ink)}#sheet .line.lv.next{color:var(--ink);font-weight:700}#sheet .line.lv b{font-size:12px;text-transform:uppercase;letter-spacing:.06em}#sheet .paper>p+.line{margin-top:12px;border-top:1px solid rgba(43,38,25,.2);padding-top:7px}
+#sheet .line.ord{row-gap:2px}#sheet .line.ord>span:nth-child(2){font-weight:700}#sheet .line.ord i{grid-column:2/4;font-style:normal}#sheet .line.lv{color:#857a5d}#sheet .line.lv.have{color:var(--ink)}#sheet .line.lv.next{color:var(--ink);font-weight:700}#sheet .line.lv b{font-size:12px;text-transform:uppercase;letter-spacing:.06em}#sheet .paper>p+.line{margin-top:12px;border-top:1px solid rgba(43,38,25,.2);padding-top:7px}
 #sheet .pick{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:2px 0 0;border:0;border-radius:0;background:rgba(0,0,0,.14);color:#e9e2ca;font-family:inherit;font-size:15px;line-height:1.3;text-align:left;padding:10px 14px;text-transform:none;letter-spacing:0;cursor:pointer}#sheet .pick:hover{background:rgba(0,0,0,.24)}#sheet .pick.on{background:rgba(0,0,0,.42);box-shadow:inset 4px 0 0 var(--brass);font-weight:700}#sheet .pick.wait{color:var(--khaki)}#sheet .pick.wait .chev{opacity:.35}
 #sheet .chev{display:inline-flex;gap:3px;flex:none}#sheet .chev i{width:20px;height:11px;background:rgba(236,229,205,.28);clip-path:polygon(0 100%,50% 0,100% 100%,82% 100%,50% 36%,18% 100%)}#sheet .chev i.on{background:var(--brass)}#sheet .chev.ink i{background:rgba(43,38,25,.22)}#sheet .chev.ink i.on{background:var(--ink)}
 #sheet .train{display:block;width:100%;margin:16px 0 0;border:0;border-radius:0;background:var(--brass);color:#23271a;font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;padding:13px 14px 11px;cursor:pointer}#sheet .train:disabled{background:rgba(0,0,0,.28);color:var(--khaki);cursor:default}
@@ -287,6 +296,7 @@ body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
   <p id="cgKeys" class="keys"></p>
 </div></div>
 <div id="sheet" class="hidden"><div id="shTop"><div id="shTabs"></div><button id="shClose">Close</button></div><div id="shLeft" class="board"></div><div id="shMid"><div id="shPlate"><b>2nd Lt. Daniel Mercer</b><span>Dog Company, 506th Parachute Infantry</span></div></div><div id="shRight" class="board"></div></div>
+<div id="order" class="hidden"><div class="typed slip"><b class="stamp">Orders</b><div class="fine" id="orFrom"></div><h3 id="orTitle"></h3><p id="orSay"></p><p id="orDo"></p><button id="orOk">Understood</button><span id="orKeys" class="keys"></span></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
@@ -3114,6 +3124,8 @@ const sfx = {
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
+  order() { for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes. Nothing else in the game sounds like it
+  orderOk() { burst(3400, 0.7, 0.07, 0.16, 'highpass'); burst(520, 1.2, 0.05, 0.2, 'bandpass', 0.05); },   // the slip put away
   bird() { const b = 2400 + Math.random() * 1600; for (let i = 0; i < 3; i++) tone(b + i * 220, 0.09, 0.035, 'sine', i * 0.12, b * 1.25); },
   far() { burst(900, 0.5, 0.3, 0.2, 'lowpass'); burst(300, 0.4, 0.5, 0.07, 'lowpass', 0.05); },
   gulp() { for (let i = 0; i < 3; i++) tone(210 - i * 18, 0.13, 0.13, 'sine', i * 0.34, 430); },
@@ -3247,12 +3259,40 @@ const music = (() => {
 // ---------- the heads-up display ----------
 let subT = 0, toastT = 0; const timers = [], after = (sec, fn) => timers.push({ t: game.time + sec, fn });   // things that happen a little later, on the game's own clock
 const pick = a => a[(Math.random() * a.length) | 0];
-function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text); $('sub').style.opacity = 1; subT = dur; }
+// A spoken line stays long enough to be read by someone who was looking at the camp, not at the bottom of the screen (Troy, 22 Dec: "I was missing messages as it
+// pops up and then goes away"): a third longer than it used to, and never less than its own length asks for (about sixteen letters a second, after a beat to find it).
+const sayFor = (text, dur = 5.5) => Math.max(dur * 1.3, 2.5 + String(text ?? '').length / 16);
+function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text ?? ''); $('sub').style.opacity = 1; subT = sayFor(text, dur); }
+const sayLine = say;   // the same thing under a name the start-up code does not reuse for its own loading messages (the checks call it)
 function seq(lines) {   // a run of spoken lines, dropped if the event changes under them
   const id = ++game.seq; let t = 0;
-  for (const [who, text, dur = 5] of lines) { after(t, () => { if (game.seq === id && mode !== 'menu') say(who, text, dur); }); t += dur + 0.3; }
+  for (const [who, text, dur = 5] of lines) { after(t, () => { if (game.seq === id && mode !== 'menu') say(who, text, dur); }); t += sayFor(text, dur) + 0.3; }
   return t;
 }
+// ---------- orders ----------
+// There are two kinds of message. Chatter is a line at the bottom of the screen and goes away by itself (say). An order is something you are told to do or a place you
+// are wanted: it comes up as a typed orders slip in the middle of the screen, with its own sound, and the game holds until you say you have read it (Troy, 22 Dec:
+// "nothing tells me this is important" / "having to acknowledge it too may be useful. Like some type of mission brief pop up"). After that it lives in the corner note,
+// which pulses, and on the Orders list of your own page. An order waits its turn: it never comes up over a menu, a card game, your own page, or a running stopwatch.
+const ORD = { q: [], cur: null, at: 0 };
+const orderAuto = () => TEST && !window.__orders;   // the automatic checks play whole days with nobody to press Understood: there an order is filed unseen, unless the check asks to see the slips
+function order(who, title, text, todo, opt = {}) {
+  const o = { who, title, text, todo, ...opt }; if (o.key) for (let i = ORD.q.length - 1; i >= 0; i--) if (ORD.q[i].key === o.key) ORD.q.splice(i, 1);   /* a newer call replaces one you never saw: only the latest is still an order */
+  if (orderAuto()) { orderFile(o); if (o.then) o.then(); return; } ORD.q.push(o);
+}
+function orderFile(o) { const T = rpgDay(), L = T.orders || (T.orders = []); L.push([hhmm(DAY.t), o.who, o.title, o.todo]); if (L.length > 12) L.shift(); }
+function orderTick() {
+  if (ORD.cur || !ORD.q.length || mode !== 'play' || game.running || player.down > 0) return; const o = ORD.cur = ORD.q.shift(); ORD.at = performance.now(); mode = 'order'; game.wantAds = false;
+  $('orFrom').textContent = `From ${o.who} \u00B7 ${hhmm(DAY.t)} hours`; $('orTitle').textContent = o.title; $('orSay').textContent = '\u201C' + o.text + '\u201D'; $('orDo').textContent = o.todo;
+  keyText($('orKeys'), how('[E] or [Enter]', '[A]', '')); $('order').classList.remove('hidden'); $('sub').style.opacity = 0; subT = 0; if (!o.quiet) sfx.order();
+}
+function orderAck() {   // "Understood": the slip is filed, the game goes on, and the corner note says where you are wanted
+  const o = ORD.cur; if (!o || performance.now() - ORD.at < 450) return;   /* a key already going down as the slip arrives does not dismiss it unread */
+  ORD.cur = null; $('order').classList.add('hidden'); mode = 'play'; sfx.orderOk(); orderFile(o); if (o.then) o.then();
+  const e = $('objective'); e.classList.remove('flash', 'pulse'); void e.offsetWidth; e.classList.add('pulse');
+}
+function orderAside() { if (ORD.cur) { ORD.q.unshift(ORD.cur); ORD.cur = null; $('order').classList.add('hidden'); } }   // the pause menu opened over a slip: it comes back when play does
+$('orOk').onclick = () => orderAck(); $('orOk').addEventListener('touchstart', e => { e.preventDefault(); orderAck(); }, { passive: false });
 // A short notice about you (a marker reached, pay day, a meal eaten). It used to be written across the middle of the screen; now it is shown on your own badge at the
 // left, the same round mark the men's notices use at the right: what happened in capitals, and what you got beneath it.
 function toast(text) { $('toast').textContent = text; const m = /^(.*?)(?: \u00B7 |: |\. )(.+)$/.exec(text), why = m ? m[2] : ''; youCard({ main: m ? m[1] : text, why: why && why[0].toUpperCase() + why.slice(1) }); }
@@ -3403,7 +3443,7 @@ function enterStage(stage) {
   game.stage = stage; game.cp = 0; game.running = false; game.t = 0; game.seq++; game.courseOpen = false; game.mud = 0; game.brief = 0; game.demoStep = 0; game.rangeDone = false;
   $('timer').classList.add('hidden'); rifleProp.visible = false;
   if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]);
-    const hale = () => say('Sgt. Hale', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', 7), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
+    const hale = () => order('Sgt. Hale', 'The mountain', 'Morning, Lieutenant. Your platoon is formed up at the gate, and Captain Rourke is waiting there. The mountain first, as always.', runLabels[0], { key: 'stage' }), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
     const opened = !!game.intro; game.intro = false; if (opened) after(4.4, () => { if (fresh() && !game.brief) hale(); }); else hale();   /* a new game opens on a card (where, when, who): the sergeant waits for it to lift */
     after(opened ? 6.2 : 1.5, () => { if (fresh()) tip(how('[W][A][S][D] move \u00B7 the mouse looks \u00B7 [E] use a thing or talk to a man', 'Left stick moves \u00B7 right stick looks \u00B7 [X] use a thing or talk to a man', 'Left thumb moves \u00B7 right thumb looks \u00B7 the amber button uses a thing or talks to a man'), 12); }); }
   if (stage === 'course') {
@@ -3440,7 +3480,7 @@ function advance() {
       else if (game.spentCount >= 3) text += ` And you ran yourself into the red ${game.spentCount} times. Pace.`;
       say('Capt. Rourke', text, 6.5);
       after(6.6, () => { tipLater('page', how('[I] opens your own page: experience, skills, your men. [M] opens the map.', 'D-pad up opens your own page: experience, skills, your men. [Y] opens the map.', 'Player opens your own page: experience, skills, your men. Tap the round map to open it.'), 12, true); });
-      after(6.8, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) say('Sgt. Hale', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 6); });
+      after(sayFor(text, 6.5) + 0.3, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) order('Sgt. Hale', 'Obstacle course', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 'Join your platoon at the obstacle course, east of the parade ground.', { key: 'stage' }); });   /* once the captain has had his say on your run */
       enterStage('course');
     } else { setObjective('The Mountain', runLabels[game.cp]); placeBeacon(runCPs[game.cp]); }
   } else if (game.stage === 'course') {
@@ -3450,7 +3490,8 @@ function advance() {
       game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course'); morale(fail ? -2 : 2, fail ? 'You did not pass the obstacle course' : 'You took the obstacle course with them', 'course');
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
-        say('Capt. Rourke', fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }), 6.5);
+        const said = fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }); say('Capt. Rourke', said, 6.5);
+        after(sayFor(said, 6.5) + 0.3, () => { if (mode === 'play' && game.stage === 'range' && game.brief === 0) order('Sgt. Hale', 'Rifle range', 'The captain wants the platoon on the rifle range, sir. Out the west gate. Sergeant Tolliver has your rifle.', 'Go to the rifle range, outside the west gate.', { key: 'stage' }); });
         if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 stamina comes back 30% faster'); }
         enterStage('range');
       }
@@ -3465,7 +3506,7 @@ function advance() {
     } else { setObjective("Captain's orders", penLabels[game.cp]); placeBeacon(penCPs[game.cp]); }
   }
 }
-function punish(ret, text) { say('Capt. Rourke', text, 7.5); game.penalty = ret; enterStage('penalty'); }
+function punish(ret, text) { game.penalty = ret; enterStage('penalty'); order('Capt. Rourke', "Captain's orders", text, 'Run the mountain again: up to the halfway marker and back down to the gate. Then you get one more try.', { key: 'stage' }); }   /* the captain's punishment is an order, not a remark */
 function startRange() {
   game.cp = 1; beacon.visible = false; equip(true); game.rangeDone = false;
   game.clip = 8; game.reserve = 16; game.shots = 0; game.hits = 0; updateAmmo();
@@ -3480,12 +3521,14 @@ function finishMission() {
   game.stage = 'done'; mode = 'done'; tipOff(); $('done').classList.remove('hidden'); NAV.i = 0; NAV.on = NAV.on || padS.on; setTimeout(navMark, 0); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
 }
 function begin(stage = 'run', keep = false) {
+  ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');   // no orders slip waits over from another game
   const p = player, at = stage === 'course' ? [30, CZ + 7, -Math.PI / 2] : stage === 'range' ? [RXO - 38, -11, Math.PI / 2] : [0, -22, 0];
   Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
   for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
 }
 function beginRoam(load = false) {
+  ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');
   if (load) {   // coming back to a save: where you stood, as fit as you were
     const p = player, at = Array.isArray(save.pos) && save.lay === 2 ? save.pos : [0, -22, 0];   /* a place saved before the camp was laid out afresh may now be inside a wall: start on the parade ground instead */ Object.assign(p, { x: at[0], z: at[1], yaw: at[2] || 0, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(save.regenMul || 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
     Object.assign(game, { results: { ...(save.results || {}) }, retry: {}, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true }); equip(false); resetMen();
@@ -3562,7 +3605,7 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
   if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
-  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); say(who, text, 5.5);
+  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud();
 }
@@ -4489,6 +4532,8 @@ function drawSheet() {
     L.append(el('h2', '', 'Spirit'), sheetGauge(), el('p', '', b[1] + '. ' + b[4]), el('h2', '', 'Experience'), sheetTally(), el('p', '', Math.round(save.xp) + ' of 100 toward the next skill point.'), row('Skill points to spend', String(save.sp), 'brass'));
     const st = sheetStates(); R.append(el('h2', '', 'Your status')); if (!st.length) R.append(paper(el('p', '', 'Fit for duty. Nothing is wrong with you.')));
     for (const [name, cause, cost, cure] of st) R.append(paper(el('b', 'stamp', name), el('p', '', cause + ' ' + cost), el('p', 'cure', 'To clear it: ' + cure)));
+    { const od = T.orders || [], op = paper(); R.append(el('h2', '', 'Orders')); if (!od.length) op.append(el('p', '', 'No orders yet today.'));   /* every orders slip you have acknowledged today: the newest is the one in force */
+      for (let i = od.length - 1; i >= 0; i--) { const [at, who, title, todo] = od[i], r = el('div', 'line ord' + (i < od.length - 1 ? ' lv' : '')); r.append(el('span', 'at', at), el('span', '', title), el('b', '', i === od.length - 1 ? 'Current' : ''), el('i', '', todo + ' From ' + who + '.')); op.append(r); } R.append(op); }
     R.append(el('h2', '', 'Today')); const log = paper(); if (!T.log.length) log.append(el('p', '', 'Nothing has happened yet today.'));
     for (const [why, ds, dx, at] of T.log) { const r = el('div', 'line'); r.append(el('span', 'at', at || ''), el('span', '', why), el('b', ds < 0 ? 'bad' : '', ds ? 'Spirit ' + (ds > 0 ? '+' : '\u2212') + Math.abs(ds) : '+' + dx + ' exp.')); log.append(r); } R.append(log);
   } else if (sheetTab === 'skills') {
@@ -4534,6 +4579,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
+  if (mode === 'order') { e.preventDefault(); keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') orderAck(); else if (e.code === 'Escape') toMenu(); return; }   /* an orders slip is up: one press says you have read it, and no key reaches the game under it */
   if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape') sheetBack(); else if (e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); else if (e.code === 'ArrowDown' || e.code === 'KeyS') sheetMove(1); else if (e.code === 'ArrowUp' || e.code === 'KeyW') sheetMove(-1); else if (e.code === 'Enter' || e.code === 'Space') sheetAct(); return; }
   const arrow = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[e.code], press = e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter';
   if (mode === 'menu' || mode === 'done' || mode === 'chest') {   // the title and pause screen, the captain's report, and the footlocker, trade and give screens: all worked from the keys
@@ -4589,6 +4635,7 @@ function pollPad() {
   // in a menu the d-pad moves the mark, and so does a push of the left stick (one push, one step)
   const flick = (k, v) => { const was = padS.prev[k]; padS.prev[k] = v; return v && !was; }, up = flick('su', padS.ly < -0.6) || dU, dn = flick('sd', padS.ly > 0.6) || dD, lf = flick('sl', padS.lx < -0.6) || dL, rg = flick('sr', padS.lx > 0.6) || dR;
   if (a && mode0 !== 'play') { padS.eatA = true; padS.jump = false; }
+  if (mode === 'order') { if (a || xb) orderAck(); else if (st) toMenu(); return; }
   if (mode === 'sheet') { if (b) sheetBack(); else if (bk) closeSheet(); else if (up) { if (sheetList().length) sheetMove(-1); else if (dU) closeSheet(); } else if (dn) sheetMove(1); else if (rb || dR) sheetStep(1); else if (lb || dL) sheetStep(-1); else if (a) sheetAct(); return; }   /* the player screen: shoulder buttons or the d-pad's sides turn its pages; up and down move through a list (up used to close the screen, so a list could only be gone down); on a page with no list, up still closes it, as it opened it */
   if (mode === 'chest') { if (b || bk) return $('chClose').onclick(); if (up) navMove(0, -1); else if (dn) navMove(0, 1); else if (lf) navMove(-1, 0); else if (rg) navMove(1, 0); else if (a) navAct(); return; }   /* footlocker, trade, give: the d-pad moves the mark, A presses the marked button, B closes */
   if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); else if (lf) cardsBet(-1); else if (rg) cardsBet(1); return; }
@@ -4597,7 +4644,7 @@ function pollPad() {
   else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }   /* the keys are no longer listed in one line every time play starts: each is taught when it is first needed (see tip), and the whole list is on the pause screen */
-function toMenu() { if (game.started && mode !== 'menu') persist(); mode = 'menu'; game.wantAds = false; tipOff(); tipBlock = ''; $('intro').classList.add('hidden'); $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
+function toMenu() { orderAside(); if (game.started && mode !== 'menu') persist(); mode = 'menu'; game.wantAds = false; tipOff(); tipBlock = ''; $('intro').classList.add('hidden'); $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
 const canContinue = () => !!(save.stage && !save.done && STAGE_NAME[save.stage] && save.stage !== 'run');
 const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'number' ? s.clock : 330)} hours \u00B7 stamina ${Math.round(s.maxSt || 100)}%` : 'Empty';
 // The list of controls on the pause screen, for whatever the player is holding.
@@ -5042,12 +5089,13 @@ function lookSmokeGo() {
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
+function lookOrder() { const c = CALLS[DAY.idx], L = CALL_LINE[c.id]; order(L[1], c.name, L[2], c.id === 'mess' ? `Take your ${c.name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : c.what, { key: 'call' }); }   // the orders slip for the call the clock is on, without waiting for the next one
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
-addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); });
+addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); });
 function lookStep(dt) {   // the first tent's lantern and the glow of its canvas come up with the game's own night
   if (!LT.bar) return; const k = SKY.night || 0, inside = Math.abs(camP.x - TENTS.x) < 2.5 && Math.abs(camP.z - TENTS.z) < 2.5;   // the canvas only glows for someone outside it
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
@@ -5089,10 +5137,10 @@ function updateLife(dt) {
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 let stamShowT = 0;
 function update(dt) {
-  pollPad(); time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
+  pollPad(); time.value += dt; if (mode !== 'order') game.time += dt; /* while an orders slip is up the game's own clock holds, and with it every stopwatch and everything due "a little later" */ music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
-  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0;
+  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick();
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.yaw0 || 0) + (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
   if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);
@@ -5269,7 +5317,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
