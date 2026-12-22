@@ -63,13 +63,19 @@ if (!LOW) {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.8, 0.95));
   composer.addPass(new OutputPass());
   grade = new ShaderPass({   // a lens: vignette, a touch of grain, slightly lifted shadows
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uPaint: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uPaint; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
       void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; vec2 d = vUv - 0.5;
         c *= 1.0 - dot(d, d) * 0.55; c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
-        c *= vec3(1.03, 1.02, 0.93); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, ${SCULPT ? '1.12' : '1.0'}); c += (h(vUv * 1000.0 + uTime) - 0.5) * ${SCULPT ? '0.008' : '0.022'}; gl_FragColor = vec4(c, 1.0); }` });
+        c *= vec3(1.03, 1.02, 0.93); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, ${SCULPT ? '1.12' : '1.0'});
+        if (uPaint > 0.0) {   // a trial of a quieter, painted light (the look test's Light button): the greens and blues are drawn toward one family, olive and khaki, cool in the shade and cream in the light; what is warm (wood, earth, skin) keeps its colour, what is plainly red is the one accent; nothing goes black
+          float warm = (c.r - c.g) / max(c.r, 0.05), keep = smoothstep(0.08, 0.26, warm), red = smoothstep(0.42, 0.7, (c.r - max(c.g, c.b)) / max(c.r, 0.05));
+          vec3 ramp = mix(mix(vec3(0.52, 0.57, 0.70), vec3(0.66, 0.66, 0.46), smoothstep(0.06, 0.34, l)), vec3(1.0, 0.95, 0.82), smoothstep(0.42, 0.92, l));
+          vec3 p = ramp * (l / max(dot(ramp, vec3(0.3, 0.59, 0.11)), 0.001)), q = mix(c, p, 0.66 * (1.0 - keep));
+          q += (1.0 - q) * 0.11 * (1.0 - smoothstep(0.0, 0.4, l)) * vec3(0.62, 0.7, 0.92); q = mix(q, mix(vec3(l), c, 1.22), red);
+          c = mix(c, q, uPaint); } c += (h(vUv * 1000.0 + uTime) - 0.5) * ${SCULPT ? '0.008' : '0.022'}; gl_FragColor = vec4(c, 1.0); }` });
   composer.addPass(grade);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
