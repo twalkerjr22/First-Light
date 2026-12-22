@@ -49,11 +49,18 @@ function actsStep(m, dt, md, ease, d2) {
   // --- a cigarette
   if (REC.c.smoke && (m.sm || (m.mate && smokerOf(m)))) {
     const S = m.sm || (m.sm = { st: 'wait', t: 0, next: 4 + hash(m.i, 41) * 40, n: 0 }), ok = ease && out && m.mate && DAY.block === 'free' && !m.sal, atCards = m.cards && m.sitK === 1;
-    if (atCards) {   // seated at the card table he just has one going, and takes a drag now and then with the hand that holds his cards
-      if (S.st !== 'cards') { S.st = 'cards'; S.t = 4 + hash(m.i, 43) * 14; S.d = 0; } cigShow(m, true, true);
-      if (S.d > 0) { S.d += dt; m.dragK = smooth(0, 0.8, S.d) * (1 - smooth(1.8, 2.6, S.d)); if (S.d > 1.9 && !S.pf) { S.pf = true; breathe(m); } if (S.d > 2.6) { S.d = 0; S.t = 9 + Math.random() * 14; m.dragK = 0; } }
-      else if ((S.t -= dt) < 0) { S.d = 0.001; S.pf = false; } }
-    else if (S.st === 'cards') { S.st = 'wait'; S.next = 40 + Math.random() * 90; m.dragK = 0; cigShow(m, false); }
+    if (atCards) {   // At the card table (Troy, 22 Dec: "walk to the table. Sit down. Pull out cigarette. Light it and smoke. Then start playing cards"): once he is down on his box he takes one out and lights it, the same way
+      // he does standing, then plays with it going, a drag now and then with the hand that holds his cards. It lasts its two or three minutes, he treads it out, and after a while he has another.
+      if (S.st !== 'cards' && S.st !== 'clight' && S.st !== 'cwait') { S.st = 'clight'; S.t = -(1.5 + hash(m.i, 47) * 10); S.pf = false; cigShow(m, false); if (m.pack !== undefined) leftHold(m, ''); }   // a moment to settle first, each man his own
+      if (S.st === 'clight') { S.t += dt; const ct = S.t; if (ct > 0) { cigShow(m, ct > SMK.out, ct > SMK.lit); leftHold(m, ct > SMK.pack0 && ct < SMK.pack1 ? 'pack' : ct > SMK.lighter0 && ct < SMK.lighter1 ? 'lighter' : '', ct > SMK.flame0 && ct < SMK.flame1);
+          recPose(m, 'smoke', ct, smooth(0, 0.6, ct) * (1 - smooth(SMK.chest - 0.7, SMK.chest, ct)), false, REC_UPPER); toMouth(m, smooth(5.9, 6.4, ct) * (1 - smooth(8.3, 8.75, ct))); toLight(m, smooth(5.9, 6.45, ct) * (1 - smooth(7.65, 8.2, ct)));
+          if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'cards'; S.t = 6 + hash(m.i, 43) * 8; S.d = 0; S.age = 0; S.life = 120 + Math.random() * 60; leftHold(m, ''); } } }
+      else if (S.st === 'cwait') { if ((S.next -= dt) <= 0) { S.st = 'clight'; S.t = 0; S.pf = false; } }
+      else { cigShow(m, true, true); S.age = (S.age || 0) + dt; if (S.life === undefined) S.life = 120 + Math.random() * 60;
+        if (S.d > 0) { S.d += dt; m.dragK = smooth(0, 0.8, S.d) * (1 - smooth(1.8, 2.6, S.d)); toMouth(m, smooth(0.5, 1, m.dragK));   /* the last of the way to his lips is by reaching, as it is standing */ if (S.d > 1.9 && !S.pf) { S.pf = true; breathe(m); } if (S.d > 2.6) { S.d = 0; S.t = 8 + Math.random() * 9; m.dragK = 0; } }
+        else if (S.age > S.life) { cigShow(m, false); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); buttDrop(m.x - cy * 0.35, Math.max(heightAt(m.x, m.z), floorAt(m.x, m.z)), m.z + sy * 0.35, m.seed * 3); S.st = 'cwait'; S.next = 60 + Math.random() * 120; }
+        else if ((S.t -= dt) < 0) { S.d = 0.001; S.pf = false; } } }
+    else if (S.st === 'cards' || S.st === 'clight' || S.st === 'cwait') { S.st = 'wait'; S.next = 40 + Math.random() * 90; m.dragK = 0; cigShow(m, false); if (m.pack !== undefined) leftHold(m, ''); }
     else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.age = 0; S.life = 120 + Math.random() * 60; S.pf = false; }   /* a cigarette lasts two to three minutes (Troy, 22 Dec: "smoking a cigarette should last at least 2-3 minutes") */ }
     else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); if (m.pack !== undefined) leftHold(m, ''); S.gl = 0; }   // called away: it is dropped and he is a soldier again
     else { S.t += dt; S.age += dt; let ct, w = 1, mask = REC_UPPER;
