@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the test page, serve it on port 8767, and run the checks in a headless browser.
+# Build the test page, serve it on port $FL_PORT (8767 if unset), and run the checks in a headless browser.
 #   tests/run.sh                      every check
 #   tests/run.sh menu camp-day        just those
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$R
 [ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
 for f in sky_rgb.png sky_e.png soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
 python3 tools/build.py --test "$TR"
-(cd "$TR" && exec python3 -m http.server 8767 >/dev/null 2>&1) & SRV=$!
+(cd "$TR" && exec python3 -m http.server ${FL_PORT:-8767} >/dev/null 2>&1) & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5
 cd "$ROOT/tests/.out"
 if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi

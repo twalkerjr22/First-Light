@@ -1,7 +1,7 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:1280,height:720} })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | '))); q.on('console',m=>{ if(m.type()==='error' && !/404|favicon|ERR_/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,400)); });
-await q.goto('http://localhost:8767/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 const out = {}; const shot = async n => { await q.evaluate(()=>{ __g.render(); __g.render(); }); await q.waitForTimeout(400); await q.screenshot({path:`f_${n}.jpg`,type:'jpeg',quality:82,timeout:180000}); };
 const txt = `(id)=>document.getElementById(id).textContent`;
 const inject = () => q.evaluate(()=>{ window.T = { obj:()=>document.getElementById('objective').innerText.replace(/\n/g,' | '), sub:()=>document.getElementById('sub').textContent, toast:()=>document.getElementById('toast').textContent,

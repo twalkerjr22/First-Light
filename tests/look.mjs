@@ -4,7 +4,7 @@ const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:
 const phone = process.argv[2]==='phone';
 const q = await (await b.newContext(phone ? { viewport:{width:390,height:844}, userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15', hasTouch:true, isMobile:true, deviceScaleFactor:2 } : { viewport:{width:1280,height:720} })).newPage();
 q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | '))); q.on('console',m=>{ if(m.type()==='error' && !/404|favicon|ERR_/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,300)); });
-await q.goto('http://localhost:8767/test.html?test&look'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 console.log(JSON.stringify(await q.evaluate(()=>({go:document.getElementById('go').textContent, note:document.getElementById('note').textContent, men:__g.men.length}))));
 const shot = async (name, js, steps=40) => { const r = await q.evaluate(([js,steps])=>{ const g=__g, p=g.player; eval(js); g.update(1/30); g.render(); for(let i=0;i<steps;i++) g.update(1/30); g.render(); g.render(); return {mode:g.getMode(), obj:document.getElementById('objK').textContent, cap:document.getElementById('objV').textContent.slice(0,50), calls:g.info().calls}; }, [js,steps]); await q.waitForTimeout(400); await q.screenshot({path:`look_${phone?'ph_':''}${name}.jpg`,type:'jpeg',quality:86,timeout:180000}); console.log(name, JSON.stringify(r)); };
 const only = process.argv[3] || '';

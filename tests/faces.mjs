@@ -6,11 +6,11 @@ const q = await (await b.newContext(phone ? { viewport:{width:844,height:390}, u
 q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | '))); q.on('console',m=>{ if(m.type()==='error' && !/404|favicon|ERR_/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,300)); });
 if (process.argv[2] === 'look' || process.argv[2] === 'lookphone') {   // the look test's own row of faces: the first five, then the next five
   const ph = process.argv[2] === 'lookphone', lq = await (await b.newContext(ph ? { viewport:{width:844,height:390}, userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15', hasTouch:true, isMobile:true, deviceScaleFactor:2 } : { viewport:{width:1280,height:720} })).newPage();
-  lq.on('pageerror',e=>console.log('PAGEERR '+e.message)); await lq.goto('http://localhost:8767/test.html?test&look'); await lq.waitForFunction(()=>window.__g,null,{timeout:150000});
+  lq.on('pageerror',e=>console.log('PAGEERR '+e.message)); await lq.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look'); await lq.waitForFunction(()=>window.__g,null,{timeout:150000});
   const snap = async (name, js) => { const r = await lq.evaluate((js)=>{ const g=__g; eval(js); for(let i=0;i<90;i++) g.update(1/30); g.render(); g.render(); return { toast: (document.getElementById('toast')||{}).textContent, bar: [...document.querySelectorAll('#lookbar button')].map(b=>b.textContent) }; }, js); await lq.waitForTimeout(300); await lq.screenshot({path:`lookfaces_${ph?'ph_':''}${name}.jpg`,type:'jpeg',quality:88,timeout:180000}); console.log(name, JSON.stringify(r)); };
   await snap('a', "document.getElementById('go').onclick()"); await snap('b', "[...document.querySelectorAll('#lookbar button')][4].click()"); await snap('c', "[...document.querySelectorAll('#lookbar button')][2].click()"); await b.close(); process.exit(0);
 }
-await q.goto('http://localhost:8767/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 const turn = +(process.argv[4] || 0);
 const n = await q.evaluate((turn)=>{ const g=__g; globalThis.__turn = turn; document.getElementById('roam').onclick(); for(let i=0;i<10;i++) g.update(1/30); document.querySelectorAll('#hud,#objective,#mapWrap,.lab,#toast,#names,#prompt').forEach(e=>e.style&&(e.style.visibility='hidden')); return g.men.length; }, turn);
 console.log('men', n);

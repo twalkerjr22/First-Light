@@ -1,7 +1,7 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:1280,height:720} })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message)); q.on('console',m=>{ if(m.type()==='error' && !/404|favicon|ERR_/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,300)); });
-await q.goto('http://localhost:8767/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:90000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:90000});
 const out = {};
 out.doors = await q.evaluate(()=>{ const g=__g, p=g.player; document.getElementById('roam').onclick(); const key=(c,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c}));
   const walk=(secs)=>{ key('KeyW',1); for(let i=0;i<secs*60;i++) g.update(1/60); key('KeyW',0); for(let i=0;i<20;i++) g.update(1/60); return [+p.x.toFixed(2), +p.z.toFixed(2)]; };
