@@ -82,7 +82,7 @@ function buildGlints() {   // every small light in one drawing: lamp glows, fire
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-  m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
+  m.frustumCulled = false; m.renderOrder = 3; scene.add(m); NIGHT.glintMesh = m;
 }
 function plantFireflies() {   // Georgia in summer: at dusk they come up out of the grass along the edge of the woods
   let sd = 77031; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, G = NIGHT.glints, want = LOW ? 220 : 640; let n = 0;
@@ -116,7 +116,7 @@ function buildButterflies() {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-  m.frustumCulled = false; scene.add(m);
+  m.frustumCulled = false; scene.add(m); NIGHT.flyMesh = m;
 }
 
 // --- cloth in the wind
@@ -307,6 +307,7 @@ function touchTick(dt) {   // the few numbers that move: the wind, the switches 
   const pre = t < 720, dusk = smooth(1166, 1202, t), dawnOff = 1 - smooth(334, 358, t), K = NIGHT.uK.value;
   K.x = pre ? smooth(296, 306, t) * dawnOff : dusk * (1 - smooth(1318, 1334, t)); K.y = pre ? smooth(262, 272, t) * dawnOff : dusk * (1 - smooth(1264, 1276, t)); K.z = pre ? dawnOff : dusk; K.w = K.z;
   NIGHT.uFly.value = smooth(1150, 1200, t) * (1 - smooth(1385, 1435, t)); NIGHT.uH.value = renderer.domElement.height; NIGHT.uMote.value = t > 900 ? SKY.sunK * (1 - smooth(0.1, 0.45, SUN.y)) : 0; NIGHT.uDay.value = smooth(440, 500, t) * (1 - smooth(1085, 1140, t));   /* butterflies are out from about eight until the sun gets low */
+  { const lit = K.x + K.y + K.z > 0.003; if (NIGHT.paneMesh) NIGHT.paneMesh.visible = lit; if (NIGHT.poolMesh) NIGHT.poolMesh.visible = lit; if (NIGHT.glintMesh) NIGHT.glintMesh.visible = lit || NIGHT.uFly.value > 0.003 || NIGHT.uMote.value > 0.003; if (NIGHT.flyMesh) NIGHT.flyMesh.visible = NIGHT.uDay.value > 0.02; }   // what cannot be seen at this hour is not drawn at all
   const F = FLAG.flag; if (F) { const up = smooth(316, 328, t) * (1 - smooth(1172, 1184, t)); F.m.visible = up > 0.004; if (F.m.visible) { F.m.position.y = lerp(2.1, 11, up); F.m.rotation.y = Math.sin(T * 0.23) * 0.16 + Math.sin(T * 0.61) * 0.05; waveTick(F, T, WIND.k * (0.35 + 0.65 * up)); } }
   if (FLAG.guidon) { FLAG.guidon.m.rotation.y = Math.sin(T * 0.31 + 2) * 0.22; waveTick(FLAG.guidon, T * 1.25, WIND.k * 0.9); }
 }
