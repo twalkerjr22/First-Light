@@ -25,6 +25,19 @@ function faceQuad(cx, cy, cz, yaw, w, h) {   // the corners of an upright board 
 function nightPane(cx, cy, cz, yaw, w, h, k = 1) {   // a lit window, seen from outside
   const c = tint(WARM, k); glowQuad(NIGHT.panes, faceQuad(cx, cy, cz, yaw, w, h), [tint(c, 0.8), tint(c, 0.8), tint(c, 1.3), tint(c, 1.3)], UV0);
 }
+// Glass in the hut windows (Troy, 22 Dec: from a distance, moving, "the windows at the barracks" shimmer and flicker). An open window showed, in a few dots of the screen, its own thin bars, the
+// bunks inside, the far wall's window and the trees beyond that, all sliding past one another with every step. A pane now stands in each window: close to, it is glass you see through, faintly
+// dark; from far off it closes over to a dark pane with the bars painted on it, and a painted picture is smoothed by the graphics chip at any distance where thin modelled bars are not.
+const GLASS = { pos: [], uv: [] };
+function glassPane(cx, cy, cz, yaw, w, h) { const P = faceQuad(cx, cy, cz, yaw, w, h), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { GLASS.pos.push(P[i][0], P[i][1], P[i][2]); GLASS.uv.push(U[i][0], U[i][1]); } }
+function buildGlass() {
+  if (!GLASS.pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(GLASS.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(GLASS.uv, 2)); g.computeVertexNormals();
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#1d282e'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#cfc6aa'; x.fillRect(30, 0, 4, 64); x.fillRect(0, 30.5, 64, 3.4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { sh.uniforms.uDark = NIGHT.uDark; sh.fragmentShader = 'uniform float uDark;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float gd = length(vViewPosition); diffuseColor.rgb = mix(vec3(0.014, 0.022, 0.028), diffuseColor.rgb, smoothstep(13.0, 28.0, gd)); diffuseColor.a = mix(0.14, 0.95, smoothstep(7.0, 26.0, gd)) * (1.0 - 0.8 * uDark);   /* after dark the glass clears, so a lit window still shows its light */'); };
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 1; mesh.frustumCulled = false; scene.add(mesh); GLASS.mesh = mesh;
+}
 function nightPool(cx, cz, rx, rz, k = 1, y = 0.035) {   // lamplight lying on the ground: a soft round patch, brightest in the middle
   const P = [[-rx, -rz], [-rx, rz], [rx, rz], [rx, -rz]].map(([dx, dz]) => { const [wx, wz] = xfP(cx + dx, cz + dz); return [wx, y, wz]; }), c = tint(WARM, k);
   glowQuad(NIGHT.pools, P, [c, c, c, c], UVQ, 1);
@@ -214,7 +227,7 @@ function hutDress(b) {   // what stands round a hut's door, and the light in its
   const { x, z, L, W, T, s, door, wins, ED, o } = b, grp = o.night || 0, own = !o.fit, key = Math.round(x * 3 + z * 7 + (XF ? 5 : 0));
   nightCtx(grp, grp === 0 ? hash(key, 11) * 0.9 : hash(key, 5) * 0.3);
   // light in the windows, and a little of it lying on the ground outside
-  for (const sd of [-1, 1]) for (const w of wins(sd)) { const wz = z + sd * (W / 2 - T / 2), k = 0.72 + 0.4 * hash(w.cx * 10 | 0, key + sd); nightPane(w.cx, 2.075, wz, sd > 0 ? 0 : Math.PI, 1.05, 1.15, k); nightPool(w.cx, wz + sd * 1.55, 0.95, 1.5, 0.2 * k); }
+  for (const sd of [-1, 1]) for (const w of wins(sd)) { const wz = z + sd * (W / 2 - T / 2), k = 0.72 + 0.4 * hash(w.cx * 10 | 0, key + sd); nightPane(w.cx, 2.075, wz, sd > 0 ? 0 : Math.PI, 1.05, 1.15, k); glassPane(w.cx, 2.075, wz + sd * 0.05, sd > 0 ? 0 : Math.PI, 1.07, 1.17); nightPool(w.cx, wz + sd * 1.55, 0.95, 1.5, 0.2 * k); }
   // the lamp over the door
   if (ED) { const gx = x - L / 2, lp = gooseneck(gx, 3.0, z, -1, 0, 0.5); outdoorLamp(lp[0], lp[1], lp[2], { pool: [gx - 1.25, z], r: 2.3, r2: 2.7, moths: o.fit ? 4 : 2 }); }
   else { const zf = z + s * W / 2, lp = gooseneck(door, 3.0, zf, 0, s, 0.5); outdoorLamp(lp[0], lp[1], lp[2], { pool: [door, zf + s * 1.25], r: 2.6, r2: 2.2 }); }
@@ -292,6 +305,7 @@ function campDress() {   // the rest of the Army's clutter, placed by hand. Call
 }
 function touchBuild() {   // once the camp is up: turn what was collected into the few drawings that show it
   nightCtx(0, 0.35); for (const e of SKY.lamps) if (!NIGHT.known.has(e)) { NIGHT.known.add(e); nightHalo(e[0], e[1] + 0.05, e[2], 1.0); }   // lanterns that others put out (the card tables) glow too
+  buildGlass();
   NIGHT.paneMesh = glowMesh(NIGHT.panes, { side: THREE.FrontSide }); NIGHT.poolMesh = glowMesh(NIGHT.pools, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   buildGlints(); buildButterflies(); buildWashing(); buildSigns(); setTimeout(contactShade, 0);
 }

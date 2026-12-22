@@ -24,6 +24,7 @@ if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; ex
 if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi
 if [ "$1" = studio ]; then node "$ROOT/tests/studio.mjs" "$2"; exit; fi
 if [ "$1" = sit ]; then node "$ROOT/tests/sit.mjs"; exit; fi
+if [ "$1" = flicker ]; then node "$ROOT/tests/flicker.mjs" "$2"; exit; fi
 if [ "$1" = acts ]; then node "$ROOT/tests/acts.mjs"; exit; fi
 if [ "$1" = food ]; then node "$ROOT/tests/food.mjs"; exit; fi
 if [ "$1" = hud ]; then node "$ROOT/tests/hud.mjs"; exit; fi
