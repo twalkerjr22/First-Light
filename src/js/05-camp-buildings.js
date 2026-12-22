@@ -97,7 +97,7 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
   } else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
-function lamp(x, y, z) { const [lx, lz] = xfP(x, z); SKY.lamps.push([lx, y - 0.12, lz]); put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
+function lamp(x, y, z) { const [lx, lz] = xfP(x, z), e = [lx, y - 0.12, lz]; SKY.lamps.push(e); NIGHT.known.add(e); nightHalo(x, y - 0.07, z, 1.1);   /* after dark every lamp has its glow (see the camp touches) */ put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 // the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
 function hutLining(b, st) {
   const { x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins, ED } = b, top = yb + H, BW = 0.19, DADO = fy + BW * 6, D = 0.085, tone = (k, j) => flat(0.9 + hash(k * 7 + 3, j * 13 + 1) * 0.15);
@@ -146,6 +146,7 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
   put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) if (Math.abs(i * 2.4) < L / 2 - 0.8) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
   if (!fit) for (let i = ED ? 1 : 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, o.mine === i); if (ED ? i !== 5 : Math.abs(bxc - door) > 1.6) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }   // bunks down both walls (an end-door hut keeps the first bay clear for the door, and one bay for the stove)
   if (!o.noStove) { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
+  hutDress({ x, z, L, W, H, T, s, door, wins, ED, o });   // the lamp over the door, the light in the windows, and what stands round the step
   for (const dx of L > 12 ? [-5, 0.6, 6.2] : [-L / 4, L / 4]) lamp(x + dx, H - 0.25, z);
   if (o.lining) hutLining({ x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins, ED }, o.lining);
   if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door, ED });
@@ -156,6 +157,6 @@ function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, 
   put(bx(2 * a, h, T), C.canvas, x, h / 2, z + a, 0, K); addBox(x - a, x + a, z + a - 0.1, z + a + 0.1);
   for (const sd of [-1, 1]) { put(bx(T, h, 2 * a), C.canvas, x + sd * a, h / 2, z, 0, K); addBox(x + sd * a - 0.1, x + sd * a + 0.1, z - a, z + a); const w = a - 0.7; put(bx(w, h, T), C.canvas, x + sd * (0.7 + w / 2), h / 2, z - a, 0, K); addBox(x + sd * 0.7 + (sd < 0 ? -w : 0), x + sd * 0.7 + (sd < 0 ? 0 : w), z - a - 0.1, z - a + 0.1); put(bx(0.75, h - 0.05, 0.04), C.canvas, x + sd * 0.98, h / 2, z - a - 0.26, sd * 1.05, { lo: 0.66, hi: 0.84 }); }
   put(new THREE.ConeGeometry(a * 1.414 * 1.05, top - h, 4, 1, true), C.canvas, x, h + (top - h) / 2, z, Math.PI / 4, { lo: 0.84, hi: 1.16 });
-  put(cyl(0.05, 0.06, top, 6), C.wood, x, top / 2, z); addBox(x - 0.1, x + 0.1, z - 0.1, z + 0.1); lamp(x + 0.22, 2.25, z);
+  put(cyl(0.05, 0.06, top, 6), C.wood, x, top / 2, z); addBox(x - 0.1, x + 0.1, z - 0.1, z + 0.1); tentDress(x, z, a, h, top); lamp(x + 0.22, 2.25, z);
   furnishTent(x, z, a, h, top);
 }

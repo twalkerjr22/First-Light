@@ -3,7 +3,7 @@
 // (the light and its colour, the shadows, the haze, the sky itself) is read from the clock each frame. Nothing here is rebuilt or re-rendered:
 // it is a handful of numbers and colours moved a little, so it costs a phone nothing.
 // Reveille is the photographed dawn the camp was first lit by, held exactly as it was; the painted sky fades in over it as the sun climbs.
-const SKY = { t: -1, night: 0, sunK: 1, keys: [], lamp: null, lamps: [], glow: null }, LIGHT = SUN.clone();   // LIGHT: the way to whatever is lighting the world now, sun or moon
+const SKY = { t: -1, night: 0, sunK: 1, keys: [], lamp: null, lamps: [], glow: null, cur: null }, LIGHT = SUN.clone();   // LIGHT: the way to whatever is lighting the world now, sun or moon
 { const K = (t, sun, sunI, hSky, hGnd, hI, fog, fogD, env, dome, zen, hor, glow, glowK, cLit, cSh, stars, exp, moon) => SKY.keys.push({ t, sunI, hI, fogD, env, dome, glowK, stars, exp, moon,
     sun: new THREE.Color(sun), hSky: new THREE.Color(hSky), hGnd: new THREE.Color(hGnd), fog: new THREE.Color(fog), zen: new THREE.Color(zen), hor: new THREE.Color(hor), glow: new THREE.Color(glow), cLit: new THREE.Color(cLit), cSh: new THREE.Color(cSh) });
   //  time  sun       power  sky light  ground     power  haze      thick   env   dome  zenith    horizon   glow      power lit cloud shaded    stars exposure moon
@@ -70,8 +70,11 @@ function skyTick(t, dt, cam) {
   sunDisc.position.copy(cam).addScaledVector(SUN, 1100); sunDisc.material.opacity = clamp((SUN.y + 0.03) / 0.06, 0, 1); sunDisc.scale.setScalar(skyL(300, 170, clamp(SUN.y / 0.6, 0, 1))); skyC.lerpColors(a.sun, b.sun, k); sunDisc.material.color.setRGB(2.2 + skyC.r * 2, 1.6 + skyC.g * 2, 1.0 + skyC.b * 2);
   moonDisc.position.copy(cam).addScaledVector(MOON, 1100); moonDisc.material.opacity = moon; moonDisc.visible = moon > 0.01;
   // after dark the lamp nearest you is lit, and its light slides to the next as you walk
-  const L = SKY.lamp, on = SKY.night; let best = null, bd = 196; if (on > 0.02) for (const p of SKY.lamps) { const d = (p[0] - cam.x) ** 2 + (p[2] - cam.z) ** 2; if (d < bd) { bd = d; best = p; } }
-  if (best) { if (L.intensity < 0.05) L.position.set(best[0], best[1], best[2]); else L.position.lerp(skyV.set(best[0], best[1], best[2]), 1 - Math.exp(-dt * 6)); }
-  L.intensity = skyL(L.intensity, best ? on * 20 * clamp((14 - Math.sqrt(bd)) / 5, 0, 1) : 0, 1 - Math.exp(-dt * 4)); SKY.glow.position.copy(L.position); SKY.glow.material.opacity = clamp(L.intensity / 8, 0, 1);
+  const L = SKY.lamp, on = SKY.night; let best = null, bd = 196; const indoors = on > 0.02 && floorAt(cam.x, cam.z) > 0.33;   /* a lamp out of doors (marked with a fourth number) is never the one that lights a room you are standing in */
+  if (on > 0.02) for (const p of SKY.lamps) { if (p[3] && indoors) continue; const d = (p[0] - cam.x) ** 2 + (p[2] - cam.z) ** 2; if (d < bd) { bd = d; best = p; } }
+  const c = SKY.cur; if (best && c && c !== best && !(c[3] && indoors)) { const dc = (c[0] - cam.x) ** 2 + (c[2] - cam.z) ** 2; if (dc < 196 && Math.sqrt(dc) < Math.sqrt(bd) + 1.5) { best = c; bd = dc; } }   // it stays with the lamp it has until another is plainly nearer, so it does not dither between two
+  const hop = !!(best && c && best !== c && (best[3] || c[3]) && L.intensity > 0.3);   // to or from a lamp out of doors the light never slides across open ground: it dies down, moves, and comes up again
+  if (best && !hop) { if (L.intensity < 0.05 || best[3] || (c && c[3])) L.position.set(best[0], best[1], best[2]); else L.position.lerp(skyV.set(best[0], best[1], best[2]), 1 - Math.exp(-dt * 6)); SKY.cur = best; }
+  L.intensity = skyL(L.intensity, best && !hop ? on * 20 * clamp((14 - Math.sqrt(bd)) / 5, 0, 1) : 0, 1 - Math.exp(-dt * (hop ? 12 : 4))); SKY.glow.position.copy(L.position); SKY.glow.material.opacity = clamp(L.intensity / 8, 0, 1);
 }
 const skyV = new THREE.Vector3();

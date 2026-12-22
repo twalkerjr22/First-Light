@@ -89,7 +89,7 @@ const spots = { pineA: [], pineB: [], oak: [], ash: [], aspen: [], bush: [] };
 // ---------- ground material: grass, bare earth on the trail, needle litter and shade under the trees ----------
 const texLoader = new THREE.TextureLoader();
 const rep = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-let groundMat, shadeMap = null, shadeS = 0, splatCanvas = null;
+let groundMat, shadeMap = null, shadeS = 0, splatCanvas = null, splatTex = null;
 const GRASS_A = 0x55772d, GRASS_B = 0x87a840;   // the two greens the stylized ground and its grass are both painted from
 const shadeAt = (x, z) => shadeMap ? shadeMap[clamp(((z / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1) * shadeS + clamp(((x / WORLD + 0.5) * shadeS) | 0, 0, shadeS - 1)] / 255 : 1;
 // The earth is painted like everything else: wide brush marks, a few scuffs, and small stones in loose clusters with their light and
@@ -195,7 +195,7 @@ async function buildGround() {
     ng.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(nc, 0, 0, S, S);
   }
   g.globalCompositeOperation = 'source-over';
-  const splat = new THREE.CanvasTexture(cv); splat.flipY = false; splat.anisotropy = 8; splatCanvas = cv;
+  const splat = new THREE.CanvasTexture(cv); splat.flipY = false; splat.anisotropy = 8; splatCanvas = cv; splatTex = splat;
   { const d = g.getImageData(0, 0, S, S).data; shadeMap = new Uint8Array(S * S); shadeS = S; for (let i = 0; i < S * S; i++) shadeMap[i] = d[i * 4 + 1]; }
   if (SCULPT) {
     // a soft, tiling brush texture: the only "texture" the stylized ground uses

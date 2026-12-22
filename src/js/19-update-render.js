@@ -1,8 +1,8 @@
 const glide = { x: 0, z: 0, yaw: 0, k: 0, seat: null, lx: null, lz: 0, lyaw: 0 };   // the player's view easing on to a seat and off it
 // ---------- camp life that runs whether or not you are playing: trucks, smoke, birds, the targets ----------
-let lifeT = 0, birdT = 3;
+let lifeT = 0; const SMOKE_COL = new THREE.Color(0xc9c2b4);
 function updateLife(dt) {
-  lifeT += dt;
+  lifeT += dt; touchTick(dt); ambTick(dt);
   for (const t of targets) { const goal = t.up ? 0 : 1.5; if (t.angle !== goal) { t.angle += clamp(goal - t.angle, -dt * (t.up ? 3 : 9), dt * (t.up ? 3 : 9)); t.hinge.rotation.z = t.angle; } }
   let nearD = 1e9, nearV = 0;
   for (const m of movers) {   // trucks pass through camp along the road and brake for anyone in front of them
@@ -19,9 +19,10 @@ function updateLife(dt) {
   movers.forEach((m, k) => { m.g.updateMatrix(); TW.forEach(([wx, wz], i) => { if (m.wait > 0) wm.makeScale(0, 0, 0); else wm.copy(m.g.matrix).multiply(mm.compose(mv.set(wx, 0.52, wz), wq.setFromEuler(we.set(m.roll, 0, 0)), ms)); wheelMesh.setMatrixAt(k * 6 + i, wm); }); }); if (wheelMesh) wheelMesh.instanceMatrix.needsUpdate = true;
   if (ac && !eng) { eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 190; engGain = ac.createGain(); engGain.gain.value = 0; eng.connect(f).connect(engGain).connect(master); eng.start(); }
   if (eng) { eng.frequency.value = 46 + nearV * 5; engGain.gain.value = mode === 'play' ? Math.pow(clamp(1 - nearD / 55, 0, 1), 2) * 0.16 : 0; }
-  for (const sp of smoke) { const a = sp.userData.age = (sp.userData.age + dt * 0.11) % 1; sp.position.set(MESS.smoke[0] + a * 5 + Math.sin(a * 9 + sp.id) * 0.4, MESS.smoke[1] + a * 9, MESS.smoke[2] - 0.2 + a * 1.5); sp.scale.setScalar(0.8 + a * 4.5); sp.material.opacity = Math.sin(a * Math.PI) * 0.3; }
+  { const lean = 2 + 9 * WIND.k, dl = 0.2 + 0.8 * (1 - SKY.night);   // the smoke leans with the wind, and after dark it is no brighter than the night
+    for (const sp of smoke) { const a = sp.userData.age = (sp.userData.age + dt * 0.11) % 1; sp.position.set(MESS.smoke[0] + a * a * lean * WIND.x + a * 1.2 + Math.sin(a * 9 + sp.id) * 0.4, MESS.smoke[1] + a * (10.5 - 4 * WIND.k), MESS.smoke[2] - 0.2 + a * 1.5 + a * a * lean * WIND.z); sp.scale.setScalar(0.8 + a * 4.5); sp.material.opacity = Math.sin(a * Math.PI) * 0.3; sp.material.color.copy(SMOKE_COL).multiplyScalar(dl); } }
   birdData.forEach((b, i) => { b.a += b.w * dt; dummy.position.set(b.cx + Math.cos(b.a) * b.r, b.h + Math.sin(b.a * 3) * 2, b.cz + Math.sin(b.a) * b.r); dummy.rotation.set(0, -b.a, 0.3); dummy.scale.set(1.5, 1.5 * Math.sin(lifeT * 7 + i), 1.5); dummy.updateMatrix(); birds.setMatrixAt(i, dummy.matrix); }); if (birds) birds.instanceMatrix.needsUpdate = true;
-  if (mode === 'play' && (birdT -= dt) < 0) { birdT = 2 + Math.random() * 6; sfx.bird(); }
+  if (birds) birds.visible = SKY.night < 0.8;   /* the birds go to roost at night; their voices are part of the sound of the place now, and keep the hours birds keep (see the sound) */
   // the men on the firing line beside you take their shots
   if (((game.stage === 'range' && game.cp === 1) || (inCamp() && DAY.block === 'range')) && mode === 'play' && (mfireT -= dt) < 0) { mfireT = 0.45 + Math.random() * 1.3; const m = mates[Math.random() * mates.length | 0]; if (m.mode === 'aim') { mflash.position.set(m.x - 1.2, heightAt(m.x, m.z) + 1.5, m.z - 0.1); mflash.visible = true; mflashT = 0.07; sfx.far(); } }
   if (mflashT > 0 && (mflashT -= dt) <= 0) mflash.visible = false;
