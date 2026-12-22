@@ -13,7 +13,7 @@ await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test');
 const fonts = await q.evaluate(async ()=>{ const F=[['Stardos Stencil',700,'stardos-stencil-latin-700-normal'],['Courier Prime',400,'courier-prime-latin-400-normal'],['Courier Prime',700,'courier-prime-latin-700-normal'],['Oswald',400,'oswald-latin-400-normal'],['Oswald',600,'oswald-latin-600-normal'],['IBM Plex Mono',400,'ibm-plex-mono-latin-400-normal']]; let n=0;
   for (const [fam,w,file] of F) { try { const f=new FontFace(fam,`url(fonts/${file}.woff2)`,{weight:String(w)}); await f.load(); document.fonts.add(f); n++; } catch(e) {} } return n; });
 console.log('fonts loaded:', fonts, 'of 6');
-await q.evaluate(()=>{ const g=__g, p=g.player; window.$=id=>document.getElementById(id); { const st=window.setTimeout; window.setTimeout=(f,t,...a)=>t>=8000?0:st(f,t,...a); }   /* a hint that hides itself after some seconds of real time would be gone before a slow test machine has taken its picture */
+await q.evaluate(()=>{ const g=__g, p=g.player; window.$=id=>document.getElementById(id); { const st=window.setTimeout; window.setTimeout=(f,t,...a)=>t>=5000?0:st(f,t,...a); }   /* a hint that hides itself after some seconds of real time would be gone before a slow test machine has taken its picture */
   window.W=n=>{ for(let i=0;i<n;i++) g.update(1/30); };
   window.key=c=>{ dispatchEvent(new KeyboardEvent('keydown',{code:c})); dispatchEvent(new KeyboardEvent('keyup',{code:c})); }; window.use=()=>key('KeyE');
   window.face=(x,z)=>{ p.yaw=Math.atan2(p.x-x,p.z-z); };
