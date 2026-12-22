@@ -1,7 +1,7 @@
 // ---------- trees: grown procedurally with photographic bark and leaves, then planted as instances ----------
 const time = { value: 0 }, sunVU = { value: new THREE.Vector3() };
 function leafMaterial(map, far) {
-  const m = new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.2 : 0.34, side: THREE.DoubleSide, roughness: 0.72, metalness: 0, envMapIntensity: 0.9 });
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.2 : 0.34, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 0.72, metalness: 0, envMapIntensity: 0.9 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time; sh.uniforms.uSunV = sunVU;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -308,7 +308,7 @@ async function buildGrass(gltf) {
   } else {
     const src = gltf.scene.getObjectByProperty('isMesh', true) || gltf.scene.children[0]; geo = src.geometry.clone();
     { const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
-    mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
+    mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   }
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time;

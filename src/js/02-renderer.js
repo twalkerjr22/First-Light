@@ -62,6 +62,10 @@ if (!LOW) {
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.8, 0.95));
   composer.addPass(new OutputPass());
+  // Edges are smoothed a second time over the finished picture (Troy, 22 Dec, high quality on his phone: "a shimmer look especially edges... pixelated some especially at distance").
+  // The first smoothing is done by the graphics chip as it draws, and not every phone does it for this kind of picture; this one is done by the game, so it is there on every device.
+  // It only touches edges: the paint inside a surface stays as sharp as it was.
+  composer.addPass(new SMAAPass(innerWidth * PR, innerHeight * PR));
   grade = new ShaderPass({   // a lens: vignette, a touch of grain, slightly lifted shadows
     uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
