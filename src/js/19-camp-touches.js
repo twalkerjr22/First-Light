@@ -26,16 +26,15 @@ function nightPane(cx, cy, cz, yaw, w, h, k = 1) {   // a lit window, seen from 
   const c = tint(WARM, k); glowQuad(NIGHT.panes, faceQuad(cx, cy, cz, yaw, w, h), [tint(c, 0.8), tint(c, 0.8), tint(c, 1.3), tint(c, 1.3)], UV0);
 }
 // Glass in the hut windows (Troy, 22 Dec: from a distance, moving, "the windows at the barracks" shimmer and flicker). An open window showed, in a few dots of the screen, its own thin bars, the
-// bunks inside, the far wall's window and the trees beyond that, all sliding past one another with every step. A pane now stands in each window: close to, it is glass you see through, faintly
-// dark; from far off it closes over to a dark pane with the bars painted on it, and a painted picture is smoothed by the graphics chip at any distance where thin modelled bars are not.
+// bunks inside, the far wall's window and the trees beyond that, all sliding past one another with every step. A pane now stands in each window, the same from any distance: slightly hazy glass
+// that you can still see the room through. (Two versions that changed with distance were tried and thrown out: a dark far pane, "The dark panes look awful", and then any change at all,
+// "I don't like that it changes based on distance. Immersion killer." Rule: a thing looks the same however far off you stand.)
 const GLASS = { pos: [], uv: [] };
 function glassPane(cx, cy, cz, yaw, w, h) { const P = faceQuad(cx, cy, cz, yaw, w, h), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { GLASS.pos.push(P[i][0], P[i][1], P[i][2]); GLASS.uv.push(U[i][0], U[i][1]); } }
 function buildGlass() {
   if (!GLASS.pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(GLASS.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(GLASS.uv, 2)); g.computeVertexNormals();
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#1d282e'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#cfc6aa'; x.fillRect(30, 0, 4, 64); x.fillRect(0, 30.5, 64, 3.4);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  m.onBeforeCompile = sh => { sh.uniforms.uDark = NIGHT.uDark; sh.fragmentShader = 'uniform float uDark;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float gd = length(vViewPosition); diffuseColor.rgb = mix(vec3(0.014, 0.022, 0.028), diffuseColor.rgb, smoothstep(13.0, 28.0, gd)); diffuseColor.a = mix(0.14, 0.95, smoothstep(7.0, 26.0, gd)) * (1.0 - 0.8 * uDark);   /* after dark the glass clears, so a lit window still shows its light */'); };
+  const m = new THREE.MeshStandardMaterial({ color: 0xa9b3b4, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.46, depthWrite: false, side: THREE.FrontSide });   // seen from outside only: from inside the hut you look out through nothing
+  m.onBeforeCompile = sh => { sh.uniforms.uDark = NIGHT.uDark; sh.fragmentShader = 'uniform float uDark;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= 1.0 - 0.7 * uDark;   /* after dark the glass clears, so a lit window still shows its light */'); };
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 1; mesh.frustumCulled = false; scene.add(mesh); GLASS.mesh = mesh;
 }
 function nightPool(cx, cz, rx, rz, k = 1, y = 0.035) {   // lamplight lying on the ground: a soft round patch, brightest in the middle
