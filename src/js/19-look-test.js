@@ -41,11 +41,14 @@ function lookBarPos() {   // the test buttons take whatever room is free at the 
   else { const L = Math.round(Math.max(o.right, 0) + 8), R = Math.round(Math.min(W, ...side.map(r => r.left)) - 8); s.left = L + 'px'; s.top = '6px'; s.width = Math.max(140, R - L) + 'px'; s.maxWidth = 'none'; s.justifyContent = 'center'; }
 }
 for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { lookBarPos(); setTimeout(lookBarPos, 350); });   // a turned phone: once now and once when the page has settled
-function lookSmoke() {   // see the smoking without waiting for it (Troy, 22 Dec: "I haven't found anyone smoking"): the clock goes to off duty if it is not there, and the four nearest smokers who are standing about light up one after another
-  if (DAY.block !== 'free') { DAY.t = 18 * 60 + 6; daySnap(); lookBarPos(); }
+function lookSmoke() {   // see the smoking without waiting for it or looking for it (Troy, 22 Dec: "I haven't found anyone smoking"): the clock goes to off duty if it is not there, the four nearest smokers who are standing about light up one after another, and you are stood in front of the first
+  if (DAY.block !== 'free') { DAY.t = 18 * 60 + 6; daySnap(); lookBarPos(); LT.smokeT = 0.5; toast('Off duty \u00B7 finding a smoker'); } else lookSmokeGo();   // the men are dropped at their off-duty places on the next step, so the choosing waits half a second for them to be there
+}
+function lookSmokeGo() {
   const ms = mates.filter(m => smokerOf(m) && !m.cards && !cardSeatOf(m.k) && m.sitK <= 0 && !m.asleep).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z)).slice(0, 4);
-  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; if (m.sm.st === 'wait') m.sm.next = 0.5 + k * 2.5; });
-  toast(ms.length ? ms.map(m => m.name).join(', ') + (ms.length > 1 ? ' are lighting up' : ' is lighting up') + ' \u00B7 nearest ' + Math.round(Math.hypot(ms[0].x - player.x, ms[0].z - player.z)) + ' m' : 'No smoker is standing about just now');
+  ms.forEach((m, k) => { m.sm = m.sm || { st: 'wait', t: 0, next: 0, n: 0 }; if (m.sm.st === 'wait') m.sm.next = 1.2 + k * 2.5; });
+  if (ms.length) { const m = ms[0], sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); Object.assign(player, { x: m.x + sy * 2.6 - cy * 0.4, z: m.z + cy * 2.6 + sy * 0.4, vx: 0, vz: 0, pitch: 0.04 }); player.yaw = Math.atan2(-(m.x - player.x), -(m.z - player.z)); player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z)); m.salCd = Math.max(m.salCd || 0, 30); }
+  toast(ms.length ? ms.map(m => m.name).join(', ') + (ms.length > 1 ? ' are lighting up' : ' is lighting up') + ' \u00B7 ' + ms[0].name + ' is in front of you' : 'No smoker is standing about just now');
 }
 function lookHour() { DAY.t = (Math.floor(DAY.t / 60) * 60 + 60) % 1440; daySnap(); lookBarPos(); }   // on to the top of the next hour, everyone dropped where he belongs
 const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in about 73 seconds, reveille to lights out in 20 minutes'], [8, 'Clock: fast', 'Fast clock: an hour in about eight seconds, a whole day in three minutes'], [30, 'Clock: fastest', 'Fastest clock: an hour in two seconds, a whole day in under a minute']];
@@ -61,5 +64,6 @@ function lookStep(dt) {   // the first tent's lantern and the glow of its canvas
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   LT.bar.classList.toggle('hidden', mode !== 'play');
   if ((LT.barT = (LT.barT || 0) + dt) > 0.5) { LT.barT = 0; lookBarPos(); }
+  if (LT.smokeT > 0 && (LT.smokeT -= dt) <= 0) lookSmokeGo();
   { const now = performance.now(); LT.fN = (LT.fN || 0) + 1; if (!LT.fT0) LT.fT0 = now; if (now - LT.fT0 >= 600) { const v = LT.fN * 1000 / (now - LT.fT0); LT.fN = 0; LT.fT0 = now; LT.fps.textContent = Math.round(v) + ' fps \u00B7 ' + (LOW ? 'phone quality' : 'high quality'); } }
 }

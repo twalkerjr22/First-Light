@@ -11,14 +11,18 @@ const smokerOf = m => m.smk ?? (m.smk = m.name in SMOKERS ? !!SMOKERS[m.name] : 
 // moments in the smoking clip, in its own seconds: the cigarette is out of the pack, the match is at it, it is at his mouth, his hand is back down at his chest, he flicks it away, he is done
 const SMK = { out: 2.6, lit: 6.9, mouth: 8.05, chest: 9.0, flick: 11.6, end: 12.8 };
 const PUFFS = []; let puffTex = null;
-function puff(x, y, z, vx, vz) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
-  if (!puffTex) puffTex = glowTex([[0, 'rgba(236,236,230,.55)'], [0.45, 'rgba(228,228,222,.24)'], [1, 'rgba(222,222,216,0)']]);
-  let p = PUFFS.find(q => q.t <= 0); if (!p) { if (PUFFS.length >= 16) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(s); p = { s, t: 0 }; PUFFS.push(p); }
-  Object.assign(p, { t: 2.8, x, y, z, vx, vz }); p.s.visible = true;
+function puff(x, y, z, vx, vz, size = 1, life = 2.8) {   // a breath of smoke: a soft grey sprite that drifts, swells and thins
+  if (!puffTex) puffTex = glowTex([[0, 'rgba(238,238,232,.7)'], [0.45, 'rgba(230,230,224,.3)'], [1, 'rgba(222,222,216,0)']]);
+  let p = PUFFS.find(q => q.t <= 0); if (!p) { if (PUFFS.length >= 56) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(s); p = { s, t: 0 }; PUFFS.push(p); }
+  Object.assign(p, { t: life, life, size, x, y, z, vx, vz }); p.s.visible = true;
 }
-function puffsStep(dt) { const dim = DAY.night ? 0.3 : 1; for (const p of PUFFS) if (p.t > 0) { p.t -= dt; const a = 1 - p.t / 2.8; p.x += p.vx * dt * (1 - a); p.z += p.vz * dt * (1 - a); p.y += dt * 0.15; p.s.position.set(p.x, p.y, p.z); p.s.scale.setScalar(0.07 + a * 0.3); p.s.material.color.setScalar(dim); p.s.material.opacity = 0.6 * (1 - a) * Math.min(1, a * 9); if (p.t <= 0) p.s.visible = false; } }
+function puffsStep(dt) { const dim = DAY.night ? 0.3 : 1; for (const p of PUFFS) if (p.t > 0) { p.t -= dt; const a = 1 - p.t / p.life; p.x += p.vx * dt * (1 - a); p.z += p.vz * dt * (1 - a); p.y += dt * (0.16 + 0.1 * a); p.s.position.set(p.x, p.y, p.z); p.s.scale.setScalar((0.07 + a * 0.34) * p.size); p.s.material.color.setScalar(dim); p.s.material.opacity = 0.78 * (1 - a) * Math.min(1, a * 9); if (p.t <= 0) p.s.visible = false; } }
 const actV = new THREE.Vector3();
-function breathe(m) { if (!m.B.Head) return; actV.setFromMatrixPosition(m.B.Head.matrixWorld); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); puff(actV.x + sy * 0.14, actV.y + 0.06, actV.z + cy * 0.14, sy * 0.35, cy * 0.35); }
+function breathe(m) { m.exh = 5; m.exhT = 0; }   // he lets the smoke out: a few puffs one after another from his mouth, drifting off ahead of him
+function smokeAir(m, dt, lit, near) {   // the smoke itself: what he breathes out after a drag, and a thin thread rising off the lit end all the while (Troy, 22 Dec: "there's no cigarette. No smoke")
+  if (m.exh > 0 && (m.exhT -= dt) <= 0 && m.B.Head) { m.exh--; m.exhT = 0.16; actV.setFromMatrixPosition(m.B.Head.matrixWorld); const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), j = (Math.random() - 0.5) * 0.3; puff(actV.x + sy * 0.15, actV.y + 0.065, actV.z + cy * 0.15, (sy + cy * j) * 0.55, (cy - sy * j) * 0.55, 1.5, 3.4); }
+  if (lit && near && m.cig && (m.wispT = (m.wispT || 0) - dt) <= 0) { m.wispT = 0.45 + Math.random() * 0.3; m.cig.ember.getWorldPosition(actV); puff(actV.x, actV.y + 0.01, actV.z, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, 0.42, 2.2); }
+}
 function cigOf(m) { if (m.cig === undefined) { m.cig = cigMake(); if (m.cig && m.B.RightHand) m.B.RightHand.add(m.cig); else m.cig = null; } return m.cig; }
 function cigShow(m, on, lit) { const c = cigOf(m); if (!c) return; c.visible = on; c.ember.visible = on && lit; }
 // Bring the right hand to a place by his head: (hr, hu, hf) is the spot, measured from the joint at the top of his neck in his own terms (to his right, up, ahead); (dr, du, df) the way the hand
@@ -46,11 +50,12 @@ function actsStep(m, dt, md, ease, d2) {
     else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.age = 0; S.life = 120 + Math.random() * 60; S.pf = false; }   /* a cigarette lasts two to three minutes (Troy, 22 Dec: "smoking a cigarette should last at least 2-3 minutes") */ }
     else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); }   // called away: it is dropped and he is a soldier again
     else { S.t += dt; S.age += dt; let ct, w = 1, mask = REC_UPPER;
-      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 7 + Math.random() * 8; } }
+      if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 5 + Math.random() * 5; } }
       else if (S.st === 'hold') { ct = SMK.chest; mask = REC_ARM_R; w = 0.92; if (S.t > S.hold) { S.st = S.age < S.life - 5 ? 'drag' : 'end'; S.t = 0; S.pf = false; } }
-      else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.0, 3.0, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up; if (m.cig) m.cig.ember.scale.y = m.cig.ember.scale.x * (1.6 + up * 1.2); if (S.t > 2.1 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.0) { S.st = 'hold'; S.t = 0; S.hold = 9 + Math.random() * 10; } }   /* a drag about every quarter of a minute */
+      else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.8, 3.8, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up;  if (S.t > 3.0 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.8) { S.st = 'hold'; S.t = 0; S.hold = 6 + Math.random() * 7; } }   /* a drag about every ten seconds, the hand at his mouth for a good second and a half */
       else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 60 + Math.random() * 120; } }
       if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(7.5, 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); } } }
+  if (m.sm) smokeAir(m, dt, !!(m.cig && m.cig.visible && m.cig.ember.visible), d2 < 28 * 28);
   // --- the salute: an enlisted man who sees the lieutenant come up out of doors salutes him, once, and not again for a good while
   if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
     if (!m.sal && m.salCd <= 0 && d2 < 5.5 * 5.5 && d2 > 1 && out && inCamp() && !player.seat && !m.aim && m.sitK <= 0 && (ease || md === 'walk') && !(m.sm && m.sm.st !== 'wait')) {
