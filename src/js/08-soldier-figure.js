@@ -9,7 +9,8 @@ const SLEEP_R = [864, 416, 160, 140];
 // the same kit. SKIN_SHEET says where each of those lies on the small sheet; the figure's skin faces are sorted into a second group that wears it.
 // The cut of a man's face. The figure's head is one shape, and each of these is a way it can be pushed: a man is so much of each, either way (see manFace).
 // They are worked out once, as the head is built, and each man only sets how much of each he has, so sixty different heads cost no more than one.
-const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide'];
+const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide', 'gripL', 'gripR'];   // the last two close a hand round what it holds
+const GRIP_L = MORPHS.indexOf('gripL'), GRIP_R = MORPHS.indexOf('gripR');
 const SKIN_SHEET = { head: [0, 0, 256, 224], hand: [256, 0, 128, 160], neck: [384, 0, 128, 72], skin: [384, 72, 64, 64] }, SKIN_W = 512, SKIN_H = 224;   // where each man's sleeping face sits on his sheet of paint
 function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, rank, eye, moustache, freckles, stubble }
   const AT = 1024, K = SKIN_K, SKN = part === 'skin', cv = document.createElement('canvas'); cv.width = (SKN ? SKIN_W : AT) * K; cv.height = (SKN ? SKIN_H : AT) * K; const g = cv.getContext('2d'); g.scale(K, K); const keep = { ...UNI }; Object.assign(UNI, o.uni || {}); let sd = 99 + (o.seed || 0); const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
@@ -287,9 +288,21 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
   Object.assign(UNI, keep);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return { tex, A, AT, cv };
 }
-let trooperSkin = null, trooper = null;
-const trooperMat = tex => {
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, alphaTest: 0.5 });   // less light poured in from all round, so the carved brow, nose and jaw throw shade of their own
+let trooperSkin = null, trooperSheet = null, trooper = null;
+// Cloth that catches the light (Troy, 22 Dec: "detailed and sharp"; the cloth had no folds that catch light). The uniform's painted folds, seams, pocket edges and weave are
+// turned into relief: wherever the paint is lighter or darker than the cloth around it, the surface stands up or sinks a little, so the sun picks out the same folds the brush drew.
+// Only fine detail counts (each spot against the average round it), so a dark belt on a pale jacket is not a step. Faces and hands are on their own sheet and stay smooth.
+const CLOTH_RELIEF = 2.6;
+function clothRelief(cv, n) {   // kept as one number a point (a sheet a quarter the weight of a coloured one): thirty uniforms' worth of full-colour relief was more than a small machine had room for
+  const a = document.createElement('canvas'); a.width = a.height = n; const g = a.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, n, n); const p = g.getImageData(0, 0, n, n).data;
+  const s = document.createElement('canvas'), m = n >> 4; s.width = s.height = m; s.getContext('2d').drawImage(cv, 0, 0, m, m); g.clearRect(0, 0, n, n); g.drawImage(s, 0, 0, n, n); const q = g.getImageData(0, 0, n, n).data, out = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0, i = y * n * 4, o = (n - 1 - y) * n; x < n; x++, i += 4, o++) { const h = 128 + ((p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) - (q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11)) * 1.7; out[o] = h < 0 ? 0 : h > 255 ? 255 : h; }
+  a.width = a.height = s.width = s.height = 1;
+  const t = new THREE.DataTexture(out, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+const GRIP_BEND = [1.2, 2.6, 3.6], GRIP_THUMB = [1.5, 0.45];   // a hand closed round a handle about three centimetres through: how far each finger joint has turned by then, and the thumb's bend and swing
+const trooperMat = (tex, cv) => {
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, alphaTest: 0.5 }); if (cv && CLOTH_RELIEF) { mat.bumpMap = clothRelief(cv, LOW ? 512 : 1024); mat.bumpScale = CLOTH_RELIEF; }   // less light poured in from all round, so the carved brow, nose and jaw throw shade of their own
   mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimL = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 3.0); totalEmissiveRadiance += vec3(0.8, 0.84, 0.92) * rimL * 0.12 + diffuseColor.rgb * 0.028;'); };
   return mat;
 };
@@ -304,8 +317,8 @@ function buildTrooper(gltf) {
   };
   const U = J('LeftUpLeg').distanceTo(J('LeftLeg')) / 0.4334;   // the skeleton's units per metre
   const up = J('Head').sub(J('Hips')).normalize(), right = J('RightArm').sub(J('LeftArm')).normalize(), fwd = new THREE.Vector3().crossVectors(up, right).normalize(), back = fwd.clone().negate();
-  const { tex, A, AT } = paintTrooper();
-  const pos = [], nor = [], uvs = [], si = [], sw = [];
+  const { tex, A, AT, cv: sheet0 } = paintTrooper();
+  const pos = [], nor = [], uvs = [], si = [], sw = []; const grips = [];
   // a frame on a bone: origin at the joint, y toward the next joint, z as near to `hint` as it can be
   const frame = (a, b, hint = back) => { const o = J(a), Y = (typeof b === 'string' ? J(b) : b).clone().sub(o), L = Y.length() / U; Y.normalize(); const Z = hint.clone().addScaledVector(Y, -hint.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z); return { o, X, Y, Z, L, bone: bi[a] }; };
   // The build of the figure. Everything hung on a bone is laid out across it (x) and through it (z) in the heavy-set measure the figure was first drawn in; `lean` then
@@ -338,8 +351,11 @@ function buildTrooper(gltf) {
   const lerpWD = pts => y => { let i = 0; while (i < pts.length - 2 && y > pts[i + 1][0]) i++; const [ya, wa, da] = pts[i], [yb, wb, db] = pts[i + 1], k = (y - ya) / (yb - ya); return [wa + (wb - wa) * k, da + (db - da) * k]; };
   const B = n => bi[n], shapes = {}, originals = []; src.traverse(o => { if (o.isSkinnedMesh) originals.push(o); }); const holder = body.parent;
   let eyeM = null;
+  const skinOn = (f, C, R, wfn, keep) => { for (const t of C.T) for (const k of t) { const q = C.P[k], n = C.N[k], [u, v] = C.UV[k], wk = wfn ? wfn(q) : null, k2 = wk ? wk[1] : 0, p = at(f, q[0], q[1], q[2]);
+    if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
+    uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
   for (const shape of ['helmet', 'cap', 'bare']) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training
-  pos.length = nor.length = uvs.length = si.length = sw.length = 0;
+  pos.length = nor.length = uvs.length = si.length = sw.length = grips.length = 0;
   // torso: one continuous shape from the crotch to the neck, heroic in the chest and shoulders
   const hips = lean(frame('Hips', 'Spine'), 'torso'), sp0 = lean(frame('Spine', 'Spine1'), 'torso'), sp1 = lean(frame('Spine1', 'Spine2'), 'torso'), sp2 = lean(frame('Spine2', 'Neck'), 'torso');
   tube([{ f: hips, y: -0.2, w: 0.1, d: 0.09, v: 0 }, { f: hips, y: -0.11, w: 0.205, d: 0.14, v: 0.12 }, { f: hips, y: -0.02, w: 0.222, d: 0.156, v: 0.2 }, { f: hips, y: 0.055, w: 0.212, d: 0.15, v: 0.295, b2: B('Spine'), k2: 0.3 },
@@ -376,14 +392,11 @@ function buildTrooper(gltf) {
   tube([{ f: head, y: 0.074, w: 0.018 * nw, d: 0.012, v: 0.04, oz: -0.116 }, { f: head, y: 0.082, w: 0.024 * nw, d: 0.022, v: 0.1, oz: -0.123 }, { f: head, y: 0.096, w: 0.021 * nw, d: 0.026, v: 0.16, oz: -0.124 }, { f: head, y: 0.142, w: 0.012, d: 0.012, v: 0.28, oz: -0.111 }], A.skin, { n: 8 }); }
   n1 = pos.length;
   if (shape === 'helmet') tube([{ f: head, y: 0.172, w: 0.15, d: 0.182, v: 0, oz: 0.008 }, { f: head, y: 0.186, w: 0.135, d: 0.162, v: 0.09, oz: 0.008 }, { f: head, y: 0.24, w: 0.132, d: 0.156, v: 0.4, oz: 0.008 }, { f: head, y: 0.3, w: 0.115, d: 0.136, v: 0.68, oz: 0.008 }, { f: head, y: 0.342, w: 0.078, d: 0.092, v: 0.88, oz: 0.008 }, { f: head, y: 0.362, w: 0.03, d: 0.036, v: 1, oz: 0.008 }], A.helmet, { n: 16 });
-  else if (shape === 'cap') { tube([{ f: head, y: 0.166, w: 0.104, d: 0.122, v: 0, oz: 0.004 }, { f: head, y: 0.212, w: 0.107, d: 0.125, v: 0.3, oz: 0.004 }, { f: head, y: 0.25, w: 0.132, d: 0.15, v: 0.6, oz: 0.0 }, { f: head, y: 0.27, w: 0.122, d: 0.14, v: 0.85, oz: 0.004 }, { f: head, y: 0.278, w: 0.04, d: 0.05, v: 1, oz: 0.006 }], A.helmet, { n: 14 }); block(head, 0, 0.176, -0.15, 0.17, 0.016, 0.1, A.pouch, { taper: 0.9 }); }
+  else if (shape === 'cap') { tube([{ f: head, y: 0.166, w: 0.104, d: 0.122, v: 0, oz: 0.004 }, { f: head, y: 0.212, w: 0.107, d: 0.125, v: 0.3, oz: 0.004 }, { f: head, y: 0.25, w: 0.132, d: 0.15, v: 0.6, oz: 0.0 }, { f: head, y: 0.27, w: 0.122, d: 0.14, v: 0.85, oz: 0.004 }, { f: head, y: 0.278, w: 0.04, d: 0.05, v: 1, oz: 0.006 }], A.helmet, { n: 14 }); for (const C of capPeakP()) skinOn(head, C, A.pouch); }   /* the peak: a curved leather visor that follows the band round the brow and dips toward its front edge (it was a flat slab sticking straight out) */
   else tube([{ f: head, y: 0.16, w: 0.103, d: 0.121, v: 0, oz: 0.016 }, { f: head, y: 0.2, w: 0.106, d: 0.125, v: 0.3, oz: 0.014 }, { f: head, y: 0.25, w: 0.098, d: 0.116, v: 0.6, oz: 0.012 }, { f: head, y: 0.285, w: 0.068, d: 0.082, v: 0.85, oz: 0.01 }, { f: head, y: 0.298, w: 0.02, d: 0.026, v: 1, oz: 0.01 }], A.helmet, { n: 12 });
   } else {
   // The head and neck are one carved skin (08-head.js), from inside the collar to the crown: the neck turns with the neck's bone and the head with the head's.
   const nj = J('Neck').sub(head.o); neckAt = [nj.dot(head.Y) / U, nj.dot(head.Z) / U]; stats.neckAt = neckAt; stats.neckL = neck.L; stats.sp2L = sp2.L;
-  const skinOn = (f, C, R, wfn, keep) => { for (const t of C.T) for (const k of t) { const q = C.P[k], n = C.N[k], [u, v] = C.UV[k], wk = wfn ? wfn(q) : null, k2 = wk ? wk[1] : 0, p = at(f, q[0], q[1], q[2]);
-    if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
-    uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
   headC = headCarve(shape, {}, neckAt); const neckW = q => [B('Neck'), hSst(-0.045, neckAt[0] + 0.004, q[1])];
   skinOn(head, headC, A.head, neckW, headPts);
   if (shape === 'helmet') skinOn(head, helmetCarve(), A.helmet);
@@ -399,7 +412,9 @@ function buildTrooper(gltf) {
     // it was shaped (Troy: "why can't it just be one whole hand?"). So the palm's last ring of points IS the first ring of each finger: the skin of the back of
     // the hand runs on down every finger without a break, with a small web between each pair, and the light falls across the knuckles as on one surface.
     // Worked in the hand's own measure: u through the hand (toward its back), y along it, z across it (forefinger side negative).
-    { const ps = m ? 1 : -1, R = A.hand, V = [], T = [], add = (u, y, z) => V.push([u, y, z]) - 1, tri = (a, b, c, ref) => T.push([a, b, c, ref]), quad = (a, b, c, d, ref) => { tri(a, b, c, ref); tri(a, c, d, ref); };
+    // The same hand is made twice, point for point: hanging open as it always was, and closed round something (a rifle, a cup, a fork, a hand of cards). What each point
+    // moves between the two is kept as a shape the game can turn up for either hand (Troy, 22 Dec: hands don't grip). bend: the three joints' angles when closed.
+    { const ps = m ? 1 : -1, R = A.hand; const shapeHand = (bend, tCurl, tPsi) => { const V = [], T = [], add = (u, y, z) => V.push([u, y, z]) - 1, tri = (a, b, c, ref) => T.push([a, b, c, ref]), quad = (a, b, c, d, ref) => { tri(a, b, c, ref); tri(a, c, d, ref); };
       const FZ = [-0.0365, -0.0122, 0.0122, 0.0355], FR = [0.0126, 0.013, 0.0126, 0.0112], FY = [0.072, 0.076, 0.073, 0.065], FL = [0.09, 0.1, 0.093, 0.076], FC = [1, 1.06, 1.12, 1.2], SL = [[-0.62, 0.8], [0, 1], [0.62, 0.8]];
       const KZ = []; for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) KZ.push(FZ[f] + SL[k][0] * FR[f]);
       // a ring of the palm: 26 points laid out as the knuckles will be (three across the back of each finger, three under it, one at each edge of the hand)
@@ -412,20 +427,21 @@ function buildTrooper(gltf) {
       const K = rings[3], web = [K.w0]; for (let f = 1; f < 4; f++) { const w = add(0, Math.min(FY[f - 1], FY[f]) - 0.007, (FZ[f - 1] + FZ[f]) / 2); web.push(w); const ref = [0, V[w][1] - 0.014, V[w][2]]; tri(K.top[3 * f - 1], K.top[3 * f], w, ref); tri(K.bot[3 * f - 1], K.bot[3 * f], w, ref); } web.push(K.w4);   // the webs between the fingers
       const RING = [[-1, 0], [-0.62, 0.8], [0, 1], [0.62, 0.8], [1, 0], [0.62, -0.8], [0, -1], [-0.62, -0.8]];   // round a finger: its side, three on the back, its other side, three beneath
       // a finger grown from a ring of eight points: bent at two joints toward the palm, each ring turned to face along the finger there; psi swings the whole finger across the hand (the thumb)
-      const grow = (base, c0, len, r, curl, psi = 0) => { const a = [0.22 * curl, 0.74 * curl, 1.2 * curl], l = [len * 0.44, len * 0.31, len * 0.25], cp = Math.cos(psi), sp = Math.sin(psi);
+      const grow = (base, c0, len, r, curl, psi = 0) => { const a = Array.isArray(curl) ? curl : [0.22 * curl, 0.74 * curl, 1.2 * curl], l = [len * 0.44, len * 0.31, len * 0.25], cp = Math.cos(psi), sp = Math.sin(psi);
         const dir = th => [-Math.sin(th), Math.cos(th) * cp, -Math.cos(th) * sp], up = th => [Math.cos(th), Math.sin(th) * cp, -Math.sin(th) * sp], across = [0, sp, cp], step = (c, th, d) => { const q = dir(th); return [c[0] + q[0] * d, c[1] + q[1] * d, c[2] + q[2] * d]; };
         const ringAt = (c, th, k) => { const q = up(th); return RING.map(([z, u]) => add(c[0] + q[0] * u * r * k * 0.92 + across[0] * z * r * k, c[1] + q[1] * u * r * k * 0.92 + across[1] * z * r * k, c[2] + q[2] * u * r * k * 0.92 + across[2] * z * r * k)); };
         const c1 = step(c0, a[0], l[0]), c2 = step(c1, a[1], l[1]), seq = [[step(c0, a[0], l[0] * 0.5), a[0], 1], [c1, (a[0] + a[1]) / 2, 0.97], [c2, (a[1] + a[2]) / 2, 0.9], [step(c2, a[2], l[2] - r * 0.62), a[2], 0.82], [step(c2, a[2], l[2] - r * 0.14), a[2], 0.48]];
         let prev = base, pc = c0; for (const [c, th, k] of seq) { const ring = ringAt(c, th, k), ref = [(pc[0] + c[0]) / 2, (pc[1] + c[1]) / 2, (pc[2] + c[2]) / 2]; for (let n = 0; n < 8; n++) { const n2 = (n + 1) % 8; quad(prev[n], prev[n2], ring[n2], ring[n], ref); } prev = ring; pc = c; }
         const tip = step(c2, a[2], l[2]), ti = add(tip[0], tip[1], tip[2]); for (let n = 0; n < 8; n++) tri(prev[n], prev[(n + 1) % 8], ti, pc); return ringAt; };
-      for (let f = 0; f < 4; f++) grow([web[f], K.top[3 * f], K.top[3 * f + 1], K.top[3 * f + 2], web[f + 1], K.bot[3 * f + 2], K.bot[3 * f + 1], K.bot[3 * f]], [0, FY[f], FZ[f]], FL[f], FR[f], FC[f]);
+      for (let f = 0; f < 4; f++) grow([web[f], K.top[3 * f], K.top[3 * f + 1], K.top[3 * f + 2], web[f + 1], K.bot[3 * f + 2], K.bot[3 * f + 1], K.bot[3 * f]], [0, FY[f], FZ[f]], FL[f], FR[f], bend ? bend.map(q => q * (0.97 + 0.03 * f)) : FC[f]);
       // the thumb grows from the forefinger side of the palm, low down. Its root lies inside the palm and takes the palm's own facing, so it rises out of the hand without an edge
-      const TC = [-0.003, 0.01, -0.024], TR = 0.0146, tb = RING.map(([z, u]) => add(TC[0] + u * TR * 0.92, TC[1] + z * TR * Math.sin(0.6), TC[2] + z * TR * Math.cos(0.6))), thumbRoot = new Set(tb); grow(tb, TC, 0.07, TR, 0.4, 0.6);
+      const TC = [-0.003, 0.01, -0.024], TR = 0.0146, tb = RING.map(([z, u]) => add(TC[0] + u * TR * 0.92, TC[1] + z * TR * Math.sin(0.6), TC[2] + z * TR * Math.cos(0.6))), thumbRoot = new Set(tb); grow(tb, TC, 0.07, TR, tCurl, tPsi); return { V, T, thumbRoot }; };
+      const { V, T, thumbRoot } = shapeHand(null, 0.4, 0.6), VG = shapeHand(GRIP_BEND, GRIP_THUMB[0], GRIP_THUMB[1]).V, gripAt = []; grips.push({ name: m ? 'gripR' : 'gripL', hd, ps, V, VG, at: gripAt });
       const HS = 1.12, W = V.map(([u, y, z]) => at(hd, -ps * u * HS, y * HS, z * HS)),   /* HS: the hand's size against the body. The figure is heavy-set, with broad cuffs, and a true-to-life hand looked small on him (Troy) */
        N = V.map(() => new THREE.Vector3()), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), cen = new THREE.Vector3();
       for (const t of T) { const [a, b, c, ref] = t; e1.subVectors(W[b], W[a]); e2.subVectors(W[c], W[a]); fn.crossVectors(e1, e2); cen.copy(W[a]).add(W[b]).add(W[c]).multiplyScalar(1 / 3).sub(at(hd, -ps * ref[0] * HS, ref[1] * HS, ref[2] * HS)); if (fn.dot(cen) < 0) { t[1] = c; t[2] = b; fn.negate(); } N[a].add(fn); N[b].add(fn); N[c].add(fn); }   // every face turned outward; each point's facing is the sum of the faces round it, so the skin shades as one surface
       N.forEach((n, k) => { if (thumbRoot.has(k)) { const [u, , z] = V[k]; n.copy(hd.X).multiplyScalar(-ps * u / (0.0225 * 0.0225)).addScaledVector(hd.Z, z / (0.039 * 0.039)); } n.normalize(); });
-      for (const [a, b, c] of T) for (const k of [a, b, c]) { const q = W[k], n = N[k]; pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uvs.push((R[0] + 0.5 * R[2]) / AT, 1 - (R[1] + clamp((V[k][1] + 0.024) / 0.19, 0.03, 0.97) * R[3]) / AT); si.push(hd.bone, hd.bone, 0, 0); sw.push(1, 0, 0, 0); } }
+      for (const [a, b, c] of T) for (const k of [a, b, c]) { const q = W[k], n = N[k]; gripAt.push([pos.length, k]); pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uvs.push((R[0] + 0.5 * R[2]) / AT, 1 - (R[1] + clamp((V[k][1] + 0.024) / 0.19, 0.03, 0.97) * R[3]) / AT); si.push(hd.bone, hd.bone, 0, 0); sw.push(1, 0, 0, 0); } }
   }
   // legs: hip to the bloused cuff in one piece, bending at the knee; heavy jump boots
   for (const s of ['Left', 'Right']) {
@@ -440,6 +456,7 @@ function buildTrooper(gltf) {
   }
   // how each point of the head and nose moves for each way the face can be cut, measured on the head itself (x across, y up, z back; the face looks down -z)
   const mph = MORPHS.map(() => new Float32Array(pos.length));
+  { const d = new THREE.Vector3(), HS = 1.12; for (const G of grips) { const q = MORPHS.indexOf(G.name); for (const [pi, k] of G.at) { const a = G.V[k], b = G.VG[k]; d.set(0, 0, 0).addScaledVector(G.hd.X, -G.ps * (b[0] - a[0]) * HS * U).addScaledVector(G.hd.Y, (b[1] - a[1]) * HS * U).addScaledVector(G.hd.Z, (b[2] - a[2]) * HS * U); mph[q][pi] = d.x; mph[q][pi + 1] = d.y; mph[q][pi + 2] = d.z; } } }   // the closed hand, as what each point of the open one moves
   if (PAINTED)
   { const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), sm = (a, b, x) => clamp((x - a) / (b - a), 0, 1), d = new THREE.Vector3(), put = (k, i, dx, dy, dz) => { d.set(0, 0, 0).addScaledVector(head.X, dx * U * 0.9).addScaledVector(head.Y, dy * U * 0.9).addScaledVector(head.Z, dz * U * 0.9); mph[k][i] += d.x; mph[k][i + 1] += d.y; mph[k][i + 2] += d.z; };
     for (let i = h0; i < n1; i += 3) { d.set(pos[i], pos[i + 1], pos[i + 2]).sub(head.o); const lx = d.dot(head.X) / U / 0.9, ly = d.dot(head.Y) / U / 0.9, lz = d.dot(head.Z) / U / 0.9, front = sm(0.03, -0.05, lz), side = Math.min(1, Math.abs(lx) / 0.08), sg = Math.sign(lx), rl = Math.hypot(lx, lz) || 1;
@@ -467,7 +484,7 @@ function buildTrooper(gltf) {
   for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(inv); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; v.set(nor[i], nor[i + 1], nor[i + 2]).applyMatrix3(nm).normalize(); nor[i] = v.x; nor[i + 1] = v.y; nor[i + 2] = v.z; }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   { const m3 = new THREE.Matrix3().setFromMatrix4(inv); for (const a of mph) for (let i = 0; i < a.length; i += 3) if (a[i] || a[i + 1] || a[i + 2]) { v.set(a[i], a[i + 1], a[i + 2]).applyMatrix3(m3); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } g.morphAttributes.position = mph.map(a => new THREE.Float32BufferAttribute(a, 3)); g.morphTargetsRelative = true; }
-  const mat = trooperMat(tex);
+  const mat = trooperMat(tex, sheet0);
 
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;
   }
@@ -507,6 +524,6 @@ function buildTrooper(gltf) {
       for (const tr of C.TPose.tracks) { const quat = tr.name.endsWith('.quaternion'), n = quat ? 4 : 3, v = Array.from(tr.values.slice(0, n));
         tracks.push(quat ? new THREE.QuaternionKeyframeTrack(tr.name, T, mine[tr.name] || [...v, ...v, ...v]) : new THREE.VectorKeyframeTrack(tr.name, [0], v)); }
       C.Stand = new THREE.AnimationClip('Stand', 4.6, tracks); sk.pose(); src.updateMatrixWorld(true); } }
-  stats.trooperTris = pos.length / 9; trooperSkin = tex;
+  stats.trooperTris = pos.length / 9; trooperSkin = tex; trooperSheet = sheet0;
 }
 

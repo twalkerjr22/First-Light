@@ -41,8 +41,8 @@ function buildMess() {   // the company mess hall, after the one building of the
 function messFit(b) {   // everything inside stands on the hall's raised floor
   const { x, z } = MESS, h = MESS.hall, F = b.fy, TIN = 0xb8b4a8, IRON = 0x2b2a28, P = (g, c, px, py, pz, ...r) => put(g, c, px, py + F, pz, ...r), Bm = (ax, ay, az, ex, ey, ez, ...r) => beam(ax, ay + F, az, ex, ey + F, ez, ...r);
   for (const tx of MESS.tables) {   // trestle tables and benches, laid for a platoon
-    const tl = MESS.tl, tc = MESS.tz; P(cbox(0.82, 0.06, tl, 0.015), C.wood, tx, 0.76, tc, 0, { lo: 0.95, hi: 1.1 }); for (const tz of [-2.5, 0, 2.5]) { P(bx(0.7, 0.06, 0.07), C.wallD, tx, 0.7, tc + tz); for (const sd of [-1, 1]) P(bx(0.07, 0.74, 0.07), C.wallD, tx + sd * 0.3, 0.37, tc + tz, 0, { rz: sd * 0.14 }); }
-    for (const sd of [-1, 1]) { P(cbox(0.27, 0.05, tl, 0.012), C.wood, tx + sd * 0.72, 0.45, tc, 0, { lo: 0.95, hi: 1.08 }); for (const tz of [-2.6, -0.87, 0.87, 2.6]) P(bx(0.22, 0.43, 0.06), C.wallD, tx + sd * 0.72, 0.215, tc + tz); }
+    const tl = MESS.tl, tc = MESS.tz; P(cbox(0.82, 0.06, tl, 0.015), C.wood, tx, 0.76, tc, 0, { lo: 0.95, hi: 1.1 }); for (const tz of [-2.5, 0, 2.5]) { P(bx(0.7, 0.06, 0.07), C.wallD, tx, 0.7, tc + tz, 0, { tex: 'wood' }); for (const sd of [-1, 1]) P(bx(0.07, 0.74, 0.07), C.wallD, tx + sd * 0.3, 0.37, tc + tz, 0, { rz: sd * 0.14, tex: 'wood' }); }
+    for (const sd of [-1, 1]) { P(cbox(0.27, 0.05, tl, 0.012), C.wood, tx + sd * 0.72, 0.45, tc, 0, { lo: 0.95, hi: 1.08 }); for (const tz of [-2.6, -0.87, 0.87, 2.6]) P(bx(0.22, 0.43, 0.06), C.wallD, tx + sd * 0.72, 0.215, tc + tz, 0, { tex: 'wood' }); }
     for (let j = 0; j < MESS.rows; j++) for (const sd of [-1, 1]) { const pz = MESS.seat0 + j * MESS.pitch, px = tx + sd * 0.2; P(cyl(0.11, 0.09, 0.02, 9), TIN, px, 0.8, pz, 0, { lo: 0.85, hi: 1.15 }); P(cyl(0.036, 0.032, 0.075, 7), TIN, px + sd * 0.02, 0.83, pz + 0.19, 0, { lo: 0.8, hi: 1.2 }); }
     P(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, tc + 1.42, 0, { lo: 0.8, hi: 1.2 }); P(cyl(0.07, 0.085, 0.2, 8), TIN, tx, 0.89, tc - 1.42, 0, { lo: 0.8, hi: 1.2 });
     addBox(tx - 0.86, tx + 0.86, tc - tl / 2, tc + tl / 2); }

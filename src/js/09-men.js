@@ -105,7 +105,7 @@ function setFace(m, F) {   // paint this man's own skin sheet and hang it on him
   m.skinMat = trooperMat(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
-  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { inf[n] = sh[k] || 0; });   // the cut of his face
+  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
   if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && HEAD_STYLE !== 'painted' && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
@@ -122,7 +122,7 @@ const PLATOON_MORE = [
 ];
 const KNOWN = 12;   // how many of the platoon are the known men; they keep the places they always had in every scene
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
-function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
+function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = trooperSheet; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; sheet = pt.cv; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex, sheet); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -204,6 +204,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
       point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
       point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
     point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34);
+    m.gripL = pc ? 0.55 : 0.8 * smooth(0, 0.25, drink); m.gripR = pc ? 0.55 : 0.75 * smooth(0, 0.2, bite);
     if (m.over && m.sitK < 0.62) for (const [S, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.12, -0.18, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, -0.2); } } }   /* over the bench: the knee comes up high and across, first one leg, then the other */
   POSE_W = 1;
 }
@@ -238,6 +239,7 @@ function recSit(m) {
         rcP.set(-cy * s * 0.75, -0.6, sy * s * 0.75); reach(B[Sd + 'Arm'], B[Sd + 'ForeArm'], hd, rcT, rcP);
         const fg = B[Sd + 'HandMiddle1'] || B[Sd + 'HandIndex1']; if (fg && up < 0.6) { const kw = POSE_W; POSE_W = kw * (1 - up / 0.6); rcV.set(sy * 0.94 + cy * s * 0.3, -0.14, cy * 0.94 - sy * s * 0.3).normalize(); pointW(hd, fg, rcV); POSE_W = kw; } } } }   /* the hand lies along the board, fingers toward the plate, not sticking up */
   POSE_W = table && !pc ? clamp(bite * 2.5, 0, 1) * smooth(0.8, 1, S.p) * (1 - S.sw) : 0; if (POSE_W > 0.01) point(m, B.Neck, B.Head, 0, 1, 0.1 + bite * 0.34);   // he leans to his plate with each bite
+  { const cup = S.a === 'sitDrink' && B.RightHand ? S.sw * smooth(S.gy + 0.86, S.gy + 1.0, B.RightHand.matrixWorld.elements[13]) : 0, in0 = smooth(0.8, 1, S.p); m.gripL = pc ? 0.55 * in0 : 0; m.gripR = (pc ? 0.55 : !table ? 0 : Math.max(0.8 * cup, 0.75 * smooth(0, 0.2, bite) * (1 - S.sw))) * in0; }   // cards are held in both hands; at the mess the right hand closes on the fork as it comes up, or round the cup in a drink
   POSE_W = 1;
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
@@ -364,6 +366,9 @@ function updateMen(dt) {
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
     if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
+      let gl = 0, gr = 0; if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3;
+      const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
