@@ -129,7 +129,7 @@ button.sm{font-size:13px;padding:8px 12px 6px}
 #mKeys{right:16px;width:min(380px,50vw);font-size:10.5px;padding:9px 12px}#mKeyList{gap:0 12px}
 #hint{left:calc(50% - 16px);bottom:8px;max-width:258px;font-size:11px;padding:5px 9px 4px 8px}#hint b{font-size:10px;padding:0 4px}}
 @media (orientation:portrait){#mBoard{width:100%;border-right:0}#mOrders,#mKeys{display:none}#hint{max-width:86vw;bottom:344px}}
-#lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
+#lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookfps{align-self:center;font:11px 'Courier Prime',monospace;color:var(--ink);background:rgba(14,15,11,.55);padding:5px 8px;border-radius:2px;letter-spacing:.02em}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
 @media (orientation:portrait){#lookbar{top:178px}}
 @media (orientation:landscape) and (max-height:560px){#lookbar{top:6px;gap:3px}#lookbar button{font-size:9px;padding:5px 5px;letter-spacing:.06em}}   /* on a phone held sideways the buttons sit between the objective and the Menu button, touching neither */
 
@@ -4653,6 +4653,19 @@ function faceQuad(cx, cy, cz, yaw, w, h) {   // the corners of an upright board 
 function nightPane(cx, cy, cz, yaw, w, h, k = 1) {   // a lit window, seen from outside
   const c = tint(WARM, k); glowQuad(NIGHT.panes, faceQuad(cx, cy, cz, yaw, w, h), [tint(c, 0.8), tint(c, 0.8), tint(c, 1.3), tint(c, 1.3)], UV0);
 }
+// Glass in the hut windows (Troy, 22 Dec: from a distance, moving, "the windows at the barracks" shimmer and flicker). An open window showed, in a few dots of the screen, its own thin bars, the
+// bunks inside, the far wall's window and the trees beyond that, all sliding past one another with every step. A pane now stands in each window: close to, it is glass you see through, faintly
+// dark; from far off it closes over to a dark pane with the bars painted on it, and a painted picture is smoothed by the graphics chip at any distance where thin modelled bars are not.
+const GLASS = { pos: [], uv: [] };
+function glassPane(cx, cy, cz, yaw, w, h) { const P = faceQuad(cx, cy, cz, yaw, w, h), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { GLASS.pos.push(P[i][0], P[i][1], P[i][2]); GLASS.uv.push(U[i][0], U[i][1]); } }
+function buildGlass() {
+  if (!GLASS.pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(GLASS.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(GLASS.uv, 2)); g.computeVertexNormals();
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#1d282e'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#cfc6aa'; x.fillRect(30, 0, 4, 64); x.fillRect(0, 30.5, 64, 3.4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { sh.uniforms.uDark = NIGHT.uDark; sh.fragmentShader = 'uniform float uDark;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float gd = length(vViewPosition); diffuseColor.rgb = mix(vec3(0.014, 0.022, 0.028), diffuseColor.rgb, smoothstep(13.0, 28.0, gd)); diffuseColor.a = mix(0.14, 0.95, smoothstep(7.0, 26.0, gd)) * (1.0 - 0.8 * uDark);   /* after dark the glass clears, so a lit window still shows its light */'); };
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 1; mesh.frustumCulled = false; scene.add(mesh); GLASS.mesh = mesh;
+}
 function nightPool(cx, cz, rx, rz, k = 1, y = 0.035) {   // lamplight lying on the ground: a soft round patch, brightest in the middle
   const P = [[-rx, -rz], [-rx, rz], [rx, rz], [rx, -rz]].map(([dx, dz]) => { const [wx, wz] = xfP(cx + dx, cz + dz); return [wx, y, wz]; }), c = tint(WARM, k);
   glowQuad(NIGHT.pools, P, [c, c, c, c], UVQ, 1);
@@ -4842,7 +4855,7 @@ function hutDress(b) {   // what stands round a hut's door, and the light in its
   const { x, z, L, W, T, s, door, wins, ED, o } = b, grp = o.night || 0, own = !o.fit, key = Math.round(x * 3 + z * 7 + (XF ? 5 : 0));
   nightCtx(grp, grp === 0 ? hash(key, 11) * 0.9 : hash(key, 5) * 0.3);
   // light in the windows, and a little of it lying on the ground outside
-  for (const sd of [-1, 1]) for (const w of wins(sd)) { const wz = z + sd * (W / 2 - T / 2), k = 0.72 + 0.4 * hash(w.cx * 10 | 0, key + sd); nightPane(w.cx, 2.075, wz, sd > 0 ? 0 : Math.PI, 1.05, 1.15, k); nightPool(w.cx, wz + sd * 1.55, 0.95, 1.5, 0.2 * k); }
+  for (const sd of [-1, 1]) for (const w of wins(sd)) { const wz = z + sd * (W / 2 - T / 2), k = 0.72 + 0.4 * hash(w.cx * 10 | 0, key + sd); nightPane(w.cx, 2.075, wz, sd > 0 ? 0 : Math.PI, 1.05, 1.15, k); glassPane(w.cx, 2.075, wz + sd * 0.05, sd > 0 ? 0 : Math.PI, 1.07, 1.17); nightPool(w.cx, wz + sd * 1.55, 0.95, 1.5, 0.2 * k); }
   // the lamp over the door
   if (ED) { const gx = x - L / 2, lp = gooseneck(gx, 3.0, z, -1, 0, 0.5); outdoorLamp(lp[0], lp[1], lp[2], { pool: [gx - 1.25, z], r: 2.3, r2: 2.7, moths: o.fit ? 4 : 2 }); }
   else { const zf = z + s * W / 2, lp = gooseneck(door, 3.0, zf, 0, s, 0.5); outdoorLamp(lp[0], lp[1], lp[2], { pool: [door, zf + s * 1.25], r: 2.6, r2: 2.2 }); }
@@ -4920,6 +4933,7 @@ function campDress() {   // the rest of the Army's clutter, placed by hand. Call
 }
 function touchBuild() {   // once the camp is up: turn what was collected into the few drawings that show it
   nightCtx(0, 0.35); for (const e of SKY.lamps) if (!NIGHT.known.has(e)) { NIGHT.known.add(e); nightHalo(e[0], e[1] + 0.05, e[2], 1.0); }   // lanterns that others put out (the card tables) glow too
+  buildGlass();
   NIGHT.paneMesh = glowMesh(NIGHT.panes, { side: THREE.FrontSide }); NIGHT.poolMesh = glowMesh(NIGHT.pools, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   buildGlints(); buildButterflies(); buildWashing(); buildSigns(); setTimeout(contactShade, 0);
 }
@@ -4987,7 +5001,7 @@ const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Notices', lookNotice]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Notices', lookNotice]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); });
@@ -4996,6 +5010,7 @@ function lookStep(dt) {   // the first tent's lantern and the glow of its canvas
   LT.lamp.intensity = 0; LT.bulb.visible = k > 0.05; LT.glow.material.opacity = lerp(LT.glow.material.opacity, inside ? 0 : k * 0.42, 1 - Math.exp(-dt * 8));
   LT.bar.classList.toggle('hidden', mode !== 'play');
   if ((LT.barT = (LT.barT || 0) + dt) > 0.5) { LT.barT = 0; lookBarPos(); }
+  { const now = performance.now(); LT.fN = (LT.fN || 0) + 1; if (!LT.fT0) LT.fT0 = now; if (now - LT.fT0 >= 600) { const v = LT.fN * 1000 / (now - LT.fT0); LT.fN = 0; LT.fT0 = now; LT.fps.textContent = Math.round(v) + ' fps \u00B7 ' + (LOW ? 'phone quality' : 'high quality'); } }
 }
 const glide = { x: 0, z: 0, yaw: 0, k: 0, seat: null, lx: null, lz: 0, lyaw: 0 };   // the player's view easing on to a seat and off it
 // ---------- camp life that runs whether or not you are playing: trucks, smoke, birds, the targets ----------
