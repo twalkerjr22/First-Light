@@ -6,10 +6,9 @@ const EYE = { max: 28, near: 9.5, n: 0 };
 const eyeLids = (() => {
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 }), EYE.max * 2); m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(EYE.max * 6), 3); scene.add(m); return m;
 })();
-function eyeFrames(L) {   // where this man's painted eyes sit on his head, from the same numbers his face was painted with
-  const F = L.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, a = eg / 256 * Math.PI * 2, W = 0.1, D = 0.117, hw = ew / 256 * Math.PI * 2 * 0.108 + 0.004, hh = eh / 224 * 0.29 + 0.0035;
-  return [-1, 1].map(sd => { const x = sd * Math.sin(a) * W, z = -Math.cos(a) * D, yaw = Math.atan2(x / (W * W), -z / (D * D));   // the surface turns away from straight ahead by this much at the eye
-    return new THREE.Matrix4().makeRotationY(Math.PI - yaw).setPosition(x + Math.sin(yaw) * 0.0015, 0.1385, z - Math.cos(yaw) * 0.0015).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0045)); });
+function eyeFrames(L, inf) {   // where this man's eyes sit on his carved head, from the same numbers his face was painted with
+  const F = L.face || {}, gap = clamp(((F.eyeGap ?? 27) - 27) / 3, -1, 1), hw = 0.0129 * clamp(F.eyeW ?? 11, 9.6, 12.6) / 11 + 0.0022, hh = 0.0056 * clamp(F.eyeH ?? 6, 3.8, 5.8) / 6 * 2.05 + 0.0018, E = HEAD_EYE;
+  return [-1, 1].map(sd => new THREE.Matrix4().makeRotationY(Math.PI + sd * E.yaw).setPosition(sd * (E.x + 0.0022 * gap), E.y + hh * 0.18, E.z - 0.0012).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0042)));
 }
 const hP = new THREE.Vector3(), hF = new THREE.Vector3(), hT = new THREE.Vector3(), hA = new THREE.Vector3(), hQ = new THREE.Quaternion(), hW = new THREE.Quaternion(), hPq = new THREE.Quaternion(), eW = new THREE.Matrix4(), eB = new THREE.Matrix4(), eC = new THREE.Color(), eS = new THREE.Color(0x3a1408);
 function faceBone(bone, head, k, limit) {   // swing a bone so the face comes round toward the camera: a share k of the way, never past `limit` radians

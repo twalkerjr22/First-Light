@@ -59,7 +59,7 @@ function manFace(L, i) {   // the face of the i-th man made, in look L: what to 
   const F = { eyeGap: rng(25, 29.6), eyeW: rng(9.8, 12.6), eyeH: rng(4.6, 7), lid: 0, eyeTilt: rng(-1.6, 1.6), brow: rng(4.6, 8.8), browTilt: rng(-2, 3.6), arch: rng(-1, 1.8), nose: rng(0.88, 1.22), mouth: rng(18, 24), lipT: rng(2.9, 4.2), smile: rng(-1.4, 1.4), blush: rng(0.05, 0.26), jaw: rng(0, 0.6), cheek: rng(-0.5, 0.5), ear: rng(0.9, 1.12) };
   const O = { eye: (dark ? EYES_DARK : EYES)[(r() * (dark ? EYES_DARK : EYES).length) | 0], stubble: r() < 0.22, moustache: false, freckles: false }, age = r(); if (age > 0.86) { F.old = true; F.bags = r() < 0.6; F.crow = r() < 0.5; } else if (age > 0.66) F.bags = r() < 0.35;
   dealMark(MARKS[(i * 7 + 3) % MARKS.length], F, O, r); if (r() < 0.4) dealMark(MARKS[(r() * MARKS.length) | 0], F, O, r);
-  const g3 = k => clamp(((r() + r() + r()) / 1.5 - 1) * 1.5 * (k || 1), -1.3, 1.3), sh = { jaw: g3(), chin: g3(), jut: g3(0.7), cheek: g3(), brow: g3(0.8), cheekbone: g3(), nose: g3(), noseLong: g3(), noseWide: g3(0.55), bridge: g3() };   // the cut of his face: so much of each, either way
+  const g3 = k => clamp(((r() + r() + r()) / 1.5 - 1) * 1.5 * (k || 1), -1.3, 1.3), sh = { jaw: g3(), chin: g3(), jut: g3(0.7), cheek: g3(), brow: g3(0.8), cheekbone: g3(), nose: g3(), noseLong: g3(), noseWide: g3(0.55), bridge: g3(), skull: g3(0.8) };   // the cut of his face: so much of each, either way
   if (F.cheek <= -1) { sh.cheek = -1.2; sh.cheekbone = 0.9; } else if (F.cheek >= 1) sh.cheek = 1.2; if (F.brow > 9.5) sh.brow = 1.2; if (F.crook) { sh.bridge = 1.2; sh.noseWide = 0.4; } if (F.jaw >= 0.9) sh.jaw = Math.max(sh.jaw, 0.8);   // the paint and the shape agree
   return { face: F, o: O, shape: sh, head: [rng(0.93, 1.08), rng(0.95, 1.07), rng(0.95, 1.07)], tall: rng(0.95, 1.05) };
 }
@@ -82,11 +82,24 @@ const FACES = {
   'Pvt. Avery': { o: { eye: '#5a7a4a' }, face: { eyeGap: 27.5, eyeW: 12.8, eyeH: 7.2, eyeTilt: -0.6, brow: 4.4, browTilt: -2, arch: 2.2, mouth: 19, lipT: 3.9, lowLip: true, smile: -0.8, nose: 0.86, blush: 0.32, cheek: 1, jaw: 0, ear: 1.14 }, shape: { jaw: -0.9, chin: -0.9, jut: -0.5, cheek: 1.2, brow: -1, nose: -1.1, noseWide: 0.1, bridge: -0.9 }, head: [0.99, 0.97, 0.98] },
   'T/5 Pruitt': { o: { eye: '#6b5a3a' }, face: { brow: 6.2, browTilt: -2.2, arch: 1.6, eyeGap: 27.4, eyeW: 11.8, eyeH: 6, eyeTilt: -1.8, bags: true, mouth: 21, lipT: 3.6, smile: -0.6, cheek: 0.3, jaw: 0.3, crow: true, nose: 1.1 }, shape: { jaw: 0.1, chin: 0.1, cheek: 0.5, brow: -0.3, nose: 0.5, noseLong: -0.2, noseWide: 0.1, bridge: -0.2 }, head: [1.01, 1.02, 1] },
 };
+// Round wire spectacles, made once and worn by whoever has them: two rims, a bridge over the nose and arms back to the ears, set out on the head in metres.
+let specsGeo = null; const specsMat = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.45, metalness: 0.6 }), lensMat = new THREE.MeshStandardMaterial({ color: 0xdfe8ee, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false });
+const mergeGeo = list => { const g2 = new THREE.BufferGeometry(), pos = [], nor = []; for (const q of list) { pos.push(...q.attributes.position.array); nor.push(...q.attributes.normal.array); } g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g2; };
+function spectacles() {
+  if (!specsGeo) { const E = HEAD_EYE, z = E.z - 0.0125, y = E.y + 0.0015, R = 0.0168, parts = [], lens = [];
+    for (const s of [-1, 1]) { parts.push(new THREE.TorusGeometry(R, 0.0011, 5, 22).translate(s * (E.x + 0.001), y, z)); lens.push(new THREE.CircleGeometry(R, 18).rotateY(Math.PI).translate(s * (E.x + 0.001), y, z));
+      const a = new THREE.Vector3(s * (E.x + 0.001 + R), y + 0.003, z), b = new THREE.Vector3(s * 0.0745, HEAD.ear[1] - 0.004, 0.012), arm = new THREE.CylinderGeometry(0.0009, 0.0009, a.distanceTo(b), 4).rotateX(Math.PI / 2); arm.lookAt(b.clone().sub(a)); arm.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); parts.push(arm); }
+    parts.push(new THREE.TorusGeometry(0.0062, 0.001, 4, 10, Math.PI).translate(0, y + 0.0015, z - 0.0005));
+    specsGeo = [mergeGeo(parts.map(g2 => g2.toNonIndexed())), mergeGeo(lens.map(g2 => g2.toNonIndexed()))]; }
+  const o = new THREE.Group(), f = new THREE.Mesh(specsGeo[0], specsMat), l = new THREE.Mesh(specsGeo[1], lensMat); o.add(f, l); o.matrixAutoUpdate = false; o.matrix.copy(trooper.headM); return o;
+}
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
   const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
   m.skinMat = trooperMat(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
-  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { inf[n] = (F.shape && F.shape[k]) || 0; });   // the cut of his face
+  const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) };   // what the paint says of his ears, eyes and lips, the carving says too
+  const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { inf[n] = sh[k] || 0; });   // the cut of his face
+  if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
 // Mercer's platoon at its real size: 35 men in a headquarters, two rifle squads of twelve and a 60 mm mortar squad of six (the February 1942 table for a parachute rifle platoon).
