@@ -44,7 +44,8 @@ const sfx = {
 // at first light; crickets and katydids after dark, an owl, a whip-poor-will, a train a long way off. Near things are heard near them: the halyard
 // tapping the flagpole, the cooks' pots at the mess hall. Indoors the outdoors is muffled.
 // NOBODY HAS HEARD THESE YET: they were written without ears. Every level is in this one table so they can be set by ear; 0 switches a sound off.
-// Measured at the output with the music off (21 Dec): the bed by day about -46 dBFS, the dawn chorus and the night some 6 to 10 dB above that; for scale, the chime is about -39 and the whistle -34.
+// Measured at the output with the music off and no truck near (21 Dec, average level): the bed by day and by night about -46 to -48 dBFS, at the flagpole about -42,
+// inside a hut about -54. For scale, measured the same way: the chime about -39, the whistle -34, a truck passing close about -30. So the bed sits under everything the game already had.
 const AMB = {
   all: 1,            // everything below, together
   indoors: 0.5,      // how much of the outdoors comes through a hut's walls
