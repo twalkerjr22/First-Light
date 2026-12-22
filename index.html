@@ -2260,9 +2260,53 @@ function point(m, bone, child, r, u, f) {
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
 const SIT_DROP = -0.43, SIT_DOWN = 0.8, SIT_UP = 0.65, BENCH_DOWN = 1.6, BENCH_UP = 1.35;   /* a bench takes longer: one leg over, then the other, then down */
 const sitEase = m => smooth(m.over ? 0.5 : 0, 1, m.sitK);   // how far he is down on the seat; at a bench the first half goes on getting over it   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
+// ---------- each man moves his own way ----------
+// A face of his own is not enough if every man stands, walks and looks about like every other (Troy: "The walking. The blinking. The hands. All the same.").
+// Each man has a manner: how he stands when nobody is drilling him, how much he swings his arms and turns his shoulders when he walks, how he carries his back and his head.
+// The named men's are set to suit them; everyone else is dealt one from his number in the roll, so he is the same man every day.
+const STANCES = ['easy', 'easy', 'easy', 'hips', 'hips', 'folded', 'folded', 'belt', 'belt', 'behind', 'onehip'];
+const MANNERS = {
+  'Capt. Rourke': { stance: 'behind', lean: -0.03, swing: 0.7, twist: 0.8, chin: -0.05 }, 'Sgt. Hale': { stance: 'hips', lean: 0.04, swing: 0.9, twist: 1.15, chin: 0.02 }, 'S/Sgt. Tolliver': { stance: 'folded', lean: 0.02, swing: 0.8, twist: 0.9 }, 'Cpl. Baines': { stance: 'hips', lean: 0, swing: 1.1, twist: 1 },
+  'Sgt. Whitlock': { stance: 'behind', lean: -0.01, swing: 0.75, twist: 0.85, chin: -0.02 }, 'Cpl. Dunne': { stance: 'behind', lean: -0.04, swing: 0.55, twist: 0.6, chin: -0.06 }, 'Pfc. Marchetti': { stance: 'belt', lean: 0.02, swing: 0.9, twist: 0.95 }, 'Pvt. Hollis': { stance: 'easy', lean: 0.07, swing: 0.7, twist: 0.8, chin: 0.09, slouch: 0.1 },
+  'Pvt. Brennan': { stance: 'hips', lean: 0, swing: 1.35, twist: 1.25, chin: -0.04, tilt: 0.04 }, 'Pvt. Oyler': { stance: 'folded', lean: 0.08, swing: 0.8, twist: 0.9, chin: 0.05, slouch: 0.12 }, 'Pvt. Lindqvist': { stance: 'hips', lean: -0.04, swing: 1.25, twist: 1.1, chin: -0.07 }, 'Pvt. Castellano': { stance: 'onehip', lean: 0.04, swing: 0.85, twist: 0.85, tilt: -0.05, chin: 0.03 },
+  'Pvt. Rudd': { stance: 'folded', lean: 0.06, swing: 1.1, twist: 1.35, chin: 0.02 }, 'Pfc. Novak': { stance: 'belt', lean: 0.01, swing: 1.05, twist: 1.1, tilt: 0.05 }, 'Pvt. Avery': { stance: 'easy', lean: -0.02, swing: 1.4, twist: 1.15, chin: -0.08 }, 'T/5 Pruitt': { stance: 'belt', lean: 0.03, swing: 0.9, twist: 0.9, chin: 0.02 },
+};
+function mannerOf(m) {   // dealt once, from his number
+  if (m.man) return m.man; const r = k => hash(m.i * 7 + k, 311 + k * 17), named = MANNERS[m.name] || {};
+  return m.man = { stance: STANCES[r(1) * STANCES.length | 0], side: r(2) < 0.5 ? -1 : 1, lean: -0.04 + r(3) * 0.13, swing: 0.6 + r(4) * 0.75, twist: 0.65 + r(5) * 0.7, chin: -0.07 + r(6) * 0.15, tilt: (r(7) - 0.5) * 0.09, slouch: r(8) < 0.3 ? r(9) * 0.12 : 0, ...named }; }
+const GAIT_BONES = [['LeftArm', 'swing'], ['RightArm', 'swing'], ['LeftForeArm', 'swing'], ['RightForeArm', 'swing'], ['Spine', 'twist'], ['Spine1', 'twist'], ['Spine2', 'twist']], gaitMeans = {}, gq = new THREE.Quaternion();
+function gaitMean(clip, bone) {   // where a bone sits on average through the walk or the run: his swing is how far from there the animation is allowed to carry it
+  const key = clip + bone; if (key in gaitMeans) return gaitMeans[key]; const t = trooper.clips[clip].tracks.find(q => q.name.replace(/^mixamorig:?/, '') === bone + '.quaternion'); if (!t) return gaitMeans[key] = null;
+  const v = t.values, a = [0, 0, 0, 0]; for (let i = 0; i < v.length; i += 4) { const sg = v[0] * v[i] + v[1] * v[i + 1] + v[2] * v[i + 2] + v[3] * v[i + 3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) a[k] += v[i + k] * sg; }
+  return gaitMeans[key] = new THREE.Quaternion(a[0], a[1], a[2], a[3]).normalize(); }
+function gait(m, clip) {   // straight after the animation has set his bones for this frame: more swing or less, and the way he carries himself
+  const G = mannerOf(m), B = m.B; for (const [bn, k] of GAIT_BONES) { const b = B[bn], mean = b && gaitMean(clip, bn); if (mean) { gq.copy(mean).slerp(b.quaternion, G[k]); b.quaternion.copy(gq); } }
+  carriage(m, G, 1); }
+function carriage(m, G, k) { const B = m.B; if (B.Spine) B.Spine.rotateX((G.lean + G.slouch * 0.5) * k); if (B.Spine2) B.Spine2.rotateX(G.slouch * k); if (B.Neck) B.Neck.rotateX((G.chin - G.lean * 0.5) * k); if (B.Head) B.Head.rotateZ(G.tilt * k); }
+const STANCE_POSE = {   // where the upper arm and the forearm point, for the left (s = -1) and right (s = 1): to his right, up, ahead
+  hips: s => [[s * 0.7, -0.7, -0.28], [-s * 0.6, -0.72, 0.34]],
+  folded: s => [[s * 0.3, -0.92, 0.24], [-s * 0.93, s < 0 ? 0.2 : 0.06, 0.36]],
+  belt: s => [[s * 0.42, -0.88, 0.02], [-s * 0.5, -0.42, 0.72]],
+  behind: s => [[s * 0.3, -0.9, -0.3], [-s * 0.62, -0.5, -0.56]],
+};
+function atEase(m, dt) {   // standing about off duty: his own way of standing eased on, his weight on one leg, a look about him, and now and then a small habit
+  const G = mannerOf(m), B = m.B; m.stK = Math.min(1, (m.stK || 0) + dt * 1.8); const w = smooth(0, 1, m.stK);
+  // a look about: every few seconds his head goes to something new and stays a while (his face comes back to you when you are close: see eyeMan)
+  if ((m.glT = (m.glT ?? hash(m.i, 5) * 4) - dt) < 0) { m.glT = 2.2 + Math.random() * 5.5; const far = Math.random() < 0.3; m.glY = (Math.random() - 0.5) * (far ? 1.5 : 0.7); m.glP = (Math.random() - 0.45) * 0.22; }
+  m.gy = lerp(m.gy || 0, m.glY || 0, 1 - Math.exp(-dt * 2.6)); m.gp = lerp(m.gp || 0, m.glP || 0, 1 - Math.exp(-dt * 2.6));
+  // a habit: rubbing the back of his neck, or shifting his weight to the other leg
+  if ((m.fidT = (m.fidT ?? 6 + hash(m.i, 9) * 14) - dt) < 0) { m.fidT = 9 + Math.random() * 16; if (Math.random() < 0.5) m.fid = 2.6; else G.side = -G.side; }
+  m.sideK = lerp(m.sideK ?? G.side, G.side, 1 - Math.exp(-dt * 1.6)); const fk = m.fid > 0 ? smooth(0, 0.5, m.fid) * (1 - smooth(2.1, 2.6, m.fid)) : 0; if (m.fid > 0) m.fid -= dt;
+  const pose = STANCE_POSE[G.stance === 'onehip' ? 'hips' : G.stance];
+  if (pose) { POSE_W = w; for (const [S, s] of [['Left', -1], ['Right', 1]]) { if (G.stance === 'onehip' && s !== G.side) continue; if (fk > 0.02 && s === 1) continue; const [a, f] = pose(s); point(m, B[S + 'Arm'], B[S + 'ForeArm'], a[0], a[1], a[2]); point(m, B[S + 'ForeArm'], B[S + 'Hand'], f[0], f[1], f[2]); } }
+  if (fk > 0.02) { POSE_W = fk; point(m, B.RightArm, B.RightForeArm, 0.5, -0.12, 0.42); point(m, B.RightForeArm, B.RightHand, -0.62, 0.78, -0.3); }   /* the right hand up to the back of his neck */
+  POSE_W = 1; const tr = 1 - (m.track || 0);
+  if (B.Hips) B.Hips.rotateZ(m.sideK * 0.04 * w); if (B.Spine) B.Spine.rotateZ(-m.sideK * 0.065 * w); carriage(m, G, w);
+  if (B.Neck) { B.Neck.rotateY(m.gy * 0.4 * tr * w); B.Neck.rotateX((m.gp * 0.5 + fk * 0.12) * tr * w); } if (B.Head) { B.Head.rotateY(m.gy * 0.6 * tr * w); B.Head.rotateX(m.gp * 0.5 * tr * w); }
+}
 function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
-  if (md === 'hips') for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.7, -0.7, -0.28); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.6, -0.72, 0.34); }
+  if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
   else if (md === 'aim') { point(m, B.RightArm, B.RightForeArm, 0.5, -0.62, 0.36); point(m, B.RightForeArm, B.RightHand, -0.56, 0.3, 0.76); point(m, B.LeftArm, B.LeftForeArm, 0.3, -0.42, 0.86); point(m, B.LeftForeArm, B.LeftHand, 0.44, 0.24, 0.86); }
@@ -2398,7 +2442,9 @@ function updateMen(dt) {
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, 'Idle', 1);
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
-    if ((md === 'hips' || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
+    if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
@@ -2841,6 +2887,7 @@ function stepTo(m, x, z, dt, tol, base = 0) {
   return d - st <= tol;
 }
 function dayMate(m, dt) {
+  m.easy = DAY.block === 'free' || (DAY.block === 'range' && m.k >= KNOWN);   // off duty, and waiting his turn on the range, a man stands as he likes; in ranks he stands as he is told
   const k = m.k, b = DAY.block, n = mates.length, cols = n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast
   if (m.asleep) { m.speed = 0; m.lift = 0; return; }
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
