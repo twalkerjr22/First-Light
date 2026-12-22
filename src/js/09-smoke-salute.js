@@ -37,19 +37,19 @@ function actsStep(m, dt, md, ease, d2) {
   const out = floorAt(m.x, m.z) <= heightAt(m.x, m.z) + 0.06;   // out of doors: nobody salutes or lights up under a roof
   // --- a cigarette
   if (REC.c.smoke && (m.sm || (m.mate && smokerOf(m)))) {
-    const S = m.sm || (m.sm = { st: 'wait', t: 0, next: 6 + hash(m.i, 41) * 80, n: 0 }), ok = ease && out && m.mate && DAY.block === 'free' && !m.sal, atCards = m.cards && m.sitK === 1;
+    const S = m.sm || (m.sm = { st: 'wait', t: 0, next: 4 + hash(m.i, 41) * 40, n: 0 }), ok = ease && out && m.mate && DAY.block === 'free' && !m.sal, atCards = m.cards && m.sitK === 1;
     if (atCards) {   // seated at the card table he just has one going, and takes a drag now and then with the hand that holds his cards
       if (S.st !== 'cards') { S.st = 'cards'; S.t = 4 + hash(m.i, 43) * 14; S.d = 0; } cigShow(m, true, true);
       if (S.d > 0) { S.d += dt; m.dragK = smooth(0, 0.8, S.d) * (1 - smooth(1.8, 2.6, S.d)); if (S.d > 1.9 && !S.pf) { S.pf = true; breathe(m); } if (S.d > 2.6) { S.d = 0; S.t = 9 + Math.random() * 14; m.dragK = 0; } }
       else if ((S.t -= dt) < 0) { S.d = 0.001; S.pf = false; } }
     else if (S.st === 'cards') { S.st = 'wait'; S.next = 40 + Math.random() * 90; m.dragK = 0; cigShow(m, false); }
-    else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.n = 3 + (Math.random() * 4 | 0); S.pf = false; } }
+    else if (S.st === 'wait') { if (ok && (S.next -= dt) <= 0) { S.st = 'light'; S.t = 0; S.n = 5 + (Math.random() * 5 | 0); S.pf = false; } }
     else if (!ok) { S.st = 'wait'; S.next = 50 + Math.random() * 120; cigShow(m, false); }   // called away: it is dropped and he is a soldier again
     else { S.t += dt; let ct, w = 1, mask = REC_UPPER;
       if (S.st === 'light') { ct = S.t; w = smooth(0, 0.6, S.t); cigShow(m, ct > SMK.out, ct > SMK.lit); if (ct > SMK.mouth + 0.5 && !S.pf) { S.pf = true; breathe(m); } if (ct >= SMK.chest) { S.st = 'hold'; S.t = 0; S.hold = 3 + Math.random() * 5; } }
       else if (S.st === 'hold') { ct = SMK.chest; mask = REC_ARM_R; w = 0.92; if (S.t > S.hold) { S.st = S.n-- > 0 ? 'drag' : 'end'; S.t = 0; S.pf = false; } }
       else if (S.st === 'drag') { const up = smooth(0, 1.0, S.t) * (1 - smooth(2.0, 3.0, S.t)); ct = lerp(SMK.chest, SMK.mouth, up); mask = REC_ARM_R; w = 0.92 + 0.08 * up; if (m.cig) m.cig.ember.scale.y = m.cig.ember.scale.x * (1.6 + up * 1.2); if (S.t > 2.1 && !S.pf) { S.pf = true; breathe(m); } if (S.t > 3.0) { S.st = 'hold'; S.t = 0; S.hold = 4 + Math.random() * 7; } }
-      else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 80 + Math.random() * 160; } }
+      else { ct = SMK.chest + S.t; w = 1 - smooth(SMK.end - SMK.chest - 0.6, SMK.end - SMK.chest, S.t); if (ct > SMK.flick) cigShow(m, false); if (ct >= SMK.end) { S.st = 'wait'; S.next = 35 + Math.random() * 75; } }
       if (S.st !== 'wait') { recPose(m, 'smoke', ct, w, false, mask); toMouth(m, smooth(7.5, 7.95, ct) * (1 - smooth(8.3, 8.75, ct)) * (S.st === 'end' ? 0 : 1)); } } }
   // --- the salute: an enlisted man who sees the lieutenant come up out of doors salutes him, once, and not again for a good while
   if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
