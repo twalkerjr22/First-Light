@@ -8,7 +8,7 @@
 # where this workspace has them (see the import at the top of each check).
 set -e
 # One test browser at a time across every copy of the game: three at once run the machine out of memory. A run waits here for its turn.
-while :; do for L in /tmp/fl-test.lock /tmp/fl-test.lock.2; do exec 9>"$L"; if flock -n 9; then break 2; fi; done; sleep 4; done   # two test browsers at most, across every copy
+while :; do for L in /tmp/fl-test.lock; do exec 9>"$L"; if flock -n 9; then break 2; fi; done; sleep 4; done   # two test browsers at most, across every copy
 cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$ROOT/tests/.out"
 [ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
 for f in sky_rgb.png sky_e.png soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done

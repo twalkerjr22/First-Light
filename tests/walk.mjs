@@ -3,7 +3,7 @@
 // Every step is run in order (so the game is always in the same state); `only` just limits which steps are photographed.
 // Pictures land in tests/.out/<prefix>_<step>.jpg (phone: <prefix>_ph_<step>.jpg). What is on screen at each step is printed as text.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const prefix = process.argv[2] || 'w', phone = process.argv[3] === 'phone', only = (process.argv[4] || '').split(',').filter(Boolean);
+const prefix = process.argv[2] || 'w', phone = process.argv[3] === 'phone', quick = process.argv[3] === 'quick', only = (process.argv[4] || '').split(',').filter(Boolean);
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext(phone ? { viewport:{width:844,height:390}, userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15', hasTouch:true, isMobile:true, deviceScaleFactor:2 } : { viewport:{width:1280,height:720} })).newPage();
 let errors = 0; q.on('pageerror',e=>{ errors++; console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | ')); }); q.on('console',m=>{ if(m.type()==='error' && !/404|favicon|ERR_/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,300)); });
@@ -82,8 +82,17 @@ const STEPS = [
      $('go').onclick(); W(5); put(g.home.chest.x,g.home.chest.z-0.75); p.yaw=Math.PI; p.pitch=-0.5; W(6); pad(2); W(3); window.__pad={mode0:g.getMode(), carry0:g.getSave().carry.length}; pad(13); pad(13); pad(0); W(2); __pad.carry1=g.getSave().carry.length; __pad.at=document.querySelector('.navat')?.textContent`],
   ['pad_closed', `pad(1); W(3); __pad.mode1=g.getMode(); pad(9); W(2); __pad.mode2=g.getMode(); pad(13); __pad.menuAt=document.querySelector('#menu .navat')?.textContent; window.__padOut=JSON.stringify(__pad)`],
 ];
+// tests/run.sh walk <prefix> quick: a short pass over a few screens, starting from a free roam of the camp, for when the whole walk is too slow
+const QUICK = [
+  ['sheet_you', `$('roam').onclick(); W(10); g.openSheet('you'); W(2)`],
+  ['footlocker_open', `g.closeSheet(); W(2); put(g.home.chest.x,g.home.chest.z-0.75); p.yaw=Math.PI; p.pitch=-0.5; W(6); use(); W(5)`],
+  ['cards_dealt', `$('chClose').onclick(); g.DAY.t=1085; g.daySnap(); { let sp=null; until(()=>(sp=g.CARD_SPOTS.find(s=>g.cardsOn(s))),1500); if (sp) { const sx=sp.x+0.42, sz=sp.z+0.8; put(sx,sz+1.5,sx,sz); p.pitch=-0.35; W(5); use(); W(5); key('ArrowRight'); key('Space'); W(5); } }`],
+  ['sleep', `g.cardsLeave(); W(5); g.DAY.t=1321; g.daySnap(); { const w=g.home.wake; put(w.x,w.z); p.yaw=w.yaw; p.pitch=-0.3; W(6); } use(); W(70)`],
+  ['day2', `W(110)`],
+  ['pause', `$('back').onclick(); W(2)`],
+];
 const PHONE = ['title','opening','start','run_go','run_end','report','roam_start','sheet_you','sheet_skill_open','mess_done','trade','trade_bought','cards_dealt','footlocker_open','day2','pause'];
-for (const [name, js, wait] of STEPS) {
+for (const [name, js, wait] of quick ? QUICK : STEPS) {
   let r; try { r = await q.evaluate((js)=>{ const g=__g, p=g.player; eval(js); g.render(); g.render(); const r=S(); for (const k of ['__carry','__carry2','__bet','__padOut']) if (window[k]!==undefined) { r[k.slice(2)]=window[k]; delete window[k]; } return r; }, js); } catch (e) { r = { error: String(e).slice(0, 300) }; }
   console.log(name, JSON.stringify(r));
   if (only.length ? only.includes(name) : (!phone || PHONE.includes(name))) { await q.waitForTimeout(wait || 750); try { await q.evaluate(()=>{ __g.render(); }); await q.screenshot({path:`${prefix}_${phone?'ph_':''}${name}.jpg`,type:'jpeg',quality:84,timeout:180000}); } catch (e) { console.log('SHOT FAILED', name, String(e).slice(0,200)); } }
