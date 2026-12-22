@@ -1,26 +1,44 @@
 
-:root{--ink:#f1ead8;--dim:#b9b3a2;--amber:#e3b25a;--bg:#0b0c0a}
+:root{--ink:#f1ead8;--dim:#b9b3a2;--amber:#e3b25a;--bg:#0b0c0a;--od:#4a5033;--paint:#ece5cd;--khaki:#b9ad82;--brass:#d6ad52;--grease:#b8452f;--paper:#ddd4b4;--typed:#2b2619}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Courier Prime','Courier New',ui-monospace,monospace;overflow:hidden;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(11,12,10,.55),rgba(11,12,10,.82));padding:24px;z-index:5}
+/* The title and the pause screen. A board painted olive drab and lettered with a stencil stands at the left, the way the Army marks everything it owns; the camp is behind it; and what is written down about you is a typed card. */
+#menu{position:fixed;inset:0;z-index:5;background:linear-gradient(90deg,rgba(11,12,10,.55),rgba(11,12,10,.12) 62%,rgba(11,12,10,0) 80%),linear-gradient(180deg,rgba(11,12,10,0) 55%,rgba(11,12,10,.45))}
+#mBoard{position:absolute;left:0;top:0;bottom:0;width:min(430px,42vw);display:flex;flex-direction:column;justify-content:center;padding:30px 36px 30px 46px;text-align:left;overflow-y:auto;background:radial-gradient(ellipse at 30% 0%,#565d3c,var(--od) 55%,#3c4128);border-right:3px solid #171a10;box-shadow:8px 0 34px rgba(0,0,0,.5);scrollbar-width:thin;scrollbar-color:#2c311d transparent}
+#mMark{width:54px;height:70px;margin:0 0 14px 2px;fill:var(--paint);flex:none;opacity:.92}#mMark .l{fill:none;stroke:var(--paint);stroke-width:3}
+#menu .tag{font-family:'Stardos Stencil',Oswald,sans-serif;font-size:14.5px;letter-spacing:.08em;color:var(--khaki)}
+#menu h1{font-size:clamp(54px,6.6vw,88px);line-height:.92;letter-spacing:.02em;margin:10px 0 22px;text-shadow:0 2px 0 rgba(0,0,0,.28)}#menu h1 span{display:block}
+#mButtons{display:flex;flex-direction:column;gap:5px}#mButtons>button{margin:0;width:100%;text-align:left;font-size:21px;padding:14px 18px 11px}
+#mSet{display:flex;flex-wrap:wrap;gap:5px;margin-top:18px}#mSet button{margin:0}
+#mOrders{position:absolute;right:5vw;bottom:9vh;width:min(390px,34vw);transform:rotate(1.1deg)}#menu.paused #mOrders{display:none}
+#campaign{margin-top:12px!important;padding-top:9px;border-top:1px solid rgba(43,38,25,.25)}
+#mKeys{position:absolute;right:5vw;top:50%;transform:translateY(-50%) rotate(.6deg);width:min(410px,37vw)}
+#mKeyList{display:grid;grid-template-columns:auto 1fr;gap:3px 16px}#mKeyList b{font-weight:700;white-space:nowrap}
+/* a typed card: dark type on buff paper */
+.typed{background:var(--paper);color:var(--typed);font-family:'Courier Prime','Courier New',monospace;font-size:14.5px;line-height:1.42;padding:18px 20px 15px;box-shadow:0 2px 0 #b9af8c,0 8px 26px rgba(0,0,0,.5);text-align:left}
+.typed p{color:inherit;font-size:inherit;line-height:inherit;margin:8px 0 0}.typed h3{font-family:inherit;font-size:19px;font-weight:700;margin:0 0 2px;letter-spacing:0;text-transform:none;color:inherit}
+.typed .stamp{display:inline-block;border:2px solid var(--grease);color:var(--grease);padding:2px 9px 0;margin-bottom:9px;transform:rotate(-2deg);text-transform:uppercase;font-size:13px;letter-spacing:.08em}.typed .fine{font-size:12.5px;color:#6a6048}
 #menu.hidden,.hidden{display:none!important}
 .card{max-width:520px;text-align:center}
-.tag{font-family:Oswald,'Arial Narrow',sans-serif;letter-spacing:.28em;font-size:12px;color:var(--amber);text-transform:uppercase}
-h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:54px;letter-spacing:.06em;margin:8px 0 6px;text-transform:uppercase}
-p{font-size:13.5px;line-height:1.6;color:var(--dim);margin:10px 0}
-button{font-family:Oswald,'Arial Narrow',sans-serif;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#14150f;background:var(--amber);border:0;padding:12px 20px;margin:12px 4px 4px;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border:1px solid rgba(241,234,216,.45)}
+.tag{font-family:Oswald,'Arial Narrow',sans-serif;letter-spacing:.2em;font-size:12px;color:var(--amber);text-transform:uppercase}
+h1{font-family:'Stardos Stencil',Oswald,'Arial Narrow',sans-serif;font-weight:700;font-size:46px;letter-spacing:.03em;margin:8px 0 6px;text-transform:uppercase;color:var(--paint)}
+p{font-size:14px;line-height:1.55;color:var(--dim);margin:10px 0}
+/* Every button outside the play screen is a brass plate lettered with a stencil; the quieter ones are dark paint with khaki letters. */
+button{font-family:'Stardos Stencil',Oswald,'Arial Narrow',sans-serif;font-size:18px;letter-spacing:.05em;text-transform:uppercase;color:#23271a;background:var(--brass);border:0;border-radius:0;padding:13px 18px 10px;margin:10px 4px 0;cursor:pointer}
+button.ghost{background:#2b301b;color:var(--khaki)}button.ghost:hover:not(:disabled){color:var(--paint)}button.navat{outline:2px solid var(--paint);outline-offset:2px}button.ghost.navat{color:var(--paint);box-shadow:inset 4px 0 0 var(--brass)}
 button:disabled{opacity:.5;cursor:default}
-#note{font-size:11.5px;color:#8d8878}
-#hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:11.5px;letter-spacing:.08em;color:rgba(241,234,216,.75);text-shadow:0 1px 3px #000;pointer-events:none;z-index:3}
+#note{font-size:13px;line-height:1.45;color:var(--khaki);margin:16px 0 0}
+/* a thing worth knowing, said once: a small dark plate at the foot of the screen, with its keys drawn as keys */
+#hint{position:fixed;left:50%;bottom:14px;transform:translate(-50%,8px);width:max-content;max-width:min(680px,calc(100vw - 440px));z-index:3;pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;background:rgba(18,20,14,.8);border-left:3px solid var(--amber);padding:7px 14px 6px 12px;font-size:14px;line-height:1.5;color:#ece5cd;text-align:left}
+#hint.on{opacity:1;transform:translate(-50%,0)}#hint b,.keys b{font-family:Oswald,sans-serif;font-weight:600;font-size:12px;letter-spacing:.04em;color:#14150f;background:var(--amber);padding:1px 6px;margin:0 3px 0 1px;border-radius:3px;white-space:nowrap}
 #badge{position:fixed;left:16px;top:14px;font-family:Oswald,'Arial Narrow',sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(241,234,216,.8);text-shadow:0 1px 3px #000;z-index:3;pointer-events:none}
 #back{position:fixed;right:14px;top:10px;z-index:4;font-size:11px;padding:8px 12px;margin:0}
 .stick{position:fixed;width:110px;height:110px;border-radius:50%;border:1.5px solid rgba(241,234,216,.4);background:rgba(14,15,11,.22);z-index:3;pointer-events:none}
 .stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(241,234,216,.5)}
 #sL{left:26px;bottom:34px}#sR{right:26px;bottom:34px}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:3;font-family:'IBM Plex Mono',ui-monospace,monospace}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;font-family:'Courier Prime','Courier New',monospace}
 #objective{position:absolute;left:18px;top:14px;max-width:min(360px,62vw);border-left:3px solid var(--amber);padding:2px 0 2px 11px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #objective.flash{animation:objflash 1.4s ease-out}@keyframes objflash{0%{background:rgba(227,178,90,.5)}100%{background:transparent}}
 #objK{font-family:Oswald,sans-serif;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
@@ -31,30 +49,45 @@ button:disabled{opacity:.5;cursor:default}
 #stam{position:absolute;left:18px;bottom:20px}#stamK,#stamBar,#cant{transition:opacity .5s}#stam.idle #stamK,#stam.idle #stamBar,#stam.idle #cant{opacity:0}
 #stam .lab{font-family:Oswald,sans-serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:4px;text-shadow:0 1px 3px #000}
 #stam .bar{height:7px;width:150px;background:rgba(14,15,11,.5);border:1px solid rgba(241,234,216,.4)}#stam .bar i{display:block;height:100%;background:var(--amber)}#stam.low .bar i{background:#d9573e}#stam.low .lab{color:#f0a08a}
-#sub{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(620px,88vw);background:rgba(12,13,10,.62);padding:9px 14px;font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .35s;pointer-events:auto;text-align:center}#sub b{color:var(--amber);font-weight:400}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);text-shadow:0 2px 6px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;text-align:center;width:90vw}
-#slots{display:flex;flex-direction:column;gap:7px;max-width:330px;margin:12px auto 6px}#slots.hidden{display:none}#slots .lab{font-size:11px;letter-spacing:.08em;color:#8d8878}#slots button{margin:0;text-align:left}#slots button:disabled{opacity:.4}#night{position:fixed;inset:0;pointer-events:none;z-index:1}#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
+#sub{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(760px,88vw);background:rgba(12,13,10,.62);padding:9px 14px 7px;font-size:15px;line-height:1.5;opacity:0;transition:opacity .35s;pointer-events:auto;text-align:center}#sub b{color:var(--amber);font-weight:400}
+#toast{display:none}   /* what it used to say across the middle of the screen is now shown on your own badge, at the left (see toast and youCard) */
+#slots{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px}#slots.hidden{display:none}#slots .lab{font-size:13px;color:var(--khaki)}#slots button{margin:0;text-align:left;font-family:'Courier Prime',monospace;font-size:14px;letter-spacing:0;text-transform:none;padding:9px 12px 8px}#slots button:disabled{opacity:.4}#night{position:fixed;inset:0;pointer-events:none;z-index:1}#red{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,0) 42%,rgba(170,10,0,.6) 100%)}
 #black{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#050403}
 .tb{position:fixed;z-index:4;right:22px;width:74px;height:46px;margin:0;padding:0;font-size:11px;letter-spacing:.12em;background:rgba(14,15,11,.4);color:var(--ink);border:1.5px solid rgba(241,234,216,.45);border-radius:23px;touch-action:none}
 #bJump{bottom:164px}#bCrouch{bottom:222px}#bUse{bottom:280px;width:auto;min-width:74px;padding:0 14px;background:rgba(227,178,90,.85);color:#14150f;border-color:transparent;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini{position:absolute;right:14px;top:12px;width:132px;height:132px;border-radius:50%;opacity:.66;border:2px solid rgba(241,234,216,.6);box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#2a3020}
 #back{top:180px!important;right:36px!important}
 #clock{position:absolute;right:14px;top:153px;width:136px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;color:#fff;opacity:.92;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}#clock b{font-family:Oswald,sans-serif;font-weight:500;font-size:13px;letter-spacing:.16em}#clock svg{width:15px;height:15px;display:none}#clock.rise .i-rise,#clock.day .i-day,#clock.set .i-set,#clock.night .i-night{display:block}
-#prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);font-size:13px;background:rgba(12,13,10,.62);padding:7px 13px;opacity:0;transition:opacity .15s;white-space:nowrap}#prompt b{font-family:Oswald,sans-serif;font-weight:600;color:#14150f;background:var(--amber);padding:1px 7px;margin-right:8px;border-radius:3px}
+#prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-size:14.5px;background:rgba(12,13,10,.62);padding:7px 13px 5px;opacity:0;transition:opacity .15s;white-space:nowrap}#prompt b{font-family:Oswald,sans-serif;font-weight:600;color:#14150f;background:var(--amber);padding:1px 7px;margin-right:8px;border-radius:3px}
 body.touch #prompt{display:none}
-#black{display:flex;align-items:center;justify-content:center}#sleepText{font-family:Oswald,sans-serif;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);text-align:center;line-height:1.7;opacity:0;transition:opacity .6s}#sleepText small{display:block;font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.06em;text-transform:none;color:var(--dim)}
+#black{display:flex;align-items:center;justify-content:center}#sleepText{font-family:'Stardos Stencil',Oswald,sans-serif;font-size:40px;letter-spacing:.06em;text-transform:uppercase;color:var(--paint);text-align:center;line-height:1.5;opacity:0;transition:opacity .6s}#sleepText small{display:block;font-family:'Courier Prime',monospace;font-size:15px;letter-spacing:.02em;text-transform:none;color:var(--khaki)}
 #bigmap{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
 #big{width:min(86vw,74vh);height:min(86vw,74vh);border:2px solid rgba(241,234,216,.6);background:#2a3020}
 #legend{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.7;max-width:92vw}
-#chest{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.72);display:flex;align-items:center;justify-content:center;padding:16px}
-#chest .card{max-width:640px;width:100%}#chest .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left;margin-top:12px}
-#chest h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#chest h3 span{color:var(--dim);letter-spacing:.06em}
-.items{min-height:150px;border:1px solid rgba(241,234,216,.2);padding:4px}.items div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px;font-size:12.5px;border-bottom:1px solid rgba(241,234,216,.1);cursor:pointer}.items div.sel{background:rgba(227,178,90,.16)}
-.items button{margin:0;padding:4px 9px;font-size:10px;letter-spacing:.1em}#chDesc{min-height:3.2em;text-align:left;font-size:12.5px}
+/* The footlocker, a trade with Novak, a thing handed to a man: one board in olive drab, its lists lettered like the player screen's, what a thing is on a typed card. */
+#chest{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#chest .card,#cards .card{width:100%;text-align:left;font-family:'Courier Prime','Courier New',monospace;color:#e9e2ca;background:radial-gradient(ellipse at 50% 0%,#565d3c,var(--od) 55%,#3e432a);border:3px solid #171a10;box-shadow:0 12px 44px rgba(0,0,0,.6);padding:18px 22px 16px}
+#chest .card{max-width:700px}
+#chest .tag,#cards .tag{font-family:'Stardos Stencil',Oswald,sans-serif;font-size:23px;letter-spacing:.04em;color:var(--paint);line-height:1.05}
+#chest .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+#chest h3,#cards h3{font-family:'Stardos Stencil',Oswald,sans-serif;font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--khaki);margin:0 0 6px}#chest h3 span,#cards h3 span{font-family:'Courier Prime',monospace;font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--paint);margin-left:6px}
+.items{min-height:150px}.items div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:5px 8px 5px 12px;margin-top:2px;font-size:14.5px;background:rgba(0,0,0,.16);cursor:pointer}.items div:first-child{margin-top:0}
+.items div.sel,.items div.at{background:rgba(0,0,0,.42);box-shadow:inset 4px 0 0 var(--brass)}.items div.none{color:var(--khaki);cursor:default;background:none;padding-left:2px}
+.items button{flex:none;margin:0;padding:7px 11px 5px;font-size:13.5px;letter-spacing:.05em;background:var(--brass);color:#23271a}.items button:disabled{opacity:.35}.items button+button{margin-left:-4px}
+#chDesc{background:var(--paper);color:var(--typed);font-size:14px;line-height:1.4;min-height:3.9em;margin:14px 0 0;padding:10px 14px 9px;box-shadow:0 2px 0 #b9af8c,0 5px 12px rgba(0,0,0,.4);transform:rotate(-.25deg)}
+#chClose{display:block;margin:14px 0 0;min-width:190px}
+.keys{font-size:12.5px;line-height:1.7;color:var(--khaki);margin:10px 0 0}.keys:empty{display:none}
 @media (orientation:portrait){#mini{width:104px;height:104px}#back{top:150px!important;right:22px!important}#clock{top:124px;width:108px}}
-#done{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,12,10,.78);padding:24px;z-index:5}
-#done table{margin:14px auto 6px;border-collapse:collapse;font-size:13px}#done td{padding:5px 14px;border-bottom:1px solid rgba(241,234,216,.16);text-align:left}#done td+td{text-align:right;color:var(--ink)}#done td:first-child{color:var(--dim)}
-@media (orientation:portrait){#timer{top:92px}#sub{bottom:auto;top:138px;width:90vw;max-width:90vw;font-size:12.5px;padding:7px 10px}#stam{bottom:170px}#toast{top:34%}#hint{bottom:auto;top:250px;padding:0 16px}}
+/* The captain's report: a typed sheet */
+#done{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,12,10,.6);padding:20px;z-index:5}
+#done .card{max-width:540px;width:100%;text-align:left;background:var(--paper);color:var(--typed);font-family:'Courier Prime','Courier New',monospace;padding:26px 30px 22px;transform:rotate(-.5deg);box-shadow:0 2px 0 #b9af8c,0 14px 44px rgba(0,0,0,.6)}
+#done .tag{font-family:inherit;font-size:13px;letter-spacing:.04em;text-transform:none;color:#6a6048}
+#done h1{font-family:inherit;font-size:27px;font-weight:700;letter-spacing:.02em;color:var(--typed);margin:6px 0 4px;padding-bottom:9px;border-bottom:2px solid var(--typed)}
+#done table{width:100%;margin:10px 0 8px;border-collapse:collapse;font-size:15px}#done td{padding:7px 0;border-bottom:1px solid rgba(43,38,25,.22);text-align:left;color:var(--typed)}#done td+td{text-align:right;font-weight:700}
+#done p{color:var(--typed);font-size:14px;line-height:1.45;margin:10px 0 0}#done .sig{text-align:right;font-style:italic;margin-top:14px}
+#done button{display:block;margin:18px 0 0;background:var(--od);color:var(--paint)}
+@media (max-height:520px){#done{padding:8px}#done .card{padding:12px 18px;max-width:580px}#done h1{font-size:19px;padding-bottom:5px;margin:2px 0}#done table{font-size:12.5px;margin:4px 0}#done td{padding:3px 0}#done p{font-size:11.5px;margin-top:5px}#done .sig{display:none}#done button{margin-top:8px;font-size:15px;padding:9px 14px 7px}}
+@media (orientation:portrait){#timer{top:92px}#sub{bottom:auto;top:138px;width:90vw;max-width:90vw;font-size:12.5px;padding:7px 10px}#stam{bottom:170px}#toast{top:34%}}
 #timer small{display:block;font-size:10.5px;letter-spacing:.2em;color:var(--dim);text-align:center;margin-top:-2px}
 #cant{margin:6px 0 0!important;letter-spacing:.12em!important}
 #ammo{position:absolute;right:18px;bottom:20px;text-align:right;text-shadow:0 1px 3px #000}#ammo .lab{font-family:Oswald,sans-serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}#ammo .v{font-family:Oswald,sans-serif;font-size:32px;line-height:1}#ammo .v span{font-size:15px;color:var(--dim)}
@@ -66,8 +99,8 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 #tired{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.75) 100%)}
 #bFire{right:150px;bottom:44px;width:72px;height:72px;border-radius:50%;background:rgba(160,50,35,.5)}#bFire2{right:auto;left:150px;bottom:40px;width:64px;height:64px;border-radius:50%;background:rgba(160,50,35,.5)}
 #bAim{right:150px;bottom:126px;width:64px}#bAim.on{background:rgba(227,178,90,.85);color:#14150f}#bSprint{right:104px;bottom:172px;width:70px}#bSprint.on{background:rgba(227,178,90,.85);color:#14150f;border-color:transparent}#bReload{right:104px;bottom:222px;width:70px}#bDrink{right:auto;left:26px;bottom:160px;width:70px}
-@media (orientation:portrait){#bSprint{right:146px;bottom:66px}#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}#hint{top:310px!important}}
-@media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}body.touch #hint{bottom:auto;top:46%}}
+@media (orientation:portrait){#bSprint{right:146px;bottom:66px}#bFire{right:118px;bottom:160px}#bAim{right:118px;bottom:240px}#bReload{right:22px;bottom:338px}#bFire2{left:26px;bottom:236px}#bDrink{left:104px;bottom:244px}body.touch #ammo{top:178px;right:16px}#timer{top:154px!important}#sub{top:214px!important}}
+@media (orientation:landscape){body.touch #stam{bottom:auto;top:116px}body.touch #sub{bottom:auto;top:104px;max-width:42vw;font-size:12.5px;padding:6px 10px}}
 @media (orientation:landscape) and (max-height:560px){
 #mini{width:96px;height:96px}#back{top:12px!important;right:120px!important;padding:6px 10px;font-size:10px}#clock{top:115px;width:100px}body.touch #ammo{right:196px;top:10px}body.touch #ammo .v{font-size:24px}
 #sL,#sR{bottom:14px}
@@ -77,31 +110,41 @@ body.touch #ammo{bottom:auto;top:14px;right:162px}
 #bFire{right:236px;bottom:16px;width:64px;height:64px}#bAim{right:236px;bottom:90px}#bReload{right:150px;bottom:126px}
 #bFire2{left:150px;bottom:70px;width:58px;height:58px}#bDrink{left:150px;bottom:16px}
 }
-#hint{left:210px!important;right:210px!important;line-height:1.6}body.touch #hint{left:0!important;right:0!important}
-button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878;line-height:1.7}#campaign b{color:var(--ink);font-weight:400}
-@media (max-height:520px){#menu{align-items:flex-start;overflow:auto}h1{font-size:36px}#campaign{display:none}}
+
+button.sm{font-size:13px;padding:8px 12px 6px}
+@media (max-height:520px){#mBoard{width:min(300px,40vw);padding:10px 18px 10px 22px}#mMark{width:24px;height:31px;margin-bottom:4px}#menu .tag{font-size:10.5px}#menu h1{font-size:35px;margin:3px 0 9px}#menu h1 span{display:inline}#mButtons{gap:4px}#mButtons>button{font-size:15px;padding:9px 12px 7px}#mSet{margin-top:8px;gap:4px}button.sm{font-size:10.5px;padding:6px 8px 5px}#note{font-size:10.5px;margin-top:7px}#slots button{font-size:11.5px;padding:6px 9px 5px}#slots .lab{font-size:10.5px}
+#mOrders{right:16px;bottom:14px;width:min(330px,42vw);font-size:11.5px;padding:10px 12px 9px}#mOrders h3{font-size:14px}#mOrders .fine{display:none}.typed .stamp{font-size:10.5px;margin-bottom:5px}#campaign{margin-top:7px!important;padding-top:6px}
+#mKeys{right:16px;width:min(380px,50vw);font-size:10.5px;padding:9px 12px}#mKeyList{gap:0 12px}
+#hint{left:46%;bottom:8px;max-width:300px;font-size:11px;padding:5px 9px 4px 8px}#hint b{font-size:10px;padding:0 4px}}
+@media (orientation:portrait){#mBoard{width:100%;border-right:0}#mOrders,#mKeys{display:none}#hint{max-width:86vw;bottom:300px}}
 #lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
 @media (orientation:portrait){#lookbar{top:178px}}
 @media (orientation:landscape) and (max-height:560px){#lookbar{left:calc(50% + 46px);top:6px;gap:4px;flex-wrap:nowrap}#lookbar button{font-size:9px;padding:5px 6px;letter-spacing:.08em}}   /* on a phone held sideways the buttons sit between the objective and the Menu button, touching neither */
 
-#cards{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}#cards .card{max-width:560px;width:100%;background:rgba(20,21,15,.9);padding:14px 14px 10px;border:1px solid rgba(241,234,216,.18)}
-#cards .hands{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;margin-top:10px}#cards h3{font-family:Oswald,sans-serif;font-weight:400;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}#cards h3 span{color:var(--dim);letter-spacing:.06em}
-.hand{display:flex;flex-wrap:wrap;gap:5px;min-height:66px}.pc{width:42px;height:60px;border-radius:4px;background:#efe8d2;color:#1b1c15;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Oswald,'Arial Narrow',sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.5)}.pc b{font-size:19px;font-weight:500;line-height:1}.pc i{font-style:normal;font-size:18px;line-height:1.1}.pc.red{color:#9c2b2b}
+/* Twenty-one: the same board, the cards on it, the bank's word beside a brass rule */
+#cards{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}#cards .card{max-width:600px}
+#cards .hands{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.hand{display:flex;flex-wrap:wrap;gap:5px;min-height:66px}.pc{width:42px;height:60px;border-radius:4px;background:#efe8d2;color:#1b1c15;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Oswald,'Arial Narrow',sans-serif;box-shadow:0 2px 3px rgba(0,0,0,.45)}.pc b{font-size:19px;font-weight:500;line-height:1}.pc i{font-style:normal;font-size:18px;line-height:1.1}.pc.red{color:#9c2b2b}
 .pc.down{background:repeating-linear-gradient(45deg,#7a2a26 0 4px,#632220 4px 8px);border:2px solid #efe8d2;box-sizing:border-box}
-#cgSay{min-height:2.9em;font-size:13px;font-style:italic;color:#f3e7c6;margin:12px 0 0;line-height:1.45}#cgMsg{min-height:2.6em;font-size:13px;margin:10px 0 2px}#cgCash{font-size:12px;color:var(--dim);margin:0 0 6px}#cgBets button{margin:2px 3px;padding:6px 12px;font-size:12px}#cgBets button:disabled{opacity:.5}#cards button{margin:8px 3px 2px;padding:10px 14px;font-size:13px}
-#chMoney{font-size:12.5px;text-align:left;color:var(--amber);margin:4px 0 0}
+#cgSay{min-height:2.9em;font-size:14.5px;font-style:italic;color:#f3e7c6;margin:12px 0 0;padding-left:11px;border-left:3px solid var(--brass);line-height:1.45}#cgSay:empty{border-color:transparent}
+#cgMsg{min-height:1.5em;font-size:15px;color:var(--paint);margin:10px 0 2px}#cgCash{font-size:14.5px;font-weight:700;color:var(--brass);margin:0 0 10px}
+#cgBets{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#cgBets::before{content:'Your stake';font-size:13.5px;color:var(--khaki);margin-right:8px}#cgBets button{margin:0;padding:8px 12px 6px;font-size:15px}#cgBets button:disabled{opacity:.5}
+#cgBtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}#cgBtns button{margin:0;font-size:17px;padding:12px 16px 9px}
+#chMoney{font-size:14.5px;font-weight:700;color:var(--brass);margin:12px 0 0;text-align:left}#chMoney:empty{display:none}
+@media (max-height:520px){#chest{padding:6px}#chest .card,#cards .card{padding:9px 14px 9px}#chest .tag,#cards .tag{font-size:16px}#chest .cols{margin-top:7px;gap:12px}#chest h3,#cards h3{font-size:12px;margin-bottom:3px}.items{min-height:0;max-height:calc(100vh - 196px);overflow-y:auto}.items div{min-height:29px;padding:2px 5px 2px 9px;font-size:12px}.items button{padding:5px 8px 3px;font-size:11.5px}
+#chDesc{min-height:2.7em;font-size:11.5px;margin-top:7px;padding:5px 10px}#chMoney{font-size:12px;margin-top:6px}#chClose{margin-top:7px;font-size:14px;padding:8px 14px 6px}.keys{display:none}
+#cards{padding:6px}#cards .hands{margin-top:6px}.hand{min-height:50px}.pc{width:34px;height:48px}.pc b{font-size:16px}.pc i{font-size:15px}#cgSay{min-height:2.7em;font-size:11.5px;margin-top:6px}#cgMsg{font-size:12.5px;margin-top:5px}#cgCash{font-size:12px;margin-bottom:5px}#cgBets::before{font-size:11px}#cgBets button{font-size:12.5px;padding:6px 9px 4px}#cgBtns{margin-top:6px}#cgBtns button{font-size:14px;padding:8px 12px 6px}}
 
 #kitB{position:fixed;right:36px;top:214px;z-index:4;font-size:11px;padding:8px 12px;margin:0}#back.hidden+#kitB{display:none}body:not(.touch) #kitB{display:none}   /* with a keyboard or a controller it is a key, not a button on the screen */
 @media (orientation:portrait){#kitB{top:186px;right:22px}}
 @media (orientation:landscape) and (max-height:560px){#kitB{top:44px;right:120px;padding:6px 10px;font-size:10px}}
-#chest.man .card{background:rgba(16,18,13,.93);border:1px solid rgba(227,180,90,.35);padding:16px 18px 18px}
-#chest.man.noshop .cols{grid-template-columns:1fr}#chest.man.noshop #chInCol{display:none}#chest.man.noshop .card{max-width:420px}#chest .items button:disabled{opacity:.4}
-#chest.kit .cols{grid-template-columns:1fr}#chest.kit #chInCol{display:none}#chest.kit .items button{display:none}#chest.kit .card{max-width:420px}
+
+#chest.man.noshop .cols{grid-template-columns:1fr}#chest.man.noshop #chInCol{display:none}#chest.man.noshop .card{max-width:440px}#chest .items button:disabled{opacity:.4}
+#chest.kit .cols{grid-template-columns:1fr}#chest.kit #chInCol{display:none}#chest.kit .items button{display:none}#chest.kit .card{max-width:440px}
 
 #wet{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;backdrop-filter:blur(7px) brightness(1.08);-webkit-backdrop-filter:blur(7px) brightness(1.08);background:radial-gradient(ellipse at 50% 40%,rgba(190,225,235,.10),rgba(120,170,190,.24))}#drops{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}#drops i{position:absolute;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.78),rgba(215,240,248,.3) 38%,rgba(150,200,215,.14) 70%,rgba(255,255,255,.32));box-shadow:inset 0 -2px 3px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.2);backdrop-filter:blur(2px) brightness(1.2);-webkit-backdrop-filter:blur(2px) brightness(1.2);animation:drip linear forwards}@keyframes drip{0%{transform:translateY(0);opacity:0}8%{opacity:.95}60%{opacity:.8}100%{transform:translateY(var(--fall));opacity:0}}
 #wet::after{content:"";position:absolute;left:0;right:0;top:-100px;bottom:-100px;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.13) 23px 24px,transparent 24px 61px,rgba(255,255,255,.09) 61px 63px,transparent 63px 97px,rgba(255,255,255,.11) 97px 98px,transparent 98px 131px);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);mask-image:repeating-linear-gradient(180deg,#000 0 46px,transparent 46px 95px);animation:pour .26s linear infinite}@keyframes pour{to{transform:translateY(95px)}}
-#spiritV{margin-top:3px}#spiritV.good,#rpgNote.good,#spiritV.bad,#rpgNote.bad,
-#rpgNote{position:fixed;left:18px;bottom:96px;z-index:3;max-width:min(290px,24vw);line-height:1.35;font-family:Oswald,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;pointer-events:none}
+#spiritV{margin-top:3px;transition:opacity .5s}#stam.idle #spiritV{opacity:0}   /* how you are bearing up is named beside the stamina bar while the bar is on screen (it changes how fast stamina comes back); the rest of the time it is on the player screen */
 /* the men's badge: a round mark pops in at the right edge with a plus or a minus on it, the cause beside it in small type, and a chime. When a level is reached it comes in larger, with the new word and its four stripes.
    (Troy: the way GTA 6 shows the two leads growing closer: a small icon at the side, a nice sound, a nice animation.) */
 #menCard{position:fixed;right:20px;top:43%;z-index:4;display:flex;align-items:center;gap:12px;opacity:0;transform:translateX(18px);transition:opacity .35s,transform .35s;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.85)}
@@ -118,9 +161,34 @@ button.sm{font-size:11px;padding:8px 14px}#campaign{font-size:11px;color:#8d8878
 /* on a phone held sideways: at the right, under the Player button and beside the map, where nothing else sits (the right edge lower down is all buttons) */
 @media (max-height:520px){#menCard{right:112px;top:76px;gap:8px}#mcText{max-width:230px}#mcIcon{width:36px;height:36px}#mcIcon svg{inset:5px;width:22px;height:22px}#mcIcon b{width:18px;height:18px;right:-6px;top:-6px}#mcIcon b::before,#mcIcon b.plus::after{width:9px;height:2.5px;margin:-1.25px 0 0 -4.5px}#mcMain{font-size:11.5px;letter-spacing:.16em}#mcWhy{font-size:10.5px}#mcPips{margin-top:4px;gap:4px}#mcPips i{width:18px;height:7px}#menCard.big #mcIcon{width:42px;height:42px}#menCard.big #mcIcon svg{inset:7px;width:24px;height:24px}#menCard.big #mcMain{font-size:12.5px}#menCard.big #mcWhy{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#menCard.on #mcIcon,#menCard.on #mcIcon b,#menCard.on #mcIcon::after,#mcPips i.new{animation:none}}
-#award{position:fixed;left:50%;top:232px;transform:translate(-50%,-14px);z-index:4;min-width:290px;max-width:86vw;padding:12px 18px 13px;background:rgba(14,15,12,.84);border:1px solid rgba(227,180,90,.55);text-align:center;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none}
-#award.on{opacity:1;transform:translate(-50%,0)}#awTitle{font-family:Oswald,sans-serif;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}#awDetail{font-size:12px;color:var(--dim);margin-top:2px}#awXp{font-size:14px;margin:8px 0 6px;color:#f3ead2}
-#award .bar,#award .bar i,#awBar{font-size:11px;color:var(--dim);margin-top:5px}#awPoint{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#fff3cf;margin-top:6px}#awPoint:empty,#awBar:empty,#awDetail:empty{display:none}
+/* Your own badge: the same round mark as the men's, at the left edge, for what happens to you (Spirit, experience, pay, fitness). One thing at a time, each with its cause.
+   Experience draws its progress round the rim of the mark: the amber arc is how far you are toward the next skill point. */
+#youCard{position:fixed;left:20px;top:43%;z-index:4;display:flex;align-items:center;gap:12px;opacity:0;transform:translateX(-18px);transition:opacity .35s,transform .35s;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#youCard.on{opacity:1;transform:none}#ycText{max-width:min(330px,34vw)}
+#ycMain{font-family:Oswald,sans-serif;font-weight:500;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#f4efe0;line-height:1.25}#ycWhy{font-size:12.5px;color:#d8d1ba;margin-top:2px;line-height:1.3}#ycMore{font-size:11.5px;color:#b9b3a2;margin-top:2px;line-height:1.3}#ycWhy:empty,#ycMore:empty{display:none}
+#ycIcon{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:rgba(18,20,14,.82);border:2px solid var(--amber);box-shadow:0 2px 10px rgba(0,0,0,.5)}#ycIcon svg.ic{position:absolute;left:7px;top:7px;width:28px;height:28px;fill:none;stroke:#f1e6c6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#ycIcon svg.ic .f{fill:#f1e6c6;stroke:none}
+#ycIcon b{position:absolute;right:-7px;top:-7px;width:21px;height:21px;border-radius:50%;background:var(--amber);box-shadow:0 1px 4px rgba(0,0,0,.5)}#ycIcon b::before,#ycIcon b.plus::after{content:'';position:absolute;left:50%;top:50%;width:11px;height:3px;margin:-1.5px 0 0 -5.5px;background:#1c1d14;border-radius:1px}#ycIcon b.plus::after{transform:rotate(90deg)}
+#youCard.bad #ycIcon{border-color:#c0604a}#youCard.bad #ycIcon b{background:#c0604a}#youCard.bad #ycIcon b::before{background:#fff}#youCard.bad #ycIcon svg.ic{stroke:#e2c1b6}#youCard.bad #ycIcon svg.ic .f{fill:#e2c1b6}
+#youCard.on #ycIcon{animation:mcPop .5s cubic-bezier(.2,1.6,.4,1) both}#youCard.on #ycIcon b{animation:mcPlus .55s .22s cubic-bezier(.2,1.8,.4,1) both}
+#youCard.on:not(.ring) #ycIcon::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--amber);animation:mcRing .9s .1s ease-out both}#youCard.bad.on #ycIcon::after{border-color:#c0604a}
+#youCard.ring #ycIcon{border-color:rgba(227,178,90,.26)}#ycIcon svg.rg{position:absolute;left:-2px;top:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);fill:none;stroke:var(--amber);stroke-width:2.2}#ycIcon svg.rg circle{transition:stroke-dashoffset 1.3s ease-out}
+#ycPips{display:none;gap:5px;margin-top:7px}#ycPips i{width:22px;height:9px;background:rgba(244,239,224,.25);clip-path:polygon(0 55%,50% 0,100% 55%,100% 100%,50% 45%,0 100%)}#ycPips i.lit{background:var(--amber)}#ycPips i.new{animation:mcPip .5s .5s cubic-bezier(.2,1.8,.4,1) both}
+#youCard.big #ycPips:not(:empty){display:flex}#youCard.big #ycIcon{width:58px;height:58px;box-shadow:0 0 0 1px rgba(243,217,160,.4),0 0 24px rgba(227,180,90,.45)}#youCard.big #ycIcon svg.ic{left:9px;top:9px;width:36px;height:36px}#youCard.big #ycMain{font-size:17px;color:#ffe2a6}#youCard.big #ycWhy{font-size:13.5px}
+/* on a phone held sideways: under the objective, above the left thumb; the stamina bar moves down to make room */
+@media (max-height:520px){#youCard{left:12px;top:96px;gap:8px}#ycText{max-width:200px}#ycIcon{width:36px;height:36px}#ycIcon svg.ic{left:5px;top:5px;width:22px;height:22px}#ycIcon b{width:18px;height:18px;right:-6px;top:-6px}#ycIcon b::before,#ycIcon b.plus::after{width:9px;height:2.5px;margin:-1.25px 0 0 -4.5px}#ycMain{font-size:11.5px;letter-spacing:.16em}#ycWhy{font-size:10.5px}#ycMore{font-size:10px}#ycPips{margin-top:4px;gap:4px}#ycPips i{width:18px;height:7px}#youCard.big #ycIcon{width:42px;height:42px}#youCard.big #ycIcon svg.ic{left:7px;top:7px;width:24px;height:24px}#youCard.big #ycMain{font-size:12.5px}#youCard.big #ycWhy{font-size:11px}}
+@media (orientation:landscape) and (max-height:560px){body.touch #stam{top:152px}}
+@media (prefers-reduced-motion:reduce){#youCard.on #ycIcon,#youCard.on #ycIcon b,#youCard.on #ycIcon::after,#ycPips i.new{animation:none}}
+/* the play screen's own small buttons keep their plain lettering */
+.tb,#back,#kitB,#lookbar button{font-family:Oswald,'Arial Narrow',sans-serif;letter-spacing:.14em}#back,#kitB,#lookbar button{background:rgba(14,15,11,.4);color:var(--ink);border:1px solid rgba(241,234,216,.45)}
+/* the first card of a new game: where, when, who. It lifts off the first view by itself */
+#intro{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:#0b0c0a;pointer-events:none;animation:introOut 5.6s linear forwards}#intro>div{text-align:center;color:var(--paint);padding:0 20px}
+#intro span{display:block;font-family:'Stardos Stencil',Oswald,sans-serif;font-size:19px;letter-spacing:.1em;text-transform:uppercase;color:var(--khaki);opacity:0;animation:introIn .9s .3s ease-out forwards}
+#intro b{display:block;font-family:'Stardos Stencil',Oswald,sans-serif;font-size:clamp(44px,7vw,86px);letter-spacing:.03em;text-transform:uppercase;line-height:1.08;opacity:0;animation:introIn .9s .7s ease-out forwards}
+#intro i{display:block;font-style:normal;font-size:16px;color:var(--khaki);margin-top:6px;opacity:0;animation:introIn .9s 1.2s ease-out forwards}
+#intro p{font-size:17px;line-height:1.5;color:var(--paint);margin:26px 0 0;opacity:0;animation:introIn .9s 1.9s ease-out forwards}
+@keyframes introIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes introOut{0%,72%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#intro span,#intro b,#intro i,#intro p{opacity:1}}
+@media (max-height:520px){#intro span{font-size:13px}#intro i{font-size:12.5px}#intro p{font-size:13px;margin-top:14px}}
 #kitB.mark::after{content:"";position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(227,180,90,.9)}
 
 

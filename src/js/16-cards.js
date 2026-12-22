@@ -5,7 +5,8 @@
 const PAY_IN_HAND = 4000;   // what reaches your pocket on pay day (a second lieutenant's base pay in 1942 was $150 a month; how much of it is left in hand is Troy's to set)
 const money = c => '$' + (c / 100).toFixed(2), coins = c => c < 100 ? c + '\u00A2' : money(c);
 if (typeof save.cash !== 'number') save.cash = 0;
-function payTick() { if (!inCamp() || save.paidDay === save.day) return; save.paidDay = save.day; save.cash += PAY_IN_HAND; persist(); toast('Pay day \u00B7 ' + money(PAY_IN_HAND) + ' in hand'); }
+const cashFix = () => { if (typeof save.cash !== 'number' || isNaN(save.cash)) save.cash = 0; return save.cash; };   // a new save has no money written in it yet, and adding pay to nothing gave "$NaN" and an empty pocket on every first day
+function payTick() { if (!inCamp() || save.paidDay === save.day) return; save.paidDay = save.day; cashFix(); save.cash += PAY_IN_HAND; persist(); toast('Pay day \u00B7 ' + money(PAY_IN_HAND) + ' in hand'); }
 
 // where the games are: the middle of each table, the way a man walks in to it from the camp's streets, and which of the platoon holds the bank there
 const CARD_SPOTS = [
@@ -70,17 +71,18 @@ const CARD_BETS = [10, 25, 50, 100], RANKS = ['A', '2', '3', '4', '5', '6', '7',
 const handOf = h => { let t = 0, aces = 0; for (const c of h) { const r = c % 13; t += r === 0 ? 11 : r >= 9 ? 10 : r + 1; if (r === 0) aces++; } while (t > 21 && aces) { t -= 10; aces--; } return t; };
 function cardDraw() { if (cg.pack.length < 12) { cg.pack = [...Array(52).keys()]; for (let i = 51; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [cg.pack[i], cg.pack[j]] = [cg.pack[j], cg.pack[i]]; } } return cg.pack.pop(); }
 function cardsSettle(win, msg) { save.cash += win; persist(); cg.phase = 'done'; cg.shown = true; cg.msg = msg; cg.say = win > cg.bet ? cardLine('win') : win === 0 ? cardLine('lose') : ''; /* a stand-off passes without a word */ if (win > 0) sfx.good(); cardsDraw(); }
+function cardsBet(d) { if (cg.phase === 'play') return; const i = clamp(CARD_BETS.indexOf(cg.bet) + d, 0, CARD_BETS.length - 1); if (CARD_BETS[i] !== cg.bet) { cg.bet = CARD_BETS[i]; sfx.uiMove(); cardsDraw(); } }   // the stake, one step up or down: the arrow keys, or the d-pad
 function cardsDeal() {   // the clock stands still while the card screen is up, so every hand costs a few minutes of the evening instead
-  if (cg.phase === 'play') return; if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
+  if (cg.phase === 'play') return; cashFix(); sfx.uiTab(); if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
   save.cash -= cg.bet; DAY.t += CARD_MINUTES; spirit(3, 'A game of cards', 'cards'); regard(mates.filter(m => { const cs = cardSeatOf(m.k); return cs && cs.sp === cg.sp; }).map(m => m.name), 2, 'You sat in on his card game', 'cards'); morale(1, 'You played cards with the men', 'cards'); cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
   const y = handOf(cg.you), b = handOf(cg.bank);
   if (y === 21) return b === 21 ? cardsSettle(cg.bet, 'Twenty-one each. A stand-off: your money comes back.') : cardsSettle(cg.bet + Math.round(cg.bet * 1.5), 'Twenty-one in two cards. The bank pays you ' + coins(Math.round(cg.bet * 1.5)) + '.');
   if (b === 21) return cardsSettle(0, 'The bank turns up twenty-one. Your ' + coins(cg.bet) + ' is gone.');
   persist(); cardsDraw();
 }
-function cardsHit() { if (cg.phase !== 'play') return; cg.you.push(cardDraw()); const y = handOf(cg.you); if (y > 21) return cardsSettle(0, y + '. Over. The bank takes your ' + coins(cg.bet) + '.'); cg.msg = y === 21 ? 'Twenty-one.' : 'You have ' + y + '.'; cardsDraw(); }
+function cardsHit() { if (cg.phase !== 'play') return; sfx.uiTab(); cg.you.push(cardDraw()); const y = handOf(cg.you); if (y > 21) return cardsSettle(0, y + '. Over. The bank takes your ' + coins(cg.bet) + '.'); cg.msg = y === 21 ? 'Twenty-one.' : 'You have ' + y + '.'; cardsDraw(); }
 function cardsStand() {
-  if (cg.phase !== 'play') return; while (handOf(cg.bank) < 17) cg.bank.push(cardDraw()); const y = handOf(cg.you), b = handOf(cg.bank);
+  if (cg.phase !== 'play') return; sfx.uiPick(); while (handOf(cg.bank) < 17) cg.bank.push(cardDraw()); const y = handOf(cg.you), b = handOf(cg.bank);
   if (b > 21) cardsSettle(cg.bet * 2, 'The bank goes over with ' + b + '. You win ' + coins(cg.bet) + '.');
   else if (y > b) cardsSettle(cg.bet * 2, 'Your ' + y + ' beats the bank\u2019s ' + b + '. You win ' + coins(cg.bet) + '.');
   else if (y === b) cardsSettle(cg.bet, y + ' each. A stand-off: your money comes back.');
@@ -91,14 +93,15 @@ function cardsDraw() {
   const play = cg.phase === 'play'; $('cgTag').textContent = 'Twenty-one \u00B7 the bank is ' + (cg.sp && cardBank(cg.sp) ? cardBank(cg.sp).name : 'one of the platoon');
   for (const [box, hand, mine] of [[$('cgBank'), cg.bank, false], [$('cgYou'), cg.you, true]]) { box.textContent = ''; hand.forEach((c, i) => box.append(cardFace(c, !mine && i === 1 && !cg.shown))); }
   $('cgBankN').textContent = cg.bank.length ? (cg.shown ? handOf(cg.bank) : 'one card hidden') : ''; $('cgYouN').textContent = cg.you.length ? handOf(cg.you) : '';
-  $('cgSay').textContent = cg.say ? cardBankName() + ': \u201C' + cg.say + '\u201D' : ''; $('cgMsg').textContent = cg.msg; $('cgCash').textContent = 'In your pocket: ' + money(save.cash);
-  const bets = $('cgBets'); bets.textContent = ''; for (const b of CARD_BETS) { const e = document.createElement('button'); e.textContent = coins(b); e.className = b === cg.bet ? '' : 'ghost'; e.disabled = play; e.onclick = () => { cg.bet = b; cardsDraw(); }; bets.append(e); }
+  $('cgSay').textContent = cg.say ? cardBankName() + ': \u201C' + cg.say + '\u201D' : ''; $('cgMsg').textContent = cg.msg; $('cgCash').textContent = 'In your pocket: ' + money(cashFix());
+  const bets = $('cgBets'); bets.textContent = ''; for (const b of CARD_BETS) { const e = document.createElement('button'); e.textContent = coins(b); e.className = b === cg.bet ? '' : 'ghost'; e.disabled = play; e.onclick = () => { cg.bet = b; sfx.uiMove(); cardsDraw(); }; bets.append(e); }
   $('cgDeal').classList.toggle('hidden', play || cg.phase === 'over'); $('cgHit').classList.toggle('hidden', !play); $('cgStand').classList.toggle('hidden', !play); $('cgDeal').textContent = cg.phase === 'done' ? 'Deal again' : 'Deal';
+  keyText($('cgKeys'), cg.phase === 'over' ? how('[Esc] leave', '[B] leave', '') : how('[Space] ' + (play ? 'another card \u00B7 [S] stand' : 'deal \u00B7 [\u2190][\u2192] change your stake') + ' \u00B7 [Esc] leave', '[A] ' + (play ? 'another card \u00B7 [X] stand' : 'deal \u00B7 [D-pad] change your stake') + ' \u00B7 [B] leave', ''));
 }
 function cardsSit(s) { const p = player; p.seat = s; Object.assign(p, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.2, vx: 0, vz: 0, crouch: false }); p.y = Math.max(heightAt(s.x, s.z), floorAt(s.x, s.z)); p.vy = 0;
-  cg.sp = s.sp; cg.end = (CALLS.find(c => c.at > DAY.t) || { at: 1440 }).at; cg.you = []; cg.bank = []; cg.phase = 'bet'; cg.shown = false; cg.msg = 'Put your money down and take a hand.'; cg.say = cardLine('greet'); mode = 'cards'; cardsDraw(); $('cards').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
+  cg.sp = s.sp; cg.end = (CALLS.find(c => c.at > DAY.t) || { at: 1440 }).at; cg.you = []; cg.bank = []; cg.phase = 'bet'; cg.shown = false; cg.msg = 'Choose your stake and deal. Nearest to twenty-one without going over wins.'; cg.say = cardLine('greet'); mode = 'cards'; cashFix(); sfx.uiOpen(); cardsDraw(); $('cards').classList.remove('hidden'); hideTouch(); document.exitPointerLock?.(); }
 function cardsLeave() {   // a hand you walk away from is a hand you lose
-  if ($('cards').classList.contains('hidden')) return; $('cards').classList.add('hidden'); if (cg.phase !== 'over' && cardLine('leave')) say(cardBankName(), cardLine('leave'), 4.5); /* after the call he has already had his say */ cg.phase = 'bet'; if (mode === 'cards') { mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
+  if ($('cards').classList.contains('hidden')) return; sfx.uiClose(); $('cards').classList.add('hidden'); if (cg.phase !== 'over' && cardLine('leave')) say(cardBankName(), cardLine('leave'), 4.5); /* after the call he has already had his say */ cg.phase = 'bet'; if (mode === 'cards') { mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
   const p = player, s = p.seat; if (s && s.cards) { p.seat = null; p.x = s.ax; p.z = s.az; p.vx = p.vz = 0; }
 }
 $('cgDeal').onclick = cardsDeal; $('cgHit').onclick = cardsHit; $('cgStand').onclick = cardsStand; $('cgLeave').onclick = cardsLeave;

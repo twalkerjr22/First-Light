@@ -108,7 +108,7 @@ Object.assign(sfx, {
   uiAsk() { tone(494, 0.07, 0.05, 'triangle'); tone(587, 0.1, 0.05, 'triangle', 0.07); },   /* "sure?" */
   uiNo() { tone(155, 0.1, 0.09, 'sine', 0, 120); burst(300, 1, 0.05, 0.05, 'lowpass'); },   /* a dull knock: not now */
 });
-let noteT = 0, awardT = 0, menT = 0, menGap = 0; const menQ = [];
+let menT = 0, menGap = 0; const menQ = [];
 // The men's card. One thing at a time: several changes from one moment (a meal moves a man and the platoon) are shown one after another, each with its own sound.
 function menCard(ev) { menQ.push(ev); if (menT <= 0 && menGap <= 0) menNext(); }
 const MC_ICON = {   // our own marks: stripes for the platoon's morale, a helmet for a man
@@ -122,7 +122,28 @@ function menNext() {
   (ev.big ? (ev.good ? sfx.bond : sfx.moraleDown) : ev.good ? sfx.plus : sfx.minus)();
   menT = ev.big ? 5.2 : menQ.length ? 2.0 : 2.8;   // a level reached stays longer; when more are waiting each takes less
 }
-function rpgNote(text, good) { const e = $('rpgNote'); e.textContent = text; e.className = good ? 'good' : 'bad'; e.style.opacity = 1; noteT = 4; }
+// Your own badge. The men's notices come in at the right; what happens to you comes in at the left, in the same form: a round mark, what happened, its cause.
+// It takes the place of three older things that each had a style of their own: the experience box in the middle of the screen, the Spirit line at the lower left,
+// and the notices written across the middle in capitals. One thing at a time, like the men's, each with its own sound as it appears.
+const YC_ICON = {   // our own marks: a lieutenant's bar for you, the sun coming up for Spirit, a star for experience
+  you: '<svg class="ic" viewBox="0 0 28 28"><rect class="f" x="10" y="4.5" width="8" height="19" rx="1.6"/></svg>',
+  spirit: '<svg class="ic" viewBox="0 0 28 28"><path d="M3 21.5h22"/><path class="f" d="M7.5 21.5a6.5 6.5 0 0 1 13 0z"/><path d="M14 6.5v4M5.2 11.2l2.8 2.8M22.8 11.2 20 14"/></svg>',
+  xp: '<svg class="ic" viewBox="0 0 28 28"><path class="f" d="M14 3.2l3.2 6.7 7.3.9-5.4 5 1.4 7.2-6.5-3.6-6.5 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>' };
+let youT = 0, youGap = 0; const youQ = [];
+function youCard(ev) { youQ.push(ev); if (youT <= 0 && youGap <= 0) youNext(); }   // ev: { icon, main, why, more, good (true, false, or left out for a plain notice), big, pips: [lit, of], ring: [from, to], sound, secs }
+function youNext() {
+  const ev = youQ.shift(), e = $('youCard'); if (!ev) { e.classList.remove('on'); youT = 0; return; }
+  e.className = ''; void e.offsetWidth; const R = ev.ring;
+  $('ycIcon').innerHTML = (R ? '<svg class="rg" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.9" pathLength="100" stroke-dasharray="100" stroke-dashoffset="' + (100 - R[0]) + '"/></svg>' : '') + (YC_ICON[ev.icon] || YC_ICON.you) + (ev.good == null ? '' : '<b class="' + (ev.good ? 'plus' : 'minus') + '"></b>');
+  $('ycMain').textContent = ev.main; $('ycWhy').textContent = ev.why || ''; $('ycMore').textContent = ev.more || '';
+  const P = $('ycPips'); P.textContent = ''; if (ev.pips) for (let k = 0; k < ev.pips[1]; k++) { const pip = document.createElement('i'); if (k <= ev.pips[0]) pip.className = 'lit' + (k === ev.pips[0] && ev.good ? ' new' : ''); P.append(pip); }
+  e.className = 'on ' + (ev.good === false ? 'bad' : 'good') + (ev.big ? ' big' : '') + (R ? ' ring' : '');
+  if (R) { const c = $('ycIcon').querySelector('.rg circle'); void c.getBoundingClientRect(); c.style.strokeDashoffset = 100 - R[1]; if (R[2] != null) after(1.4, () => { if (c.isConnected) { c.style.transition = 'none'; c.style.strokeDashoffset = 100 - R[2]; } }); }   /* the rim fills to where you now stand; when it fills right round, a skill point is made and it starts again */
+  if (ev.sound) ev.sound();
+  youT = ev.secs || (ev.big ? 5.2 : R ? 4.6 : youQ.length ? 2.3 : 3.4);
+}
+const toldOnce = key => { if (!save.told) save.told = {}; if (save.told[key]) return false; save.told[key] = 1; return true; };   // some things are explained the first time they happen, and never again
+function rpgNote(text, good) { const m = /^(.*?)(?: \u00B7 |\. )(.+)$/.exec(text); youCard({ main: m ? m[1] : text, why: m ? m[2] : '' }); }
 function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent = b[1] === 'Steady' ? '' : b[1]; e.className = 'lab ' + (b[0] >= 75 ? 'good' : 'bad'); }
 // ---------- the men: what each makes of you, and how the platoon is holding up ----------
 // Trust is each known man's own; morale is the whole platoon's. Both are shown as a word, never a number (Troy), and every change says what caused it.
@@ -157,19 +178,21 @@ function spirit(delta, why, key) {   // a comfort or a hardship. With a key it c
   const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
   if (delta < 0 && perk('hard') && /meal|sleep/i.test(why)) delta = Math.round(delta / 2);
   const was = spiritBand()[1]; save.spirit = clamp(save.spirit + delta, 0, 100); T.log.push([why, delta, 0, hhmm(DAY.t)]); persist(); const now = spiritBand()[1];
-  rpgNote(why + ' \u00B7 Spirit ' + (delta > 0 ? 'up' : 'down') + (now !== was ? ' \u00B7 ' + now : ''), delta > 0); (delta > 0 ? sfx.warm : sfx.sink)(); spiritHud();
+  youCard({ icon: 'spirit', main: 'Spirit ' + (delta > 0 ? 'up' : 'down'), why, good: delta > 0, sound: delta > 0 ? sfx.warm : sfx.sink, more: toldOnce('spirit') ? 'Spirit is how you are bearing up. It is on your own page.' : '' });
+  if (now !== was) { const b = spiritBand(); youCard({ icon: 'spirit', main: b[1], why: b[4], good: delta > 0, big: true, pips: [3 - SPIRIT_BANDS.indexOf(b), 4] }); }   /* a new band is announced large, with what it does, the way a man's new word is */
+  spiritHud();
 }
 function earn(base, title, detail, key) {   // experience for a piece of work. Each kind pays once a day, for the best result that day: a better one pays the difference, a worse one nothing
   const T = rpgDay(), k = 'x:' + key, had = T.paid[k] || 0, b = spiritBand(), amt = Math.round(base * b[3]), gain = Math.max(0, amt - had), from = save.xp; let pts = 0;
   if (gain) { T.paid[k] = amt; save.xp += gain; while (save.xp >= 100) { save.xp -= 100; save.sp++; save.spEver = (save.spEver || 0) + 1; pts++; } T.log.push([title, 0, gain, hhmm(DAY.t)]); persist(); }
-  const e = $('award'); $('awTitle').textContent = title; $('awDetail').textContent = detail || '';
-  $('awXp').textContent = gain ? '+' + gain + ' experience' + (b[3] !== 1 ? ' \u00B7 ' + b[1].toLowerCase() + (b[3] > 1 ? ' +' : ' \u2212') + Math.abs(amt - base) : '') : had ? 'Already paid today \u00B7 a better result earns the difference' : 'No experience';
-  const fill = $('awFill'); fill.style.transition = 'none'; fill.style.width = from + '%'; void fill.offsetWidth; fill.style.transition = 'width 1.3s ease-out'; fill.style.width = (pts ? 100 : save.xp) + '%';
-  $('awPoint').textContent = pts ? (pts > 1 ? pts + ' skill points earned' : 'Skill point earned') : ''; $('awBar').textContent = pts ? '' : save.xp + ' / 100 to the next skill point';
-  e.classList.add('on'); awardT = pts ? 7.5 : 5.5; if (gain) sfx.xp(); if (pts) { after(1.3, () => { sfx.point(); fill.style.transition = 'none'; fill.style.width = save.xp + '%'; $('awBar').textContent = save.xp + ' / 100 to the next skill point'; }); } rpgMark();
+  const to = save.xp + ' of 100 to the next skill point', bonus = gain && b[3] !== 1 ? b[1] + (b[3] > 1 ? ' +' : ' \u2212') + Math.abs(amt - base) + ' \u00B7 ' : '';
+  youCard({ icon: 'xp', main: gain ? '+' + gain + ' experience' : had ? 'Already paid today' : 'No experience', why: title + (detail ? ' \u00B7 ' + detail : ''), more: gain ? bonus + to : had ? 'A better result earns the difference.' : '', good: gain ? true : null, ring: [from, pts ? 100 : save.xp, pts ? save.xp : null], sound: gain ? sfx.xp : null });
+  if (pts) youCard({ icon: 'xp', main: pts > 1 ? pts + ' skill points earned' : 'Skill point earned', why: how('Press I to spend it on a skill.', 'Press up on the d-pad to spend it on a skill.', 'Tap Player to spend it on a skill.'), good: true, big: true, sound: sfx.point, secs: 6.5 });
+  rpgMark();
 }
 function rpgMark() { }   // when skills can be bought, a point waiting to be spent will be marked here (on the button, and by the stamina bar)
-function rpgTick(dt) { if (menT > 0) { if ((menT -= dt) <= 0) { menT = 0; $('menCard').classList.remove('on'); menGap = 0.45; } } else if (menGap > 0) menGap -= dt; else if (menQ.length) menNext();   /* one at a time, with a breath between */ if (noteT > 0 && (noteT -= dt) <= 0) $('rpgNote').style.opacity = 0; if (awardT > 0 && (awardT -= dt) <= 0) $('award').classList.remove('on'); }
+function rpgTick(dt) { if (menT > 0) { if ((menT -= dt) <= 0) { menT = 0; $('menCard').classList.remove('on'); menGap = 0.45; } } else if (menGap > 0) menGap -= dt; else if (menQ.length) menNext();   /* one at a time, with a breath between */ if (youT > 0) { if ((youT -= dt) <= 0) { youT = 0; $('youCard').classList.remove('on'); youGap = 0.4; } } else if (youGap > 0) youGap -= dt; else if (youQ.length) youNext();
+  if (tipT > 0 && (tipT -= dt) <= 0) $('hint').classList.remove('on'); }
 
 // ---- the player screen: You, Kit, The men, Record ----
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
@@ -182,7 +205,7 @@ function sheetStage() {   // the place he stands: a dark canvas backdrop, a patc
   sc.add(new THREE.HemisphereLight(0xe6e9ea, 0x3a3524, 1.15)); const key = new THREE.DirectionalLight(0xfff0d2, 2.3); key.position.set(2.2, 3.6, 4.2); const rim = new THREE.DirectionalLight(0xa9bdd0, 1.3); rim.position.set(-3, 2.6, -3.4); sc.add(key, rim);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a4636, roughness: 1 })); const shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 })); shade.position.y = 0.004; sc.add(floor, shade);
   SH.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40); SH.cam.position.set(0, 1.1, 5.0); SH.cam.lookAt(0, 0.93, 0);
-  const m = SH.man = makeMan('mercer', 0, 0, 0, 'stand', null); scene.remove(m.o); men.splice(men.indexOf(m), 1); m.o.position.set(0, 0, 0); m.o.scale.setScalar(1); sc.add(m.o);   /* built like any other man, then taken out of the camp and stood here */
+  const m = SH.man = makeMan('mercer', 0, 0, 0, 'stand', null); scene.remove(m.o); men.splice(men.indexOf(m), 1); m.o.position.set(0, 0, 0); m.o.scale.setScalar(1); sc.add(m.o); m.acts.Idle.play();   /* he stands easy and breathes; without this he was held in the skeleton's own first pose, caught in mid-stride */   /* built like any other man, then taken out of the camp and stood here */
 }
 function sheetRender() { sheetStage(); const now = performance.now(), dt = Math.min(0.05, (now - (SH.last || now)) / 1000); SH.last = now; SH.cam.aspect = innerWidth / innerHeight; SH.cam.updateProjectionMatrix();
   SH.man.o.rotation.set(0, SH.yaw + Math.PI, 0); SH.man.mx.update(dt); renderer.setRenderTarget(null); renderer.render(SH.scene, SH.cam); }
@@ -254,7 +277,7 @@ function drawSheet() {
   }
   L.scrollTop = sl; R.scrollTop = what === SH.drawn ? sr : 0; SH.drawn = what;
 }
-function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; SH.col = 0; awardT = 0; $('award').classList.remove('on'); mode = 'sheet'; SH.last = 0; SH.sure = 0; sfx.uiOpen(); drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
+function openSheet(tab) { if (mode !== 'play') return; if (tab) sheetTab = tab; SH.col = 0; mode = 'sheet'; SH.last = 0; SH.sure = 0; sfx.uiOpen(); drawSheet(); $('sheet').classList.remove('hidden'); document.body.classList.add('sheeting'); hideTouch(); document.exitPointerLock?.(); }
 function closeSheet() { if (mode !== 'sheet') return; sfx.uiClose(); $('sheet').classList.add('hidden'); document.body.classList.remove('sheeting'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }
 function sheetStep(d) { const i = SHEET_TABS.findIndex(t => t[0] === sheetTab); sheetTab = SHEET_TABS[(i + d + SHEET_TABS.length) % SHEET_TABS.length][0]; SH.sure = 0; SH.col = 0; sfx.uiTab(); drawSheet(); }
 { const mid = $('shMid'); mid.onpointerdown = e => { SH.drag = e.clientX; mid.setPointerCapture(e.pointerId); }; mid.onpointermove = e => { if (SH.drag != null) { SH.yaw += (e.clientX - SH.drag) * 0.012; SH.drag = e.clientX; } }; mid.onpointerup = mid.onpointercancel = () => { SH.drag = null; }; }   /* drag across him to turn him round */
