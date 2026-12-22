@@ -3,18 +3,22 @@
 #   tests/run.sh                      every check
 #   tests/run.sh menu camp-day        just those
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
+#   tests/run.sh walk <prefix> [desktop|phone] [steps]   a stranger's walk through the first day, photographed (see tests/walk.mjs)
 # The libraries come from $FL_NODE_MODULES (three@0.170.0 and @dgreenheck/ez-tree@1.1.0); Playwright and Chrome are expected
 # where this workspace has them (see the import at the top of each check).
 set -e
+# One test browser at a time across every copy of the game: three at once run the machine out of memory. A run waits here for its turn.
+exec 9>/tmp/fl-test.lock; flock 9
 cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$ROOT/tests/.out"
 [ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
 for f in sky_rgb.png sky_e.png soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
 python3 tools/build.py --test "$TR"
-(cd "$TR" && exec python3 -m http.server ${FL_PORT:-8767} >/dev/null 2>&1) & SRV=$!
+(cd "$TR" && exec python3 -m http.server ${FL_PORT:-8767} >/dev/null 2>&1 9>&-) & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5
 cd "$ROOT/tests/.out"
 if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
 if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
 if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; exit; fi
+if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi
 if [ "$1" = look ]; then node "$ROOT/tests/look.mjs" "${2:-desktop}" $3; exit; fi
 for t in ${@:-menu bunk camp-day first-day routines meal}; do echo "== $t"; node "$ROOT/tests/$t.mjs"; done
