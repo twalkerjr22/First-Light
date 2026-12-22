@@ -70,7 +70,8 @@ function skyTick(t, dt, cam) {
   sunDisc.position.copy(cam).addScaledVector(SUN, 1100); sunDisc.material.opacity = clamp((SUN.y + 0.03) / 0.06, 0, 1); sunDisc.scale.setScalar(skyL(300, 170, clamp(SUN.y / 0.6, 0, 1))); skyC.lerpColors(a.sun, b.sun, k); sunDisc.material.color.setRGB(2.2 + skyC.r * 2, 1.6 + skyC.g * 2, 1.0 + skyC.b * 2);
   moonDisc.position.copy(cam).addScaledVector(MOON, 1100); moonDisc.material.opacity = moon; moonDisc.visible = moon > 0.01;
   // after dark the lamp nearest you is lit, and its light slides to the next as you walk
-  const L = SKY.lamp, on = SKY.night; let best = null, bd = 196; if (on > 0.02) for (const p of SKY.lamps) { const d = (p[0] - cam.x) ** 2 + (p[2] - cam.z) ** 2; if (d < bd) { bd = d; best = p; } }
+  const L = SKY.lamp, on = SKY.night; let best = null, bd = 196; const indoors = on > 0.02 && floorAt(cam.x, cam.z) > 0.33;   /* a lamp out of doors (marked with a fourth number) is never the one that lights a room you are standing in */
+  if (on > 0.02) for (const p of SKY.lamps) { if (p[3] && indoors) continue; const d = (p[0] - cam.x) ** 2 + (p[2] - cam.z) ** 2; if (d < bd) { bd = d; best = p; } }
   if (best) { if (L.intensity < 0.05) L.position.set(best[0], best[1], best[2]); else L.position.lerp(skyV.set(best[0], best[1], best[2]), 1 - Math.exp(-dt * 6)); }
   L.intensity = skyL(L.intensity, best ? on * 20 * clamp((14 - Math.sqrt(bd)) / 5, 0, 1) : 0, 1 - Math.exp(-dt * 4)); SKY.glow.position.copy(L.position); SKY.glow.material.opacity = clamp(L.intensity / 8, 0, 1);
 }

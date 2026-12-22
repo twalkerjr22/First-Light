@@ -34,7 +34,7 @@ function buildSleepers(nMates) {   // the platoon's own cots fill one by one as 
 }
 function buildMess() {   // the company mess hall, after the one building of the real camp that still stands: a long boarded hall on block footings, entered by the door in its gable end; tables for a platoon, the serving line across the far end and the cooks' range behind it
   const { z } = MESS, h = MESS.hall;
-  barracks(h.x, z, { len: h.L, wid: h.W, endDoor: true, propped: true, noStove: true, fit: messFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });
+  barracks(h.x, z, { len: h.L, wid: h.W, endDoor: true, propped: true, noStove: true, night: 1, fit: messFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });
   for (let i = 0; i < 3; i++) drum(h.x0 + 2.2 + i * 0.8, 0, h.z0 - 0.95, V.od); addBox(h.x0 + 1.8, h.x0 + 4.2, h.z0 - 1.35, h.z0 - 0.55);   // wash cans for the mess kits, against the north wall
   { const sx = h.x0 - 0.075, sz = z + 2.5, yaw = -Math.PI / 2; put(bx(1.66, 0.46, 0.05), C.wallD, sx, 2.0, sz, yaw); const m = textPlane('COMPANY MESS'); m.position.set(sx + Math.sin(yaw) * 0.032, 2.0, sz + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }   // its board, on the gable beside the door
 }
@@ -58,7 +58,7 @@ function messFit(b) {   // everything inside stands on the hall's raised floor
     P(cyl(0.07, 0.07, 4.4, 7), IRON, sx, 3.0, sz - 0.2, 0, { lo: 0.9, hi: 1.3 }); P(new THREE.ConeGeometry(0.15, 0.12, 7), IRON, sx, 5.26, sz - 0.2, 0, flat(1)); addBox(sx - 0.5, sx + 0.5, sz - 0.4, sz + 1.4);
     crate(sx - 0.1, 0.4 + F, z + 2.1, 0.1, 1); crate(sx + 0.1, 0.4 + F, z + 3.3, -0.1, 0); for (let i = 0; i < 3; i++) P(new THREE.CapsuleGeometry(0.2, 0.42, 2, 6).rotateZ(Math.PI / 2), 0xcdbf9a, sx + 0.05 * i, 0.98 + i * 0.3, z + 2.1 + (i % 2) * 0.12, 0.3 * i, { lo: 0.8, hi: 1.05 });   // flour and potatoes
     addBox(sx - 0.7, sx + 0.7, z + 1.6, z + 3.8); }
-  for (const tx of MESS.tables) { const lz = MESS.tz; P(cyl(0.012, 0.012, 0.75, 4), IRON, tx, 2.5, lz); P(new THREE.ConeGeometry(0.3, 0.17, 10, 1, true), 0x3f4a3a, tx, 2.08, lz, 0, { lo: 0.9, hi: 1.2 }); P(new THREE.SphereGeometry(0.055, 8, 6), 0xfff0c8, tx, 2.02, lz, 0, flat(1.9)); }   // a shaded lamp hung over each table
+  for (const tx of MESS.tables) { const lz = MESS.tz; P(cyl(0.012, 0.012, 0.75, 4), IRON, tx, 2.5, lz); P(new THREE.ConeGeometry(0.3, 0.17, 10, 1, true), 0x3f4a3a, tx, 2.08, lz, 0, { lo: 0.9, hi: 1.2 }); P(new THREE.SphereGeometry(0.055, 8, 6), 0xfff0c8, tx, 2.02, lz, 0, flat(1.9)); nightHalo(tx, 2.02 + F, lz, 1.2); }   // a shaded lamp hung over each table
   { const sx = h.x1 - 0.32;   // along the end wall behind the range: a shelf of tins and a wash-up bench with two tubs
     P(bx(0.3, 0.04, 3.4), C.wood, sx, 1.7, z + 0.3, 0, { tex: 'wood', lo: 0.9, hi: 1.05 }); for (const k of [-1.5, 0, 1.5]) P(bx(0.26, 0.2, 0.04), C.wallD, sx, 1.58, z + 0.3 + k);
     for (let i = 0; i < 9; i++) P(cyl(0.075, 0.075, 0.19 + (i % 3) * 0.03, 8), [0x8a8f93, 0x7d2f26, 0x55603a][i % 3], sx, 1.82 + (i % 3) * 0.015, z - 1.1 + i * 0.33, 0, { lo: 0.85, hi: 1.15 });
@@ -99,7 +99,8 @@ function buildClutter() {
     for (const y of [2.6, 5.6]) for (const sd of [-1, 1]) { put(bx(4, 0.12, 0.12), C.wood, X, y, Z + sd * 1.9); put(bx(0.12, 0.12, 4), C.wood, X + sd * 1.9, y, Z); }
     put(bx(4.7, 0.16, 4.7), C.wood, X, 9.0, Z); put(cyl(2.7, 2.7, 3.4, 12), 0x8a6c48, X, 10.8, Z, 0, { lo: 0.78, hi: 1.05 }); put(new THREE.ConeGeometry(3.0, 1.3, 12), C.roof, X, 13.15, Z, 0, { lo: 0.9, hi: 1.25 }); for (const y of [9.7, 10.8, 11.9]) put(cyl(2.74, 2.74, 0.07, 12), C.steel, X, y, Z);
     addBox(X - 2.1, X + 2.1, Z - 2.1, Z + 2.1); }
-  for (let x = -105; x <= 135; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); if (x < 135) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
+  for (let x = -105; x <= 135; x += 30) { put(cyl(0.09, 0.12, 7.5, 6), C.wood, x, 3.75, 24.6); put(bx(0.1, 0.1, 1.5), C.wood, x, 7.1, 24.6); addBox(x - 0.12, x + 0.12, 24.48, 24.72); for (const dz of [-0.6, 0.6]) put(cyl(0.035, 0.045, 0.1, 6), 0x9db0a8, x, 7.2, 24.6 + dz, 0, flat(1.2));   /* glass insulators under the wires */
+    { nightCtx(2, hash(x | 0, 3) * 0.5); const lp = gooseneck(x, 5.5, 24.52, 0, -1, 1.25); outdoorLamp(lp[0], lp[1], lp[2], { pool: [x, 22.2], r: 6.2, r2: 5.2, size: 2.6, pk: 0.5, moths: 4 }); }   /* a street lamp on every pole, reaching out over the road */ if (x < 135) for (const dz of [-0.6, 0.6]) put(bx(30, 0.03, 0.03), 0x1c1c1c, x + 15, 7.12, 24.6 + dz, 0, flat(1)); }   // power poles along the company street
   for (const [x, z, yaw, text] of [[46.5, CZ - 5.5, -Math.PI / 2, 'OBSTACLE COURSE'], [-123.2, 12.2, Math.PI / 2, 'RIFLE RANGE'], [-70, 31, Math.PI, 'MOTOR POOL'], [-5.6, -36.5, 0, 'THE MOUNTAIN'], [5.6, 27.2, Math.PI, 'DOG CO.'], [-51, -6.5, Math.PI / 2, 'JUMP TOWER'], [39.4, 27, Math.PI, 'TENT CITY']]) {   // painted signposts
     put(bx(0.1, 1.56, 0.1), C.wood, x, 0.78, z, yaw, WD); put(bx(1.66, 0.46, 0.05), C.wallD, x, 1.75, z, yaw);   /* the post stops under the board, so it never stands across the lettering */ const m = textPlane(text); m.position.set(x + Math.sin(yaw) * 0.032, 1.75, z + Math.cos(yaw) * 0.032); m.rotation.y = yaw; scene.add(m); }
   const st = glowTex([[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
@@ -145,6 +146,7 @@ function campGate(gx, main) {
     const hx = gx + ins * 6.4, hz = zc + 8.4, W = 2.5; put(bx(W, 1.05, W), GREEN, hx, h0 + 0.525, hz, 0, { lo: 0.82, hi: 1.04, jit: 0.04 }); put(bx(W, 1.3, 0.1), GREEN, hx, h0 + 1.7, hz + W / 2 - 0.05, 0, flat(1)); for (const sd of [-1, 1]) { put(bx(0.1, 1.3, W), GREEN, hx + sd * (W / 2 - 0.05), h0 + 1.7, hz, 0, flat(1)); put(bx(0.14, 1.3, 0.14), C.trim, hx + sd * (W / 2 - 0.07), h0 + 1.7, hz - W / 2 + 0.07, 0, flat(1)); }
     put(bx(W + 0.1, 0.09, 0.2), C.trim, hx, h0 + 1.08, hz - W / 2, 0, flat(1)); put(new THREE.ConeGeometry(2.25, 0.95, 4), C.roof, hx, h0 + 2.35 + 0.475, hz, Math.PI / 4, { lo: 0.85, hi: 1.1 }); addBox(hx - W / 2 - 0.1, hx + W / 2 + 0.1, hz - W / 2 - 0.1, hz + W / 2 + 0.1);
     const s = textPlane('MILITARY POLICE', 1.7, 0.34); s.position.set(hx, h0 + 2.16, hz - W / 2 - 0.02); s.rotation.y = Math.PI; scene.add(s);
+    { nightCtx(2, 0.1); const lp = gooseneck(hx, h0 + 2.62, hz - W / 2 - 0.02, 0, -1, 0.5); outdoorLamp(lp[0], lp[1], lp[2], { pool: [hx, hz - W / 2 - 1.3], r: 3.2, size: 2.0 }); }   // the guard's lamp burns all night
     const px = gx + ins * 2.4, pz = zc + 4.5, a = -2.0, L = 6.6, dy = -Math.sin(a), dz = Math.cos(a); put(bx(0.16, 1.15, 0.16), C.wood, px, h0 + 0.575, pz); put(bx(0.1, 0.1, L), C.pole, px, h0 + 1.1 + dy * (L / 2 - 0.9), pz + dz * (L / 2 - 0.9), 0, { rx: a, lo: 1, hi: 1, jit: 0.02 });
     for (const k of [0.8, 2.2, 3.6]) put(bx(0.115, 0.115, 0.5), 0x23241f, px, h0 + 1.1 + dy * k, pz + dz * k, 0, { rx: a, lo: 1, hi: 1, jit: 0 }); put(bx(0.26, 0.3, 0.5), 0x3a3b36, px, h0 + 1.1 - dy * 0.7, pz - dz * 0.7, 0, { rx: a, lo: 1, hi: 1 }); addBox(px - 0.15, px + 0.15, pz - 0.15, pz + 0.15);
   }
@@ -181,7 +183,7 @@ function hqFit(b) {   // inside, an orderly room: a clerk's desk facing the door
   { const kx = x - L / 2 + 0.16; put(cyl(0.19, 0.19, 0.04, 12), 0x23241f, kx, fy + 2.52, z, 0, { rz: Math.PI / 2, lo: 1, hi: 1 }); put(cyl(0.165, 0.165, 0.045, 12), 0xece6d2, kx + 0.004, fy + 2.52, z, 0, { rz: Math.PI / 2, lo: 1, hi: 1 }); put(bx(0.01, 0.12, 0.012), 0x23241f, kx + 0.03, fy + 2.57, z, 0, { rx: 0.5, lo: 1, hi: 1 }); put(bx(0.01, 0.09, 0.012), 0x23241f, kx + 0.03, fy + 2.53, z + 0.03, 0, { rx: -1.2, lo: 1, hi: 1 }); }   // the clock over the door
 }
 function buildHQ() {   // it stands end-on to the main street, as the camp's buildings did: you go in by the door in the gable end
-  const { x, z } = HQ; barracks(x, z, { rot: Math.PI / 2, endDoor: true, face: 1, wall: 0xcfc7ae, wallD: 0xa79f88, fit: hqFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // inside: boards painted army green to sill height and cream above (no timbers showing: Troy found them untidy)
+  const { x, z } = HQ; barracks(x, z, { rot: Math.PI / 2, endDoor: true, face: 1, night: 2, wall: 0xcfc7ae, wallD: 0xa79f88, fit: hqFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // inside: boards painted army green to sill height and cream above (no timbers showing: Troy found them untidy)
   const zf = z + 9, sx = x + 5.6, sz = zf + 0.6;   // the sign, on two posts beside the step
   for (const sd of [-1, 1]) put(bx(0.12, 2.2, 0.12), C.trim, sx + sd * 1.32, 1.1, sz, 0, { lo: 0.85, hi: 1.02 }); put(bx(2.76, 1.36, 0.07), C.trim, sx, 1.45, sz, 0, flat(0.9)); addBox(sx - 1.4, sx + 1.4, sz - 0.1, sz + 0.1);
   { const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d'); g.fillStyle = '#d9d2bb'; g.fillRect(0, 0, 768, 384); g.strokeStyle = '#0b0d09'; g.lineWidth = 8; g.strokeRect(10, 10, 748, 364); gateChute(g, 384, 92, 1.05, '#0b0d09'); g.fillStyle = '#0b0d09'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 86px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('HEADQUARTERS', 384, 246, 700); g.font = '500 46px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('PARACHUTE INFANTRY', 384, 326, 700);
@@ -247,7 +249,7 @@ function buildCamp() {
   // The living area, laid out after the real camp: a company street runs south from the main street with the barracks standing end-on down both sides of it,
   // every door in a gable end facing the street; east of them the tent city in straight rows.
   for (const bz of BARRACKS.rows) { barracks(BARRACKS.x, bz, { endDoor: true, mine: bz === BARRACKS.rows[0] ? 3 : -1 }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI }); }
-  barracks(0, 73.6, { len: 10, wid: 4.8, noStove: true, blind: (front, dx) => !front && Math.abs(dx) < 2.5, fit: latrineFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // the company latrine closes the foot of the street
+  barracks(0, 73.6, { len: 10, wid: 4.8, noStove: true, night: 2, blind: (front, dx) => !front && Math.abs(dx) < 2.5, fit: latrineFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // the company latrine closes the foot of the street
   for (let r = 0; r < TENTS.rows; r++) for (let c = 0; c < TENTS.cols; c++) { calmOn = LOOK && r === 0 && c === 0; tent(TENTS.x + c * TENTS.dx, TENTS.z + r * TENTS.dz); calmOn = false; }   // squad tents, row by row from the main street back (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
   for (const sd of [-1, 1]) { put(cyl(0.2, 0.27, 5.8, 7), C.wood, sd * 4.2, 2.9, -38); addBox(sd * 4.2 - 0.27, sd * 4.2 + 0.27, -38.27, -37.73); }
@@ -262,18 +264,17 @@ function buildCamp() {
   // flagpole and flag
   const FX = HQ.x - 6.4, FZ = HQ.z + 9.4;   /* in front of headquarters, where a camp's flag flies */ put(cyl(0.06, 0.1, 12, 7), C.pole, FX, 6, FZ); put(cyl(0.5, 0.6, 0.3, 8), C.foot, FX, 0.15, FZ); for (let i = 0; i < 8; i++) put(new THREE.IcosahedronGeometry(0.15, 0), 0xe8e3d4, FX + Math.cos(i * 0.785) * 1.15, 0.09, FZ + Math.sin(i * 0.785) * 1.15, i, { lo: 0.85, hi: 1.05 }); addBox(FX - 0.5, FX + 0.5, FZ - 0.5, FZ + 0.5);
   { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#e9e4d6' : '#9c2b2b'; g.fillRect(0, i * 256 / 13, 256, 256 / 13 + 1); } g.fillStyle = '#27335c'; g.fillRect(0, 0, 104, 138); g.fillStyle = '#e9e4d6'; for (let r = 0; r < 6; r++) for (let q = 0; q < 8; q++) { g.beginPath(); g.arc(9 + q * 12.4, 13 + r * 22, 3, 0, 7); g.fill(); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const fg = new THREE.PlaneGeometry(2.9, 1.6, 7, 2), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const u = (fp.getX(i) + 1.45) / 2.9; fp.setZ(i, Math.sin(u * 7) * 0.16 * u); fp.setY(i, fp.getY(i) - u * u * 0.35); }
-    const m = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); m.position.set(FX + 1.5, 11, FZ); m.castShadow = true; scene.add(m); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; buildFlag(FX, FZ, t); }   // it flies and moves in the wind now (see the camp touches)
   jumpTower(JUMP.x, JUMP.z, -1); mockPlane(-71, -27, 1); mockPlane(-87, -27, 2);   // jump training at the edge of the PT field: the tower, and two mock aircraft bodies for practising the exit
   // crates and drums
   for (const [x, z, r, up] of [[RXO - 36, -4, 0.2, 0], [RXO - 37.4, -3.6, 1.1, 0], [RXO - 36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44.6, CZ - 5.2, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
   for (const [x, z] of [[RXO - 36, -6.2], [RXO - 35.1, -6.5], [43.3, CZ - 5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
-  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildCards(); buildFloors();
+  buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildCards(); buildFloors(); campDress();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, campMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   if (calmParts.pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(calmParts.pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(calmParts.col, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(calmParts.nor, 3)); const cm2 = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); cm2.castShadow = cm2.receiveShadow = true; scene.add(cm2); }
   stats.campTris = campParts.pos.length / 9;
   if (thinParts.pos.length) { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(thinParts.pos, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(thinParts.col, 3)); tg.computeVertexNormals(); const tm = new THREE.Mesh(tg, campMat); tm.receiveShadow = true; tm.castShadow = false; scene.add(tm); }
-  buildTexParts();
+  buildTexParts(); touchBuild();
 }
 

@@ -7,28 +7,29 @@ function audioInit() {
     master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;   // a low wind in the trees
-    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const g = ac.createGain(); g.gain.value = 0.045;
-    w.connect(f).connect(g).connect(master); w.start();
+    ambInit();   // the low wind in the trees, and the rest of the sound of the place
   } catch (e) { ac = null; }
 }
-function burst(freq, q, dur, vol, type = 'bandpass', delay = 0) {
+function burst(freq, q, dur, vol, type = 'bandpass', delay = 0, dest = null) {
   if (!ac) return; const t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = noiseBuf;
   const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  s.connect(f).connect(g).connect(dest || master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
-function tone(freq, dur, vol, type = 'sine', delay = 0, slideTo = 0) {
+function tone(freq, dur, vol, type = 'sine', delay = 0, slideTo = 0, dest = null) {
   if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
 }
 const sfx = {
   shot() { burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
   ping() { tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
-  step(run) { burst(run ? 260 : 190, 0.8, 0.09, run ? 0.34 : 0.2, 'lowpass'); },
+  step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
+    const j = 0.93 + Math.random() * 0.14;
+    if (clayAt(player.x, player.z) > 0.45) { burst((run ? 260 : 190) * j, 0.8, 0.09, run ? 0.34 : 0.2, 'lowpass'); burst(2700 * j, 1.3, 0.05, AMB.grit * (run ? 1.5 : 1), 'bandpass', 0.012); }
+    else { burst((run ? 215 : 160) * j, 0.7, 0.1, run ? 0.25 : 0.15, 'lowpass'); burst(4600 * j, 0.8, 0.12, AMB.swish * (run ? 1.5 : 1), 'bandpass', 0.02); } },
   board() { burst(420, 1.2, 0.07, 0.3, 'bandpass'); tone(95, 0.08, 0.2, 'sine'); },
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
@@ -38,6 +39,101 @@ const sfx = {
   gulp() { for (let i = 0; i < 3; i++) tone(210 - i * 18, 0.13, 0.13, 'sine', i * 0.34, 430); },
   door() { burst(300, 1.5, 0.16, 0.25, 'bandpass'); tone(150, 0.12, 0.1, 'triangle', 0.02, 90); },
 };
+// ---------- the sound of the place ----------
+// A quiet bed under everything, made on the spot like every other sound. Wind in the pines that rises and falls with the flag; birds by day, most of all
+// at first light; crickets and katydids after dark, an owl, a whip-poor-will, a train a long way off. Near things are heard near them: the halyard
+// tapping the flagpole, the cooks' pots at the mess hall. Indoors the outdoors is muffled.
+// NOBODY HAS HEARD THESE YET: they were written without ears. Every level is in this one table so they can be set by ear; 0 switches a sound off.
+const AMB = {
+  all: 1,            // everything below, together
+  indoors: 0.5,      // how much of the outdoors comes through a hut's walls
+  wind: 0.05,        // the steady air in the trees
+  gust: 0.055,       // the hiss of the pines when the wind gets up
+  birds: 0.03,       // single birds through the day
+  chorus: 1.3,       // how much louder the birds are in the dawn chorus, about 0445 to 0700 (this one multiplies; the rest are levels)
+  dove: 0.04, quail: 0.032, knock: 0.05,   // a mourning dove, a bobwhite, a woodpecker a long way off
+  cicada: 0.01,      // the drone of a hot afternoon
+  crickets: 0.02,    // after dark: the crickets near you
+  field: 0.012,      // and the far field of them
+  katydid: 0.014,
+  owl: 0.06, whip: 0.03, train: 0.05,
+  halyard: 0.07,     // the rope tapping the flagpole, heard near it
+  flap: 0.03,        // the flag itself in a stiff wind
+  kitchen: 0.05,     // pots and tins at the mess hall round meal times
+  door: 0.05,        // a hut door somewhere in the company area
+  grit: 0.035, swish: 0.03,   // in your own step: grit on earth, the swish of grass
+};
+const amb = { bus: null, lp: null, echo: null, acc: 0, T: {}, cr: [], on: false, gWind: null, gGust: null, fGust: null, gField: null, gCic: null, gKat: null };
+function ambInit() {
+  amb.bus = ac.createGain(); amb.bus.gain.value = 0; amb.lp = ac.createBiquadFilter(); amb.lp.type = 'lowpass'; amb.lp.frequency.value = 18000; amb.bus.connect(amb.lp).connect(master);
+  // an echo off the hills, for the far voices
+  { const d = ac.createDelay(1), fb = ac.createGain(), f = ac.createBiquadFilter(); d.delayTime.value = 0.34; fb.gain.value = 0.3; f.type = 'lowpass'; f.frequency.value = 1300; amb.echo = ac.createGain(); amb.echo.gain.value = 0.5; amb.echo.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(amb.bus); }
+  const loop = (rate, type, freq, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(f).connect(g); s.start(0, Math.random()); return [f, g]; };
+  const lfo = (freq, depth, param, type = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = freq; g.gain.value = depth; o.connect(g).connect(param); o.start(); return o; };
+  { const [, g] = loop(1, 'lowpass', 420, 0.7); g.connect(amb.bus); amb.gWind = g; }
+  { const [f, g] = loop(0.83, 'bandpass', 900, 0.6); g.connect(amb.bus); amb.gGust = g; amb.fGust = f; }
+  { const [, g] = loop(1.21, 'bandpass', 4700, 9); const tr = ac.createGain(); tr.gain.value = 0.6; lfo(17, 0.4, tr.gain); g.connect(tr).connect(amb.bus); amb.gField = g; }   // the far field of crickets: one shimmer
+  { const [, g] = loop(0.91, 'bandpass', 6100, 13); const tr = ac.createGain(); tr.gain.value = 0.55; lfo(8.3, 0.45, tr.gain); g.connect(tr).connect(amb.bus); amb.gCic = g; }   // cicadas
+  { const [, g] = loop(1.07, 'bandpass', 5300, 3.5); const a = ac.createGain(), b = ac.createGain(); a.gain.value = 0.5; b.gain.value = 0.5; lfo(9.2, 0.5, a.gain); const sq = ac.createOscillator(), sm = ac.createBiquadFilter(), sg = ac.createGain(); sq.type = 'square'; sq.frequency.value = 1.27; sm.type = 'lowpass'; sm.frequency.value = 18; sg.gain.value = 0.5; sq.connect(sm).connect(sg).connect(b.gain); sq.start(); g.connect(a).connect(b).connect(ambPan(-0.5)); amb.gKat = g; }   // a katydid: three rasps and a rest
+  for (const [freq, rate, trill, pan] of [[4150, 2.25, 58, -0.7], [4480, 1.9, 66, 0.55], [3900, 2.6, 52, 0.1]]) {   // three crickets near you, each keeping his own time
+    const o = ac.createOscillator(), a = ac.createGain(), b = ac.createGain(), g = ac.createGain(); o.frequency.value = freq; a.gain.value = 0.5; b.gain.value = 0.5; g.gain.value = 0; lfo(trill, 0.5, a.gain);
+    const sq = ac.createOscillator(), sm = ac.createBiquadFilter(), sg = ac.createGain(); sq.type = 'square'; sq.frequency.value = rate; sm.type = 'lowpass'; sm.frequency.value = 22; sg.gain.value = 0.5; sq.connect(sm).connect(sg).connect(b.gain); sq.start();
+    o.connect(a).connect(b).connect(g).connect(ambPan(pan)); o.start(); amb.cr.push({ g, k: 1, rest: 0 }); }
+}
+function ambPan(pan, far = false) {   // somewhere to send a sound: left or right of you, and for far things the echo too
+  let n; if (ac.createStereoPanner) { n = ac.createStereoPanner(); n.pan.value = pan; } else n = ac.createGain(); n.connect(amb.bus); if (far) n.connect(amb.echo); return n;
+}
+function note(freq, dur, vol, o = {}) {   // a sung note: it swells in and dies away (tone() is struck)
+  if (!ac || !(vol > 0)) return; const t = ac.currentTime + (o.at || 0), osc = ac.createOscillator(), g = ac.createGain(), a = Math.min(o.attack ?? 0.015, dur * 0.5);
+  osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(freq, t); if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.setValueAtTime(vol, t + Math.max(a, dur * 0.6)); g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+  osc.connect(g).connect(o.dest || amb.bus); osc.start(t); osc.stop(t + dur + 0.05);
+}
+const rr = (a, b) => a + Math.random() * (b - a);
+const BIRDS = {   // each a few notes; none is a recording of anything
+  chirps(v, d) { const b = rr(2400, 4000); for (let i = 0; i < 3; i++) note(b + i * 220, 0.09, v, { at: i * 0.12, to: b * 1.25, dest: d }); },
+  slurs(v, d) { const b = rr(3300, 3900), n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) note(b, 0.2, v, { at: i * 0.29, to: b * 0.55, dest: d }); },   // clear whistles falling away
+  trill(v, d) { const b = rr(4200, 5200), n = 10 + (Math.random() * 7 | 0); for (let i = 0; i < n; i++) note(b, 0.035, v * 0.8, { at: i * 0.056, dest: d }); },
+  phrase(v, d) { let t = 0; for (let i = 0, n = 3 + (Math.random() * 3 | 0); i < n; i++) { const f = rr(2000, 3300); note(f, 0.16, v, { at: t, to: f * rr(0.85, 1.2), dest: d }); t += rr(0.2, 0.3); } },   // a thrush trying a few notes
+  pair(v, d) { const b = rr(2900, 3300); for (let i = 0; i < 3; i++) { note(b, 0.11, v, { at: i * 0.36, dest: d }); note(b * 0.8, 0.13, v, { at: i * 0.36 + 0.15, dest: d }); } },   // two notes, over and over
+  dove(v, d) { note(440, 0.5, v, { attack: 0.12, to: 520, dest: d }); for (let i = 0; i < 3; i++) note(455, 0.42, v * 0.85, { at: 0.72 + i * 0.62, attack: 0.1, to: 440, dest: d }); },   // a mourning dove
+  quail(v, d) { note(1750, 0.11, v * 0.7, { dest: d }); note(1950, 0.26, v, { at: 0.36, to: 3050, attack: 0.05, dest: d }); },   // bob-white
+  knock(v, d) { for (let i = 0, n = 9 + (Math.random() * 6 | 0); i < n; i++) burst(1150, 5, 0.03, v * (1 - i / n * 0.5), 'bandpass', i * 0.052, d); },   // a woodpecker on a dead pine
+};
+const BIRD_PICK = ['chirps', 'chirps', 'chirps', 'slurs', 'slurs', 'phrase', 'phrase', 'trill', 'pair', 'pair', 'dove', 'quail', 'knock'];
+function ambOwl(v) { const d = ambPan(rr(-0.8, 0.8), true), f = rr(290, 330); let t = 0; for (const [len, gap] of [[0.3, 0.14], [0.13, 0.09], [0.3, 0.42], [0.36, 0.38], [0.36, 0]]) { note(f, len, v, { at: t, attack: 0.07, to: f * 0.96, dest: d }); t += len + gap; } }   // hoo, hoo-hoo, hoo, hoo
+function ambWhip(v) { const d = ambPan(rr(-0.8, 0.8), true), n = 4 + (Math.random() * 5 | 0); for (let i = 0; i < n; i++) { const t = i * 1.02; note(1500, 0.1, v * 0.8, { at: t, dest: d }); note(1290, 0.13, v * 0.6, { at: t + 0.2, dest: d }); note(1520, 0.24, v, { at: t + 0.42, to: 2250, attack: 0.05, dest: d }); } }   // whip-poor-will, again and again
+function ambTrain(v) {   // a steam whistle on the main line, miles off: two long, a short, a long
+  const d = ambPan(rr(-0.5, 0.5), true), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 950; f.connect(d); let t = 0;
+  for (const len of [1.5, 1.5, 0.45, 2.4]) { for (const [hz, k] of [[311.1, 1], [370, 0.8], [466.2, 0.65]]) { note(hz, len, v * 0.3 * k, { at: t, attack: 0.16, to: hz * 0.975, type: 'triangle', dest: f }); note(hz * 1.004, len, v * 0.09 * k, { at: t, attack: 0.2, to: hz * 0.975, type: 'sawtooth', dest: f }); } t += len + 0.5; }
+}
+function ambTick(dt) {   // called every frame; does its thinking five times a second
+  if (!ac || ac.state !== 'running' || !amb.bus) return; if ((amb.acc += dt) < 0.2) return; const step = amb.acc; amb.acc = 0;
+  const now = ac.currentTime, t = DAY.t, p = player, set = (param, v, tc = 0.5) => param.setTargetAtTime(v, now, tc), due = (k, first) => { if (amb.T[k] === undefined) amb.T[k] = first; return (amb.T[k] -= step) <= 0; };
+  const inside = floorAt(p.x, p.z) > 0.33, lightK = smooth(296, 345, t) * (1 - smooth(1185, 1235, t)), nightK = t < 720 ? 1 - smooth(280, 328, t) : smooth(1180, 1240, t), chorus = smooth(280, 304, t) * (1 - smooth(390, 450, t)), heat = smooth(610, 720, t) * (1 - smooth(1030, 1110, t));
+  set(amb.bus.gain, AMB.all * (inside ? AMB.indoors : 1) * (mode === 'play' ? 1 : 0.6), 0.3); set(amb.lp.frequency, inside ? 1200 : 18000, 0.3);
+  // the wind
+  const w = WIND.k; set(amb.gWind.gain, AMB.wind * (0.55 + 0.9 * w), 0.8); set(amb.gGust.gain, AMB.gust * Math.pow(smooth(0.4, 0.95, w), 1.5), 0.8); set(amb.fGust.frequency, 700 + 900 * w, 0.8);
+  // insects
+  set(amb.gField.gain, AMB.field * nightK, 2); set(amb.gKat.gain, AMB.katydid * nightK * smooth(1200, 1260, t < 720 ? t + 1440 : t) * (1 - smooth(1560, 1700, t < 720 ? t + 1440 : t)), 2); set(amb.gCic.gain, AMB.cicada * heat * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.37), 2)), 1.5);
+  for (const c of amb.cr) { if ((c.rest -= step) < 0) { c.rest = rr(4, 16); c.k = Math.random() < 0.22 ? 0 : rr(0.45, 1); } set(c.g.gain, AMB.crickets * nightK * c.k, 0.6); }   // each falls silent now and then, and starts again
+  // birds
+  if (lightK > 0.05 && due('bird', 2)) { amb.T.bird = chorus > 0.3 ? rr(0.5, 1.7) : rr(2.5, 9) / (0.4 + 0.6 * lightK); const kind = BIRD_PICK[Math.random() * BIRD_PICK.length | 0], far = Math.random() < 0.4, v = (AMB[kind] ?? AMB.birds) * (chorus > 0.3 ? AMB.chorus : 1) * rr(0.35, 1) * lightK; BIRDS[kind](v, ambPan(rr(-0.9, 0.9), far)); }
+  // night voices
+  if (nightK > 0.7) { if (due('owl', rr(25, 60))) { amb.T.owl = rr(50, 130); ambOwl(AMB.owl * rr(0.5, 1)); } if (due('whip', rr(8, 30))) { amb.T.whip = rr(70, 170); if (t > 1180 || t < 120) ambWhip(AMB.whip * rr(0.5, 1)); } }
+  if ((nightK > 0.5 || chorus > 0.2 || t > 1140) && due('train', rr(40, 120))) { amb.T.train = rr(240, 480); ambTrain(AMB.train * rr(0.6, 1)); }
+  // near the flagpole: the halyard taps the pole, and in a stiff wind the flag cracks
+  { const d = Math.hypot(p.x - FLAG.x, p.z - FLAG.z), k = Math.pow(clamp(1 - d / 48, 0, 1), 2); if (k > 0.01 && due('tap', 1)) { amb.T.tap = rr(0.25, 1.7) / (0.45 + w); const v = AMB.halyard * k * (0.3 + 0.7 * w) * rr(0.5, 1), dst = ambPan(clamp((FLAG.x - p.x) / 30, -0.8, 0.8));
+      for (let i = 0, n = Math.random() < 0.3 ? 2 : 1; i < n; i++) { tone(1320, 0.1, v, 'triangle', i * 0.13, 0, dst); tone(2870, 0.05, v * 0.5, 'sine', i * 0.13, 0, dst); burst(2400, 6, 0.03, v * 1.2, 'bandpass', i * 0.13, dst); }
+      if (w > 0.55 && FLAG.flag && FLAG.flag.m.visible && Math.random() < 0.6) burst(210, 0.7, 0.13, AMB.flap * k * w, 'lowpass', rr(0, 0.2), dst); } }
+  // the mess hall: the cooks at their pots before a meal, tins and trays during it
+  { const h = MESS.hall, d = Math.hypot(Math.max(h.x0 - p.x, 0, p.x - h.x1), Math.max(h.z0 - p.z, 0, p.z - h.z1)), k = Math.pow(clamp(1 - d / 38, 0, 1), 2), meal = CALLS.some(c => c.id === 'mess' && t > c.at - 40 && t < c.at + 62), eating = inCamp() && DAY.block === 'mess';
+    if (k > 0.01 && meal && due('pot', 1)) { amb.T.pot = eating ? rr(0.35, 1.6) : rr(1.2, 4.5); const inHall = d === 0, v = AMB.kitchen * (inHall ? 1 : k * 0.7) * rr(0.4, 1), dst = inHall ? master : ambPan(clamp((MESS.cx - p.x) / 25, -0.8, 0.8)), f = rr(2100, 3700);
+      if (Math.random() < 0.72) { tone(f, rr(0.05, 0.12), v, 'triangle', 0, 0, dst); burst(f * 1.1, 5, 0.04, v * 1.3, 'bandpass', 0, dst); if (Math.random() < 0.3) tone(f * 1.19, 0.06, v * 0.7, 'triangle', rr(0.06, 0.14), 0, dst); }   // tin on tin
+      else { const b = rr(560, 760); tone(b, 0.32, v * 0.9, 'triangle', 0, 0, dst); tone(b * 2.32, 0.2, v * 0.5, 'sine', 0, 0, dst); burst(b * 1.5, 2, 0.06, v, 'bandpass', 0, dst); } } }   // a pot lid, a ladle on the rim
+  // a hut door banging somewhere in the company area, at the hours men come and go
+  if (inCamp() && ((t > 300 && t < 372) || (t > 1080 && t < 1330)) && due('door', rr(10, 40))) { amb.T.door = rr(28, 90); const d = Math.hypot(p.x, p.z - 50), k = clamp(1 - d / 110, 0, 1); if (k > 0.05) { const dst = ambPan(clamp(-p.x / 40, -0.8, 0.8)), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; f.connect(dst); burst(280, 1.3, 0.15, AMB.door * k, 'bandpass', 0, f); tone(140, 0.12, AMB.door * k * 0.5, 'triangle', 0.02, 85, f); } }
+}
 // music: an original slow theme for strings and horn, played live
 const music = (() => {
   const BEAT = 60 / 66;
