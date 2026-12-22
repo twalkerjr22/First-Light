@@ -125,8 +125,8 @@ function menNext() {
 // Your own badge. The men's notices come in at the right; what happens to you comes in at the left, in the same form: a round mark, what happened, its cause.
 // It takes the place of three older things that each had a style of their own: the experience box in the middle of the screen, the Spirit line at the lower left,
 // and the notices written across the middle in capitals. One thing at a time, like the men's, each with its own sound as it appears.
-const YC_ICON = {   // our own marks: a lieutenant's bar for you, the sun coming up for Spirit, a star for experience
-  you: '<svg class="ic" viewBox="0 0 28 28"><rect class="f" x="10" y="4.5" width="8" height="19" rx="1.6"/></svg>',
+const YC_ICON = {   // our own marks: the parachute for a plain notice, the sun coming up for Spirit, a star for experience
+  you: '<svg class="ic" viewBox="-62 -58 124 152"><path class="f" d="M-50 0C-50-64 50-64 50 0Q40-13 30 0Q20-13 10 0Q0-13-10 0Q-20-13-30 0Q-40-13-50 0Z"/><path style="stroke-width:7" d="M-48 2 0 60M-16 2 0 60M16 2 0 60M48 2 0 60"/><circle class="f" cx="0" cy="66" r="8"/><rect class="f" x="-5.5" y="70" width="11" height="18"/></svg>',
   spirit: '<svg class="ic" viewBox="0 0 28 28"><path d="M3 21.5h22"/><path class="f" d="M7.5 21.5a6.5 6.5 0 0 1 13 0z"/><path d="M14 6.5v4M5.2 11.2l2.8 2.8M22.8 11.2 20 14"/></svg>',
   xp: '<svg class="ic" viewBox="0 0 28 28"><path class="f" d="M14 3.2l3.2 6.7 7.3.9-5.4 5 1.4 7.2-6.5-3.6-6.5 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>' };
 let youT = 0, youGap = 0; const youQ = [];
@@ -168,7 +168,7 @@ function regard(names, delta, why, key) {   // one man or several think better o
 function morale(delta, why, key) {   // the platoon's own mood
   const T = rpgDay(); menState(); if (key) { if (T.paid['m:' + key]) return; T.paid['m:' + key] = 1; }
   const was = moraleBand()[1], from = save.morale; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
-  menCard({ kind: 'morale', main: 'Morale', why, good: delta > 0 }); if (now !== was) menCard({ kind: 'morale', main: 'Platoon morale \u00B7 ' + now, why: moraleBand()[2], good: delta > 0, big: true, level: 3 - MORALE_BANDS.indexOf(moraleBand()) });
+  menCard({ kind: 'morale', main: 'Morale', why, good: delta > 0 }); tipLater('men', how('Morale is how your platoon is holding up. Trust is what each man makes of you. Both are on your own page ([I]), under The company.', 'Morale is how your platoon is holding up. Trust is what each man makes of you. Both are on your own page (d-pad up), under The company.', 'Morale is how your platoon is holding up. Trust is what each man makes of you. Both are on your own page (Player), under The company.')); if (now !== was) menCard({ kind: 'morale', main: 'Platoon morale \u00B7 ' + now, why: moraleBand()[2], good: delta > 0, big: true, level: 3 - MORALE_BANDS.indexOf(moraleBand()) });
 }
 function menMorning() {   // at reveille: how the platoon is feeling reaches you, and yesterday fades a little
   menState(); const b = moraleBand()[1]; save.morale += (50 - save.morale) * 0.1;
@@ -192,7 +192,7 @@ function earn(base, title, detail, key) {   // experience for a piece of work. E
 }
 function rpgMark() { }   // when skills can be bought, a point waiting to be spent will be marked here (on the button, and by the stamina bar)
 function rpgTick(dt) { if (menT > 0) { if ((menT -= dt) <= 0) { menT = 0; $('menCard').classList.remove('on'); menGap = 0.45; } } else if (menGap > 0) menGap -= dt; else if (menQ.length) menNext();   /* one at a time, with a breath between */ if (youT > 0) { if ((youT -= dt) <= 0) { youT = 0; $('youCard').classList.remove('on'); youGap = 0.4; } } else if (youGap > 0) youGap -= dt; else if (youQ.length) youNext();
-  if (tipT > 0 && (tipT -= dt) <= 0) $('hint').classList.remove('on'); }
+  tipTick(dt); }
 
 // ---- the player screen: You, Kit, The men, Record ----
 // Lt. Mercer stands in the middle, as at an inspection, and can be turned round. To either side is a board painted olive drab and lettered with a stencil, the way the Army
@@ -205,7 +205,7 @@ function sheetStage() {   // the place he stands: a dark canvas backdrop, a patc
   sc.add(new THREE.HemisphereLight(0xe6e9ea, 0x3a3524, 1.15)); const key = new THREE.DirectionalLight(0xfff0d2, 2.3); key.position.set(2.2, 3.6, 4.2); const rim = new THREE.DirectionalLight(0xa9bdd0, 1.3); rim.position.set(-3, 2.6, -3.4); sc.add(key, rim);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a4636, roughness: 1 })); const shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 })); shade.position.y = 0.004; sc.add(floor, shade);
   SH.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40); SH.cam.position.set(0, 1.1, 5.0); SH.cam.lookAt(0, 0.93, 0);
-  const m = SH.man = makeMan('mercer', 0, 0, 0, 'stand', null); scene.remove(m.o); men.splice(men.indexOf(m), 1); m.o.position.set(0, 0, 0); m.o.scale.setScalar(1); sc.add(m.o); m.acts.Idle.play();   /* he stands easy and breathes; without this he was held in the skeleton's own first pose, caught in mid-stride */   /* built like any other man, then taken out of the camp and stood here */
+  const m = SH.man = makeMan('mercer', 0, 0, 0, 'stand', null); scene.remove(m.o); men.splice(men.indexOf(m), 1); m.o.position.set(0, 0, 0); m.o.scale.setScalar(1); sc.add(m.o);   /* built like any other man, then taken out of the camp and stood here */
 }
 function sheetRender() { sheetStage(); const now = performance.now(), dt = Math.min(0.05, (now - (SH.last || now)) / 1000); SH.last = now; SH.cam.aspect = innerWidth / innerHeight; SH.cam.updateProjectionMatrix();
   SH.man.o.rotation.set(0, SH.yaw + Math.PI, 0); SH.man.mx.update(dt); renderer.setRenderTarget(null); renderer.render(SH.scene, SH.cam); }

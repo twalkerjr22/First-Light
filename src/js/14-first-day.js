@@ -79,7 +79,7 @@ function advance() {
       if (game.collapses > 0) text += ` And you fell on your face ${game.collapses === 1 ? 'once' : game.collapses + ' times'} in front of your men.`;
       else if (game.spentCount >= 3) text += ` And you ran yourself into the red ${game.spentCount} times. Pace.`;
       say('Capt. Rourke', text, 6.5);
-      after(8.5, () => { if (mode === 'play') tipOnce('page', how('[I] opens your own page: experience, skills, your men. [M] opens the map.', 'D-pad up opens your own page: experience, skills, your men. [Y] opens the map.', 'Player opens your own page: experience, skills, your men. Tap the round map to open it.'), 12); });
+      after(6.6, () => { tipLater('page', how('[I] opens your own page: experience, skills, your men. [M] opens the map.', 'D-pad up opens your own page: experience, skills, your men. [Y] opens the map.', 'Player opens your own page: experience, skills, your men. Tap the round map to open it.'), 12, true); });
       after(6.8, () => { if (mode === 'play' && game.stage === 'course' && game.brief === 0) say('Sgt. Hale', 'Obstacle course is east of the parade ground, sir. The captain will brief you there.', 6); });
       enterStage('course');
     } else { setObjective('The Mountain', runLabels[game.cp]); placeBeacon(runCPs[game.cp]); }
@@ -117,7 +117,7 @@ function finishMission() {
   const r = game.results, h = r.hits ?? game.hits, sh = r.shots ?? game.shots, q = h >= 10 && sh <= 12 ? 'Expert' : h >= 10 && sh <= 17 ? 'Sharpshooter' : h >= 7 ? 'Marksman' : 'Unqualified';
   const rows = [['Mountain run', `${fmt(r.run ?? 0)} \u00B7 ${gradeOf(r.run ?? 999, PASS.run)}`], ['Obstacle course', `${fmt(r.course ?? 0)} \u00B7 ${gradeOf(r.course ?? 999, PASS.course)}`], ['Rifle range', `${h}/10 in ${sh} rounds \u00B7 ${q}`], ['Best time on the mountain', save.best !== null && save.best !== undefined ? fmt(save.best) : '\u2013'], ['Stamina', Math.round(player.maxSt) + '%']];
   const tb = $('resTable'); tb.textContent = ''; for (const [a, b] of rows) { const tr = document.createElement('tr'), x = document.createElement('td'), y = document.createElement('td'); x.textContent = a; y.textContent = b; tr.append(x, y); tb.append(tr); }
-  game.stage = 'done'; mode = 'done'; $('done').classList.remove('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
+  game.stage = 'done'; mode = 'done'; tipOff(); $('done').classList.remove('hidden'); NAV.i = 0; NAV.on = NAV.on || padS.on; setTimeout(navMark, 0); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); saveStage('done');
 }
 function begin(stage = 'run', keep = false) {
   const p = player, at = stage === 'course' ? [30, CZ + 7, -Math.PI / 2] : stage === 'range' ? [RXO - 38, -11, Math.PI / 2] : [0, -22, 0];
@@ -132,6 +132,6 @@ function beginRoam(load = false) {
   }
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
   rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
-  daySnap(); if (!save.dayHint) { save.dayHint = 1; after(2.5, () => { if (inCamp()) tip('From here the camp runs on a clock. The top left says what is on now and what comes next. To skip ahead, rest on your bunk.', 16); }); }
+  daySnap(); if (!save.dayHint) { save.dayHint = 1; tipLater('clock', 'From here the camp runs on a clock. The top left says what is on now and what comes next. To skip ahead, rest on your bunk.', 16); }
 }
 

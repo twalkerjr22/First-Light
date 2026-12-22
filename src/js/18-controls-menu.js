@@ -64,7 +64,7 @@ function pollPad() {
   else if (mode === 'done' && a) $('dRoam').onclick();
 }
 function start() { audioInit(); mode = 'play'; $('menu').classList.add('hidden'); $('done').classList.add('hidden'); $('back').classList.remove('hidden'); $('hud').classList.remove('hidden'); if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } }   /* the keys are no longer listed in one line every time play starts: each is taught when it is first needed (see tip), and the whole list is on the pause screen */
-function toMenu() { if (game.started && mode !== 'menu') persist(); mode = 'menu'; game.wantAds = false; tipOff(); $('intro').classList.add('hidden'); $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
+function toMenu() { if (game.started && mode !== 'menu') persist(); mode = 'menu'; game.wantAds = false; tipOff(); tipBlock = ''; $('intro').classList.add('hidden'); $('menu').classList.remove('hidden'); $('back').classList.add('hidden'); $('hud').classList.add('hidden'); hideTouch(); document.exitPointerLock?.(); refreshMenu(); }
 const canContinue = () => !!(save.stage && !save.done && STAGE_NAME[save.stage] && save.stage !== 'run');
 const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'number' ? s.clock : 330)} hours \u00B7 stamina ${Math.round(s.maxSt || 100)}%` : 'Empty';
 // The list of controls on the pause screen, for whatever the player is holding.

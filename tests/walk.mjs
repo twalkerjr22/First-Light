@@ -63,7 +63,7 @@ const STEPS = [
   ['trade_keys', `key('ArrowDown'); key('ArrowDown'); W(2)`],
   ['trade_bought', `key('Enter'); W(5); window.__carry=g.getSave().carry.join(',')+' cash '+g.getSave().cash`],
   ['give', `$('chClose').onclick(); W(100); { const n=g.mates.find(m=>m.name==='Pvt. Avery'); front(n); W(4); front(n); W(2); use(); W(5); }`],
-  ['give_done', `key('ArrowDown'); key('Enter'); W(3); window.__carry2=g.getSave().carry.join(',')`],
+  ['give_done', `key('Enter'); W(3); window.__carry2=g.getSave().carry.join(',')`],   // the mark is already on Give (the keys were used in the trade just now)
   ['give_closed', `key('Escape'); W(30)`],
   ['cards_prompt', `{ let sp=null; until(()=>(sp=g.CARD_SPOTS.find(s=>g.cardsOn(s))),4000); window.__sp=sp; if (sp) { const sx=sp.x+0.42, sz=sp.z+0.8; put(sx,sz+1.5,sx,sz); p.pitch=-0.35; W(5); } }`],
   ['cards', `use(); W(5)`],
