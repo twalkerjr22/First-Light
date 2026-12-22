@@ -1,0 +1,41 @@
+[
+ {
+  "name": "sitDown",
+  "file": "stand_to_sit"
+ },
+ {
+  "name": "sitUp",
+  "file": "sit_to_stand"
+ },
+ {
+  "name": "seated",
+  "file": "seated_idle",
+  "face": 1
+ },
+ {
+  "name": "sitDrink",
+  "file": "sitting_drinking",
+  "t0": 7.2,
+  "t1": 12.9,
+  "face": 1
+ },
+ {
+  "name": "sitTalk",
+  "file": "sitting_talking",
+  "t0": 2.0,
+  "t1": 10.0,
+  "face": 1
+ },
+ {
+  "name": "sitRest",
+  "file": "sitting_idle",
+  "face": 1
+ },
+ {
+  "name": "sitLaugh",
+  "file": "sitting_laughing",
+  "t0": 0.0,
+  "t1": 6.0,
+  "face": 1
+ }
+]

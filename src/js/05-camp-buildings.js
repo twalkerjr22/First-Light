@@ -14,7 +14,8 @@ function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer
 }
 // Painted pieces that also carry a drawn surface: opt.tex 'wood' (grain, running the long way of each face) or 'block' (courses of cinder block, the top edge on a course line).
 // Troy's rule (2026-12-20): a wooden surface is never a plain brown block; it shows its grain.
-const texParts = { wood: { pos: [], col: [], uv: [] }, block: { pos: [], col: [], uv: [] } }; let texHold = false;
+const texParts = { wood: { pos: [], col: [], uv: [] }, block: { pos: [], col: [], uv: [] } }; let texHold = false; let texPiece = false, woodMatC = null;
+const woodMat = () => woodMatC || (woodMatC = new THREE.MeshStandardMaterial({ map: grainTexture(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));   // one material for all grained wood, fixed or moving
 function putTex(geo, hex, x, y, z, ry, opt) {
   const T = texParts[opt.tex], blk = opt.tex === 'block', g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const bb = g.boundingBox, y0 = bb.min.y, y1 = bb.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06, ext = [bb.max.x - bb.min.x, y1 - y0, bb.max.z - bb.min.z], jit = opt.jit ?? 0.04;
   cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = T.pos.length, ou = blk ? 0 : hash(seed, 7), ov = blk ? 0 : hash(seed, 13), V = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -45,7 +46,7 @@ function blockTexture() {   // cinder block laid in running bond: four courses o
 }
 function buildTexParts() {   // one mesh for all the grained wood and one for all the blockwork
   for (const [kind, tex] of [['wood', grainTexture], ['block', blockTexture]]) { const T = texParts[kind]; if (!T.pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); stats.texTris = (stats.texTris || 0) + T.pos.length / 9; }
+    const m = new THREE.Mesh(g, kind === 'wood' ? woodMat() : new THREE.MeshStandardMaterial({ map: tex(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); stats.texTris = (stats.texTris || 0) + T.pos.length / 9; }
 }
 function stoop(cx, cz, turned) {   // the step at a hut's door, built of boards on a closed frame that stands on the ground (turned: its width runs along z)
   const B = (w, h, d, dx, y, dz, hex, o) => turned ? put(bx(d, h, w), hex, cx + dz, y, cz + dx, 0, o) : put(bx(w, h, d), hex, cx + dx, y, cz + dz, 0, o);
@@ -53,7 +54,7 @@ function stoop(cx, cz, turned) {   // the step at a hut's door, built of boards 
   for (let i = 0; i < 4; i++) { const k = 0.94 + 0.16 * hash(i * 7 + (cx | 0), cz | 0); B(1.9, 0.05, 0.236, 0, 0.275, i * 0.25 - 0.375, C.wood, { tex: 'wood', lo: k, hi: k + 0.06 }); }   // four treads with a gap between
 }
 function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
-  if (opt.tex && !texHold) return putTex(geo, hex, x, y, z, ry, opt);
+  if (opt.tex && (!texHold || (texPiece && opt.tex === 'wood'))) return putTex(geo, hex, x, y, z, ry, opt);
   let dst = campParts; if (!texHold) { if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox, e = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((p, q) => p - q); if (e[1] < 0.05) dst = thinParts; }   // wire, rope, cord
   if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
@@ -61,10 +62,12 @@ function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker
   for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); dst.pos.push(cv3.x, cv3.y, cv3.z); dst.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
 }
 const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
-function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
-  const kp = campParts.pos, kc = campParts.col, kx = XF, kt = texHold; campParts.pos = []; campParts.col = []; XF = null; texHold = true; fn(); XF = kx; texHold = kt;   /* a moving part is built about its own hinge, never turned with its building */
+function piece(fn, grain) {   // build a few painted parts as their own object, for things that move (doors, lids). With grain, its wooden parts (opt.tex 'wood') carry the drawn grain too, as a second mesh riding on the first
+  const kp = campParts.pos, kc = campParts.col, kx = XF, kt = texHold, kw = texParts.wood, kg = texPiece; campParts.pos = []; campParts.col = []; XF = null; texHold = true; texPiece = !!grain; if (grain) texParts.wood = { pos: [], col: [], uv: [] }; fn(); XF = kx; texHold = kt; texPiece = kg; const W = texParts.wood; texParts.wood = kw;   /* a moving part is built about its own hinge, never turned with its building */
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals(); campParts.pos = kp; campParts.col = kc;
-  const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true;
+  if (grain && W.pos.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(W.pos, 3)); gw.setAttribute('color', new THREE.Float32BufferAttribute(W.col, 3)); gw.setAttribute('uv', new THREE.Float32BufferAttribute(W.uv, 2)); gw.computeVertexNormals(); const mw = new THREE.Mesh(gw, woodMat()); mw.castShadow = mw.receiveShadow = true; m.add(mw); stats.texTris = (stats.texTris || 0) + W.pos.length / 9; }
+  return m;
 }
 const doors = [], usables = [], OFF = [1e9, 1e9, 1e9, 1e9], home = { bed: null, chest: null, lid: null, wake: null };   // things you can use; where your own bunk and footlocker are
 function setDoor(d, open) { d.open = open; d.closed.splice(0, 4, ...(open ? OFF : d.closedRect)); d.openB.splice(0, 4, ...(open ? d.openRect : OFF)); }   // the leaf and the thing that blocks your way move together, always
@@ -132,7 +135,10 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
   if (ED) { put(bx(0.24, 0.12, 1.54), C.trim, xe, 2.5, z); stoop(x - L / 2 - 0.62, z, true); for (const k of [-1, 1]) put(bx(0.2, 2.2, 0.13), C.trim, xe, yb + 1.1, z + k * 0.685, 0, flat(0.95)); }   /* the jambs lap over the wall's cut edge: two faces must never lie in one plane, or they flicker */ else { put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); stoop(door, z + s * (W / 2 + 0.62), false); }
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
-    const leaf = piece(() => { put(bx(1.28, 2.07, 0.06), C.wallD, 0.64, 1.035, 0, 0, { lo: 0.82, hi: 0.96 }); for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.085), C.wall, 0.64, y, 0, 0, flat(0.85)); put(bx(1.5, 0.11, 0.085), C.wall, 0.64, 1.03, 0, 0, { rz: 0.83, lo: 0.85, hi: 0.85 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); });
+    /* a ledged and braced door: six upright boards with their grain running up them, a dark slip showing in the joints, two ledges and a brace across (Troy, 22 Dec: the door was a plain brown slab; texture on every wooden door) */
+    const leaf = piece(() => { put(bx(1.26, 2.05, 0.02), 0x3a3024, 0.64, 1.035, 0, 0, flat(0.8));
+      for (let i = 0; i < 6; i++) put(bx(0.205, 2.07, 0.056), C.wallD, 0.1075 + i * 0.213, 1.035, 0, 0, { tex: 'wood', lo: 0.86, hi: 1.04, jit: 0.16 });
+      for (const y of [0.35, 1.72]) put(bx(1.16, 0.12, 0.086), C.wall, 0.64, y, 0, 0, { tex: 'wood', lo: 0.9, hi: 0.98 }); put(bx(1.5, 0.11, 0.084), C.wall, 0.64, 1.03, 0, 0, { tex: 'wood', rz: 0.83, lo: 0.9, hi: 0.94 }); for (const sz of [-0.07, 0.07]) put(bx(0.05, 0.14, 0.06), C.steel, 1.15, 1.02, sz); }, true);
     const [hx, hz] = ED ? xfP(xe + 0.135, z - 0.64) : xfP(door - 0.64, zf - s * 0.135),   /* hung on the inside face of the wall, clear of the frame */ yaw0 = (ED ? -Math.PI / 2 : 0) + (XF ? XF.a : 0), [ux, uz] = ED ? xfP(xe, z) : xfP(door, zf);   // the hinge, the way the shut leaf lies, and where you stand to work it
     const pivot = new THREE.Group(); pivot.position.set(hx, fy, hz); pivot.rotation.y = yaw0; pivot.add(leaf); scene.add(pivot);
     const d = { pivot, a: 0, open: false, swing: ED ? 1 : s, yaw0, closedRect: xfR(ED ? [xe - 0.07, xe + 0.2, z - 0.64, z + 0.64] : [door - 0.64, door + 0.64, zf - 0.2, zf + 0.2]), openRect: xfR(ED ? [xe, xe + 1.34, z - 0.84, z - 0.58] : [door - 0.84, door - 0.58, Math.min(zf, zf - s * 1.34), Math.max(zf, zf - s * 1.34)]) }; d.closed = d.closedRect.slice(); d.openB = OFF.slice(); boxes.push(d.closed, d.openB); doors.push(d);

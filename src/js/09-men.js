@@ -141,7 +141,7 @@ function point(m, bone, child, r, u, f) {
   mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
 }
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
-const SIT_DROP = -0.43, SIT_DOWN = 0.8, SIT_UP = 0.65, BENCH_DOWN = 1.6, BENCH_UP = 1.35;   /* a bench takes longer: one leg over, then the other, then down */
+const SIT_DROP = -0.43, SIT_DOWN = REC ? 1.8 : 0.8, SIT_UP = REC ? 1.7 : 0.65, BENCH_DOWN = REC ? 3.0 : 1.6, BENCH_UP = REC ? 2.8 : 1.35;   /* with the recorded movement a man takes the time a real one does */   /* a bench takes longer: one leg over, then the other, then down */
 const sitEase = m => smooth(m.over ? 0.5 : 0, 1, m.sitK);   // how far he is down on the seat; at a bench the first half goes on getting over it   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
 // ---------- each man moves his own way ----------
 // A face of his own is not enough if every man stands, walks and looks about like every other (Troy: "The walking. The blinking. The hands. All the same.").
@@ -196,6 +196,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
+  else if (md === 'sit' && REC && m.rs) recSit(m);
   else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
     const T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, v = (T / (17 + (m.seed * 3 % 1) * 9) + m.seed * 0.37) % 1;
     const pc = m.cards, drink = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : v < 0.11 ? smooth(0, 0.3, v / 0.11) * (1 - smooth(0.7, 1, v / 0.11)) : 0, bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : drink > 0 ? 0 : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), lean = pc ? 0.1 : Math.max(bite, drink * 0.25);   /* at cards (pc) he holds his hand up off the board in his left and now and then reaches out with his right */
@@ -204,6 +205,39 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
       point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
     point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34);
     if (m.over && m.sitK < 0.62) for (const [S, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.12, -0.18, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, -0.2); } } }   /* over the bench: the knee comes up high and across, first one leg, then the other */
+  POSE_W = 1;
+}
+// put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
+const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
+function pointW(bone, child, dir) { ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true); }
+function reach(arm, fore, hand, t, pole) {
+  if (!arm || !fore || !hand) return; rcA.setFromMatrixPosition(arm.matrixWorld); const L1 = rcA.distanceTo(rcE.setFromMatrixPosition(fore.matrixWorld)), L2 = rcE.distanceTo(rcD.setFromMatrixPosition(hand.matrixWorld));
+  rcD.copy(t).sub(rcA); const d = rcD.length() || 1e-4, D = clamp(d, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.985); rcD.multiplyScalar(1 / d); const x = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+  rcV.copy(pole).addScaledVector(rcD, -pole.dot(rcD)).normalize(); rcE.copy(rcA).addScaledVector(rcD, x).addScaledVector(rcV, h); rcV.copy(rcE).sub(rcA).normalize(); pointW(arm, fore, rcV);
+  rcE.setFromMatrixPosition(fore.matrixWorld); rcV.copy(t).sub(rcE).normalize(); pointW(fore, hand, rcV);
+}
+// a sitting man in recorded movement (08-recorded.js): the recording gives the whole body, and what the table needs is laid over it the way it always was — thighs level and shins
+// down at this seat's height, forearms on the board, the right hand to the mouth with a bite, cards held up
+function recSit(m) {
+  const S = m.rs, B = m.B, all = smooth(0, 0.14, S.p);   // coming off his feet, or back on to them, the recording eases in over the first of it
+  if (S.b && S.f < 1) { recPose(m, S.b, S.tb, all, S.lb); recPose(m, S.a, S.ta, smooth(0, 1, S.f), S.la); } else recPose(m, S.a, S.ta, all, S.la);
+  if (HIP_REST === undefined) { const t = trooper.clips.TPose.tracks.find(t => /Hips\.position$/.test(t.name)); HIP_REST = t ? new THREE.Vector3().fromArray(t.values, 0) : null; }
+  if (HIP_REST) B.Hips.position.lerp(HIP_REST, all); m.o.updateMatrixWorld(true);
+  if (m.over && m.sitK < 0.62) for (const [Sd, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.12, -0.18, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, -0.2); } }   // the second leg is still coming over the bench as he starts down
+  const down = smooth(0.6, 1, S.p), T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, pc = m.cards, table = m.over || pc;
+  const bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), hold = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : 0;
+  for (const [Sd, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : hold;
+    POSE_W = down; if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.13, -0.05, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, 0.07); }
+    /* at a mess table a hand is the recording's only while it is up off the board (a drink at the mouth, a gesture): the person recorded had no table in front of him, so a hand he rests in his lap would come up through ours. Below that height the arm lies on the board as it always did */
+    const hd = B[Sd + 'Hand'], own = pc || !hd ? 0 : S.sw * smooth(S.gy + 0.86, S.gy + 1.0, hd.matrixWorld.elements[13]);
+    POSE_W = table ? smooth(0.8, 1, S.p) * (1 - own) : 0;
+    if (POSE_W > 0.01) { if (pc) { point(m, B[Sd + 'Arm'], B[Sd + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[Sd + 'ForeArm'], B[Sd + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
+      else {   /* at the mess the wrist is put on the board itself, by the plate, however tall he sits; with a bite the right one travels to his mouth */
+        const cy = Math.cos(m.yaw), sy = Math.sin(m.yaw), hw = B.Head.matrixWorld.elements, f0 = 0.4, r0 = s * 0.16, f1 = 0.07, r1 = s * 0.05;
+        rcT.set(m.x + sy * f0 - cy * r0, S.gy + 0.83, m.z + cy * f0 + sy * r0); if (up > 0.001) { rcM.set(hw[12] + sy * f1 - cy * r1, hw[13] - 0.02, hw[14] + cy * f1 + sy * r1); rcT.lerp(rcM, up); rcT.y += Math.sin(Math.PI * up) * 0.04; }
+        rcP.set(-cy * s * 0.75, -0.6, sy * s * 0.75); reach(B[Sd + 'Arm'], B[Sd + 'ForeArm'], hd, rcT, rcP);
+        const fg = B[Sd + 'HandMiddle1'] || B[Sd + 'HandIndex1']; if (fg && up < 0.6) { const kw = POSE_W; POSE_W = kw * (1 - up / 0.6); rcV.set(sy * 0.94 + cy * s * 0.3, -0.14, cy * 0.94 - sy * s * 0.3).normalize(); pointW(hd, fg, rcV); POSE_W = kw; } } } }   /* the hand lies along the board, fingers toward the plate, not sticking up */
+  POSE_W = table && !pc ? clamp(bite * 2.5, 0, 1) * smooth(0.8, 1, S.p) * (1 - S.sw) : 0; if (POSE_W > 0.01) point(m, B.Neck, B.Head, 0, 1, 0.1 + bite * 0.34);   // he leans to his plate with each bite
   POSE_W = 1;
 }
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
@@ -310,16 +344,18 @@ function updateMen(dt) {
     if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
       if (m.sitK === 0) { if (fresh || jump > 1.5) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ else if (jump > 0.05 && jump < 0.7) { m.sfx = px - m.x; m.sfz = pz - m.z; } else m.sfx = m.sfz = null; }
       if (m.sfx == null) { const b = m.over ? 0.4 : 0; m.sfx = -Math.sin(m.yaw) * b; m.sfz = -Math.cos(m.yaw) * b; }   /* where he stood before he sat, and steps back to when he rises: behind the bench */
-      m.sitK = Math.min(1, m.sitK + dt / (m.over ? BENCH_DOWN : SIT_DOWN)); m.sx = m.x; m.sz = m.z; m.syaw = m.yaw; }
-    else if (m.sitK > 0) { const far = Math.hypot(m.x - m.sx, m.z - m.sz) > 3; m.sitK = far ? 0 : Math.max(0, m.sitK - dt / (m.over ? BENCH_UP : SIT_UP)); if (m.sitK > 0) { m.x = m.sx; m.z = m.sz; m.yaw = m.syaw; m.mode = 'stand'; m.speed = 0; } else { if (!far) { m.x = m.sx + m.sfx; m.z = m.sz + m.sfz; } m.sfx = m.sfz = null; } }   /* moved a long way in one step: he was placed somewhere else, not walking */
+      m.sitK = Math.min(1, m.sitK + dt / (m.over ? BENCH_DOWN : SIT_DOWN)); m.sitDir = 1; m.sx = m.x; m.sz = m.z; m.syaw = m.yaw; }
+    else if (m.sitK > 0) { const far = Math.hypot(m.x - m.sx, m.z - m.sz) > 3; m.sitK = far ? 0 : Math.max(0, m.sitK - dt / (m.over ? BENCH_UP : SIT_UP)); m.sitDir = -1; if (m.sitK > 0) { m.x = m.sx; m.z = m.sz; m.yaw = m.syaw; m.mode = 'stand'; m.speed = 0; } else { if (!far) { m.x = m.sx + m.sfx; m.z = m.sz + m.sfz; } m.sfx = m.sfz = null; } }   /* moved a long way in one step: he was placed somewhere else, not walking */
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
     const gy = Math.max(heightAt(m.x, m.z), lowFloor(m.x, m.z)), md = m.mode, o = m.o;   /* on a hut's floor or its step when he is in one */
     if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
-    else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0; let ox = 0, oz = 0;
-      if (k > 0 && k < 1 && m.sfx != null) { const a = 1 - smooth(0, m.over ? 0.5 : 0.6, k), f = m.over ? 0.2 * (smooth(0.1, 0.5, k) - smooth(0.55, 1, k)) : 0; ox = m.sfx * a + Math.sin(m.yaw) * f; oz = m.sfz * a + Math.cos(m.yaw) * f; }   /* from behind the bench, over it to stand at the table, then back and down on to the seat */
-      o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); }   /* he leans forward as he goes down or comes up */
+    else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0, rec = REC && k > 0 ? recStep(m, dt) : (m.rs = null); let ox = 0, oz = 0;
+      if (k > 0 && k < 1 && m.sfx != null) { const a = 1 - smooth(0, m.over ? 0.5 : 0.6, k), f = m.over ? 0.2 * (smooth(0.1, 0.5, k) - smooth(0.55, 1, k)) * (rec ? 0 : 1) : 0; ox = m.sfx * a + Math.sin(m.yaw) * f; oz = m.sfz * a + Math.cos(m.yaw) * f; }   /* from behind the bench, over it to stand at the table, then back and down on to the seat */
+      if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
+        o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x + ox + Math.sin(m.yaw) * fw, gy + (m.lift === SIT_DROP ? 0 : m.lift) + (rec.hy - REC.stand) * sc - 0.01, m.z + oz + Math.cos(m.yaw) * fw); }
+      else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); } }   /* he leans forward as he goes down or comes up */
     m.mesh.castShadow = d2 < 60 * 60;
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */

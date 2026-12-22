@@ -44,7 +44,11 @@ def once(text, a, b):
 
 def game():
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', 'js', '*.js')))
-    return ''.join(open(p, encoding='utf-8').read() for p in parts), len(parts)
+    js = ''.join(open(p, encoding='utf-8').read() for p in parts)
+    clips = os.path.join(ROOT, 'assets', 'clips.json')   # the recorded movement: packed into the game when the file is here, left out when it is not (it is not in the repository)
+    if os.path.exists(clips):
+        js = once(js, '/*{{CLIPS}}*/null', open(clips, encoding='utf-8').read())
+    return js, len(parts)
 
 
 def check(js):
