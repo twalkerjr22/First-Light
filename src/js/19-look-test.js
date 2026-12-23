@@ -58,7 +58,7 @@ function lookTalk() {   // a conversation without having to find anyone: your pl
   if (mode !== 'play' || TK.cur) return; const m = mates.find(q => q.name === WHITLOCK); if (!m) return; const p = player;
   if (LT.row) { LT.row.forEach(q => { q.ctrl = q.ctrl0; if (q.gun) q.gun.visible = true; }); LT.row = null; }
   if (Math.hypot(m.x - p.x, m.z - p.z) > 3 || !m.o.visible || m.asleep) { m.x = p.x - Math.sin(p.yaw) * 1.9; m.z = p.z - Math.cos(p.yaw) * 1.9; m.asleep = false; m.o.visible = true; m.speed = 0; m.mode = 'stand'; m.o.position.set(m.x, Math.max(heightAt(m.x, m.z), floorAt(m.x, m.z)), m.z); }
-  p.pitch = -0.02; whitlockTalk(m, 'Evening, sir. You wanted a word?');
+  p.pitch = -0.02; whitlockTalk(m, 'Evening, sir. You wanted to see me?');
 }
 function lookInspect() {   // the hut inspection without waiting for an inspection day: first press takes you to your hut at 1300 with the faults dealt; a second press brings the captain now
   if (INSP.phase === 'prep') { INSP.ready = true; toast('The captain is on his way'); return; } if (INSP.phase === 'walk' || INSP.run) return;

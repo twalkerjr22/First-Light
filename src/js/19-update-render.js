@@ -68,7 +68,7 @@ function update(dt) {
     // running on empty: the red builds, and if it fills you go down
     if (redlining && !downed) { p.red = Math.min(1, p.red + dt / (perk('push') ? 9 : 4.5)); if (p.red >= 1) { p.down = p.downT = perk('up') ? 2.1 : 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He\u2019s out. Hold up, platoon!']), 4); } }
     else p.red = Math.max(0, p.red - dt / (moving ? 7 : 3.5));
-    if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'On your feet, sir. Jog it from here.', 3.5); } }
+    if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'Get up, sir. Take it slow from here.', 3.5); } }
     if (p.red > 0.04 && (hbT -= dt) <= 0) { hbT = lerp(0.78, 0.34, p.red); tone(62, 0.1, 0.18 + 0.4 * p.red); tone(52, 0.13, 0.12 + 0.3 * p.red, 'sine', 0.13); if (p.red > 0.3) burst(520, 0.7, 0.28, 0.1 * p.red, 'bandpass', 0.2); }
     if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + (game.drinkRate || 38) * dt); p.red = Math.max(0, p.red - dt * 0.5); }
     const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2));
@@ -106,7 +106,7 @@ function update(dt) {
     else if (st === 'course') {
       if (game.cp === 0 && !game.courseOpen && game.brief === 0 && capt.idle() && near(cap, 10)) {   // the captain briefs the platoon, then runs the course himself to show how it is done
         game.brief = 1; beacon.visible = false; setObjective('Obstacle Course', 'Listen to the captain');
-        const T = seq([['Capt. Rourke', line('brief'), 6], ['Capt. Rourke', 'Watch close. I\u2019ll show you this once.', 3.5]]), id = game.seq;
+        const T = seq([['Capt. Rourke', line('brief'), 6], ['Capt. Rourke', 'Watch. I\u2019ll show you once.', 3.5]]), id = game.seq;
         after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, CZ + 5.4]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
       }
       if (game.brief === 2 && game.cp === 0) {

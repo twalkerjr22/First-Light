@@ -13,13 +13,13 @@ const lastName = n => n.replace(/^\S+\s+/, '');
 // what can be wrong. Each: what you do about it yourself, what you tell the man, what the captain says when he finds it, and the note when it is put right
 const FAULT = {
   blanket: { fix: n => `Make ${n}'s bunk`, tell: 'make your bunk', rk: n => `${n}. This bunk isn\u2019t made.`, done: 'Bunk made' },
-  gear: { fix: n => `Stow the gear on ${n}'s bunk`, tell: 'stow your gear', rk: n => `Equipment on the bed, ${n}. It has a place. This isn\u2019t it.`, done: 'Gear stowed' },
+  gear: { fix: n => `Stow the gear on ${n}'s bunk`, tell: 'stow your gear', rk: n => `${n}. Get that gear off your bunk.`, done: 'Gear stowed' },
   boots: { fix: n => `Put ${n}'s boots away`, tell: 'put your boots away', rk: n => `${n}. Boots go under the bunk, not in my aisle.`, done: 'Boots put away' },
-  locker: { tell: 'square away your footlocker', rk: n => `Look at this footlocker, ${n}. Nothing in it is where it belongs.`, done: 'Footlocker squared away' },   // not seen from the aisle: the lid has to come up
-  butts: { fix: () => 'Pick up the cigarette ends', tell: 'pick up those cigarette ends', rk: n => `Cigarette ends on my floor. Yours, ${n}?`, done: 'Floor swept' },
+  locker: { tell: 'square away your footlocker', rk: n => `${n}. This footlocker is a mess.`, done: 'Footlocker squared away' },   // not seen from the aisle: the lid has to come up
+  butts: { fix: () => 'Pick up the cigarette butts', tell: 'pick up those cigarette butts', rk: n => `Cigarette butts on my floor. Are these yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
-const FAULT_SAY = { 'Pvt. Oyler': 'It was made, sir. It came unmade.', 'Pvt. Brennan': 'Right away, sir. I was just gettin\u2019 to it.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Sir.', 'Pfc. Novak': 'Consider it done, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'Won\u2019t happen twice, sir.' };
+const FAULT_SAY = { 'Pvt. Oyler': 'I made it this morning, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'It won\u2019t happen again, sir.' };
 function inspShape(kind, s) {   // the fault itself, built bold enough to be seen from the aisle
   const e = s.e, x = s.x, z = s.z, y = s.y, fy = s.fy, K = 0x5f6440;
   if (kind === 'blanket') {   // thrown back in a heap, one end trailing off the bunk toward the aisle, the pillow knocked crooked
@@ -75,8 +75,8 @@ function bottleDeal() {
 }
 function bottleCard() {
   choice('A bottle of whiskey', "Under the folded shirts in Pfc. Novak's footlocker. Liquor in the barracks is forbidden, and Capt. Rourke is on his way.", [
-    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Lieutenant. Sir, that\u2019s just a little something for the cold.', 4.5); } },
-    { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you\u2019re on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); convo(NOVAK, ['I won\u2019t forget that, Lieutenant.'], { man: mates.find(m => m.name === NOVAK) }); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
+    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Sir, I can explain. It\u2019s just one bottle.', 4.5); } },
+    { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you\u2019re on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); convo(NOVAK, ['Thank you, sir. I owe you one.'], { man: mates.find(m => m.name === NOVAK) }); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
     { label: 'Not yet', note: 'Leave it where it is for now.', act: () => {} },
   ]);
 }
@@ -108,7 +108,7 @@ function inspMate(m, dt) {
   const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
   if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
     const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
-    if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end is squared away, sir.', 3.5); }
+    if (!f) { wl.done = true; say('Sgt. Whitlock', 'The far end\u2019s done, sir.', 3.5); }
     else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if (f.L) f.L.want = 1; if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); if (f.L) f.L.want = 0; wl.f = null; } } else wl.t = 0; }
   }
   if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
@@ -125,17 +125,17 @@ function inspUse(s) {
   if (INSP.phase !== 'prep' || !s.mate) return false;
   const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); convo(s.name, [FAULT_SAY[s.name] || 'Yes, sir.'], { man: s }); return true; }
   if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; convo('Sgt. Whitlock', ['I\u2019ll take the far end, sir.'], { man: s }); return true; }
-  if (s.k === 0 && !INSP.ready) { INSP.ready = true; convo('Sgt. Whitlock', ['I\u2019ll send word to the captain, sir.'], { man: s }); return true; }
+  if (s.k === 0 && !INSP.ready) { INSP.ready = true; convo('Sgt. Whitlock', ['I\u2019ll let the captain know, sir.'], { man: s }); return true; }
   return false;
 }
 function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   /* in a planned scene he faces where the scene has him face */
   if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
 function inspVerdict() {
   const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(), slack = (save.rk || 0) > 0 ? 2 : (save.rk || 0) < 0 ? 0 : 1; INSP.face = null; INSP.phase = 'done';   // slack: how many faults he lets go. One as a rule; two if he thinks well of you; none if he does not
-  if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That\u2019s how a barracks is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
-  else if (n <= slack) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The barracks is in order. Its lieutenant wasn\u2019t in it. Be here next time.' : n === 1 ? 'One fault. I\u2019ll let one go. Not two.' : 'Two faults. For you, Lieutenant, I\u2019ll let it go this once.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
+  if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Nothing out of place. Good work, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
+  else if (n <= slack) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The barracks is in order. You weren\u2019t here, Lieutenant. Be here next time.' : n === 1 ? 'One fault. I\u2019ll let one go. Not two.' : 'Two faults. For you, Lieutenant, I\u2019ll let it go this once.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
   else { T.insp = 'fail'; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
-    order('Capt. Rourke', "Captain's orders", `${['', 'One fault', 'Two faults', 'Three faults', 'Four faults', 'Five faults', 'Six faults'][n] || n + ' faults'} in one barracks, Lieutenant. Your platoon runs the mountain at 1800, and you\u2019ll lead it. Maybe the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
+    order('Capt. Rourke', "Captain's orders", `${['', 'One fault', 'Two faults', 'Three faults', 'Four faults', 'Five faults', 'Six faults'][n] || n + ' faults'} in one barracks, Lieutenant. Your platoon runs the mountain at 1800, and you\u2019ll lead it.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
   capt.go([h.out.slice(), [h.out[0], HEAD_Z], [3, -20], [3, -33.6]], 2.6);
   mates.forEach((m, k) => { const s = sleepers.spots[k]; m.task = null; m.locked = false; if (s && !m.asleep) m.via = hutOut(s); });
   after(4.5, () => { inspClear(); if (inCamp() && DAY.block === 'drill') say('Sgt. Whitlock', 'Platoon, fall in on the parade ground! We drill until supper.', 4.5); }); DAY.lastMin = -1; beacon.visible = false; persist();
@@ -150,12 +150,12 @@ function inspRunTick(T, dt) {
   if (DAY.block !== 'free') { if (INSP.run !== 'solo') morale(-4, 'The mountain was never run', 'inspRun'); end('missed'); return false; }   // lights out came first
   if (INSP.run === 'form') {
     if (near(penCPs[0], 5.2)) { INSP.run = 'go'; INSP.cp = 1; squadMode('gate'); squadState = 'follow'; sfx.good(); say('Sgt. Whitlock', 'Platoon, on the lieutenant! Double time!', 4); placeBeacon(penCPs[1]); DAY.lastMin = -1; }
-    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait on him. Platoon, follow me!', 4); }
+    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait for him. Platoon, follow me!', 4); }
   } else if (INSP.run === 'solo') { INSP.lead += INSP.dir * 3.3 * dt; if (INSP.lead > TL * 0.5) INSP.dir = -1; if (INSP.dir < 0 && INSP.lead <= 0) end('missed'); }
   else if (near(penCPs[INSP.cp], 5.2)) {
     sfx.good();
-    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'Halfway, sir. Turn them around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
-    else { say('Sgt. Whitlock', 'Platoon, fall out. What\u2019s left of the evening is yours.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
+    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn them around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
+    else { say('Sgt. Whitlock', 'Platoon, fall out. You\u2019re off duty.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
   }
   return !!INSP.run;
 }
@@ -196,7 +196,7 @@ function inspTick(dt) {
   if (INSP.phase !== 'walk' || !capt.idle()) return;
   if ((INSP.wait -= dt) > 0) return;
   if (INSP.step === 'door') { INSP.step = 'bays'; const B = INSP.bottle;
-    if (B && B.state === 'reported') { B.state = 'done'; say('Capt. Rourke', 'Whiskey, in my barracks. Private Novak, the latrine is yours for a week. You did right to bring it to me, Lieutenant.', 7); standing(1, 'You brought him the bottle'); regard(NOVAK, -18, 'You turned him in over the whiskey'); morale(-4, 'The platoon saw you turn Novak in'); INSP.wait = 6; return; }
+    if (B && B.state === 'reported') { B.state = 'done'; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, you\u2019re cleaning the latrine for a week. You did the right thing, Lieutenant.', 7); standing(1, 'You brought him the bottle'); regard(NOVAK, -18, 'You turned him in over the whiskey'); morale(-4, 'The platoon saw you turn Novak in'); INSP.wait = 6; return; }
     say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let\u2019s see how your men live.', 4); INSP.wait = 2.4; return; }
   if (INSP.step === 'bays') {
     const bay = INSP.stops[INSP.si], at = q => Math.abs(q.s.x - bay) < 0.1, day = save.day || 1; if (INSP.peekL) { if (!INSP.peekL.jumbled) INSP.peekL.want = 0; INSP.peekL = null; }
@@ -205,7 +205,7 @@ function inspTick(dt) {
     const B = INSP.bottle, hard = (save.rk || 0) < 0;   // out of favour he lifts every lid
     if (B && B.state === 'hidden' && bay != null && Math.abs(B.L.x - bay) < 0.1) {   // left where it was: an even chance he lifts that lid
       if (!B.L.want && !B.passed) { B.passed = true; if (hard || hash(day * 5 + 2, 23) < 0.5) { B.L.want = 1; INSP.face = B.L.toward < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.5; return; } }
-      else if (B.L.want) { B.state = 'found'; INSP.found++; INSP.face = B.L.toward < 0 ? 0 : Math.PI; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, the latrine is yours for a week. And you looked this barracks over, Lieutenant.', 7); burst(180, 1.1, 0.12, 0.2, 'lowpass'); standing(-1, 'He found what you missed'); morale(-2, 'The captain found a bottle in the hut'); INSP.wait = 6; return; }
+      else if (B.L.want) { B.state = 'found'; INSP.found++; INSP.face = B.L.toward < 0 ? 0 : Math.PI; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, you\u2019re cleaning the latrine for a week. And you missed it, Lieutenant.', 7); burst(180, 1.1, 0.12, 0.2, 'lowpass'); standing(-1, 'He found what you missed'); morale(-2, 'The captain found a bottle in the hut'); INSP.wait = 6; return; }
     }
     const hid = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && q.L && !q.L.want && !q.passed);   // a footlocker that is wrong inside and shut: he has about an even chance of lifting its lid
     if (hid) { hid.passed = true; if (hard || hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }

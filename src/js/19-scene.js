@@ -64,7 +64,7 @@ function sceneAddress() {
       { t: 25.2, from: [cx + 1.5, 1.82, rz - 2.3], to: [cx + 1.2, 1.78, rz - 1.9], look: [cx - 0.4, 1.4, zf + 2.5], fov: 44 }],
     cues: [[0, () => { r.x = x0 - 9; r.z = rz; r.yaw = Math.PI / 2; capt.go([[cx, rz]], 1.55); }], [11.9, () => { SC.rkYaw = 0; }]],   // he comes along the front from the left, stops in the middle and turns to them
     cards: [[0.9, 5.4, 'Dog Company', 'The first morning. 0540.']],
-    lines: [[12.6, 16.8, 'Capt. Rourke', 'I\u2019m Captain Rourke. This is Dog Company, and you\u2019re not fit to be in it. Not yet.'], [17.2, 21.4, 'Capt. Rourke', 'That mountain is how I\u2019ll know when you are. You\u2019ll climb it until it stops being hard.'], [21.8, 24.9, 'Capt. Rourke', 'Some of you\u2019ll be gone inside a month. The rest will be paratroopers.'], [25.9, 30.2, 'Capt. Rourke', 'Lieutenant Mercer. Take your platoon up.']],
+    lines: [[12.6, 16.8, 'Capt. Rourke', 'I\u2019m Captain Rourke. This is Dog Company, and you\u2019re not fit to be in it. Not yet.'], [17.2, 21.4, 'Capt. Rourke', 'You\u2019ll run that mountain every day until I say you\u2019re ready.'], [21.8, 24.9, 'Capt. Rourke', 'Some of you won\u2019t make it. The rest will be paratroopers.'], [25.9, 30.2, 'Capt. Rourke', 'Lieutenant Mercer. Take your platoon up.']],
     start: () => { tone(110, 6, 0.04, 'sine'); tone(165, 6, 0.03, 'sine', 0.8); },
     done: () => { const p = player; Object.assign(p, { x: cx + 2.2, z: rz - 1.2, yaw: Math.PI, pitch: -0.03, vx: 0, vz: 0 }); p.y = heightAt(p.x, p.z); capt.go([[3, -20], [3, -33.6]], 1.6); },   /* you are standing in front of your platoon as he walks off toward the gate */
   });

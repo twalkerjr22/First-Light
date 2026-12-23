@@ -100,7 +100,7 @@ $('chClose').onclick = () => { sfx.uiClose(); $('chest').classList.add('hidden')
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
 let sleepT = 0, sleepDone = false, sleepNap = false;
 function sleep() {
-  if (game.running) { say('Sgt. Whitlock', 'Not while the watch is running, sir.', 3.5); return; }
+  if (game.running) { say('Sgt. Whitlock', 'Not now, sir. You\u2019re being timed.', 3.5); return; }
   sleepNap = napTime(); mode = 'sleep'; sleepT = 0; sleepDone = false; hideTouch(); $('sleepText').style.opacity = 0;
 }
 function updateSleep(dt) {

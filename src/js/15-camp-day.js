@@ -24,12 +24,12 @@ function bugle(kind) {   // a bugle is three or four notes of one chord; each ca
 const CALL_LINE = {
   reveille: ['assembly', 'Sgt. Hale', 'Dog Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
   mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
-  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That\u2019s the duty day, sir. The men are on their own time till lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
+  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That\u2019s it for today, sir. The men are off duty until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
 };
 const DAY_TALK = {
-  reveille: ['All present, sir. Some of us only just.', 'Cold for Georgia this morning, sir.'], pt: ['Side-straddle hop, sir. The sergeant counts and we suffer.', 'I joined to jump out of airplanes, sir. Nobody mentioned this part.'],
-  mess: ['Powdered eggs again, sir. You get used to \u2019em, they tell me.', 'Coffee\u2019ll hold a spoon upright, sir.', 'Sit down, sir. There\u2019s room on the bench.'], range: ['Wind\u2019s left to right this morning, sir.', 'Sergeant Tolliver says squeeze. I keep squeezing, sir.'],
-  drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister\u2019s getting married.', 'Some of the boys got a card game going in the tents, sir.', 'Quiet evening, sir. I\u2019ll take it.'], taps: [],
+  reveille: ['All present, sir.', 'Cold this morning, sir.'], pt: ['I hate calisthenics, sir.', 'I joined up to jump out of planes, sir. Not this.'],
+  mess: ['Powdered eggs again, sir.', 'The coffee\u2019s terrible, sir.', 'Sit down, sir. There\u2019s room.'], range: ['It\u2019s windy today, sir.', 'Sergeant Tolliver keeps telling me to squeeze, sir.'],
+  drill: ['Left, right, left, sir. All day.'], free: ['I got a letter from home today, sir. My sister\u2019s getting married.', 'Some of the guys have a card game going, sir.', 'Quiet night, sir.'], taps: [],
 };
 function dayHud() {
   const c = CALLS[DAY.idx], n = nextCall(), note = inspNote(), what = note || c.what, k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${note ? (DAY.block === 'drill' ? 'Hut inspection' : "Captain's orders") : c.name}`;
@@ -102,7 +102,7 @@ function dayTick(dt) {
   if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you haven\u2019t slept`); spirit(-12, 'No sleep'); }
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
-    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }
+    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You missed roll call, sir. The captain noticed.', 5.5); }); }
     if (camp && DAY.block === 'mess') mealBlockEnd();
     DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(DAY.rate < 4); /* no bugles or shouting while the clock is being run fast */ save.clock = DAY.t; persist();
   }

@@ -47,20 +47,20 @@ function buildCards() {   // a plank across a packing case, a box to sit on at e
 // ---- what the bank man says, at six moments of a game ----
 const CARD_LINES = {
   'Pfc. Marchetti': {   /* the steady hand: quiet, exact figures */
-    greet: 'Evening, sir. Twenty-one. The bank stands on seventeen and pays what it owes.',
-    win: 'That\u2019s yours, sir. Count it if you like. I did.',
-    lose: 'Bank takes it, sir. Nothing personal in arithmetic.',
-    broke: 'You\u2019re light, sir. I don\u2019t hold markers, not even an officer\u2019s.',
-    leave: 'Good night, sir. The seat will be here tomorrow.',
-    call: 'That\u2019s the call. Cards down, gents. Square up.',
+    greet: 'Evening, sir. We\u2019re playing twenty-one. The bank stands on seventeen.',
+    win: 'That\u2019s yours, sir.',
+    lose: 'Bank wins, sir.',
+    broke: 'You\u2019re out of money, sir. I can\u2019t take credit.',
+    leave: 'Good night, sir.',
+    call: 'That\u2019s the bugle. Cards down. Pay up.',
   },
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
-    greet: 'Pull up a box, Lieutenant. Your money spends the same as ours.',
-    win: 'Well, look at that. Remind me not to play cards with an educated man.',
-    lose: 'Tough luck, sir. If it helps, it\u2019s going to a good home.',
-    broke: 'Cleaned out, sir? Payday comes round again. It always does.',
-    leave: 'Leaving while you can still afford to, sir. Smartest man at the table.',
-    call: 'There goes the bugle. Saved, sir, whichever one of us was losing.',
+    greet: 'Have a seat, Lieutenant. Your money\u2019s good here.',
+    win: 'Nice hand, sir. I should stop playing cards with officers.',
+    lose: 'Tough luck, sir.',
+    broke: 'You\u2019re broke, sir? There\u2019s always next payday.',
+    leave: 'Quitting while you\u2019re ahead, sir? Smart.',
+    call: 'There\u2019s the bugle. That\u2019s it for tonight, sir.',
   },
 };
 const cardBankName = () => (cg.sp && cardBank(cg.sp) ? cardBank(cg.sp).name : ''), cardLine = id => (CARD_LINES[cardBankName()] || {})[id] || '';
