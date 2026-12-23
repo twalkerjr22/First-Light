@@ -5335,7 +5335,8 @@ function updateLife(dt) {
 let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 let stamShowT = 0;
 function update(dt) {
-  pollPad(); time.value += dt; if (mode !== 'order') game.time += dt; /* while an orders slip is up the game's own clock holds, and with it every stopwatch and everything due "a little later" */ music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
+  pollPad(); if (mode === 'order') { music.update(); return; }   // an orders slip is up: the whole game holds still until it is acknowledged (Troy, 22 Dec: "the game should pause while you have an order in front of you"). The clock, the men, every stopwatch and everything due "a little later" wait with it
+  time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick();
