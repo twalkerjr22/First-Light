@@ -395,6 +395,27 @@ const TALK = {
   'T/5 Pruitt': ['Blisters, sir? See me after. Everybody has blisters.'],
 };
 const STAGE_TALK = { run: ['Do not sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['The wire is lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, do not jerk. That is all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We will be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I do not trust it.'] };
-function talk(s) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
-  const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; say(s.name, pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra), 4.5); }
+function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
+  const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; const line = pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra);
+  if (s.name === WHITLOCK && s.mate && inCamp()) return whitlockTalk(s, line, then);   // your platoon sergeant has more to tell you than one line
+  convo(s.name, [line], { man: s, then }); }   // he speaks to you: his words type out in the box, and a press ends it (Troy, 23 Dec)
+// Your platoon sergeant. Ask him and he tells you, in his own words, what your own page shows: how the platoon is holding up, who has not made up his mind about you,
+// and how you stand with the captain. Each question brings you back to the same three, until you say that will be all.
+const WHITLOCK = 'Sgt. Whitlock';
+const WL_MEN = { High: 'They are in high heart, sir. I have not seen a platoon like it.', Good: 'They are in good heart, sir.', Steady: 'Steady, sir. No more than that.', Low: 'They are low, sir. I will not dress it up.' };
+const WL_RK = { Trusted: 'He takes your word, sir. I have not seen him do that for many.', 'In good standing': 'You stand well with him, sir. He will let a small thing go for an officer he rates.', 'No opinion yet': 'He has not made up his mind about you, sir. That will not last.', 'Watching you': 'He is watching you, sir. Closely.', 'On notice': 'He has you on notice, sir. He will not let one thing go.' };
+function whitlockMen() {
+  const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
+  if (!ks.length) L.push('They do not know you yet, sir. Walk the huts of an evening. Let them see you.');
+  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`If you want a name, sir: ${lo}. ${trustBand(lo)[2]}`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} is the other way. ${trustBand(hi)[2]}`); if (L.length === 1) L.push('No one man I would pick out, sir.'); }
+  return L;
+}
+function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the huts at 1430 today, sir. Footlockers too.' : 'He inspects the huts every other day at 1430, sir. Footlockers too.']; }
+function whitlockTalk(s, line, then) {
+  const again = () => whitlockTalk(s, 'Anything else, sir?', then);
+  convo(WHITLOCK, [line], { man: s, replies: [
+    { label: 'How are the men, Sergeant?', act: () => convo(WHITLOCK, whitlockMen(), { man: s, then: again }) },
+    { label: 'How do I stand with the captain?', act: () => convo(WHITLOCK, whitlockCaptain(), { man: s, then: again }) },
+    { label: 'That will be all.', act: then }] });
+}
 

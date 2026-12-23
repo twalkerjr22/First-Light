@@ -5,6 +5,7 @@
 #   tests/run.sh sit                         sitting down, seated at the mess and getting up: pictures and heights
 #   tests/run.sh food                        food on the plates at the mess, the tray in your hands, your own plate: pictures
 #   tests/run.sh orders                      the orders slip, the corner note after it, and the Orders list: pictures
+#   tests/run.sh talk                        a conversation: a line typing out, the replies, an answer: pictures
 #   tests/run.sh hud                         phone screen sizes: overlapping buttons, and men still upright after a long stand
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
 # The libraries come from $FL_NODE_MODULES (three@0.170.0 and @dgreenheck/ez-tree@1.1.0); Playwright and Chrome are expected
@@ -29,6 +30,7 @@ if [ "$1" = sit ]; then node "$ROOT/tests/sit.mjs"; exit; fi
 if [ "$1" = flicker ]; then node "$ROOT/tests/flicker.mjs" "$2"; exit; fi
 if [ "$1" = smoke ]; then node "$ROOT/tests/smoke.mjs"; exit; fi
 if [ "$1" = acts ]; then node "$ROOT/tests/acts.mjs"; exit; fi
+if [ "$1" = talk ]; then node "$ROOT/tests/talk.mjs"; exit; fi
 if [ "$1" = scene ]; then node "$ROOT/tests/scene.mjs"; exit; fi
 if [ "$1" = bottle ]; then node "$ROOT/tests/bottle.mjs"; exit; fi
 if [ "$1" = inspect ]; then node "$ROOT/tests/inspect.mjs"; exit; fi

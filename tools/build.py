@@ -51,6 +51,9 @@ def game():
     steps = os.path.join(ROOT, 'assets', 'steps.json')   # the recorded boots: packed in when the file is here (tools/steps.py makes it); without it the code-made steps play
     if os.path.exists(steps):
         js = once(js, '/*{{STEPS}}*/null', open(steps, encoding='utf-8').read())
+    keys = os.path.join(ROOT, 'assets', 'keys.json')   # the recorded typewriter keys, the same way
+    if os.path.exists(keys):
+        js = once(js, '/*{{KEYS}}*/null', open(keys, encoding='utf-8').read())
     return js, len(parts)
 
 

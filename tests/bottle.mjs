@@ -15,7 +15,7 @@ for (const [tag, ctx] of [['desk', { viewport:{width:1280,height:720} }], ['phon
   await open(); console.log(tag, 'prompt', await run(`g.update(0.05); document.getElementById('prompt').textContent`)); await pic('1_in_the_footlocker');
   console.log(tag, 'card', await card()); await pic('2_the_decision');
   if (tag === 'phone') { await q.close(); continue; }
-  await q.waitForTimeout(700); await run(`g.choicePick(1); 0`); await step(0.5); console.log('covered', await run(`JSON.stringify({ state: g.INSP.bottle.state, sub: document.getElementById('sub').textContent, rourke: g.rkBand()[1], prompt: (g.update(0.05), document.getElementById('prompt').textContent) })`)); await pic('3_covered');
+  await q.waitForTimeout(700); await run(`g.choicePick(1); 0`); await step(0.5); await q.waitForTimeout(1500); await step(0.1); console.log('he says', await run(`document.getElementById('tkWho').textContent + ': ' + document.getElementById('tkA').textContent`)); await pic('3_he_says'); await run(`g.convoPress(); 0`); await q.waitForTimeout(300); await run(`g.convoPress(); 0`); await step(0.2); console.log('covered', await run(`JSON.stringify({ state: g.INSP.bottle.state, box: document.getElementById('talk').classList.contains('hidden') ? 'closed' : 'open', rourke: g.rkBand()[1], prompt: (g.update(0.05), document.getElementById('prompt').textContent) })`)); await pic('3_covered');
   await run(`g.INSP.faults.forEach(f => g.inspFix(f, false)); 0`); await run(press); for (let k = 0; k < 120 && (await run('g.INSP.phase')) !== 'done'; k++) await step(1);
   console.log('first verdict', await run(`JSON.stringify({ insp: g.rpgDay().insp, sub: document.getElementById('sub').textContent })`)); await step(8);
   // a second inspection: this time turn him in

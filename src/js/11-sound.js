@@ -8,7 +8,7 @@ function audioInit() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     ambInit();   // the low wind in the trees, and the rest of the sound of the place
-    stepsInit();   // the recorded boots, when the build packed them in
+    stepsInit(); keysInit();   // the recorded boots and typewriter keys, when the build packed them in
   } catch (e) { ac = null; }
 }
 function burst(freq, q, dur, vol, type = 'bandpass', delay = 0, dest = null) {
@@ -36,6 +36,7 @@ const sfx = {
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
+  key() { if (keyRec()) return; burst(2600, 1.6, 0.022, 0.13, 'bandpass'); burst(900, 1.2, 0.03, 0.07, 'bandpass'); },   // a typewriter key under text as it types out: a recording when the build has one (see keyRec), until then a dry tick of noise with no note in it
   voice(who) { let h = 0; for (const c of String(who)) h = (h * 31 + c.charCodeAt(0)) % 997; const f = 132 + (h % 11) * 13; tone(f, 0.07, 0.055, 'triangle'); tone(f * 1.13, 0.08, 0.05, 'triangle', 0.08); tone(f * 0.93, 0.11, 0.045, 'triangle', 0.17); },   // a spoken line: three short notes, no words, pitched by who is speaking so one man does not sound like another (Troy, 22 Dec: text only, with a short sound as each line appears)
   order() { for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes. Nothing else in the game sounds like it
   orderOk() { burst(3400, 0.7, 0.07, 0.16, 'highpass'); burst(520, 1.2, 0.05, 0.2, 'bandpass', 0.05); },   // the slip put away
@@ -59,6 +60,7 @@ const STEP = {
   runRate: 0.92,   // ... and played this much slower
   vary: 0.07,      // each step is shifted in pitch by up to this much either way
   men: 0.5,        // another man's boots right beside you, against your own
+  key: 0.3,        // a typewriter key under typed text
   hear: 11,        // metres: beyond this another man's boots are not heard
   gap: 0.07,       // seconds: at most one other man's step this often, so a platoon on the march is a tramp and not a roar
 };
@@ -81,6 +83,11 @@ function stepRec(kind, run, vol = 1, pan = 0) {   // true when a recording was p
   if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = pan; s.connect(g).connect(sp).connect(master); } else s.connect(g).connect(master);
   s.start(); return true;
 }
+// The typewriter under typed text: key strikes cut from a recording, packed in by the build as assets/keys.json when it is here. Until then sfx.key plays its tick of noise.
+const KEYDATA = /*{{KEYS}}*/null; const keyBuf = []; let keyLast = -1;
+function keysInit() { if (!KEYDATA || !ac) return; for (const b64 of KEYDATA) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer, b => keyBuf.push(b), () => {}); } catch (e) {} } }
+function keyRec(vol = 1) { if (!ac || !keyBuf.length) return false; let i = Math.floor(Math.random() * keyBuf.length); if (keyBuf.length > 1 && i === keyLast) i = (i + 1) % keyBuf.length; keyLast = i;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = keyBuf[i]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = STEP.key * vol; s.connect(g).connect(master); s.start(); return true; }
 function groundKind(x, z) { return floorAt(x, z) > -1e8 ? 'wood' : clayAt(x, z) > 0.45 ? 'earth' : 'grass'; }
 function menSteps(dt) {   // the boots of the men near you, each heard as his own foot comes down
   menStepT -= dt; if (!STEPDATA || !ac || ac.state !== 'running') return;

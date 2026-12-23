@@ -46,6 +46,58 @@ function orderAck() {   // "Understood": the slip is filed, the game goes on, an
 }
 function orderAside() { if (ORD.cur) { ORD.q.unshift(ORD.cur); ORD.cur = null; $('order').classList.add('hidden'); } }   // the pause menu opened over a slip: it comes back when play does
 $('orOk').onclick = () => orderAck(); $('orOk').addEventListener('touchstart', e => { e.preventDefault(); orderAck(); }, { passive: false });
+// ---------- a conversation ----------
+// A third kind of message, beside chatter (say: overheard, goes away by itself) and an order (the slip). Troy, 23 Dec: "when we are talking to someone it should be
+// like Breath of the Wild where you have to press something to continue, either choosing your reply or continue to the next thing they have to say", and the text
+// should look "like it's being typed, letter by letter", with a typewriter's key strikes under it.
+// So: when a man speaks to you face to face, his words type out in a box with his name on it. A press finishes a line still typing; the next press goes on to his
+// next line. Where you may answer, your replies are listed under his last line and you pick one. The game holds while the box is up, as it does under an order.
+// convo(who, lines, { man, replies: [{ label, act }], then }): lines are strings, or [who, text] where another man speaks. A reply's act, or then, may open the next talk.
+const TK = { q: [], cur: null, i: 0, at: 0, t0: 0, n: 0, sel: 0, times: [], text: '', keyAt: 0, letters: 0 };
+const TK_CPS = 42, TK_COMMA = 0.13, TK_STOP = 0.26, TK_KEY_EVERY = 3;   // letters a second; the beat after a comma and after a full stop; one key strike is heard for this many letters
+function convo(who, lines, opt = {}) {
+  const c = { who, lines: (Array.isArray(lines) ? lines : [lines]).map(l => Array.isArray(l) ? l : [who, l]), ...opt };
+  if (orderAuto()) { const l = c.lines[c.lines.length - 1]; say(l[0], l[1], 4); if (c.replies) { const r = c.replies[c.replies.length - 1]; if (r.act) r.act(); } else if (c.then) c.then(); return; }   /* the automatic checks have nobody to press: the last line is shown as chatter and the last reply (the one that ends a talk) is taken */
+  TK.q.push(c);
+}
+function convoOpen(c) {
+  TK.cur = c; TK.at = performance.now(); mode = 'talk'; game.wantAds = false; $('sub').style.opacity = 0; subT = 0;
+  if (c.man) { const m = c.man, yaw = Math.atan2(player.x - m.x, player.z - m.z); m.yaw = yaw; if (!(m.sitK > 0) && m.mode !== 'crawl') m.o.rotation.y = yaw + Math.PI; }   // he turns to you
+  $('talk').classList.remove('hidden'); document.body.classList.add('talking'); convoLine(0);
+}
+function convoLine(i) {
+  const c = TK.cur, [who, text] = c.lines[i]; TK.i = i; TK.text = text; TK.n = 0; TK.letters = 0; TK.t0 = performance.now(); TK.times = []; let t = 0.1;
+  for (let k = 0; k < text.length; k++) { TK.times.push(t); t += 1 / TK_CPS; const ch = text[k], nx = text[k + 1]; if (nx === ' ' || nx === undefined) t += ch === ',' || ch === ';' || ch === ':' ? TK_COMMA : ch === '.' || ch === '?' || ch === '!' ? TK_STOP : 0; }
+  $('tkWho').textContent = who; $('tkOpts').textContent = ''; $('talk').classList.remove('done', 'ask'); keyText($('tkKeys'), ''); convoDraw();
+}
+function convoDraw() {
+  const c = TK.cur, done = TK.n >= TK.text.length; $('tkA').textContent = TK.text.slice(0, TK.n); $('tkB').textContent = TK.text.slice(TK.n); if (!done || $('talk').classList.contains('done')) return;
+  $('talk').classList.add('done'); const last = TK.i === c.lines.length - 1;
+  if (last && c.replies) { TK.sel = 0; $('talk').classList.add('ask'); c.replies.forEach((r, k) => { const b = document.createElement('button'); b.textContent = r.label; if (!k) b.className = 'on'; b.onclick = e => { e.stopPropagation(); convoPick(k); }; b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); convoPick(k); }, { passive: false }); $('tkOpts').append(b); });
+    keyText($('tkKeys'), how('[\u2191] [\u2193] then [Enter]', 'D-pad, then [A]', 'Tap your answer')); }
+  else keyText($('tkKeys'), how('[E] or [Enter]', '[A]', 'Tap to go on'));
+}
+function convoTick() {   // every frame, on the real clock: the game's own clock is stopped while a man is speaking to you
+  if (!TK.cur) { if (!TK.q.length || mode !== 'play' || game.running || player.down > 0) return; convoOpen(TK.q.shift()); }
+  if (mode !== 'talk' || TK.n >= TK.text.length) return; const now = performance.now(), el = (now - TK.t0) / 1000; let n = TK.n; while (n < TK.times.length && TK.times[n] <= el) n++; if (n === TK.n) return;
+  for (let k = TK.n; k < n; k++) if (TK.text[k] !== ' ' && TK.letters++ % TK_KEY_EVERY === 0 && now - TK.keyAt > 55) { TK.keyAt = now; sfx.key(); }
+  TK.n = n; convoDraw();
+}
+function convoPress() {   // one press: finish the line, or go on to the next, or take the reply that is marked, or end the talk
+  const c = TK.cur, now = performance.now(); if (!c || now - TK.at < 220) return; TK.at = now;
+  if (TK.n < TK.text.length) { TK.n = TK.text.length; convoDraw(); return; }
+  if (TK.i < c.lines.length - 1) { convoLine(TK.i + 1); return; }
+  if (c.replies) return convoPick(TK.sel, true);
+  convoEnd(c.then);
+}
+function convoMove(d) { const c = TK.cur; if (!c || !c.replies || !$('talk').classList.contains('done') || TK.i < c.lines.length - 1) return; TK.sel = clamp(TK.sel + d, 0, c.replies.length - 1); [...$('tkOpts').children].forEach((b, k) => b.classList.toggle('on', k === TK.sel)); sfx.key(); }
+function convoPick(k, pressed) { const c = TK.cur, now = performance.now(); if (!c || !c.replies || !c.replies[k] || TK.i < c.lines.length - 1 || TK.n < TK.text.length || (!pressed && now - TK.at < 220)) return; TK.at = now; convoEnd(c.replies[k].act); }
+function convoEnd(next) {   // what follows may be the next thing he says: then the box stays up and goes straight on
+  TK.cur = null; mode = 'play'; if (next) next();
+  if (TK.q.length && mode === 'play') return convoOpen(TK.q.shift()); $('talk').classList.add('hidden'); document.body.classList.remove('talking');
+}
+function convoAside() { if (TK.cur) { TK.q.unshift(TK.cur); TK.cur = null; $('talk').classList.add('hidden'); document.body.classList.remove('talking'); } }   // the pause menu opened over a talk: it starts again when play does
+$('talk').addEventListener('click', () => convoPress()); $('talk').addEventListener('touchstart', e => { e.preventDefault(); convoPress(); }, { passive: false });
 // A short notice about you (a marker reached, pay day, a meal eaten). It used to be written across the middle of the screen; now it is shown on your own badge at the
 // left, the same round mark the men's notices use at the right: what happened in capitals, and what you got beneath it.
 function toast(text) { $('toast').textContent = text; const m = /^(.*?)(?: \u00B7 |: |\. )(.+)$/.exec(text), why = m ? m[2] : ''; youCard({ main: m ? m[1] : text, why: why && why[0].toUpperCase() + why.slice(1) }); }

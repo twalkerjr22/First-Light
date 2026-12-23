@@ -31,7 +31,7 @@ function updateLife(dt) {
 let trackS = -16, trackV = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 let stamShowT = 0;
 function update(dt) {
-  pollPad(); if (mode === 'order') { music.update(); return; }   // an orders slip is up: the whole game holds still until it is acknowledged (Troy, 22 Dec: "the game should pause while you have an order in front of you"). The clock, the men, every stopwatch and everything due "a little later" wait with it
+  pollPad(); convoTick(); if (mode === 'order' || mode === 'talk') { music.update(); return; }   // an orders slip is up: the whole game holds still until it is acknowledged (Troy, 22 Dec: "the game should pause while you have an order in front of you"). The clock, the men, every stopwatch and everything due "a little later" wait with it
   time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;

@@ -74,8 +74,8 @@ function openMan(s) {   // a man you know, when there is something to hand him; 
   $('chTag').textContent = s.name + ' \u00B7 ' + MAN_TYPE[s.name]; $('chInCol').querySelector('h3').textContent = 'What he has today'; $('chClose').textContent = 'Done'; mode = 'chest'; chestKit = true;
   $('chDesc').textContent = shop ? lookAt() + ' He sells from his own pocket, so it costs more than it would in town.' : lookAt() + ' Anything you bought from Novak can be given to him.'; C.classList.remove('hidden'); chKeys(); sfx.uiOpen(); hideTouch(); document.exitPointerLock?.(); drawMan(); navOpen(); }
 function manUse(s) {   // E on a man: he speaks, as ever; and if there is business to do with him, the screen for it opens
-  talk(s); if (!inCamp() || !s.mate || !known(s.name)) return; const shop = s.name === NOVAK && novakOpen();
-  if (shop || save.carry.some(id => GOODS[id])) openMan(s); else if (s.name === NOVAK && !novakOpen()) youCard({ main: 'Pfc. Novak', why: 'He sells smokes and chocolate when the platoon is off duty: after supper, until lights out.' }); }
+  talk(s, () => { if (!inCamp() || !s.mate || !known(s.name)) return; const shop = s.name === NOVAK && novakOpen();   // what follows comes when he has had his say
+    if (shop || save.carry.some(id => GOODS[id])) openMan(s); else if (s.name === NOVAK && !novakOpen()) youCard({ main: 'Pfc. Novak', why: 'He sells smokes and chocolate when the platoon is off duty: after supper, until lights out.' }); }); }
 const CARRY_MAX = 6; let chestSel = null, chestKit = false;   // chestKit: the same screen opened away from the footlocker, to look at what is on you; nothing can be stowed or taken there
 function drawChest() {
   $('chCap').textContent = `${save.carry.length} of ${CARRY_MAX}`; $('chMoney').textContent = '';

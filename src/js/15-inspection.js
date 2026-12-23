@@ -76,7 +76,7 @@ function bottleDeal() {
 function bottleCard() {
   choice('A bottle of whiskey', "Under the folded shirts in Pfc. Novak's footlocker. Liquor in the barracks is forbidden, and Capt. Rourke is on his way.", [
     { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Lieutenant. Sir, that is only a little something for the cold.', 4.5); } },
-    { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you are on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); say(NOVAK, 'I will not forget that, Lieutenant.', 4); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
+    { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you are on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); convo(NOVAK, ['I will not forget that, Lieutenant.'], { man: mates.find(m => m.name === NOVAK) }); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
     { label: 'Not yet', note: 'Leave it where it is for now.', act: () => {} },
   ]);
 }
@@ -123,9 +123,9 @@ function inspLabel(s) {
 }
 function inspUse(s) {
   if (INSP.phase !== 'prep' || !s.mate) return false;
-  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
-  if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; say('Sgt. Whitlock', 'I will take the far end, sir.', 3.5); return true; }
-  if (s.k === 0 && !INSP.ready) { INSP.ready = true; say('Sgt. Whitlock', 'I will send word to the captain, sir.', 3.5); return true; }
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); convo(s.name, [FAULT_SAY[s.name] || 'Yes, sir.'], { man: s }); return true; }
+  if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; convo('Sgt. Whitlock', ['I will take the far end, sir.'], { man: s }); return true; }
+  if (s.k === 0 && !INSP.ready) { INSP.ready = true; convo('Sgt. Whitlock', ['I will send word to the captain, sir.'], { man: s }); return true; }
   return false;
 }
 function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   /* in a planned scene he faces where the scene has him face */
