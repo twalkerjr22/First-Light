@@ -2690,15 +2690,20 @@ function eyeFrames(L, inf) {   // where this man's eyes sit on his carved head, 
   return [-1, 1].map(sd => new THREE.Matrix4().makeRotationY(Math.PI + sd * E.yaw).setPosition(sd * (E.x + 0.0032 * gap), E.y + hh * 0.18, E.z - 0.0012).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0042)));
 }
 const hP = new THREE.Vector3(), hF = new THREE.Vector3(), hT = new THREE.Vector3(), hA = new THREE.Vector3(), hQ = new THREE.Quaternion(), hW = new THREE.Quaternion(), hPq = new THREE.Quaternion(), eW = new THREE.Matrix4(), eB = new THREE.Matrix4(), eC = new THREE.Color(), eS = new THREE.Color(0x3a1408);
+// A bone's turn in the world, read from where it already stands. Three's own getWorldQuaternion first works out every bone above it again; straight after that has been done
+// for a bone, its parent's is already current, and doing it a second time was half the cost of posing a man (23 Dec, when Troy found the game slowest among the men).
+const wqP = new THREE.Vector3(), wqS = new THREE.Vector3();
+function worldQ(o, q) { o.matrixWorld.decompose(wqP, q, wqS); return q; }
 function faceBone(bone, head, k, limit) {   // swing a bone so the face comes round toward the camera: a share k of the way, never past `limit` radians
   hP.setFromMatrixPosition(head.matrixWorld); hF.copy(trooper.headFwd).transformDirection(head.matrixWorld); hT.copy(camP).sub(hP).normalize(); const ang = hF.angleTo(hT); if (ang < 1e-3) return;
-  hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); bone.parent.getWorldQuaternion(hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
+  hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); worldQ(bone.parent, hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
 }
 function eyeMan(m, dt, d) {   // one man's face for this frame; called for men close enough for it to show
   if (EYE.n >= EYE.max || !trooper.headM) return; const B = m.B, still = m.mode === 'stand' || m.mode === 'hips' || m.mode === 'sit';
   let rel = Math.atan2(camP.x - m.x, camP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   m.track = lerp(m.track || 0, still && d < 5.5 && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
-  m.o.updateMatrixWorld(true); if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
+  B.Head.updateWorldMatrix(true, false);   /* only the bones from his hips up to his head are worked out again here, which is all a turned head and a blink read (it was the whole man: 68 parts for every man near you, every frame) */
+  if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
   m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.blink > 0) return;   // between blinks there is nothing to draw
   const shut = Math.sin(-m.blink / 0.16 * Math.PI), E = m.eyeM || (m.eyeM = eyeFrames(m.FL || m.L)); eC.set(m.skin).lerp(eS, 0.2);
   for (let s = 0; s < 2; s++) { const k = EYE.n * 2 + s; eW.multiplyMatrices(B.Head.matrixWorld, E[s]).multiply(eB.makeTranslation(0, 1 - shut, 0).scale(hT.set(1, Math.max(shut, 0.05), 1))); eyeLids.setMatrixAt(k, eW); eyeLids.setColorAt(k, eC); }   // the lid comes down from the top of the eye
@@ -2838,6 +2843,9 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run', 'Stand']) acts[n] = mx.clipAction(trooper.clips[n]);
   const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
   lrnd(); lrnd(); lrnd(); lrnd(); setFace(m, L.own ? { face: L.face || {}, o: {}, shape: L.shape, head: [1, 1, 1] } : manFace(L, men.length));   // his own face, his own height and the cut of his head (the four numbers drawn here keep every later roll of the dice where it was)
+  // A man nobody can see is not worked out bone by bone when the picture is drawn. The engine goes through every part of every man each frame (68 parts a man) whether or not he
+  // is drawn; for a man out of sight, or put away, that is skipped. The game's own code can still ask for him in full (it passes true), and he is done in full the frame he comes into view.
+  m.o.updateMatrixWorld = function (force) { if (!force && (m.seen === false || !this.visible)) return; THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
 // turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
@@ -2845,7 +2853,7 @@ const mv = new THREE.Vector3(), mq = new THREE.Quaternion(), mw = new THREE.Quat
 function point(m, bone, child, r, u, f) {
   if (!bone || !child) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
   mv.set(-c * r + s * f, u, s * r + c * f).normalize(); ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize();
-  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
+  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
 }
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
 const SIT_DROP = -0.43, SIT_DOWN = REC ? 1.8 : 0.8, SIT_UP = REC ? 1.7 : 0.65, BENCH_DOWN = REC ? 3.0 : 1.6, BENCH_UP = REC ? 2.8 : 1.35;   /* with the recorded movement a man takes the time a real one does */   /* a bench takes longer: one leg over, then the other, then down */
@@ -2917,11 +2925,12 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
-function pointW(bone, child, dir) { ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true); }
+function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
+  ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
   if (!arm || !fore || !hand) return; rcA.setFromMatrixPosition(arm.matrixWorld); const L1 = rcA.distanceTo(rcE.setFromMatrixPosition(fore.matrixWorld)), L2 = rcE.distanceTo(rcD.setFromMatrixPosition(hand.matrixWorld));
   rcD.copy(t).sub(rcA); const d = rcD.length() || 1e-4, D = clamp(d, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.985); rcD.multiplyScalar(1 / d); const x = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
-  rcV.copy(pole).addScaledVector(rcD, -pole.dot(rcD)).normalize(); rcE.copy(rcA).addScaledVector(rcD, x).addScaledVector(rcV, h); rcV.copy(rcE).sub(rcA).normalize(); pointW(arm, fore, rcV);
+  rcV.copy(pole).addScaledVector(rcD, -pole.dot(rcD)).normalize(); rcE.copy(rcA).addScaledVector(rcD, x).addScaledVector(rcV, h); rcV.copy(rcE).sub(rcA).normalize(); pointW(arm, fore, rcV, hand);
   rcE.setFromMatrixPosition(fore.matrixWorld); rcV.copy(t).sub(rcE).normalize(); pointW(fore, hand, rcV);
 }
 // a sitting man in recorded movement (08-recorded.js): the recording gives the whole body, and what the table needs is laid over it the way it always was — thighs level and shins
@@ -3079,7 +3088,8 @@ function updateMen(dt) {
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+      overlay(m); }
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
       let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
@@ -3340,7 +3350,7 @@ function menSteps(dt) {   // the boots of the men near you, each heard as his ow
   const p = player, R = STEP.hear, e = camera.matrixWorld.elements;   // e[0], e[2]: which way is to your right
   for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible) { if (m.ft) m.ft = null; continue; }
     const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) { if (m.ft) m.ft = null; continue; }
-    const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue;
+    const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue; L.updateWorldMatrix(true, false); Rt.updateWorldMatrix(true, false);   // where his feet are this frame (the legs only)
     const base = m.o.position.y, y0 = L.matrixWorld.elements[13] - base, y1 = Rt.matrixWorld.elements[13] - base; if (Math.min(y0, y1) < -0.3 || Math.min(y0, y1) > 1) continue;   // a man only just shown has not been placed yet
     const f = m.ft || (m.ft = { lo: Math.min(y0, y1), up: [false, false] }); let land = false;
     f.lo = Math.min(f.lo + dt * 0.1, y0, y1);   // how high his ankle sits with the foot flat, found as he goes
@@ -5637,9 +5647,10 @@ function lookSpeed() {
     ['Shadows not redrawn', () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = au0; }], ['No trees', () => { SPEEDOFF.trees = true; }, () => { SPEEDOFF.trees = false; }],
     ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['Men with plain faces', () => { SPD.inf = men.map(m => m.mesh.morphTargetInfluences ? m.mesh.morphTargetInfluences.slice() : null); men.forEach(m => { const f = m.mesh.morphTargetInfluences; if (f) f.fill(0); }); }, () => men.forEach((m, i) => { const f = m.mesh.morphTargetInfluences; if (f && SPD.inf[i]) for (let k = 0; k < f.length; k++) f[k] = SPD.inf[i][k]; })],
     ['Men cast no shadow', () => { SPEEDOFF.menShadow = true; }, () => { SPEEDOFF.menShadow = false; }],
+    ['Men held still', () => { SPEEDOFF.menStill = true; }, () => { SPEEDOFF.menStill = false; }],   // drawn as they stand, not moved: what is left of the men's cost is the drawing
     ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }],
     ['As it is, again', () => {}, () => {}]];   // the same as the first line: if the two differ, the machine changed pace during the test and the lines between cannot be compared
-  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 35 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
+  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 40 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), card = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').slice(0, 70) : 'unknown';
   let i = 0; const next = () => { if (i >= tests.length) return done(); const [name, on, off] = tests[i]; on(); setTimeout(() => { const f0 = RENDERS, t0 = performance.now(); setTimeout(() => { const fps = (RENDERS - f0) / ((performance.now() - t0) / 1000); off(); out.push([name, fps]); box.textContent = 'Speed test: ' + (i + 1) + ' of ' + tests.length + '\u2026'; i++; next(); }, 2600); }, 800); };
   const done = () => { SPD.on = false; const base = out[0][1]; box.textContent = '';
@@ -5873,7 +5884,7 @@ function update(dt) {
     touchKit();
   }
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
-  updateMen(dt);
+  if (!SPEEDOFF.menStill) updateMen(dt);   // (the speed test can hold the men still, to tell what moving them costs from what drawing them costs)
 }
 const homeTag = document.createElement('div'); homeTag.className = 'ntag hidden'; homeTag.textContent = 'Your bunk'; $('tags').appendChild(homeTag);
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });
@@ -5957,7 +5968,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { SPEEDOFF, SPD: typeof SPD === 'object' ? SPD : null, lookSpeed: typeof lookSpeed === 'function' ? lookSpeed : null, FARSH, saluteNow, TK, convo, convoPress, convoPick, convoMove, convoTick, whitlockTalk, lookTalk: typeof lookTalk === 'function' ? lookTalk : null, STEP, stepBuf, stepRec, groundKind, snd: () => ({ ac, master }), sfxAll: sfx, SC, sceneAddress, sceneOpening, sceneSkip, sceneTick, choice, choicePick, standing, rkBand, rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { eyeLids: typeof eyeLids === 'object' ? eyeLids : null, SPEEDOFF, SPD: typeof SPD === 'object' ? SPD : null, lookSpeed: typeof lookSpeed === 'function' ? lookSpeed : null, FARSH, saluteNow, TK, convo, convoPress, convoPick, convoMove, convoTick, whitlockTalk, lookTalk: typeof lookTalk === 'function' ? lookTalk : null, STEP, stepBuf, stepRec, groundKind, snd: () => ({ ac, master }), sfxAll: sfx, SC, sceneAddress, sceneOpening, sceneSkip, sceneTick, choice, choicePick, standing, rkBand, rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
