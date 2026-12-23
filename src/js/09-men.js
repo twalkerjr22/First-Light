@@ -336,9 +336,13 @@ function onStage(stage) {
   mates.forEach((m, k) => { m.path = null; if (stage === 'course') m.path = [...exitLane(m), ...(m.x > 60 ? [[47, CZ + 6.6]] : []), STATION(k)]; if (stage === 'range') m.path = [...exitLane(m), ...toRange(m), rangeSlot(k)]; });
 }
 const camP = new THREE.Vector3(), tmpV = new THREE.Vector3();
+const menFr = new THREE.Frustum(), menPm = new THREE.Matrix4(), menSph = new THREE.Sphere();
 function updateMen(dt) {
   frameNo++; drill.t += dt; drill.x += drill.dir * 1.55 * dt; if (drill.x > 22) drill.dir = -1; if (drill.x < -22) drill.dir = 1;
   let nf = 0;
+  // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
+  // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
+  menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
   for (const m of men) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
@@ -359,7 +363,9 @@ function updateMen(dt) {
       if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
         o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x + ox + Math.sin(m.yaw) * fw, gy + (m.lift === SIT_DROP ? 0 : m.lift) + (rec.hy - REC.stand) * sc - 0.01, m.z + oz + Math.cos(m.yaw) * fw); }
       else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); } }   /* he leans forward as he goes down or comes up */
-    m.mesh.castShadow = d2 < 60 * 60;
+    m.mesh.castShadow = d2 < 60 * 60 && !SPEEDOFF.menShadow;
+    { let seen = d2 < 14 * 14 || mode === 'menu' || mode === 'scene'; if (!seen) { menSph.center.set(m.x, gy + 1, m.z); menSph.radius = 3; seen = menFr.intersectsSphere(menSph); if (!seen && m.mesh.castShadow && shSet) { menSph.center.set(m.x + shX * shLen * 0.5, gy + 0.5, m.z + shZ * shLen * 0.5); menSph.radius = shLen * 0.5 + 3; seen = menFr.intersectsSphere(menSph); } }
+      const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;

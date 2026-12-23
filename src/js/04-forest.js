@@ -232,6 +232,7 @@ function plant(name, G) {
     const g = G[lod]; if (!g) continue;
     const b = new THREE.InstancedMesh(g.bg, g.bark, n), l = new THREE.InstancedMesh(g.lg, g.leaf, n);
     b.castShadow = l.castShadow = SCULPT || lod !== 'far'; b.receiveShadow = true; l.receiveShadow = !(SCULPT && !name.startsWith('pine'));   /* leaf cards take no shadow from one another, or the crown goes blotchy: it is shaded as one round mass */ if (g.depth) l.customDepthMaterial = g.depth; if (SCULPT) l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); b.frustumCulled = l.frustumCulled = false; b.count = l.count = 0;
+    l.instanceMatrix = b.instanceMatrix;   // a tree's trunk and crown stand in the same place: one list of places serves both, so it is sent to the graphics card once, not twice
     b.userData.noFar = l.userData.noFar = true; scene.add(b, l); kind.lod[lod] = [b, l];
   }
   if (!K.bush && FARSH.ok) {   // the same trees once more, all of them and standing still, seen only by the picture of far shadows (see "shadows far from you")
@@ -242,10 +243,13 @@ function plant(name, G) {
   forest.push(kind); stats.trees += n;
 }
 // every frame each tree is handed to the version that suits its distance; trees you cannot see are skipped unless their shadow could reach you
-const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere();
+const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), forestSeen = { m: new Float32Array(16), ok: false, off: false };
 const SUNX = SUN.x / Math.hypot(SUN.x, SUN.z), SUNZ = SUN.z / Math.hypot(SUN.x, SUN.z);
 function updateForest(cam) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  // Speed (Troy, 23 Dec): this used to re-send every tree's place to the graphics card every frame, about two megabytes, even standing still. Now nothing is done
+  // while the view has not changed, and when it has, only the places of the trees actually drawn are sent.
+  { const e = pm.elements; let same = forestSeen.ok && !SPEEDOFF.trees === !forestSeen.off; for (let i = 0; same && i < 16; i++) if (e[i] !== forestSeen.m[i]) same = false; if (same) return; forestSeen.m.set(e); forestSeen.ok = true; forestSeen.off = SPEEDOFF.trees; }
   const cx = cam.position.x, cz = cam.position.z; stats.drawn = 0;
   if (SPEEDOFF.trees) { for (const kind of forest) for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; return; }   // the speed test, with the woods taken away
   for (const kind of forest) {
@@ -261,7 +265,7 @@ function updateForest(cam) {
       if (d > maxR * 0.86) { const k = Math.max(0.02, 1 - smooth(maxR * 0.86, maxR, d)); for (let e = 0; e < 11; e++) if ((e & 3) !== 3) arr[o + e] *= k; }   // rises out of the haze at the edge of sight
       if (pair[1].instanceColor) pair[1].instanceColor.array.set(t.c, i * 3);
     }
-    for (const lod of LODS) if (L[lod]) { const [b, l] = L[lod]; l.instanceMatrix.array.set(b.instanceMatrix.array.subarray(0, cnt[lod] * 16)); b.count = l.count = cnt[lod]; b.instanceMatrix.needsUpdate = l.instanceMatrix.needsUpdate = true; if (l.instanceColor) l.instanceColor.needsUpdate = true; b.visible = l.visible = cnt[lod] > 0; stats.drawn += cnt[lod]; }
+    for (const lod of LODS) if (L[lod]) { const [b, l] = L[lod], n = cnt[lod]; b.count = l.count = n; if (n) { const im = b.instanceMatrix; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; if (l.instanceColor) { const ic = l.instanceColor; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; } } b.visible = l.visible = n > 0; stats.drawn += n; }
   }
 }
 
