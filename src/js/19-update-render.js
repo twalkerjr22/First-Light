@@ -28,7 +28,7 @@ function updateLife(dt) {
   if (mflashT > 0 && (mflashT -= dt) <= 0) mflash.visible = false;
 }
 
-let trackS = -16, trackV = 0, stepPh = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
+let trackS = -16, trackV = 0, hbT = 0, downT = 0, lastPace = '', lastCant = '';   // trackS: where you are along the trail (metres from the gate; negative inside camp)
 let stamShowT = 0;
 function update(dt) {
   pollPad(); if (mode === 'order') { music.update(); return; }   // an orders slip is up: the whole game holds still until it is acknowledged (Troy, 22 Dec: "the game should pause while you have an order in front of you"). The clock, the men, every stopwatch and everything due "a little later" wait with it
@@ -83,11 +83,11 @@ function update(dt) {
     for (const o of men) { if ((o.mate && game.stage === 'course') || !o.o.visible) continue; const ddx = nx - o.x, ddz = nz - o.z, d = Math.hypot(ddx, ddz); if (d < 0.62 && d > 1e-4 && Math.abs(p.y - heightAt(o.x, o.z) - o.lift) < 1.6) { nx = o.x + ddx / d * 0.62; nz = o.z + ddz / d * 0.62; } }
     for (const m of movers) { if (m.wait > 0) continue; for (const o of [-2.4, 0, 2.4]) { const ddx = nx - (m.x + m.dir * o), ddz = nz - (20 + m.dir * 1.6), d = Math.hypot(ddx, ddz); if (d < 1.75 && d > 1e-4) { nx += ddx / d * (1.75 - d); nz += ddz / d * (1.75 - d); } } }
     nx = clamp(nx, -EDGE, EDGE); nz = clamp(nz, -EDGE, EDGE);
-    p.x = nx; p.z = nz; const hs = Math.hypot(p.vx, p.vz); p.bob += hs * dt * 1.3;
+    p.x = nx; p.z = nz; const hs = Math.hypot(p.vx, p.vz), bob0 = p.bob; p.bob += dt * Math.PI * stepRate(hs);   // half a turn of the bob is one step: the head, the rifle and the sound of the boot all keep the one time
     const gy = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z), topAt(p.x, p.z, p.y + 0.02));
     if (p.grounded) { if (gy < p.y - 0.45) p.grounded = false; else p.y = lerp(p.y, gy, 1 - Math.exp(-dt * 14)); }
     if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { p.y = gy; p.vy = 0; p.grounded = true; } }
-    if (p.grounded && hs > 0.6) { const b0 = Math.sin(stepPh); stepPh += dt * (3.6 + hs * 1.1); if ((b0 > 0) !== (Math.sin(stepPh) > 0)) (inside ? sfx.board : sfx.step)(hs > 5.5); }
+    if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5);   // the boot lands just as the head comes to the bottom of its bob
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }
