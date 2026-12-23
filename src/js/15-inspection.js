@@ -19,7 +19,7 @@ const FAULT = {
   butts: { fix: () => 'Pick up the cigarette butts', tell: 'pick up those cigarette butts', rk: n => `Cigarette butts on my floor. Are these yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
-const FAULT_SAY = { 'Pvt. Oyler': 'I made it this mornin\u2019, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'Won\u2019t happen again, sir.' };
+const FAULT_SAY = { 'Pvt. Oyler': 'I made it this mornin\u2019, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'You bet, sir. Won\u2019t happen again.' };
 function inspShape(kind, s) {   // the fault itself, built bold enough to be seen from the aisle
   const e = s.e, x = s.x, z = s.z, y = s.y, fy = s.fy, K = 0x5f6440;
   if (kind === 'blanket') {   // thrown back in a heap, one end trailing off the bunk toward the aisle, the pillow knocked crooked
@@ -155,7 +155,7 @@ function inspRunTick(T, dt) {
   else if (near(penCPs[INSP.cp], 5.2)) {
     sfx.good();
     if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn \u2019em around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
-    else { say('Sgt. Whitlock', 'Platoon, fall out. You\u2019re off duty.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
+    else { say('Sgt. Whitlock', 'Platoon, fall out. Y\u2019all are off duty.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
   }
   return !!INSP.run;
 }

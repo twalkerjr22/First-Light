@@ -377,6 +377,9 @@ function updateMen(dt) {
   footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
 }
 // talking to the men
+// Where each man is from, which is how he talks (Troy, 23 Dec: "a lot of these men are from the USA, many from rural towns in the mid west and south"; "it should be 'Go talk to 'em'").
+// Drafts, Troy's to change. Southerners: 'em, ain't, y'all, reckon, fixin' to, dropped g's. Midwesterners: plainer, 'em and dropped g's, "you bet" up north. Capt. Rourke speaks correctly.
+const HOME = { 'Capt. Rourke': 'Connecticut', 'Sgt. Hale': 'Texas', 'S/Sgt. Tolliver': 'West Virginia', 'Cpl. Baines': 'Missouri', 'Sgt. Whitlock': 'Tennessee', 'Cpl. Dunne': 'Ohio', 'Pfc. Marchetti': 'Pennsylvania', 'Pvt. Hollis': 'Kentucky', 'Pvt. Brennan': 'Iowa', 'Pvt. Oyler': 'Indiana', 'Pvt. Lindqvist': 'Minnesota', 'Pvt. Castellano': 'Illinois', 'Pvt. Rudd': 'Alabama', 'Pfc. Novak': 'Ohio', 'Pvt. Avery': 'Georgia', 'T/5 Pruitt': 'Arkansas' };
 const TALK = {   // how they talk (Troy, 23 Dec): plainly. Short sentences, the thing itself, the way soldiers talk to an officer. No turns of phrase
   'Capt. Rourke': ['You\u2019ve got somewhere to be, Lieutenant.', 'I don\u2019t tell an officer twice.', 'I expect more from you than from them.', 'Something you need, Mercer?'],
   'Sgt. Hale': ['He\u2019s hard on you \u2019cause the Germans are gonna be harder, sir.', 'Fill your canteen before the climb, sir. Water\u2019s right there.', 'Don\u2019t start out too fast, sir. You\u2019ll make his time.', 'You got good men, sir.'],
@@ -389,10 +392,10 @@ const TALK = {   // how they talk (Troy, 23 Dec): plainly. Short sentences, the 
   'Pvt. Brennan': ['I hate that mountain, sir.'],
   'Pvt. Oyler': ['I grew up on a farm, sir. This is worse.'],
   'Pvt. Lindqvist': ['Sure is hot down here, sir. I\u2019m from Minnesota.'],
-  'Pvt. Castellano': ['You reckon the chow\u2019s any better in England, sir?'],
+  'Pvt. Castellano': ['You figure the chow\u2019s any better in England, sir?'],
   'Pvt. Rudd': ['How many more times we gotta run that mountain, sir?'],
-  'Pfc. Novak': ['You need anything, sir, you come see me.'],
-  'Pvt. Avery': ['They say we go up the jump towers next week, sir. I ain\u2019t scared.'],
+  'Pfc. Novak': ['You need anything, sir, you come see me. I can get it.'],
+  'Pvt. Avery': ['They say we\u2019re fixin\u2019 to go up the jump towers next week, sir. I ain\u2019t scared.'],
   'T/5 Pruitt': ['You got blisters, sir? Come see me after. Everybody\u2019s got \u2019em.'],
 };
 const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir.', 'See you at the top, sir.'], course: ['The wire\u2019s lower than it looks, sir.', 'After you, sir.'], range: ['Tolliver says squeeze, don\u2019t yank, sir.', 'Bet you a dollar I hit more\u2019n you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir.'] };
@@ -404,7 +407,7 @@ function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You st
 // and how you stand with the captain. Each question brings you back to the same three, until you say that will be all.
 const WHITLOCK = 'Sgt. Whitlock';
 const WL_MEN = { High: 'Morale\u2019s high, sir. The men are doin\u2019 good.', Good: 'Morale\u2019s good, sir.', Steady: 'They\u2019re doin\u2019 okay, sir.', Low: 'Morale\u2019s low, sir. The men ain\u2019t happy.' };
-const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'He likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He ain\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watchin\u2019 you, sir.', 'On notice': 'He don\u2019t trust you, sir. He won\u2019t let nothin\u2019 slide.' };
+const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'I reckon he likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He ain\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watchin\u2019 you, sir.', 'On notice': 'He don\u2019t trust you, sir. He won\u2019t let nothin\u2019 slide.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
   if (!ks.length) L.push('They don\u2019t know you yet, sir. Go talk to \u2019em.');
