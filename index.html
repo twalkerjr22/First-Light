@@ -1289,9 +1289,26 @@ function bunk(bxc, bz, fy, toward, mine = false) {   // a double bunk with made 
     { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#8b6f48'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#f3ecd6'; g.textAlign = 'center'; g.font = '700 38px Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText('LT. D. MERCER', 128, 46, 244); /* stencilled in white paint */ const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pl.position.set(bxc, fy + 0.19, cz + toward * 0.256); pl.rotation.y = toward > 0 ? 0 : Math.PI; scene.add(pl); }
     home.bed = { x: bxc, z: bz }; home.chest = { x: bxc, z: cz }; home.lid = hinge; home.lidDir = toward; home.wake = { x: bxc + 1.18, z: bz - toward * 0.3, yaw: Math.PI / 2 };
     usables.push({ x: bxc + 0.5, z: bz - toward * 0.2, reach: 1.5, label: bunkLabel, act: () => sleep(), hl: { c: [bxc, fy + 0.7, bz], s: [0.98, 0.5, 2.04] } }, { x: bxc, z: cz, reach: 1.45, label: () => 'Open your footlocker', act: () => openChest(), hl: { obj: body, c: [0, 0.21, 0], s: [0.95, 0.45, 0.56] } });
-  } else locker(bxc, fy, bz + toward * 1.26);
+  } else if (HUT && HUT.mine) liveLocker(bxc, fy, bz + toward * 1.26, toward); else locker(bxc, fy, bz + toward * 1.26);
   addBox(bxc - 0.47, bxc + 0.47, Math.min(bz - 1, bz + toward * 1.48), Math.max(bz + 1, bz + toward * 1.48));
 }
+// The footlockers in the lieutenant's own hut can be opened (Troy, 22 Dec, after his first inspection: "we aren't able to check the footlockers?"). Each is a box and a lid
+// on a hinge, with two sets of contents, one squared away and one thrown in, of which one shows when the lid is up. What is wrong inside one cannot be seen from the aisle.
+const LOCKERS = [];
+function liveLocker(x, fy, z, toward) {
+  const body = piece(() => { put(cbox(0.78, 0.28, 0.42, 0.02), 0x8b6f48, 0, 0.14, 0, 0, { lo: 0.8, hi: 1.06 }); put(bx(0.72, 0.012, 0.36), 0x241b13, 0, 0.283, 0, 0, flat(1)); for (const ly of [0.095, 0.19]) put(bx(0.785, 0.008, 0.425), 0x5e4a2f, 0, ly, 0, 0, flat(1)); for (const sx of [-0.26, 0.26]) put(bx(0.05, 0.29, 0.45), 0x2f3326, sx, 0.143, 0, 0, flat(1)); for (const sd of [-1, 1]) put(bx(0.02, 0.035, 0.2), 0x2a261e, sd * 0.4, 0.2, 0, 0, flat(1)); put(bx(0.3, 0.07, 0.008), 0xd8d2b8, 0, 0.13, toward * 0.213, 0, flat(1)); }, true); body.position.set(x, fy, z); scene.add(body);
+  const lid = piece(() => { put(cbox(0.8, 0.085, 0.44, 0.022), 0x9a7c52, 0, 0.045, toward * 0.22, 0, { lo: 0.95, hi: 1.1 }); for (const sx of [-0.26, 0.26]) put(bx(0.05, 0.095, 0.45), 0x2f3326, sx, 0.045, toward * 0.22, 0, flat(1.1)); put(bx(0.07, 0.09, 0.02), 0xb9a467, 0, 0.0, toward * 0.442, 0, flat(1.1)); }, true), hinge = new THREE.Group(); hinge.position.set(x, fy + 0.284, z - toward * 0.22); hinge.add(lid); scene.add(hinge);
+  const neat = piece(() => {   // two folded stacks, socks rolled in a row, his shaving kit and a tin, each square to the box
+    put(cbox(0.26, 0.07, 0.3, 0.02), 0xdcd6c2, -0.2, 0.035, 0, 0, { lo: 0.9, hi: 1.04 }); put(cbox(0.26, 0.05, 0.3, 0.02), 0x6a6f49, -0.2, 0.095, 0, 0, { lo: 0.88, hi: 1.06 }); for (let i = 0; i < 3; i++) put(cyl(0.036, 0.036, 0.16, 8), 0x55603a, 0.08, 0.036, -0.1 + i * 0.1, 0, { rz: 1.5708, lo: 0.8, hi: 1.2 });
+    put(bx(0.16, 0.06, 0.11), 0x5a3a22, 0.27, 0.03, 0.09, 0, { lo: 0.85, hi: 1.1 }); put(cyl(0.04, 0.04, 0.07, 8), 0xb9b4a0, 0.27, 0.035, -0.1, 0, { lo: 0.8, hi: 1.2 }); }),
+    mess = piece(() => {   // the same things thrown in, a shirt hanging over the front
+    put(cbox(0.34, 0.1, 0.26, 0.03), 0xdcd6c2, -0.15, 0.06, 0.02, 0.4, { rz: 0.1, lo: 0.85, hi: 1.05, jit: 0.12 }); put(cbox(0.3, 0.08, 0.2, 0.03), 0x6a6f49, 0.2, 0.05, -0.03, -0.3, { rz: -0.12, lo: 0.85, hi: 1.1, jit: 0.14 }); put(bx(0.22, 0.02, 0.05), 0x55603a, 0.04, 0.12, 0.1, 0.8, flat(1)); put(bx(0.2, 0.02, 0.05), 0x55603a, 0.22, 0.1, 0.08, -0.5, flat(1));
+    put(cbox(0.3, 0.035, 0.34, 0.012), 0xdcd6c2, -0.1, -0.05, toward * 0.3, 0.15, { rx: toward * 1.25, lo: 0.82, hi: 1.02 }); put(cyl(0.04, 0.04, 0.07, 8), 0xb9b4a0, 0.02, 0.05, -0.12, 0.3, { rz: 1.5708, lo: 0.8, hi: 1.2 }); });
+  for (const t of [neat, mess]) { t.position.set(x, fy + 0.29, z); t.visible = false; scene.add(t); }
+  const L = { x, z, fy, toward, body, hinge, neat, mess, k: 0, want: 0, jumbled: false }; LOCKERS.push(L);
+  usables.push({ x, z, reach: 1.5, label: () => lockerLabel(L), act: () => lockerUse(L), hl: { obj: body, c: [0, 0.2, 0], s: [0.86, 0.44, 0.5] } });
+}
+function lockTick(dt) { for (const L of LOCKERS) { if (L.k === L.want) continue; L.k = clamp(L.k + clamp(L.want - L.k, -dt * 3.2, dt * 3.2), 0, 1); const a = L.k * L.k * (3 - 2 * L.k), show = L.k > 0.1; L.hinge.rotation.x = -L.toward * 1.9 * a; L.neat.visible = show && !L.jumbled; L.mess.visible = show && L.jumbled; } }
 function lamp(x, y, z) { const [lx, lz] = xfP(x, z), e = [lx, y - 0.12, lz]; SKY.lamps.push(e); NIGHT.known.add(e); nightHalo(x, y - 0.07, z, 1.1);   /* after dark every lamp has its glow (see the camp touches) */ put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 // the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
 function hutLining(b, st) {
@@ -1342,7 +1359,7 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
   if (ED) { const gw = W / 2 + 0.24, gh = 1.95 * gw / (W / 2 + 0.55), gab = new THREE.Shape(); gab.moveTo(-gw, 0); gab.lineTo(gw, 0); gab.lineTo(0, gh); gab.closePath(); const gg = new THREE.ExtrudeGeometry(gab, { depth: 0.03, bevelEnabled: false });
     for (const sd of [-1, 1]) { const gx = sd < 0 ? x - L / 2 - OH - 0.03 : x + L / 2 + OH; put(gg, WALL, gx, H + 0.3, z, Math.PI / 2, { lo: 0.93, hi: 1.02, jit: 0.03 }); const fx = gx + (sd < 0 ? -0.012 : 0.042); put(bx(0.03, 0.5, 0.56), C.trim, fx, H + 0.3 + gh * 0.46, z, 0, flat(0.95)); for (let k = 0; k < 4; k++) put(bx(0.04, 0.07, 0.44), 0x4a463a, fx + sd * 0.012, H + 0.3 + gh * 0.46 - 0.17 + k * 0.113, z, 0, flat(0.9)); put(bx(0.05, 0.07, 2 * gw + 0.3), WALLD, gx + (sd < 0 ? 0 : 0.03), H + 0.3, z, 0, flat(0.95)); } }   // the boarded gable at each end, with a slatted vent under the peak
   put(bx(L - 0.3, 0.05, W - 0.3), 0x9a8868, x, H + 0.26, z, 0, flat(0.78)); for (let i = -3; i <= 3; i++) if (Math.abs(i * 2.4) < L / 2 - 0.8) put(bx(0.14, 0.2, W - 0.3), C.wood, x + i * 2.4, H + 0.16, z, 0, flat(0.8));   // ceiling boards and tie beams
-  HUT = fit || !ED ? null : { c: xfP(x, z), in: xfP(x - L / 2 + 1.3, z), out: xfP(x - L / 2 - 2.4, z), far: xfP(x + L / 2 - 1.3, z), fy }; if (HUT) huts.push(HUT);
+  HUT = fit || !ED ? null : { c: xfP(x, z), in: xfP(x - L / 2 + 1.3, z), out: xfP(x - L / 2 - 2.4, z), far: xfP(x + L / 2 - 1.3, z), fy, hw: W / 2, mine: o.mine >= 0 }; if (HUT) huts.push(HUT);
   if (!fit) for (let i = ED ? 1 : 0; i < 7; i++) { const bxc = x - 7.2 + i * 2.4; bunk(bxc, zb - T / 2 - 1.02, fy, -1, o.mine === i); if (ED ? i !== 5 : Math.abs(bxc - door) > 1.6) bunk(bxc, zf + T / 2 + 1.02, fy, 1); }   // bunks down both walls (an end-door hut keeps the first bay clear for the door, and one bay for the stove)
   if (!o.noStove) { const sx = x + 4.8, sz = zf - s * 1.0; put(bx(1.0, 0.04, 1.0), C.steel, sx, fy + 0.02, sz); put(cyl(0.27, 0.32, 0.75, 8), 0x2e2f31, sx, fy + 0.42, sz, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.2, 0.27, 0.14, 8), 0x2e2f31, sx, fy + 0.86, sz); put(cyl(0.07, 0.07, 2.1, 6), 0x38393b, sx, fy + 1.95, sz); put(bx(0.16, 0.12, 0.02), 0xff9a3c, sx, fy + 0.4, sz + 0.31, 0, flat(2.6)); addBox(sx - 0.4, sx + 0.4, sz - 0.4, sz + 0.4); }   // pot-belly stove with a glow behind its door
   hutDress({ x, z, L, W, H, T, s, door, wins, ED, o });   // the lamp over the door, the light in the windows, and what stands round the step
@@ -1748,6 +1765,7 @@ function buildHQ() {   // it stands end-on to the main street, as the camp's bui
   for (const dx of [-1.35, 1.35]) for (let i = 0; i < 3; i++) put(new THREE.IcosahedronGeometry(0.16, 0), 0xe8e3d4, x + dx, 0.1, zf + 1.3 + i * 0.95, i * 1.3, { lo: 0.85, hi: 1.05 });   // whitewashed stones either side of the way in
 }
 // ---------- where things stand, after the real camp ----------
+const HUT_W = 7.6;   // a barracks hut's width. It was 6.4, which left an aisle a yard wide between the footlockers (Troy, 22 Dec: "the barrack is a bit cramped"); the real ones had about twice that
 const BARRACKS = { x: 14, rows: [34, 45, 56, 67] };   // the huts stand in two files either side of the company street (x = 0), a row at each of these z
 const TENTS = { x: 44, z: 34, dx: 8, dz: 10, cols: 6, rows: 4 };   // the tent city: a grid, the first row along the main street
 const JUMP = { x: -58, z: -14 };   // the jump tower, on the west edge of the PT field; its cable runs down to the west
@@ -1805,7 +1823,7 @@ function latrineFit(b) {   // the company latrine: wash basins under a mirror, a
 function buildCamp() {
   // The living area, laid out after the real camp: a company street runs south from the main street with the barracks standing end-on down both sides of it,
   // every door in a gable end facing the street; east of them the tent city in straight rows.
-  for (const bz of BARRACKS.rows) { const ours = bz === BARRACKS.rows[0]; barracks(BARRACKS.x, bz, { endDoor: true, mine: ours ? 3 : -1, propped: ours }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI, propped: ours }); }   /* the platoon's two huts keep their doors hooked back: men file in and out of them all day */
+  for (const bz of BARRACKS.rows) { const ours = bz === BARRACKS.rows[0]; barracks(BARRACKS.x, bz, { endDoor: true, wid: HUT_W, mine: ours ? 3 : -1, propped: ours }); barracks(-BARRACKS.x, bz, { endDoor: true, wid: HUT_W, rot: Math.PI, propped: ours }); }   /* the platoon's two huts keep their doors hooked back: men file in and out of them all day */
   barracks(0, 73.6, { len: 10, wid: 4.8, noStove: true, night: 2, blind: (front, dx) => !front && Math.abs(dx) < 2.5, fit: latrineFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // the company latrine closes the foot of the street
   for (let r = 0; r < TENTS.rows; r++) for (let c = 0; c < TENTS.cols; c++) { calmOn = LOOK && r === 0 && c === 0; tent(TENTS.x + c * TENTS.dx, TENTS.z + r * TENTS.dz); calmOn = false; }   // squad tents, row by row from the main street back (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
@@ -3721,14 +3739,14 @@ const INSP_CALL = 780, INSP_AT = 870;   // to the huts at 1300; the captain at 1
 const inspDay = () => inCamp() && (INSP.forced || (!LOOK && (save.day || 1) % 2 === 0));   // every other day at Toccoa: days two and four
 const inspDue = b => b === 'drill' && inspDay() && !rpgDay().insp;
 const inspHolds = b => (b === 'drill' && (INSP.phase === 'prep' || INSP.phase === 'walk')) || (b === 'free' && INSP.confined);
-const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < 3.15;
+const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < h.hw - 0.05;
 const lastName = n => n.replace(/^\S+\s+/, '');
 // what can be wrong. Each: what you do about it yourself, what you tell the man, what the captain says when he finds it, and the note when it is put right
 const FAULT = {
   blanket: { fix: n => `Make ${n}'s bunk`, tell: 'make your bunk', rk: n => `${n}. This bunk is not made.`, done: 'Bunk made' },
   gear: { fix: n => `Stow the gear on ${n}'s bunk`, tell: 'stow your gear', rk: n => `Equipment on the bed, ${n}. It has a place. This is not it.`, done: 'Gear stowed' },
   boots: { fix: n => `Put ${n}'s boots away`, tell: 'put your boots away', rk: n => `${n}. Boots go under the bunk, not in my aisle.`, done: 'Boots put away' },
-  locker: { fix: n => `Close ${n}'s footlocker`, tell: 'square away your footlocker', rk: n => `An open footlocker, ${n}, and everything in it thrown.`, done: 'Footlocker squared away' },
+  locker: { tell: 'square away your footlocker', rk: n => `Look at this footlocker, ${n}. Nothing in it is where it belongs.`, done: 'Footlocker squared away' },   // not seen from the aisle: the lid has to come up
   butts: { fix: () => 'Pick up the cigarette ends', tell: 'pick up those cigarette ends', rk: n => `Cigarette ends on my floor. Yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
@@ -3750,31 +3768,33 @@ function inspShape(kind, s) {   // the fault itself, built bold enough to be see
     boot(s.lx - 0.2, 0.5, false); boot(s.lx + 0.22, -0.9, true);
     return { c: [s.lx, fy + 0.16, bz], sz: [0.95, 0.38, 0.5] };
   }
-  if (kind === 'locker') {   // the lid thrown back against the bunk and his things heaped in the top of it
-    const lx = s.lx, lz = s.lz, top = fy + 0.37;
-    put(bx(0.8, 0.44, 0.035), 0x9a7c52, lx, top + 0.21, lz - e * 0.25, 0, { rx: -e * 0.22, lo: 0.9, hi: 1.08 }); put(bx(0.74, 0.03, 0.4), 0x2c2118, lx, top + 0.012, lz, 0, flat(1));
-    put(cbox(0.34, 0.09, 0.25, 0.03), 0xdcd6c2, lx - 0.17, top + 0.06, lz + e * 0.03, 0.4, { lo: 0.85, hi: 1.05, jit: 0.12 }); put(cbox(0.3, 0.07, 0.2, 0.03), 0x5f6440, lx + 0.2, top + 0.055, lz - e * 0.04, -0.3, { lo: 0.85, hi: 1.1, jit: 0.14 }); put(cbox(0.3, 0.035, 0.36, 0.012), 0xdcd6c2, lx - 0.1, top - 0.02, lz + e * 0.3, 0.15, { rx: e * 1.2, lo: 0.82, hi: 1.02 });
-    put(cyl(0.045, 0.045, 0.1, 8), 0xb9b4a0, lx + 0.02, top + 0.07, lz + e * 0.1, 0, { lo: 0.8, hi: 1.2 });
-    return { c: [lx, top + 0.2, lz], sz: [0.9, 0.62, 0.66] };
-  }
   // cigarette ends: a tin used for an ashtray tipped on the boards by the bunk, ash spilled, the ends scattered
   const bxp = x + 1.2, bz = z + e * 1.5;   // at the aisle's edge, in front of the gap between two bunks put(cyl(0.26, 0.26, 0.008, 12), 0x2b2a27, bxp, fy + 0.006, bz, 0, flat(1)); put(cyl(0.06, 0.06, 0.1, 10), 0xb9b9ae, bxp + 0.16, fy + 0.062, bz + 0.05, 0.4, { rz: 1.5708, lo: 0.8, hi: 1.25 });
   for (let i = 0; i < 7; i++) { const a = hash(i * 5 + 1, 17) * 6.283, d = 0.06 + hash(i * 3 + 2, 29) * 0.26; put(bx(0.1, 0.03, 0.03), i % 3 ? 0xe8e2d0 : 0xc79b5a, bxp + Math.sin(a) * d, fy + 0.022, bz + Math.cos(a) * d, a * 2.3, flat(1.1)); }
   return { c: [bxp, fy + 0.1, bz], sz: [0.72, 0.26, 0.72] };
 }
+// the footlockers: whose one is, what its prompt says, what using it does
+const lockerFault = L => INSP.faults.find(f => f.L === L && f.open);
+function lockerOwner(L) { const f = INSP.faults.find(q => q.L === L); if (f) return f.m; let own = null; sleepers.spots.forEach((s, k) => { if (Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && (!own || !s.up)) own = mates[k]; }); return own; }
+function lockerLabel(L) { const o = lockerOwner(L), n = o ? lastName(o.name) + "'s" : 'the', f = lockerFault(L); return !L.want ? `Open ${n} footlocker` : f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk') ? `Square away ${n} footlocker` : `Close ${n} footlocker`; }
+function lockerUse(L) { const f = lockerFault(L); if (!L.want) { L.want = 1; burst(260, 1.2, 0.09, 0.26, 'lowpass'); tone(170, 0.16, 0.035, 'sawtooth', 0.03); } else if (f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk')) inspFix(f, true); else { L.want = 0; burst(220, 1.1, 0.07, 0.3, 'lowpass', 0.22); } }
 function inspMake(c) {
-  const f = { ...c, open: true, seen: false, told: 0 }; let box; f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
+  const f = { ...c, open: true, seen: false, told: 0 }; let box;
+  if (c.kind === 'locker') { f.L = LOCKERS.find(L => Math.abs(L.x - c.s.x) < 0.1 && L.toward === c.s.e && !INSP.faults.some(q => q.L === L)); if (f.L) { f.L.jumbled = true; f.L.want = 0; f.L.k = 0.001; return f; } f.kind = c.kind = 'gear'; }   /* (a bunk with no footlocker of its own to open: his kit is on the bed) */ f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
   f.u = { x: box.c[0], z: box.c[2], reach: 1.95, when: () => f.open && !f.seen && !f.told && INSP.phase !== 'done', label: () => FAULT[c.kind].fix(lastName(c.m.name)), act: () => inspFix(f, true), hl: { c: box.c, s: box.sz } }; usables.push(f.u);
   return f;
 }
-function inspGone(f) { if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
-function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; }
+function inspGone(f) { if (f.L) { f.L.jumbled = false; f.L.k = Math.min(f.L.k, 0.999); } if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
+function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; for (const L of LOCKERS) L.want = 0; INSP.peekL = null; }
 function inspFix(f, byYou) { if (!f.open) return; f.open = false; inspGone(f); burst(900, 0.8, 0.16, 0.22, 'bandpass'); burst(2600, 0.7, 0.08, 0.1, 'highpass', 0.07); if (byYou) { INSP.you++; toast(FAULT[f.kind].done); } }
 function inspDeal() {   // three to five faults, the same ones if the day is loaded again
   inspClear(); const day = save.day || 1, h = myHut(), cand = [], kinds = {};
   mates.forEach((m, k) => { const s = sleepers.spots[k]; if (!s || s.hut !== h) return; const kind = FAULT_OF[m.name] || (m.extra ? ['blanket', 'gear', 'boots', 'locker'][(hash(k * 3, 5) * 4) | 0] : null); if (kind) cand.push({ m, k, s, kind, w: hash(k * 13 + 1, day * 7) + (FAULT_OF[m.name] ? 0.3 : 0) }); });
   cand.sort((a, b) => b.w - a.w); const n = 3 + ((hash(day, 91) * 3) | 0);
   for (const c of cand) { if (INSP.faults.length >= n) break; if ((kinds[c.kind] = (kinds[c.kind] || 0) + 1) > 2) continue; INSP.faults.push(inspMake(c)); }
+  if (!INSP.faults.some(f => f.L)) {   // there is always one footlocker that needs opening, or nobody would open any
+    const free = LOCKERS.filter(L => !INSP.faults.some(f => Math.abs(f.s.x - L.x) < 0.1 && f.s.e === L.toward)), L = free[(hash(day, 57) * free.length) | 0], k = L ? sleepers.spots.findIndex(s => Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && mates[sleepers.spots.indexOf(s)]) : -1;
+    if (k >= 0) INSP.faults.push(inspMake({ m: mates[k], k, s: sleepers.spots[k], kind: 'locker' })); }
 }
 function inspStart() {
   Object.assign(INSP, { phase: 'prep', si: 0, step: '', wait: 0, found: 0, absent: false, face: null, wl: null, ready: false, coming: false, tipped: false, you: 0 }); inspDeal();
@@ -3790,12 +3810,12 @@ function inspMate(m, dt) {
   if (m.task == null) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (!inHut(e3[0], e3[1], s.hut)) m.via = [...(m.via || []), ...hutIn(e3, s)]; }
   if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
   const told = INSP.phase === 'prep' && INSP.faults.find(f => f.open && f.told && f.m === m);
-  if (told) { yaw += Math.PI; if (game.time - told.told > 3.6) inspFix(told, false); }   // he turns to his bunk and puts it right
+  if (told) { yaw += Math.PI; if (game.time - told.told > 3.6) { inspFix(told, false); if (told.L) told.L.want = 0; } }   // he turns to his bunk and puts it right
   const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
   if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
     const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
     if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end is squared away, sir.', 3.5); }
-    else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); wl.f = null; } } else wl.t = 0; }
+    else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if (f.L) f.L.want = 1; if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); if (f.L) f.L.want = 0; wl.f = null; } } else wl.t = 0; }
   }
   if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
   m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = told || (wl && !wl.done && wl.f) ? 'hips' : 'stand'; turn(m, yaw, dt); m.speed = 0;
@@ -3803,13 +3823,13 @@ function inspMate(m, dt) {
 // the prompt on a man during the inspection: tell him about his own fault, send the platoon sergeant to the far end, or say you are ready
 function inspLabel(s) {
   if (INSP.phase !== 'prep' || !s.mate) return '';
-  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) return `Tell ${s.name}: ${FAULT[f.kind].tell}`;
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) return `Tell ${s.name}: ${FAULT[f.kind].tell}`;   /* a footlocker has to have been opened before you can know to tell him */
   if (s.k === 0) return !INSP.wl ? 'Have Sgt. Whitlock check the far end' : !INSP.ready ? 'Tell Sgt. Whitlock you are ready for the captain' : '';
   return '';
 }
 function inspUse(s) {
   if (INSP.phase !== 'prep' || !s.mate) return false;
-  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
   if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; say('Sgt. Whitlock', 'I will take the far end, sir.', 3.5); return true; }
   if (s.k === 0 && !INSP.ready) { INSP.ready = true; say('Sgt. Whitlock', 'I will send word to the captain, sir.', 3.5); return true; }
   return false;
@@ -3837,11 +3857,11 @@ function inspTick(dt) {
   const here = inHut(player.x, player.z);
   if (INSP.phase === 'prep') {
     if (here && beacon.visible) beacon.visible = false;
-    if (here && !INSP.tipped) { INSP.tipped = true; tip('Walk the hut and look at every bunk and footlocker. Sgt. Whitlock, by the door, will check the far end if you ask him.', 9); }
+    if (here && !INSP.tipped) { INSP.tipped = true; tip('Walk the hut. Look at every bunk, and open the footlockers: what is wrong inside one cannot be seen from the aisle. Sgt. Whitlock, by the door, will check the far end if you ask him.', 11); }
     if (!INSP.coming && (INSP.ready || DAY.t >= INSP_AT - 20)) { INSP.coming = true; if (Math.hypot(r.x - 3, r.z + 33.6) > 4) { r.x = 3; r.z = -33.6; } /* he always comes from the gate to the mountain, down the middle of the camp */ capt.go([[3, -20], [h.out[0], HEAD_Z], h.out.slice()], INSP.ready ? 3 : 2.6); }
     if (INSP.coming && capt.idle() && Math.hypot(r.x - h.out[0], r.z - h.out[1]) < 1) {   // he is at the step
       INSP.phase = 'walk'; INSP.absent = !here; INSP.step = 'door'; INSP.wait = 3.4; DAY.lastMin = -1; say('Sgt. Whitlock', 'Platoon, ten-HUT!', 2.6);
-      const bays = [...new Set(sleepers.spots.filter(s => s.hut === h).map(s => +s.x.toFixed(2)))].sort((a, b) => Math.abs(a - h.in[0]) - Math.abs(b - h.in[0])); INSP.stops = bays; INSP.si = -1; capt.go([h.in.slice()], 1.5);
+      const bays = [...new Set(sleepers.spots.filter(s => s.hut === h).map(s => +s.x.toFixed(2)))].sort((a, b) => Math.abs(a - h.in[0]) - Math.abs(b - h.in[0])); INSP.stops = bays; INSP.si = -1; capt.go([h.in.slice()], 1.5); for (const L of LOCKERS) if (!L.jumbled) L.want = 0;   /* the men shut what you left open; one that is wrong inside and open stays open for him to see */
     }
     return;
   }
@@ -3849,9 +3869,13 @@ function inspTick(dt) {
   if ((INSP.wait -= dt) > 0) return;
   if (INSP.step === 'door') { INSP.step = 'bays'; say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let us see how your men live.', 4); INSP.wait = 2.4; return; }
   if (INSP.step === 'bays') {
-    const bay = INSP.stops[INSP.si], f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && Math.abs(q.s.x - bay) < 0.1);
+    const bay = INSP.stops[INSP.si], at = q => Math.abs(q.s.x - bay) < 0.1, day = save.day || 1; if (INSP.peekL) { if (!INSP.peekL.jumbled) INSP.peekL.want = 0; INSP.peekL = null; }
+    const f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && (!q.L || q.L.want));
     if (f) { f.seen = true; INSP.found++; INSP.face = f.s.e < 0 ? 0 : Math.PI; say('Capt. Rourke', FAULT[f.kind].rk(f.m.name), 4.5); burst(180, 1.1, 0.12, 0.2, 'lowpass'); INSP.wait = 3.8; return; }
-    if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, (save.day || 1) * 5) > 0.62) { INSP.face = hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; INSP.wait = 1.7; return; }   // now and then he stops at a bunk that is right, looks it over, and walks on without a word
+    const hid = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && q.L && !q.L.want && !q.passed);   // a footlocker that is wrong inside and shut: he has about an even chance of lifting its lid
+    if (hid) { hid.passed = true; if (hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }
+    if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, day * 5) > 0.55) {   // now and then he stops at a bunk that is right, lifts the lid of its footlocker, looks, and walks on without a word
+      const Ls = LOCKERS.filter(L => Math.abs(L.x - bay) < 0.1 && !L.jumbled), L = Ls[(hash(INSP.si, 3) * Ls.length) | 0]; INSP.face = L ? (L.toward < 0 ? 0 : Math.PI) : hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; if (L) { L.want = 1; INSP.peekL = L; burst(260, 1.2, 0.09, 0.22, 'lowpass'); } INSP.wait = 2.2; return; }
     INSP.face = null; INSP.si++;
     if (INSP.si < INSP.stops.length) { capt.go([[INSP.stops[INSP.si], h.c[1]]], 1.25); INSP.wait = 0.5; } else { INSP.step = 'back'; capt.go([h.in.slice()], 1.6); INSP.wait = 0.6; }
     return;
@@ -5316,7 +5340,7 @@ function update(dt) {
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick();
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.yaw0 || 0) + (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
-  if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
+  lockTick(dt); if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
@@ -5491,7 +5515,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
