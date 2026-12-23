@@ -80,6 +80,8 @@ body.touch #prompt{display:none}
 #order{position:fixed;inset:0;z-index:6;background:rgba(11,12,10,.34);display:flex;align-items:center;justify-content:center;padding:16px}
 #order .slip{width:100%;max-width:440px;transform:rotate(-.6deg);animation:slipIn .24s ease-out}#order .fine{margin-bottom:8px}#order h3{font-size:22px;margin-bottom:6px}
 #orSay{margin:0}#orDo{font-weight:700;margin-top:11px;padding-top:9px;border-top:1px solid rgba(43,38,25,.35)}
+#orDo:empty,#orOpts:empty{display:none}#order .slip{max-height:calc(100vh - 16px);overflow:auto}
+#orOpts{display:flex;flex-direction:column;gap:7px;margin-top:12px}#orOpts button{display:block;width:100%;text-align:left;margin:0;padding:8px 12px 7px;font-size:15px;background:transparent;color:var(--typed);border:1.5px solid rgba(43,38,25,.5)}#orOpts button.on{background:var(--typed);color:var(--paper)}#orOpts button small{display:block;font:400 12px/1.35 "Courier Prime",monospace;text-transform:none;letter-spacing:0;margin-top:3px}
 #orOk{margin:14px 0 0;font-size:16px;padding:10px 18px 8px;background:var(--typed);color:var(--paper)}#orKeys{display:inline;margin-left:12px;color:#6a6048}#orKeys:empty{display:none}
 @keyframes slipIn{from{opacity:0;transform:translateY(-16px) rotate(-2.4deg)}to{opacity:1;transform:rotate(-.6deg)}}
 @media (max-height:520px){#order{padding:8px}#order .slip{max-width:560px;font-size:12.5px;padding:11px 16px 10px}#order h3{font-size:17px;margin-bottom:3px}#order .stamp{font-size:11px;margin-bottom:5px}#order .fine{font-size:11px;margin-bottom:4px}#orDo{margin-top:7px;padding-top:6px}#orOk{margin-top:9px;font-size:14px;padding:8px 16px 6px}}
@@ -296,7 +298,7 @@ body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
   <p id="cgKeys" class="keys"></p>
 </div></div>
 <div id="sheet" class="hidden"><div id="shTop"><div id="shTabs"></div><button id="shClose">Close</button></div><div id="shLeft" class="board"></div><div id="shMid"><div id="shPlate"><b>2nd Lt. Daniel Mercer</b><span>Dog Company, 506th Parachute Infantry</span></div></div><div id="shRight" class="board"></div></div>
-<div id="order" class="hidden"><div class="typed slip"><b class="stamp">Orders</b><div class="fine" id="orFrom"></div><h3 id="orTitle"></h3><p id="orSay"></p><p id="orDo"></p><button id="orOk">Understood</button><span id="orKeys" class="keys"></span></div></div>
+<div id="order" class="hidden"><div class="typed slip"><b class="stamp" id="orStamp">Orders</b><div class="fine" id="orFrom"></div><h3 id="orTitle"></h3><p id="orSay"></p><p id="orDo"></p><div id="orOpts"></div><button id="orOk">Understood</button><span id="orKeys" class="keys"></span></div></div>
 <div id="chest" class="hidden"><div class="card">
   <div class="tag" id="chTag">Your footlocker · Lt. D. Mercer</div>
   <div class="cols"><div id="chInCol"><h3>In the footlocker</h3><div id="chIn" class="items"></div></div><div><h3>On you <span id="chCap"></span></h3><div id="chOut" class="items"></div></div></div>
@@ -1308,7 +1310,7 @@ function liveLocker(x, fy, z, toward) {
   const L = { x, z, fy, toward, body, hinge, neat, mess, k: 0, want: 0, jumbled: false }; LOCKERS.push(L);
   usables.push({ x, z, reach: 1.5, label: () => lockerLabel(L), act: () => lockerUse(L), hl: { obj: body, c: [0, 0.2, 0], s: [0.86, 0.44, 0.5] } });
 }
-function lockTick(dt) { for (const L of LOCKERS) { if (L.k === L.want) continue; L.k = clamp(L.k + clamp(L.want - L.k, -dt * 3.2, dt * 3.2), 0, 1); const a = L.k * L.k * (3 - 2 * L.k), show = L.k > 0.1; L.hinge.rotation.x = -L.toward * 1.9 * a; L.neat.visible = show && !L.jumbled; L.mess.visible = show && L.jumbled; } }
+function lockTick(dt) { for (const L of LOCKERS) { if (L.k === L.want) continue; L.k = clamp(L.k + clamp(L.want - L.k, -dt * 3.2, dt * 3.2), 0, 1); const a = L.k * L.k * (3 - 2 * L.k), show = L.k > 0.1; L.hinge.rotation.x = -L.toward * 1.9 * a; L.neat.visible = show && !L.jumbled; L.mess.visible = show && L.jumbled; if (L.extra) L.extra.visible = show; } }
 function lamp(x, y, z) { const [lx, lz] = xfP(x, z), e = [lx, y - 0.12, lz]; SKY.lamps.push(e); NIGHT.known.add(e); nightHalo(x, y - 0.07, z, 1.1);   /* after dark every lamp has its glow (see the camp touches) */ put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 // the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
 function hutLining(b, st) {
@@ -3148,6 +3150,7 @@ const sfx = {
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
+  voice(who) { let h = 0; for (const c of String(who)) h = (h * 31 + c.charCodeAt(0)) % 997; const f = 132 + (h % 11) * 13; tone(f, 0.07, 0.055, 'triangle'); tone(f * 1.13, 0.08, 0.05, 'triangle', 0.08); tone(f * 0.93, 0.11, 0.045, 'triangle', 0.17); },   // a spoken line: three short notes, no words, pitched by who is speaking so one man does not sound like another (Troy, 22 Dec: text only, with a short sound as each line appears)
   order() { for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes. Nothing else in the game sounds like it
   orderOk() { burst(3400, 0.7, 0.07, 0.16, 'highpass'); burst(520, 1.2, 0.05, 0.2, 'bandpass', 0.05); },   // the slip put away
   bird() { const b = 2400 + Math.random() * 1600; for (let i = 0; i < 3; i++) tone(b + i * 220, 0.09, 0.035, 'sine', i * 0.12, b * 1.25); },
@@ -3286,7 +3289,7 @@ const pick = a => a[(Math.random() * a.length) | 0];
 // A spoken line stays long enough to be read by someone who was looking at the camp, not at the bottom of the screen (Troy, 22 Dec: "I was missing messages as it
 // pops up and then goes away"): a third longer than it used to, and never less than its own length asks for (about sixteen letters a second, after a beat to find it).
 const sayFor = (text, dur = 5.5) => Math.max(dur * 1.3, 2.5 + String(text ?? '').length / 16);
-function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text ?? ''); $('sub').style.opacity = 1; subT = sayFor(text, dur); }
+function say(who, text, dur = 5.5) { $('sub').textContent = ''; const b = document.createElement('b'); b.textContent = who + ': '; $('sub').append(b, text ?? ''); $('sub').style.opacity = 1; subT = sayFor(text, dur); sfx.voice(who); }
 const sayLine = say;   // the same thing under a name the start-up code does not reuse for its own loading messages (the checks call it)
 function seq(lines) {   // a run of spoken lines, dropped if the event changes under them
   const id = ++game.seq; let t = 0;
@@ -3304,14 +3307,25 @@ function order(who, title, text, todo, opt = {}) {
   const o = { who, title, text, todo, ...opt }; if (o.key) for (let i = ORD.q.length - 1; i >= 0; i--) if (ORD.q[i].key === o.key) ORD.q.splice(i, 1);   /* a newer call replaces one you never saw: only the latest is still an order */
   if (orderAuto()) { orderFile(o); if (o.then) o.then(); return; } ORD.q.push(o);
 }
+// A decision. The same slip, the same hold on the game, but with two or three answers on it. Under each answer it says who it will please and who it will cost, in words
+// and never numbers, and any risk is said outright (Troy, 22 Dec: "choices must have weight and make sense otherwise it's just choices for the sake of choices"; show what
+// each side moves so the player picks on what he values). Rule: a choice is only put to the player when each answer changes what happens next, what a man thinks of him,
+// or his own standing.
+function choice(title, text, opts) { const o = { choice: true, title, text, opts }; if (orderAuto()) { const pick = opts[Math.min(window.__pick ?? opts.length - 1, opts.length - 1)]; if (pick.act) pick.act(); return; } ORD.q.push(o); }
+function choiceMove(d) { const o = ORD.cur; if (!o || !o.choice) return; ORD.sel = clamp(ORD.sel + d, 0, o.opts.length - 1); [...$('orOpts').children].forEach((b, i) => b.classList.toggle('on', i === ORD.sel)); tone(520, 0.05, 0.04, 'triangle'); }
+function choicePick(i) { const o = ORD.cur; if (!o || !o.choice || performance.now() - ORD.at < 600 || !o.opts[i]) return; ORD.cur = null; $('order').classList.add('hidden'); mode = 'play'; sfx.orderOk(); if (o.opts[i].act) o.opts[i].act(); }
 function orderFile(o) { const T = rpgDay(), L = T.orders || (T.orders = []); L.push([hhmm(DAY.t), o.who, o.title, o.todo]); if (L.length > 12) L.shift(); }
 function orderTick() {
   if (ORD.cur || !ORD.q.length || mode !== 'play' || game.running || player.down > 0) return; const o = ORD.cur = ORD.q.shift(); ORD.at = performance.now(); mode = 'order'; game.wantAds = false;
-  $('orFrom').textContent = `From ${o.who} \u00B7 ${hhmm(DAY.t)} hours`; $('orTitle').textContent = o.title; $('orSay').textContent = '\u201C' + o.text + '\u201D'; $('orDo').textContent = o.todo;
-  keyText($('orKeys'), how('[E] or [Enter]', '[A]', '')); $('order').classList.remove('hidden'); $('sub').style.opacity = 0; subT = 0; if (!o.quiet) sfx.order();
+  $('orOpts').textContent = ''; $('orOk').style.display = o.choice ? 'none' : ''; $('orStamp').textContent = o.choice ? 'Your call' : 'Orders'; $('orTitle').textContent = o.title;
+  if (o.choice) { ORD.sel = 0; $('orFrom').textContent = `${hhmm(DAY.t)} hours`; $('orSay').textContent = o.text; $('orDo').textContent = '';
+    o.opts.forEach((op, i) => { const b = document.createElement('button'), n = document.createElement('small'); b.textContent = op.label; n.textContent = op.note || ''; b.append(n); if (!i) b.className = 'on'; b.onclick = () => choicePick(i); b.addEventListener('touchstart', e => { e.preventDefault(); choicePick(i); }, { passive: false }); $('orOpts').append(b); });
+    keyText($('orKeys'), how('[\u2191] [\u2193] then [Enter]', 'D-pad, then [A]', '')); }
+  else { $('orFrom').textContent = `From ${o.who} \u00B7 ${hhmm(DAY.t)} hours`; $('orSay').textContent = '\u201C' + o.text + '\u201D'; $('orDo').textContent = o.todo; keyText($('orKeys'), how('[E] or [Enter]', '[A]', '')); }
+  $('order').classList.remove('hidden'); $('sub').style.opacity = 0; subT = 0; if (!o.quiet) sfx.order();
 }
 function orderAck() {   // "Understood": the slip is filed, the game goes on, and the corner note says where you are wanted
-  const o = ORD.cur; if (!o || performance.now() - ORD.at < 450) return;   /* a key already going down as the slip arrives does not dismiss it unread */
+  const o = ORD.cur; if (o && o.choice) return choicePick(ORD.sel); if (!o || performance.now() - ORD.at < 450) return;   /* a key already going down as the slip arrives does not dismiss it unread */
   ORD.cur = null; $('order').classList.add('hidden'); mode = 'play'; sfx.orderOk(); orderFile(o); if (o.then) o.then();
   const e = $('objective'); e.classList.remove('flash', 'pulse'); void e.offsetWidth; e.classList.add('pulse');
 }
@@ -3775,9 +3789,10 @@ function inspShape(kind, s) {   // the fault itself, built bold enough to be see
 }
 // the footlockers: whose one is, what its prompt says, what using it does
 const lockerFault = L => INSP.faults.find(f => f.L === L && f.open);
-function lockerOwner(L) { const f = INSP.faults.find(q => q.L === L); if (f) return f.m; let own = null; sleepers.spots.forEach((s, k) => { if (Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && (!own || !s.up)) own = mates[k]; }); return own; }
-function lockerLabel(L) { const o = lockerOwner(L), n = o ? lastName(o.name) + "'s" : 'the', f = lockerFault(L); return !L.want ? `Open ${n} footlocker` : f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk') ? `Square away ${n} footlocker` : `Close ${n} footlocker`; }
-function lockerUse(L) { const f = lockerFault(L); if (!L.want) { L.want = 1; burst(260, 1.2, 0.09, 0.26, 'lowpass'); tone(170, 0.16, 0.035, 'sawtooth', 0.03); } else if (f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk')) inspFix(f, true); else { L.want = 0; burst(220, 1.1, 0.07, 0.3, 'lowpass', 0.22); } }
+function lockerOwner(L) { const f = INSP.faults.find(q => q.L === L); if (f) return f.m; if (INSP.bottle && INSP.bottle.L === L) return INSP.bottle.m; let own = null; sleepers.spots.forEach((s, k) => { if (Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && (!own || !s.up)) own = mates[k]; }); return own; }
+const bottleIn = L => INSP.bottle && INSP.bottle.L === L && INSP.bottle.state === 'hidden' && (INSP.phase === 'prep' || INSP.phase === 'walk');
+function lockerLabel(L) { const o = lockerOwner(L), n = o ? lastName(o.name) + "'s" : 'the', f = lockerFault(L); return L.want && bottleIn(L) ? 'Pick up the bottle' : !L.want ? `Open ${n} footlocker` : f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk') ? `Square away ${n} footlocker` : `Close ${n} footlocker`; }
+function lockerUse(L) { const f = lockerFault(L); if (L.want && bottleIn(L)) return bottleCard(); if (!L.want) { L.want = 1; burst(260, 1.2, 0.09, 0.26, 'lowpass'); tone(170, 0.16, 0.035, 'sawtooth', 0.03); } else if (f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk')) inspFix(f, true); else { L.want = 0; burst(220, 1.1, 0.07, 0.3, 'lowpass', 0.22); } }
 function inspMake(c) {
   const f = { ...c, open: true, seen: false, told: 0 }; let box;
   if (c.kind === 'locker') { f.L = LOCKERS.find(L => Math.abs(L.x - c.s.x) < 0.1 && L.toward === c.s.e && !INSP.faults.some(q => q.L === L)); if (f.L) { f.L.jumbled = true; f.L.want = 0; f.L.k = 0.001; return f; } f.kind = c.kind = 'gear'; }   /* (a bunk with no footlocker of its own to open: his kit is on the bed) */ f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
@@ -3785,15 +3800,38 @@ function inspMake(c) {
   return f;
 }
 function inspGone(f) { if (f.L) { f.L.jumbled = false; f.L.k = Math.min(f.L.k, 0.999); } if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
-function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; for (const L of LOCKERS) L.want = 0; INSP.peekL = null; }
+function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; for (const L of LOCKERS) L.want = 0; INSP.peekL = null; bottleGone(); INSP.bottle = null; }
 function inspFix(f, byYou) { if (!f.open) return; f.open = false; inspGone(f); burst(900, 0.8, 0.16, 0.22, 'bandpass'); burst(2600, 0.7, 0.08, 0.1, 'highpass', 0.07); if (byYou) { INSP.you++; toast(FAULT[f.kind].done); } }
+// ---------- the bottle of whiskey ----------
+// On some inspections Pfc. Novak has a bottle under the shirts in his footlocker. Nobody can see it until that lid is lifted. Finding it puts the first real decision in
+// the game to the lieutenant: turn him in (the captain thinks better of you; Novak is punished and trusts you less; the platoon hears of it) or cover for him (Novak trusts
+// you more and the men see whose side you are on; the bottle is poured out and the captain never hears of it. Troy, 22 Dec: "don't put the whiskey bottle in my footlocker.
+// Just assume that we trash it"). What covering costs is the captain's good opinion you could have had. Left where it is, the captain
+// has an even chance of finding it himself, and then it counts against the hut and against you for missing it.
+const bottleDay = () => INSP.forced || (save.day || 1) % 4 === 0;   // not at the first inspection, which teaches the walk; always from the look test's button
+function bottleGone() { const B = INSP.bottle; if (B && B.mesh) { scene.remove(B.mesh); B.mesh.geometry.dispose(); B.mesh = null; B.L.extra = null; } }
+function bottleDeal() {
+  bottleGone(); INSP.bottle = null; if (!bottleDay()) return; const k = mates.findIndex(m => m.name === NOVAK), s = sleepers.spots[k]; if (!s) return;
+  const L = LOCKERS.find(q => Math.abs(q.x - s.x) < 0.1 && q.toward === s.e); if (!L) return;
+  const mesh = piece(() => {   // a pint lying on the folded shirts: brown glass, a paper label with nothing printed on it, a cork. Drawn bold
+    put(cyl(0.05, 0.05, 0.2, 10), 0x7a3d10, 0.02, 0.185, 0.02, 0.5, { rz: 1.5708, lo: 0.7, hi: 1.5 }); put(cyl(0.02, 0.034, 0.08, 8), 0x7a3d10, 0.02 + Math.cos(0.5) * 0.14, 0.185, 0.02 - Math.sin(0.5) * 0.14, 0.5, { rz: 1.5708, lo: 0.7, hi: 1.5 }); put(cyl(0.022, 0.022, 0.03, 8), 0xc9a36a, 0.02 + Math.cos(0.5) * 0.19, 0.185, 0.02 - Math.sin(0.5) * 0.19, 0.5, { rz: 1.5708 });
+    put(cyl(0.052, 0.052, 0.09, 10), 0xe6dcc0, 0.02 - Math.cos(0.5) * 0.02, 0.185, 0.02 + Math.sin(0.5) * 0.02, 0.5, { rz: 1.5708, lo: 0.9, hi: 1.05 }); });
+  mesh.position.set(L.x, L.fy + 0.29, L.z); mesh.visible = L.k > 0.1; scene.add(mesh); L.extra = mesh; INSP.bottle = { L, m: mates[k], mesh, state: 'hidden' };
+}
+function bottleCard() {
+  choice('A bottle of whiskey', "Under the folded shirts in Pfc. Novak's footlocker. Liquor in the barracks is forbidden, and Capt. Rourke is on his way.", [
+    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Lieutenant. Sir, that is only a little something for the cold.', 4.5); } },
+    { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you are on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); say(NOVAK, 'I will not forget that, Lieutenant.', 4); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
+    { label: 'Not yet', note: 'Leave it where it is for now.', act: () => {} },
+  ]);
+}
 function inspDeal() {   // three to five faults, the same ones if the day is loaded again
-  inspClear(); const day = save.day || 1, h = myHut(), cand = [], kinds = {};
-  mates.forEach((m, k) => { const s = sleepers.spots[k]; if (!s || s.hut !== h) return; const kind = FAULT_OF[m.name] || (m.extra ? ['blanket', 'gear', 'boots', 'locker'][(hash(k * 3, 5) * 4) | 0] : null); if (kind) cand.push({ m, k, s, kind, w: hash(k * 13 + 1, day * 7) + (FAULT_OF[m.name] ? 0.3 : 0) }); });
+  inspClear(); bottleDeal(); const day = save.day || 1, h = myHut(), cand = [], kinds = {};
+  mates.forEach((m, k) => { const s = sleepers.spots[k]; if (!s || s.hut !== h || (INSP.bottle && INSP.bottle.m === m)) return; const kind = FAULT_OF[m.name] || (m.extra ? ['blanket', 'gear', 'boots', 'locker'][(hash(k * 3, 5) * 4) | 0] : null); if (kind) cand.push({ m, k, s, kind, w: hash(k * 13 + 1, day * 7) + (FAULT_OF[m.name] ? 0.3 : 0) }); });
   cand.sort((a, b) => b.w - a.w); const n = 3 + ((hash(day, 91) * 3) | 0);
   for (const c of cand) { if (INSP.faults.length >= n) break; if ((kinds[c.kind] = (kinds[c.kind] || 0) + 1) > 2) continue; INSP.faults.push(inspMake(c)); }
   if (!INSP.faults.some(f => f.L)) {   // there is always one footlocker that needs opening, or nobody would open any
-    const free = LOCKERS.filter(L => !INSP.faults.some(f => Math.abs(f.s.x - L.x) < 0.1 && f.s.e === L.toward)), L = free[(hash(day, 57) * free.length) | 0], k = L ? sleepers.spots.findIndex(s => Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && mates[sleepers.spots.indexOf(s)]) : -1;
+    const free = LOCKERS.filter(L => !(INSP.bottle && INSP.bottle.L === L) && !INSP.faults.some(f => Math.abs(f.s.x - L.x) < 0.1 && f.s.e === L.toward)), L = free[(hash(day, 57) * free.length) | 0], k = L ? sleepers.spots.findIndex(s => Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && mates[sleepers.spots.indexOf(s)]) : -1;
     if (k >= 0) INSP.faults.push(inspMake({ m: mates[k], k, s: sleepers.spots[k], kind: 'locker' })); }
 }
 function inspStart() {
@@ -3837,11 +3875,11 @@ function inspUse(s) {
 }
 function inspFace(s, dt) { if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
 function inspVerdict() {
-  const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(); INSP.face = null; INSP.phase = 'done';
+  const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(), slack = (save.rk || 0) > 0 ? 2 : (save.rk || 0) < 0 ? 0 : 1; INSP.face = null; INSP.phase = 'done';   // slack: how many faults he lets go. One as a rule; two if he thinks well of you; none if he does not
   if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That is how a hut is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
-  else if (n === 1) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The hut is in order. Its lieutenant was not in it. Be here next time.' : 'One fault. I will let one go. Not two.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
+  else if (n <= slack) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The hut is in order. Its lieutenant was not in it. Be here next time.' : n === 1 ? 'One fault. I will let one go. Not two.' : 'Two faults. For you, Lieutenant, I will let it go this once.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
   else { T.insp = 'fail'; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
-    order('Capt. Rourke', "Captain's orders", `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || n} faults in one hut, Lieutenant. Your platoon runs the mountain at 1800, and you will lead it. Perhaps the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
+    order('Capt. Rourke', "Captain's orders", `${['', 'One fault', 'Two faults', 'Three faults', 'Four faults', 'Five faults', 'Six faults'][n] || n + ' faults'} in one hut, Lieutenant. Your platoon runs the mountain at 1800, and you will lead it. Perhaps the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
   capt.go([h.out.slice(), [h.out[0], HEAD_Z], [3, -20], [3, -33.6]], 2.6);
   mates.forEach((m, k) => { const s = sleepers.spots[k]; m.task = null; m.locked = false; if (s && !m.asleep) m.via = hutOut(s); });
   after(4.5, () => { inspClear(); if (inCamp() && DAY.block === 'drill') say('Sgt. Whitlock', 'Platoon, fall in on the parade ground! We drill until supper.', 4.5); }); DAY.lastMin = -1; beacon.visible = false; persist();
@@ -3901,17 +3939,25 @@ function inspTick(dt) {
   }
   if (INSP.phase !== 'walk' || !capt.idle()) return;
   if ((INSP.wait -= dt) > 0) return;
-  if (INSP.step === 'door') { INSP.step = 'bays'; say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let us see how your men live.', 4); INSP.wait = 2.4; return; }
+  if (INSP.step === 'door') { INSP.step = 'bays'; const B = INSP.bottle;
+    if (B && B.state === 'reported') { B.state = 'done'; say('Capt. Rourke', 'Whiskey, in my barracks. Private Novak, the latrine is yours for a week. You did right to bring it to me, Lieutenant.', 7); standing(1, 'You brought him the bottle'); regard(NOVAK, -18, 'You turned him in over the whiskey'); morale(-4, 'The platoon saw you turn Novak in'); INSP.wait = 6; return; }
+    say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let us see how your men live.', 4); INSP.wait = 2.4; return; }
   if (INSP.step === 'bays') {
     const bay = INSP.stops[INSP.si], at = q => Math.abs(q.s.x - bay) < 0.1, day = save.day || 1; if (INSP.peekL) { if (!INSP.peekL.jumbled) INSP.peekL.want = 0; INSP.peekL = null; }
     const f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && (!q.L || q.L.want));
     if (f) { f.seen = true; INSP.found++; INSP.face = f.s.e < 0 ? 0 : Math.PI; say('Capt. Rourke', FAULT[f.kind].rk(f.m.name), 4.5); burst(180, 1.1, 0.12, 0.2, 'lowpass'); INSP.wait = 3.8; return; }
+    const B = INSP.bottle, hard = (save.rk || 0) < 0;   // out of favour he lifts every lid
+    if (B && B.state === 'hidden' && bay != null && Math.abs(B.L.x - bay) < 0.1) {   // left where it was: an even chance he lifts that lid
+      if (!B.L.want && !B.passed) { B.passed = true; if (hard || hash(day * 5 + 2, 23) < 0.5) { B.L.want = 1; INSP.face = B.L.toward < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.5; return; } }
+      else if (B.L.want) { B.state = 'found'; INSP.found++; INSP.face = B.L.toward < 0 ? 0 : Math.PI; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, the latrine is yours for a week. And you looked this hut over, Lieutenant.', 7); burst(180, 1.1, 0.12, 0.2, 'lowpass'); standing(-1, 'He found what you missed'); morale(-2, 'The captain found a bottle in the hut'); INSP.wait = 6; return; }
+    }
     const hid = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && q.L && !q.L.want && !q.passed);   // a footlocker that is wrong inside and shut: he has about an even chance of lifting its lid
-    if (hid) { hid.passed = true; if (hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }
+    if (hid) { hid.passed = true; if (hard || hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }
     if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, day * 5) > 0.55) {   // now and then he stops at a bunk that is right, lifts the lid of its footlocker, looks, and walks on without a word
       const Ls = LOCKERS.filter(L => Math.abs(L.x - bay) < 0.1 && !L.jumbled), L = Ls[(hash(INSP.si, 3) * Ls.length) | 0]; INSP.face = L ? (L.toward < 0 ? 0 : Math.PI) : hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; if (L) { L.want = 1; INSP.peekL = L; burst(260, 1.2, 0.09, 0.22, 'lowpass'); } INSP.wait = 2.2; return; }
     INSP.face = null; INSP.si++;
-    if (INSP.si < INSP.stops.length) { capt.go([[INSP.stops[INSP.si], h.c[1]]], 1.25); INSP.wait = 0.5; } else { INSP.step = 'back'; capt.go([h.in.slice()], 1.6); INSP.wait = 0.6; }
+    if (INSP.si < INSP.stops.length) { capt.go([[INSP.stops[INSP.si], h.c[1]]], 1.25); INSP.wait = 0.5; }
+    else { INSP.step = 'back'; capt.go([h.in.slice()], 1.6); INSP.wait = 0.6; }
     return;
   }
   if (INSP.step === 'back') inspVerdict();
@@ -4681,6 +4727,12 @@ function regard(names, delta, why, key) {   // one man or several think better o
   if (stepped) menCard({ kind: 'man', main: stepped + ' \u00B7 ' + trustBand(stepped)[1], why: trustBand(stepped)[2], good: delta > 0, big: true, level: 3 - TRUST_BANDS.indexOf(trustBand(stepped)) });   /* a man is only announced when his word changes, so a table of six is not six lines */
   return moved;
 }
+// Capt. Rourke's opinion of you: one standing, shown as a word like a man's trust. It is the other side of every choice between your men and your commander (Troy, 22 Dec:
+// "whose trust do I want more? My soldiers or my commander?"). It is worth something only while he commands the company, which is the gamble. For now it changes how hard
+// he is at an inspection; what else it buys is still to be decided.
+const RK_WORDS = [[2, 'Trusted', 'He takes your word.'], [1, 'In good standing', 'He thinks well of you.'], [0, 'No opinion yet', 'He has not made up his mind about you.'], [-1, 'Watching you', 'He is watching you closely.'], [-9, 'On notice', 'He does not trust you.']];
+const rkBand = () => RK_WORDS.find(b => (save.rk || 0) >= b[0]);
+function standing(delta, why) { const was = rkBand()[1]; save.rk = clamp((save.rk || 0) + delta, -3, 3); persist(); menCard({ kind: 'man', main: 'Capt. Rourke', why, good: delta > 0 }); if (rkBand()[1] !== was) menCard({ kind: 'man', main: 'Capt. Rourke \u00B7 ' + rkBand()[1], why: rkBand()[2], good: delta > 0, big: true, level: clamp((save.rk || 0) + 2, 1, 4) }); }
 function morale(delta, why, key) {   // the platoon's own mood
   const T = rpgDay(); menState(); if (key) { if (T.paid['m:' + key]) return; T.paid['m:' + key] = 1; }
   const was = moraleBand()[1], from = save.morale; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
@@ -4790,7 +4842,7 @@ function drawSheet() {
       else R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', SQUADS[m.squad]), el('p', '', 'One of the platoon. You do not know him yet.'))); }
   } else {
     const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
-    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
+    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Capt. Rourke', rkBand()[1]), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
     R.append(el('h2', '', 'Training'), paper(line('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), line('Mountain runs', String(save.runs || 0))), el('h2', '', 'With the men'), paper(line('Meals taken with them', String(save.meals || 0)), line('Meals missed', String(save.missedMeals || 0))));
   }
   L.scrollTop = sl; R.scrollTop = what === SH.drawn ? sr : 0; SH.drawn = what;
@@ -4805,7 +4857,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 const padS = { lx: 0, ly: 0, rx: 0, ry: 0, run: false, jump: false, ads: false, on: false, prev: {} };
 addEventListener('keydown', e => {
   if (mode === 'play' && e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-  if (mode === 'order') { e.preventDefault(); keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') orderAck(); else if (e.code === 'Escape') toMenu(); return; }   /* an orders slip is up: one press says you have read it, and no key reaches the game under it */
+  if (mode === 'order') { e.preventDefault(); keys[e.code] = false; const ch = ORD.cur && ORD.cur.choice; if (ch && (e.code === 'ArrowUp' || e.code === 'KeyW')) choiceMove(-1); else if (ch && (e.code === 'ArrowDown' || e.code === 'KeyS')) choiceMove(1); else if (ch && /^Digit[1-3]$/.test(e.code)) choicePick(+e.code.slice(5) - 1); else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') orderAck(); else if (e.code === 'Escape') toMenu(); return; }   /* an orders slip is up: one press says you have read it, and no key reaches the game under it */
   if (mode === 'sheet') { e.preventDefault(); if (e.code === 'Escape') sheetBack(); else if (e.code === 'KeyI' || e.code === 'Tab') closeSheet(); else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE') sheetStep(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') sheetStep(-1); else if (e.code === 'ArrowDown' || e.code === 'KeyS') sheetMove(1); else if (e.code === 'ArrowUp' || e.code === 'KeyW') sheetMove(-1); else if (e.code === 'Enter' || e.code === 'Space') sheetAct(); return; }
   const arrow = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[e.code], press = e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter';
   if (mode === 'menu' || mode === 'done' || mode === 'chest') {   // the title and pause screen, the captain's report, and the footlocker, trade and give screens: all worked from the keys
@@ -4861,7 +4913,7 @@ function pollPad() {
   // in a menu the d-pad moves the mark, and so does a push of the left stick (one push, one step)
   const flick = (k, v) => { const was = padS.prev[k]; padS.prev[k] = v; return v && !was; }, up = flick('su', padS.ly < -0.6) || dU, dn = flick('sd', padS.ly > 0.6) || dD, lf = flick('sl', padS.lx < -0.6) || dL, rg = flick('sr', padS.lx > 0.6) || dR;
   if (a && mode0 !== 'play') { padS.eatA = true; padS.jump = false; }
-  if (mode === 'order') { if (a || xb) orderAck(); else if (st) toMenu(); return; }
+  if (mode === 'order') { const ch = ORD.cur && ORD.cur.choice; if (ch && up) choiceMove(-1); else if (ch && dn) choiceMove(1); else if (a || (xb && !ch)) orderAck(); else if (st) toMenu(); return; }
   if (mode === 'sheet') { if (b) sheetBack(); else if (bk) closeSheet(); else if (up) { if (sheetList().length) sheetMove(-1); else if (dU) closeSheet(); } else if (dn) sheetMove(1); else if (rb || dR) sheetStep(1); else if (lb || dL) sheetStep(-1); else if (a) sheetAct(); return; }   /* the player screen: shoulder buttons or the d-pad's sides turn its pages; up and down move through a list (up used to close the screen, so a list could only be gone down); on a page with no list, up still closes it, as it opened it */
   if (mode === 'chest') { if (b || bk) return $('chClose').onclick(); if (up) navMove(0, -1); else if (dn) navMove(0, 1); else if (lf) navMove(-1, 0); else if (rg) navMove(1, 0); else if (a) navAct(); return; }   /* footlocker, trade, give: the d-pad moves the mark, A presses the marked button, B closes */
   if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); else if (lf) cardsBet(-1); else if (rg) cardsBet(1); return; }
@@ -5551,7 +5603,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { choice, choicePick, standing, rkBand, rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
