@@ -3102,11 +3102,11 @@ const WL_MEN = { High: 'They\u2019re riding high, sir. I haven\u2019t seen a pla
 const WL_RK = { Trusted: 'He takes your word, sir. I haven\u2019t seen him do that for many.', 'In good standing': 'You\u2019re in good with him, sir. He\u2019ll let a small thing go for an officer he rates.', 'No opinion yet': 'He hasn\u2019t made up his mind about you, sir. That won\u2019t last.', 'Watching you': 'He\u2019s watching you, sir. Close.', 'On notice': 'He\u2019s got you on notice, sir. He won\u2019t let one thing go.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
-  if (!ks.length) L.push('They don\u2019t know you yet, sir. Walk the huts of an evening. Let \u2019em see you.');
+  if (!ks.length) L.push('They don\u2019t know you yet, sir. Walk through the barracks at night. Let \u2019em see you.');
   else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`If you want a name, sir: ${lo}. ${trustBand(lo)[2]}`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} is the other way. ${trustBand(hi)[2]}`); if (L.length === 1) L.push('No one man I\u2019d pick out, sir.'); }
   return L;
 }
-function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the huts at 1430 today, sir. Footlockers too.' : 'He inspects the huts every other day at 1430, sir. Footlockers too.']; }
+function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the barracks at 1430 today, sir. Footlockers too.' : 'He inspects the barracks every other day at 1430, sir. Footlockers too.']; }
 function whitlockTalk(s, line, then) {
   const again = () => whitlockTalk(s, 'Anything else, sir?', then);
   convo(WHITLOCK, [line], { man: s, replies: [
@@ -3878,7 +3878,7 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
   const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call);
-  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Put right what\u2019s wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
+  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Fix what\u2019s wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
   else if (b === 'free' && rpgDay().insp === 'fail' && !rpgDay().inspRun) order('Sgt. Whitlock', 'The mountain', "The platoon is forming at the trail gate, sir. Captain's orders.", 'Go to the gate to the mountain trail, north of the parade ground. Lead the platoon up to the halfway marker and back.', { key: 'call', quiet: !!call });
   else if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
@@ -4062,7 +4062,7 @@ function inspStart() {
   mates.forEach(m => { if (!m.asleep) { m.task = null; m.cards = false; } }); if (!inHut(player.x, player.z)) placeBeacon({ x: myHut().out[0], z: myHut().out[1] });
 }
 // what the corner note says while an inspection is on
-function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Put right what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.run === 'form' ? 'The platoon is forming at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.' : INSP.run === 'go' ? (INSP.cp === 1 ? 'Lead the platoon up the mountain to the halfway marker.' : 'Bring the platoon back down to the gate.') : INSP.run === 'solo' ? 'Sgt. Whitlock has taken the platoon up the mountain without you.' : ''; }
+function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Fix what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.run === 'form' ? 'The platoon is forming at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.' : INSP.run === 'go' ? (INSP.cp === 1 ? 'Lead the platoon up the mountain to the halfway marker.' : 'Bring the platoon back down to the gate.') : INSP.run === 'solo' ? 'Sgt. Whitlock has taken the platoon up the mountain without you.' : ''; }
 // a man of the platoon while the huts are being readied or inspected, or kept in for the evening: at the aisle end of his own bunk, beside his footlocker
 function inspMate(m, dt) {
   if (INSP.run) return inspRunMate(m, dt);
@@ -4100,10 +4100,10 @@ function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt
   if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
 function inspVerdict() {
   const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(), slack = (save.rk || 0) > 0 ? 2 : (save.rk || 0) < 0 ? 0 : 1; INSP.face = null; INSP.phase = 'done';   // slack: how many faults he lets go. One as a rule; two if he thinks well of you; none if he does not
-  if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That\u2019s how a hut is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
-  else if (n <= slack) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The hut\u2019s in order. Its lieutenant wasn\u2019t in it. Be here next time.' : n === 1 ? 'One fault. I\u2019ll let one go. Not two.' : 'Two faults. For you, Lieutenant, I\u2019ll let it go this once.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
+  if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That\u2019s how a barracks is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
+  else if (n <= slack) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The barracks is in order. Its lieutenant wasn\u2019t in it. Be here next time.' : n === 1 ? 'One fault. I\u2019ll let one go. Not two.' : 'Two faults. For you, Lieutenant, I\u2019ll let it go this once.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
   else { T.insp = 'fail'; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
-    order('Capt. Rourke', "Captain's orders", `${['', 'One fault', 'Two faults', 'Three faults', 'Four faults', 'Five faults', 'Six faults'][n] || n + ' faults'} in one hut, Lieutenant. Your platoon runs the mountain at 1800, and you\u2019ll lead it. Maybe the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
+    order('Capt. Rourke', "Captain's orders", `${['', 'One fault', 'Two faults', 'Three faults', 'Four faults', 'Five faults', 'Six faults'][n] || n + ' faults'} in one barracks, Lieutenant. Your platoon runs the mountain at 1800, and you\u2019ll lead it. Maybe the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
   capt.go([h.out.slice(), [h.out[0], HEAD_Z], [3, -20], [3, -33.6]], 2.6);
   mates.forEach((m, k) => { const s = sleepers.spots[k]; m.task = null; m.locked = false; if (s && !m.asleep) m.via = hutOut(s); });
   after(4.5, () => { inspClear(); if (inCamp() && DAY.block === 'drill') say('Sgt. Whitlock', 'Platoon, fall in on the parade ground! We drill until supper.', 4.5); }); DAY.lastMin = -1; beacon.visible = false; persist();
@@ -4146,7 +4146,7 @@ function inspTick(dt) {
   if (!INSP.phase || INSP.phase === 'done') {
     if (INSP.phase === 'done' && DAY.block !== 'drill') INSP.phase = '';
     if (!inspDay() || T.insp || INSP.phase) return;
-    if (!T.inspWarn && DAY.t >= 362 && DAY.t < INSP_CALL) { T.inspWarn = 1; order('Sgt. Whitlock', 'Inspection today', "The captain inspects the platoon's huts at 1430, sir. I\u2019ll have the men standing by their bunks from 1300.", 'Be in your hut at 1300. It stands at the head of the company street, south of the main street. Look it over before Capt. Rourke comes at 1430.', { key: 'insp' }); }
+    if (!T.inspWarn && DAY.t >= 362 && DAY.t < INSP_CALL) { T.inspWarn = 1; order('Sgt. Whitlock', 'Inspection today', "The captain inspects the platoon's barracks at 1430, sir. I\u2019ll have the men standing by their bunks from 1300.", 'Be in your hut at 1300. It stands at the head of the company street, south of the main street. Look it over before Capt. Rourke comes at 1430.', { key: 'insp' }); }
     if (DAY.block === 'drill' && DAY.t >= INSP_CALL) inspStart(); return;
   }
   if (DAY.block !== 'drill') { inspClear(); INSP.phase = ''; return; }   // the afternoon ran out (the clock was pushed on): nothing is judged
@@ -4173,7 +4173,7 @@ function inspTick(dt) {
     const B = INSP.bottle, hard = (save.rk || 0) < 0;   // out of favour he lifts every lid
     if (B && B.state === 'hidden' && bay != null && Math.abs(B.L.x - bay) < 0.1) {   // left where it was: an even chance he lifts that lid
       if (!B.L.want && !B.passed) { B.passed = true; if (hard || hash(day * 5 + 2, 23) < 0.5) { B.L.want = 1; INSP.face = B.L.toward < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.5; return; } }
-      else if (B.L.want) { B.state = 'found'; INSP.found++; INSP.face = B.L.toward < 0 ? 0 : Math.PI; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, the latrine is yours for a week. And you looked this hut over, Lieutenant.', 7); burst(180, 1.1, 0.12, 0.2, 'lowpass'); standing(-1, 'He found what you missed'); morale(-2, 'The captain found a bottle in the hut'); INSP.wait = 6; return; }
+      else if (B.L.want) { B.state = 'found'; INSP.found++; INSP.face = B.L.toward < 0 ? 0 : Math.PI; say('Capt. Rourke', 'Whiskey. In my barracks. Private Novak, the latrine is yours for a week. And you looked this barracks over, Lieutenant.', 7); burst(180, 1.1, 0.12, 0.2, 'lowpass'); standing(-1, 'He found what you missed'); morale(-2, 'The captain found a bottle in the hut'); INSP.wait = 6; return; }
     }
     const hid = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && q.L && !q.L.want && !q.passed);   // a footlocker that is wrong inside and shut: he has about an even chance of lifting its lid
     if (hid) { hid.passed = true; if (hard || hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }
@@ -4210,7 +4210,7 @@ function mealBuild() {   // your tin plate and cup, set down in front of you whi
   meal.held = piece(() => { const TIN = 0xb9bcc0; put(cbox(0.46, 0.02, 0.32, 0.012), TIN, 0, 0, 0, 0, { lo: 0.8, hi: 1.12 }); put(cbox(0.42, 0.006, 0.28, 0.01), 0x9a9da2, 0, 0.012, 0, 0, flat(1)); put(cyl(0.11, 0.09, 0.02, 9), TIN, -0.08, 0.024, 0.01, 0, { lo: 0.85, hi: 1.15 }); helping(-0.08, 0.034, 0.01);
     put(cyl(0.036, 0.032, 0.075, 7), TIN, 0.15, 0.052, -0.06, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.029, 0.029, 0.004, 7), 0x2c1b10, 0.15, 0.091, -0.06, 0, flat(1)); put(bx(0.012, 0.004, 0.15), 0xc9ccd0, 0.12, 0.018, 0.08, 0.25, flat(1.1)); });
   meal.held.castShadow = false; meal.held.frustumCulled = false; meal.held.visible = false; meal.held.position.set(0, -0.3, -0.76); meal.held.rotation.x = 0.22; camera.add(meal.held);
-  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you go, Lieutenant. It\u2019s hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I don\u2019t promise more than that.']), 4); mealHud(); } });
+  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you go, Lieutenant. It\u2019s hot, at least.', 'Lieutenant. Watch the coffee, it bites.', 'Plenty of it, sir. I don\u2019t promise more than that.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
   usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat && !player.seat.cards, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
@@ -4598,7 +4598,7 @@ const CARD_LINES = {
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
     greet: 'Pull up a box, Lieutenant. Your money spends the same as ours.',
     win: 'Well, look at that. Remind me not to play cards with an educated man.',
-    lose: 'Hard luck, sir. If it helps, it\u2019s going to a good home.',
+    lose: 'Tough luck, sir. If it helps, it\u2019s going to a good home.',
     broke: 'Cleaned out, sir? Payday comes round again. It always does.',
     leave: 'Leaving while you can still afford to, sir. Smartest man at the table.',
     call: 'There goes the bugle. Saved, sir, whichever one of us was losing.',
@@ -4816,7 +4816,7 @@ const SKILLS = [
     ['quick', 'Quick hands', 'You reload faster.', n => 'you reload ' + 6 * n + '% faster', null, [
       ['snap', 1, 'Snap aim', 'You aim 50% faster.'],
       ['swig', 1, 'Quick swig', 'A drink from your canteen takes half the time.'],
-      ['ready', 1, 'Clip ready', 'When the rifle runs empty you start reloading at once, with no pause.'],
+      ['ready', 1, 'Clip ready', 'When the rifle runs empty you start reloading right away, with no pause.'],
       ['empty', 3, 'Empty reload', 'Reloading an empty rifle is 30% faster.'],
       ['topup', 3, 'Top up', 'Reloading before the rifle is empty is 30% faster.'],
       ['trigger', 3, 'Quick trigger', 'You can fire 20% faster.'],
@@ -4936,7 +4936,7 @@ function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent =
 // First version: they are earned by being among the men (talking, eating, cards) and by how you do in front of them (the run, the course, the range).
 // What they do so far: at reveille a platoon in good heart lifts your Spirit and a low one drags it. In the field they will decide how the platoon holds, obeys and shoots.
 const TRUST_BANDS = [[80, 'Would follow you anywhere', 'He\u2019d follow you anywhere.'], [50, 'Trusts you', 'He trusts you.'], [25, 'Warming to you', 'He\u2019s warming to you.'], [0, 'Wary', 'He doesn\u2019t know what to make of you yet.']];
-const MORALE_BANDS = [[80, 'High', 'The platoon is in high heart.'], [60, 'Good', 'The platoon is in good heart.'], [35, 'Steady', 'The platoon is steady.'], [0, 'Low', 'The platoon is low.']];
+const MORALE_BANDS = [[80, 'High', 'The platoon is in high spirits.'], [60, 'Good', 'The platoon is in good spirits.'], [35, 'Steady', 'The platoon is steady.'], [0, 'Low', 'The platoon is low.']];
 const MAN_TYPE = { 'Sgt. Whitlock': 'The anchor', 'Cpl. Dunne': 'The stickler', 'Pfc. Marchetti': 'The steady hand', 'Pvt. Hollis': 'The quiet one', 'Pvt. Brennan': 'The talker', 'Pvt. Oyler': 'The griper', 'Pvt. Lindqvist': 'The competitor', 'Pvt. Castellano': 'The reader', 'Pvt. Rudd': 'The hard case', 'Pfc. Novak': 'The fixer', 'Pvt. Avery': 'The kid', 'T/5 Pruitt': 'The caretaker, your medic' };
 const known = name => name in MAN_TYPE, bandOf = (B, v) => B.find(b => v >= b[0]);
 function menState() { rpgDay(); if (!save.trust) save.trust = {}; if (typeof save.morale !== 'number') save.morale = 50; return save; }
@@ -4964,7 +4964,7 @@ function morale(delta, why, key) {   // the platoon's own mood
 }
 function menMorning() {   // at reveille: how the platoon is feeling reaches you, and yesterday fades a little
   menState(); const b = moraleBand()[1]; save.morale += (50 - save.morale) * 0.1;
-  if (b === 'High' || b === 'Good') spirit(b === 'High' ? 4 : 2, 'The platoon is in good heart', 'menAM'); else if (b === 'Low') spirit(-3, 'The platoon is low', 'menAM');
+  if (b === 'High' || b === 'Good') spirit(b === 'High' ? 4 : 2, 'The platoon is in good spirits', 'menAM'); else if (b === 'Low') spirit(-3, 'The platoon is low', 'menAM');
 }
 function spirit(delta, why, key) {   // a comfort or a hardship. With a key it counts once a day
   const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
@@ -5061,7 +5061,7 @@ function drawSheet() {
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon: what each one makes of you, and how they\u2019re holding up together.'), el('p', 'key', 'Your platoon: ' + mates.length + ' men. Morale: ' + moraleBand()[1] + '.'), el('p', 'key', 'A man starts out wary. As he comes to know you he warms to you, then trusts you, and at last would follow you anywhere.')); let sq = -1; rosterOrder().forEach(i => { const m = mates[i]; if (m.squad !== sq) { sq = m.squad; L.append(el('h2', '', SQUADS[sq])); } const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); if (known(m.name)) r.append(el('span', 'lv', trustBand(m.name)[1])); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
     { const m = mates[SH.mate], T = rpgDay(), line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
-      R.append(el('h2', '', 'The platoon'), paper(el('h3', '', 'Morale: ' + moraleBand()[1]), el('p', '', moraleBand()[2] + ' It rises when you\u2019re among the men and do well in front of them, and falls when you\u2019re missing or fall short. A platoon in good heart lifts your Spirit each morning.'), ...((T.men || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
+      R.append(el('h2', '', 'The platoon'), paper(el('h3', '', 'Morale: ' + moraleBand()[1]), el('p', '', moraleBand()[2] + ' It rises when you\u2019re among the men and do well in front of them, and falls when you\u2019re missing or fall short. A platoon in good spirits lifts your Spirit each morning.'), ...((T.men || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
       if (known(m.name)) R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', MAN_TYPE[m.name] + ' \u00B7 ' + SQUADS[m.squad]), el('p', '', trustBand(m.name)[2] + ' Talk to him, eat at his table and sit in on his card game, and he\u2019ll make up his mind about you.'), ...(((T.man || {})[m.name] || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
       else R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', SQUADS[m.squad]), el('p', '', 'One of the platoon. You don\u2019t know him yet.'))); }
   } else {
@@ -5570,7 +5570,7 @@ const LOOK_NOTICES = [
   { kind: 'man', main: 'Sgt. Whitlock', why: 'You stopped to talk', good: true },
   { kind: 'man', main: '6 of your men', why: 'You ate at their table', good: true },
   { kind: 'man', main: 'Sgt. Whitlock \u00B7 Warming to you', why: 'He\u2019s warming to you.', good: true, big: true, level: 1 },
-  { kind: 'morale', main: 'Platoon morale \u00B7 Good', why: 'The platoon is in good heart.', good: true, big: true, level: 2 },
+  { kind: 'morale', main: 'Platoon morale \u00B7 Good', why: 'The platoon is in good spirits.', good: true, big: true, level: 2 },
   { kind: 'man', main: 'Pvt. Oyler \u00B7 Would follow you anywhere', why: 'He\u2019d follow you anywhere.', good: true, big: true, level: 3 },
   { kind: 'morale', main: 'Morale', why: 'You weren\u2019t at chow', good: false },
   { kind: 'morale', main: 'Platoon morale \u00B7 Low', why: 'The platoon is low.', good: false, big: true, level: 0 },
