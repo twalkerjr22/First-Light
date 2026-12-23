@@ -32,9 +32,9 @@ const DAY_TALK = {
   drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
 };
 function dayHud() {
-  const c = CALLS[DAY.idx], n = nextCall(), k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${c.name}`;
+  const c = CALLS[DAY.idx], n = nextCall(), note = inspNote(), what = note || c.what, k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${note && DAY.block === 'drill' ? 'Hut inspection' : c.name}`;
   if ($('objK').textContent !== k) $('objK').textContent = k;
-  if (c.id !== 'mess' && $('objV').textContent !== c.what) { $('objV').textContent = c.what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+  if (c.id !== 'mess' && $('objV').textContent !== what) { $('objV').textContent = what; const o = $('objective'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
   mealHud();
   const nx = 'Next \u00B7 ' + hhmm(n.at) + ' ' + n.name; if ($('objSteps').textContent !== nx) { $('objSteps').textContent = ''; const s = document.createElement('span'); s.textContent = nx; $('objSteps').append(s); if (LOOK) lookBarPos(); }
 }
@@ -50,8 +50,19 @@ function dayTint() {   // the day is lit by the sun and the night by the moon no
   const a = Math.max(night * 0.6, warm * 0.1), r = lerp(255, 5, night) | 0, g = lerp(140, 12, night) | 0, b = lerp(60, 40, night) | 0, v = a < 0.004 ? '' : `rgba(${r},${g},${b},${a.toFixed(2)})`;
   if (v !== DAY.tint) { DAY.tint = v; $('night').style.background = v || 'transparent'; }
 }
+// The way to a man's bunk and back. Men walk straight from point to point, so the points keep them on open ground: along the main street to the head of the company
+// street, down it to the hut's step, in at the door, along the aisle, and in beside his own footlocker.
+const HEAD_Z = 28.6;   // the main street's south edge, clear of every hut
+function hutIn(e, s) {
+  const h = s.hut, way = [], onStreet = Math.abs(e[0]) < 4.4 && e[1] > HEAD_Z - 1;
+  if (inHut(e[0], e[1], h)) return [[e[0], h.c[1]], [s.sx, h.c[1]], [s.sx, s.sz]];   // already in his own hut: across to the aisle and along it
+  if (e[0] > 45 && e[0] < MESS.hall.x0 && e[1] < MESS.hall.z1 + 1) way.push([MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]);   // out of the mess door and round the hall's corner
+  if (!onStreet) { const from = way.length ? way[way.length - 1] : e; if (Math.abs(from[1] - HEAD_Z) > 1) way.push([from[0], HEAD_Z]); way.push([h.out[0], HEAD_Z]); }   /* straight to the main street's south verge, then along it: the middle of the street has things standing in it */
+  way.push(h.out.slice(), h.in.slice(), [s.sx, h.c[1]], [s.sx, s.sz]); return way;
+}
+const hutOut = s => [[s.sx, s.hut.c[1]], s.hut.in.slice(), s.hut.out.slice(), [s.hut.out[0], HEAD_Z]];
 function dayWake(snap) {   // every man up and out of his blankets
-  mates.forEach((m, k) => { if (m.asleep) { const s = sleepers.spots[k]; m.asleep = false; if (s && !snap) { m.x = s.tx; m.z = s.tz - 3.2; m.via = [[s.tx, 30.5], [66, 24]]; } } m.task = null; m.wait = 0; m.locked = false; if (snap) { m.via = null; m.snap = true; } });
+  mates.forEach((m, k) => { if (m.asleep) { const s = sleepers.spots[k]; m.asleep = false; if (s && !snap) { m.x = s.sx; m.z = s.sz; m.via = hutOut(s); } } m.task = null; m.wait = 0; m.locked = false; if (snap) { m.via = null; m.snap = true; } });
   for (const s of sleepers.mates) s.visible = false;
 }
 function dayCall(announce) {   // a new call: every man leaves what he is doing for what comes next
@@ -65,7 +76,10 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
   if (announce) dayAnnounce(); else { DAY.lastMin = -1; dayHud(); }
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
-  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call); if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
+  const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call);
+  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Put right what is wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
+  else if (b === 'free' && rpgDay().insp === 'fail') say('Sgt. Whitlock', "The platoon is in its huts, sir. Captain's orders. It will be a quiet evening.", 5.5);
+  else if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud();
 }
@@ -94,7 +108,7 @@ function dayTick(dt) {
   }
   dayState();
   if (camp) {
-    const mn = DAY.t | 0; if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt); payTick();
+    const mn = DAY.t | 0; inspTick(dt); if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt); payTick();
     if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
   }
   dayTint();
@@ -109,6 +123,7 @@ function dayMate(m, dt) {
   m.easy = DAY.block === 'free' || (DAY.block === 'range' && m.k >= KNOWN);   // off duty, and waiting his turn on the range, a man stands as he likes; in ranks he stands as he is told
   const k = m.k, b = DAY.block, n = mates.length, cols = n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast
   if (m.asleep) { m.speed = 0; m.lift = 0; return; }
+  if (inspHolds(b)) return inspMate(m, dt);   // the huts are being readied or inspected, or the platoon is kept in for the evening
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
   if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
   else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
@@ -127,8 +142,8 @@ function dayMate(m, dt) {
     if (m.task === 2) { tx = table + sd * 0.72; tz = sz; yaw = -sd * Math.PI / 2; md = 'sit'; }
   } else {   // lights out: to his tent, to his cot, and under the blanket
     const s = sleepers.spots[k];
-    if (s) { const ax = s.x + (s.x < s.tx ? 0.62 : -0.62); if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...(e3[0] > 45 && e3[0] < MESS.hall.x0 && e3[1] < MESS.hall.z1 + 1 ? [[MESS.hall.x0 - 2.6, MESS.hall.z1 + 2.7]] : []), [66, 24],   /* out of the mess door and round the hall's corner */ [s.tx, 30.5], [s.tx, s.tz - 3.2], [s.tx, s.tz - 1.9]]; }
-      tx = ax; tz = s.z; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = ax; m.z = s.z; sleepers.mates[k].visible = true; m.speed = 0; return; } }
+    if (s) { if (m.task == null && !m.snap) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; m.via = [...(m.via || []), ...hutIn(e3, s)]; }
+      tx = s.sx; tz = s.sz; yaw = s.e > 0 ? 0 : Math.PI; if (m.snap || (m.locked && !(m.via && m.via.length))) { m.asleep = true; m.snap = false; m.x = s.sx; m.z = s.sz; sleepers.mates[k].visible = true; m.speed = 0; return; } }
   }
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.locked = true; m.snap = false; }
   if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }

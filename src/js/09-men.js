@@ -303,7 +303,7 @@ const drill = { x: -18, dir: 1, t: 0 };
 function buildMen() {
   const hi = true;   // the same men in phone quality as on a PC: the phone is only for spot checks, so it shows the whole company, not a thinned one (Troy, 21 Dec)
   const named = (m, n) => { m.name = n; if (FACES[n]) setFace(m, { tall: m.o.scale.x, ...FACES[n] }); return m; };   // a named man gets the face drawn for him
-  cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; s.mode = 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
+  cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; if (inspFace(s, dt)) return; s.mode = INSP.phase === 'walk' ? 'stand' : 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
   cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
   cadre.baines = named(makeMan('baines', 48.6, CZ + 4.6, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
   cadre.tolliver = named(makeMan('tolliver', RXO - 42.6, -6.6, Math.PI / 2, 'stand', watch), 'S/Sgt. Tolliver');

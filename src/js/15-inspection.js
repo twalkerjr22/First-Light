@@ -1,0 +1,147 @@
+// ---------- the hut inspection ----------
+// On an inspection day Capt. Rourke walks the lieutenant's hut at 1430. Sgt. Whitlock warns you in the morning; at 1300 the platoon goes to its huts and stands by its
+// bunks, and you have until the captain comes to find what is wrong and have it put right: do it yourself, tell the man whose bunk it is, or send Whitlock to the far end.
+// Then the captain walks the aisle, on the clock and in front of you (it is not a film), stops at whatever is still wrong, and gives his verdict at the door.
+// First version (Troy, 22 Dec: "simple faults first"): five plain faults. Nothing hidden, no bottle, and failing costs the platoon its evening, not yet a run up the mountain.
+const INSP = { phase: '', faults: [], stops: [], si: 0, step: '', wait: 0, found: 0, absent: false, face: null, wl: null, ready: false, forced: false, coming: false, confined: false, tipped: false, you: 0 };
+const INSP_CALL = 780, INSP_AT = 870;   // to the huts at 1300; the captain at 1430
+const inspDay = () => inCamp() && (INSP.forced || (!LOOK && (save.day || 1) % 2 === 0));   // every other day at Toccoa: days two and four
+const inspDue = b => b === 'drill' && inspDay() && !rpgDay().insp;
+const inspHolds = b => (b === 'drill' && (INSP.phase === 'prep' || INSP.phase === 'walk')) || (b === 'free' && INSP.confined);
+const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < 3.15;
+const lastName = n => n.replace(/^\S+\s+/, '');
+// what can be wrong. Each: what you do about it yourself, what you tell the man, what the captain says when he finds it, and the note when it is put right
+const FAULT = {
+  blanket: { fix: n => `Make ${n}'s bunk`, tell: 'make your bunk', rk: n => `${n}. This bunk is not made.`, done: 'Bunk made' },
+  gear: { fix: n => `Stow the gear on ${n}'s bunk`, tell: 'stow your gear', rk: n => `Equipment on the bed, ${n}. It has a place. This is not it.`, done: 'Gear stowed' },
+  boots: { fix: n => `Put ${n}'s boots away`, tell: 'put your boots away', rk: n => `${n}. Boots go under the bunk, not in my aisle.`, done: 'Boots put away' },
+  locker: { fix: n => `Close ${n}'s footlocker`, tell: 'square away your footlocker', rk: n => `An open footlocker, ${n}, and everything in it thrown.`, done: 'Footlocker squared away' },
+  butts: { fix: () => 'Pick up the cigarette ends', tell: 'pick up those cigarette ends', rk: n => `Cigarette ends on my floor. Yours, ${n}?`, done: 'Floor swept' },
+};
+const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
+const FAULT_SAY = { 'Pvt. Oyler': 'It was made, sir. It came unmade.', 'Pvt. Brennan': 'Right away, sir. I was just getting to it.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Sir.', 'Pfc. Novak': 'Consider it done, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'It will not happen twice, sir.' };
+function inspShape(kind, s) {   // the fault itself, built bold enough to be seen from the aisle
+  const e = s.e, x = s.x, z = s.z, y = s.y, fy = s.fy, K = 0x5f6440;
+  if (kind === 'blanket') {   // thrown back in a heap, one end trailing off the bunk toward the aisle, the pillow knocked crooked
+    put(cbox(0.72, 0.17, 0.66, 0.06), K, x + 0.05, y + 0.14, z - e * 0.05, 0.42, { rz: 0.07, lo: 0.8, hi: 1.12, jit: 0.2 }); put(cbox(0.5, 0.13, 0.5, 0.05), 0x6a6f49, x - 0.12, y + 0.24, z + e * 0.2, -0.5, { rz: -0.1, lo: 0.85, hi: 1.12, jit: 0.2 });
+    put(cbox(0.56, 0.05, 0.62, 0.02), K, x - 0.08, y - 0.04, z + e * 0.93, 0.12, { rx: e * 1.05, lo: 0.78, hi: 1.05, jit: 0.18 }); put(cbox(0.4, 0.1, 0.27, 0.04), 0xe9e4d2, x + 0.16, y + 0.2, z - e * 0.5, 0.7, { rz: 0.25, lo: 0.85, hi: 1.05 });
+    return { c: [x, y + 0.12, z], sz: [0.98, 0.5, 2.04] };
+  }
+  if (kind === 'gear') {   // his helmet, a haversack and his web belt left on the blanket
+    put(new THREE.SphereGeometry(0.155, 10, 6, 0, 6.283, 0, 1.75), 0x3f4630, x - 0.14, y + 0.07, z + e * 0.42, 0, { lo: 0.75, hi: 1.25 }); put(cbox(0.36, 0.2, 0.28, 0.05), 0x8a7f55, x + 0.14, y + 0.15, z + e * 0.02, 0.3, { lo: 0.82, hi: 1.08, jit: 0.12 }); put(bx(0.3, 0.012, 0.09), 0x6d6644, x + 0.14, y + 0.256, z + e * 0.02, 0.3);
+    put(bx(0.62, 0.035, 0.07), 0x9a9066, x + 0.02, y + 0.07, z - e * 0.36, 0.5, flat(1)); put(cyl(0.05, 0.05, 0.14, 8), 0x55603a, x - 0.2, y + 0.12, z - e * 0.3, 0, { lo: 0.8, hi: 1.2 });
+    return { c: [x, y + 0.14, z], sz: [0.98, 0.42, 2.04] };
+  }
+  if (kind === 'boots') {   // kicked off in the aisle in front of his footlocker, one on its side
+    const bz = s.lz + e * 0.52, boot = (bxp, ry, down) => { put(cbox(0.12, 0.055, 0.31, 0.02), 0x2a1c12, bxp, fy + (down ? 0.07 : 0.03), bz, ry, down ? { rz: 1.45 } : {}); put(cbox(0.115, 0.1, 0.2, 0.03), 0x6b4425, bxp + (down ? 0.05 : 0), fy + (down ? 0.07 : 0.1), bz + Math.cos(ry) * 0.05, ry, down ? { rz: 1.45, lo: 0.8, hi: 1.1 } : { lo: 0.8, hi: 1.1 }); put(cyl(0.062, 0.058, 0.2, 8), 0x6b4425, bxp + (down ? 0.16 : 0), fy + (down ? 0.07 : 0.24), bz - Math.cos(ry) * 0.07, ry, down ? { rz: 1.45, lo: 0.8, hi: 1.12 } : { lo: 0.8, hi: 1.12 }); };
+    boot(s.lx - 0.2, 0.5, false); boot(s.lx + 0.22, -0.9, true);
+    return { c: [s.lx, fy + 0.16, bz], sz: [0.95, 0.38, 0.5] };
+  }
+  if (kind === 'locker') {   // the lid thrown back against the bunk and his things heaped in the top of it
+    const lx = s.lx, lz = s.lz, top = fy + 0.37;
+    put(bx(0.8, 0.44, 0.035), 0x9a7c52, lx, top + 0.21, lz - e * 0.25, 0, { rx: -e * 0.22, lo: 0.9, hi: 1.08 }); put(bx(0.74, 0.03, 0.4), 0x2c2118, lx, top + 0.012, lz, 0, flat(1));
+    put(cbox(0.34, 0.09, 0.25, 0.03), 0xdcd6c2, lx - 0.17, top + 0.06, lz + e * 0.03, 0.4, { lo: 0.85, hi: 1.05, jit: 0.12 }); put(cbox(0.3, 0.07, 0.2, 0.03), 0x5f6440, lx + 0.2, top + 0.055, lz - e * 0.04, -0.3, { lo: 0.85, hi: 1.1, jit: 0.14 }); put(cbox(0.3, 0.035, 0.36, 0.012), 0xdcd6c2, lx - 0.1, top - 0.02, lz + e * 0.3, 0.15, { rx: e * 1.2, lo: 0.82, hi: 1.02 });
+    put(cyl(0.045, 0.045, 0.1, 8), 0xb9b4a0, lx + 0.02, top + 0.07, lz + e * 0.1, 0, { lo: 0.8, hi: 1.2 });
+    return { c: [lx, top + 0.2, lz], sz: [0.9, 0.62, 0.66] };
+  }
+  // cigarette ends: a tin used for an ashtray tipped on the boards by the bunk, ash spilled, the ends scattered
+  const bxp = x + 1.2, bz = z + e * 1.5;   // at the aisle's edge, in front of the gap between two bunks put(cyl(0.26, 0.26, 0.008, 12), 0x2b2a27, bxp, fy + 0.006, bz, 0, flat(1)); put(cyl(0.06, 0.06, 0.1, 10), 0xb9b9ae, bxp + 0.16, fy + 0.062, bz + 0.05, 0.4, { rz: 1.5708, lo: 0.8, hi: 1.25 });
+  for (let i = 0; i < 7; i++) { const a = hash(i * 5 + 1, 17) * 6.283, d = 0.06 + hash(i * 3 + 2, 29) * 0.26; put(bx(0.1, 0.03, 0.03), i % 3 ? 0xe8e2d0 : 0xc79b5a, bxp + Math.sin(a) * d, fy + 0.022, bz + Math.cos(a) * d, a * 2.3, flat(1.1)); }
+  return { c: [bxp, fy + 0.1, bz], sz: [0.72, 0.26, 0.72] };
+}
+function inspMake(c) {
+  const f = { ...c, open: true, seen: false, told: 0 }; let box; f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
+  f.u = { x: box.c[0], z: box.c[2], reach: 1.95, when: () => f.open && !f.seen && !f.told && INSP.phase !== 'done', label: () => FAULT[c.kind].fix(lastName(c.m.name)), act: () => inspFix(f, true), hl: { c: box.c, s: box.sz } }; usables.push(f.u);
+  return f;
+}
+function inspGone(f) { if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
+function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; }
+function inspFix(f, byYou) { if (!f.open) return; f.open = false; inspGone(f); burst(900, 0.8, 0.16, 0.22, 'bandpass'); burst(2600, 0.7, 0.08, 0.1, 'highpass', 0.07); if (byYou) { INSP.you++; toast(FAULT[f.kind].done); } }
+function inspDeal() {   // three to five faults, the same ones if the day is loaded again
+  inspClear(); const day = save.day || 1, h = myHut(), cand = [], kinds = {};
+  mates.forEach((m, k) => { const s = sleepers.spots[k]; if (!s || s.hut !== h) return; const kind = FAULT_OF[m.name] || (m.extra ? ['blanket', 'gear', 'boots', 'locker'][(hash(k * 3, 5) * 4) | 0] : null); if (kind) cand.push({ m, k, s, kind, w: hash(k * 13 + 1, day * 7) + (FAULT_OF[m.name] ? 0.3 : 0) }); });
+  cand.sort((a, b) => b.w - a.w); const n = 3 + ((hash(day, 91) * 3) | 0);
+  for (const c of cand) { if (INSP.faults.length >= n) break; if ((kinds[c.kind] = (kinds[c.kind] || 0) + 1) > 2) continue; INSP.faults.push(inspMake(c)); }
+}
+function inspStart() {
+  Object.assign(INSP, { phase: 'prep', si: 0, step: '', wait: 0, found: 0, absent: false, face: null, wl: null, ready: false, coming: false, tipped: false, you: 0 }); inspDeal();
+  mates.forEach(m => { if (!m.asleep) { m.task = null; m.cards = false; } }); if (!inHut(player.x, player.z)) placeBeacon({ x: myHut().out[0], z: myHut().out[1] });
+}
+// what the corner note says while an inspection is on
+function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Put right what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.confined && DAY.block === 'free' ? 'The platoon is confined to its huts tonight. The card tables are closed.' : ''; }
+// a man of the platoon while the huts are being readied or inspected, or kept in for the evening: at the aisle end of his own bunk, beside his footlocker
+function inspMate(m, dt) {
+  const k = m.k, s = sleepers.spots[k]; m.aim = false; m.easy = INSP.phase !== 'walk'; if (!s) { m.mode = 'stand'; m.speed = 0; return; }
+  let tx = s.sx, tz = s.sz, yaw = s.e > 0 ? 0 : Math.PI;
+  if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.task = 0; m.locked = true; m.snap = false; }
+  if (m.task == null) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (!inHut(e3[0], e3[1], s.hut)) m.via = [...(m.via || []), ...hutIn(e3, s)]; }
+  if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
+  const told = INSP.phase === 'prep' && INSP.faults.find(f => f.open && f.told && f.m === m);
+  if (told) { yaw += Math.PI; if (game.time - told.told > 3.6) inspFix(told, false); }   // he turns to his bunk and puts it right
+  const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
+  if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
+    const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
+    if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end is squared away, sir.', 3.5); }
+    else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); wl.f = null; } } else wl.t = 0; }
+  }
+  if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
+  m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = told || (wl && !wl.done && wl.f) ? 'hips' : 'stand'; turn(m, yaw, dt); m.speed = 0;
+}
+// the prompt on a man during the inspection: tell him about his own fault, send the platoon sergeant to the far end, or say you are ready
+function inspLabel(s) {
+  if (INSP.phase !== 'prep' || !s.mate) return '';
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) return `Tell ${s.name}: ${FAULT[f.kind].tell}`;
+  if (s.k === 0) return !INSP.wl ? 'Have Sgt. Whitlock check the far end' : !INSP.ready ? 'Tell Sgt. Whitlock you are ready for the captain' : '';
+  return '';
+}
+function inspUse(s) {
+  if (INSP.phase !== 'prep' || !s.mate) return false;
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
+  if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; say('Sgt. Whitlock', 'I will take the far end, sir.', 3.5); return true; }
+  if (s.k === 0 && !INSP.ready) { INSP.ready = true; say('Sgt. Whitlock', 'I will send word to the captain, sir.', 3.5); return true; }
+  return false;
+}
+function inspFace(s, dt) { if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
+function inspVerdict() {
+  const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(); INSP.face = null; INSP.phase = 'done';
+  if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That is how a hut is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
+  else if (n === 1) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The hut is in order. Its lieutenant was not in it. Be here next time.' : 'One fault. I will let one go. Not two.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
+  else { T.insp = 'fail'; INSP.confined = true; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
+    order('Capt. Rourke', "Captain's orders", `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || n} faults in one hut, Lieutenant. Your platoon is confined to it tonight. No cards and no evening. It will be right by morning.`, 'Tonight the platoon stays in its huts and the card tables are closed. The evening is still yours.', { key: 'insp' }); }
+  capt.go([h.out.slice(), [h.out[0], HEAD_Z], [3, -20], [3, -33.6]], 2.6);
+  mates.forEach((m, k) => { const s = sleepers.spots[k]; m.task = null; m.locked = false; if (s && !m.asleep) m.via = hutOut(s); });
+  after(4.5, () => { inspClear(); if (inCamp() && DAY.block === 'drill') say('Sgt. Whitlock', 'Platoon, fall in on the parade ground! We drill until supper.', 4.5); }); DAY.lastMin = -1; beacon.visible = false; persist();
+}
+function inspTick(dt) {
+  const T = rpgDay(), h = myHut(), r = cadre.rourke; if (!h) return; INSP.confined = T.insp === 'fail';
+  if (!INSP.phase || INSP.phase === 'done') {
+    if (INSP.phase === 'done' && DAY.block !== 'drill') INSP.phase = '';
+    if (!inspDay() || T.insp || INSP.phase) return;
+    if (!T.inspWarn && DAY.t >= 362 && DAY.t < INSP_CALL) { T.inspWarn = 1; order('Sgt. Whitlock', 'Inspection today', "The captain inspects the platoon's huts at 1430, sir. I will have the men standing by their bunks from 1300.", 'Be in your hut at 1300. It stands at the head of the company street, south of the main street. Look it over before Capt. Rourke comes at 1430.', { key: 'insp' }); }
+    if (DAY.block === 'drill' && DAY.t >= INSP_CALL) inspStart(); return;
+  }
+  if (DAY.block !== 'drill') { inspClear(); INSP.phase = ''; return; }   // the afternoon ran out (the clock was pushed on): nothing is judged
+  const here = inHut(player.x, player.z);
+  if (INSP.phase === 'prep') {
+    if (here && beacon.visible) beacon.visible = false;
+    if (here && !INSP.tipped) { INSP.tipped = true; tip('Walk the hut and look at every bunk and footlocker. Sgt. Whitlock, by the door, will check the far end if you ask him.', 9); }
+    if (!INSP.coming && (INSP.ready || DAY.t >= INSP_AT - 20)) { INSP.coming = true; if (Math.hypot(r.x - 3, r.z + 33.6) > 4) { r.x = 3; r.z = -33.6; } /* he always comes from the gate to the mountain, down the middle of the camp */ capt.go([[3, -20], [h.out[0], HEAD_Z], h.out.slice()], INSP.ready ? 3 : 2.6); }
+    if (INSP.coming && capt.idle() && Math.hypot(r.x - h.out[0], r.z - h.out[1]) < 1) {   // he is at the step
+      INSP.phase = 'walk'; INSP.absent = !here; INSP.step = 'door'; INSP.wait = 3.4; DAY.lastMin = -1; say('Sgt. Whitlock', 'Platoon, ten-HUT!', 2.6);
+      const bays = [...new Set(sleepers.spots.filter(s => s.hut === h).map(s => +s.x.toFixed(2)))].sort((a, b) => Math.abs(a - h.in[0]) - Math.abs(b - h.in[0])); INSP.stops = bays; INSP.si = -1; capt.go([h.in.slice()], 1.5);
+    }
+    return;
+  }
+  if (INSP.phase !== 'walk' || !capt.idle()) return;
+  if ((INSP.wait -= dt) > 0) return;
+  if (INSP.step === 'door') { INSP.step = 'bays'; say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let us see how your men live.', 4); INSP.wait = 2.4; return; }
+  if (INSP.step === 'bays') {
+    const bay = INSP.stops[INSP.si], f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && Math.abs(q.s.x - bay) < 0.1);
+    if (f) { f.seen = true; INSP.found++; INSP.face = f.s.e < 0 ? 0 : Math.PI; say('Capt. Rourke', FAULT[f.kind].rk(f.m.name), 4.5); burst(180, 1.1, 0.12, 0.2, 'lowpass'); INSP.wait = 3.8; return; }
+    if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, (save.day || 1) * 5) > 0.62) { INSP.face = hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; INSP.wait = 1.7; return; }   // now and then he stops at a bunk that is right, looks it over, and walks on without a word
+    INSP.face = null; INSP.si++;
+    if (INSP.si < INSP.stops.length) { capt.go([[INSP.stops[INSP.si], h.c[1]]], 1.25); INSP.wait = 0.5; } else { INSP.step = 'back'; capt.go([h.in.slice()], 1.6); INSP.wait = 0.6; }
+    return;
+  }
+  if (INSP.step === 'back') inspVerdict();
+}

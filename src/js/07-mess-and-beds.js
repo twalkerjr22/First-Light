@@ -28,7 +28,11 @@ function sleeper(b, i, key) {   // a man asleep under his blanket: a long shape,
   sleepHead(key, b.x - e * side * 0.03, b.y + 0.205, b.z - e * 0.71, e, side);
 }
 function buildSleepers(nMates) {   // the platoon's own cots fill one by one as the men turn in; the rest of the company is simply asleep at lights out
-  sleepers.spots = beds.filter(b => b.tent).slice(0, nMates);
+  // The platoon lives in two huts at the head of the company street: the lieutenant's own (he has the one bunk in it that is not theirs) and the one facing it across the street.
+  // (They slept in the tents until 22 Dec; a hut inspection needs the men it is about to live in the hut.) Bunks are dealt from the door back, so the platoon sergeant has the first.
+  const hutBeds = hx => beds.filter(b => b.hut && Math.abs(b.hut.c[0] - hx) < 1 && Math.abs(b.hut.c[1] - BARRACKS.rows[0]) < 1).sort((a, b) => Math.abs(a.x - a.hut.in[0]) - Math.abs(b.x - b.hut.in[0]) || a.z - b.z || a.y - b.y);
+  const spread = a => [...a.filter((_, i) => i % 2 === 0), ...a.filter((_, i) => i % 2 === 1)];   // every other bunk first, so the men you know are spread down the whole hut and not bunched at the door
+  sleepers.spots = [...spread(hutBeds(BARRACKS.x)), ...spread(hutBeds(-BARRACKS.x))].slice(0, nMates);
   sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
   let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length]); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
 }
@@ -248,7 +252,7 @@ function latrineFit(b) {   // the company latrine: wash basins under a mirror, a
 function buildCamp() {
   // The living area, laid out after the real camp: a company street runs south from the main street with the barracks standing end-on down both sides of it,
   // every door in a gable end facing the street; east of them the tent city in straight rows.
-  for (const bz of BARRACKS.rows) { barracks(BARRACKS.x, bz, { endDoor: true, mine: bz === BARRACKS.rows[0] ? 3 : -1 }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI }); }
+  for (const bz of BARRACKS.rows) { const ours = bz === BARRACKS.rows[0]; barracks(BARRACKS.x, bz, { endDoor: true, mine: ours ? 3 : -1, propped: ours }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI, propped: ours }); }   /* the platoon's two huts keep their doors hooked back: men file in and out of them all day */
   barracks(0, 73.6, { len: 10, wid: 4.8, noStove: true, night: 2, blind: (front, dx) => !front && Math.abs(dx) < 2.5, fit: latrineFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // the company latrine closes the foot of the street
   for (let r = 0; r < TENTS.rows; r++) for (let c = 0; c < TENTS.cols; c++) { calmOn = LOOK && r === 0 && c === 0; tent(TENTS.x + c * TENTS.dx, TENTS.z + r * TENTS.dz); calmOn = false; }   // squad tents, row by row from the main street back (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
