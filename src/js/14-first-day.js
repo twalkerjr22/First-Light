@@ -67,7 +67,7 @@ function advance() {
     if (game.cp === 0) {
       startClock(PASS.run); squadMode('follow'); tip(how('Hold [Shift] to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Click the left stick to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Sprint is the button by your right thumb. The bar at the left is your stamina: run it empty and you fall.'), 11);
       const wait = game.brief ? Math.max(0, 6 - (game.time - game.briefAt)) : 0, id = game.seq;
-      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'If you run out of breath you go into the red, sir. Stay there too long and you\u2019ll pass out.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
+      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'You run out of breath, you go into the red, sir. Stay there too long and you\u2019ll pass out.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
     }
     if (game.cp === 4) say('Sgt. Whitlock', 'That\u2019s the top, sir. Touch the stones and turn around. It\u2019s all downhill from here.');
     if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter

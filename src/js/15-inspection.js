@@ -19,7 +19,7 @@ const FAULT = {
   butts: { fix: () => 'Pick up the cigarette butts', tell: 'pick up those cigarette butts', rk: n => `Cigarette butts on my floor. Are these yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
-const FAULT_SAY = { 'Pvt. Oyler': 'I made it this morning, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'It won\u2019t happen again, sir.' };
+const FAULT_SAY = { 'Pvt. Oyler': 'I made it this mornin\u2019, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'Won\u2019t happen again, sir.' };
 function inspShape(kind, s) {   // the fault itself, built bold enough to be seen from the aisle
   const e = s.e, x = s.x, z = s.z, y = s.y, fy = s.fy, K = 0x5f6440;
   if (kind === 'blanket') {   // thrown back in a heap, one end trailing off the bunk toward the aisle, the pillow knocked crooked
@@ -75,7 +75,7 @@ function bottleDeal() {
 }
 function bottleCard() {
   choice('A bottle of whiskey', "Under the folded shirts in Pfc. Novak's footlocker. Liquor in the barracks is forbidden, and Capt. Rourke is on his way.", [
-    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Sir, I can explain. It\u2019s just one bottle.', 4.5); } },
+    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Sir, I can explain. It\u2019s just the one bottle.', 4.5); } },
     { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you\u2019re on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); convo(NOVAK, ['Thank you, sir. I owe you one.'], { man: mates.find(m => m.name === NOVAK) }); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
     { label: 'Not yet', note: 'Leave it where it is for now.', act: () => {} },
   ]);
@@ -108,7 +108,7 @@ function inspMate(m, dt) {
   const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
   if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
     const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
-    if (!f) { wl.done = true; say('Sgt. Whitlock', 'The far end\u2019s done, sir.', 3.5); }
+    if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end\u2019s done, sir.', 3.5); }
     else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if (f.L) f.L.want = 1; if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); if (f.L) f.L.want = 0; wl.f = null; } } else wl.t = 0; }
   }
   if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
@@ -150,11 +150,11 @@ function inspRunTick(T, dt) {
   if (DAY.block !== 'free') { if (INSP.run !== 'solo') morale(-4, 'The mountain was never run', 'inspRun'); end('missed'); return false; }   // lights out came first
   if (INSP.run === 'form') {
     if (near(penCPs[0], 5.2)) { INSP.run = 'go'; INSP.cp = 1; squadMode('gate'); squadState = 'follow'; sfx.good(); say('Sgt. Whitlock', 'Platoon, on the lieutenant! Double time!', 4); placeBeacon(penCPs[1]); DAY.lastMin = -1; }
-    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait for him. Platoon, follow me!', 4); }
+    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait on him. Platoon, follow me!', 4); }
   } else if (INSP.run === 'solo') { INSP.lead += INSP.dir * 3.3 * dt; if (INSP.lead > TL * 0.5) INSP.dir = -1; if (INSP.dir < 0 && INSP.lead <= 0) end('missed'); }
   else if (near(penCPs[INSP.cp], 5.2)) {
     sfx.good();
-    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn them around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
+    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn \u2019em around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
     else { say('Sgt. Whitlock', 'Platoon, fall out. You\u2019re off duty.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
   }
   return !!INSP.run;

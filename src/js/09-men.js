@@ -379,23 +379,23 @@ function updateMen(dt) {
 // talking to the men
 const TALK = {   // how they talk (Troy, 23 Dec): plainly. Short sentences, the thing itself, the way soldiers talk to an officer. No turns of phrase
   'Capt. Rourke': ['You\u2019ve got somewhere to be, Lieutenant.', 'I don\u2019t tell an officer twice.', 'I expect more from you than from them.', 'Something you need, Mercer?'],
-  'Sgt. Hale': ['He\u2019s hard on you because the Germans will be harder, sir.', 'Fill your canteen before the climb, sir. Water\u2019s right there.', 'Don\u2019t start too fast, sir. You\u2019ll make his time.', 'You\u2019ve got good men, sir.'],
-  'Cpl. Baines': ['The stopwatch doesn\u2019t lie, sir.', 'Jump early on the wall, sir. Everybody jumps late.', 'Go slow on the log, sir. Fast everywhere else.'],
-  'S/Sgt. Tolliver': ['Watch the front sight, sir. Not the target.', 'Eight rounds, sir. The clip pops out when it\u2019s empty.', 'Squeeze the trigger, sir. Don\u2019t pull it.'],
+  'Sgt. Hale': ['He\u2019s hard on you \u2019cause the Germans are gonna be harder, sir.', 'Fill your canteen before the climb, sir. Water\u2019s right there.', 'Don\u2019t start out too fast, sir. You\u2019ll make his time.', 'You got good men, sir.'],
+  'Cpl. Baines': ['Stopwatch don\u2019t lie, sir.', 'Jump early on the wall, sir. Everybody jumps late.', 'Go slow on the log, sir. Fast everywhere else.'],
+  'S/Sgt. Tolliver': ['Watch the front sight, sir. Not the target.', 'Eight rounds, sir. The clip pops out when it\u2019s empty.', 'Squeeze the trigger, sir. Don\u2019t yank it.'],
   'Sgt. Whitlock': ['The platoon\u2019s with you, sir.', 'What do you need, sir?'],
-  'Cpl. Dunne': ['Captain\u2019s in a bad mood, sir. He\u2019s always in a bad mood.', 'I heard we ship out in the fall, sir. Just a rumor.'],
-  'Pfc. Marchetti': ['My mother thinks I\u2019m a cook, sir. I didn\u2019t tell her about the jumping.'],
-  'Pvt. Hollis': ['Fifty bucks a month extra for jumping, sir. That\u2019s why I\u2019m here.'],
+  'Cpl. Dunne': ['Captain\u2019s in a bad mood, sir. He\u2019s always in a bad mood.', 'Heard we ship out in the fall, sir. Just a rumor.'],
+  'Pfc. Marchetti': ['My ma thinks I\u2019m a cook, sir. I ain\u2019t told her about the jumpin\u2019.'],
+  'Pvt. Hollis': ['Fifty bucks a month extra for jumpin\u2019, sir. That\u2019s why I\u2019m here.'],
   'Pvt. Brennan': ['I hate that mountain, sir.'],
   'Pvt. Oyler': ['I grew up on a farm, sir. This is worse.'],
-  'Pvt. Lindqvist': ['It\u2019s hot down here, sir. I\u2019m from Minnesota.'],
-  'Pvt. Castellano': ['You think the food\u2019s better in England, sir?'],
-  'Pvt. Rudd': ['How many more times are we running that mountain, sir?'],
+  'Pvt. Lindqvist': ['Sure is hot down here, sir. I\u2019m from Minnesota.'],
+  'Pvt. Castellano': ['You reckon the chow\u2019s any better in England, sir?'],
+  'Pvt. Rudd': ['How many more times we gotta run that mountain, sir?'],
   'Pfc. Novak': ['You need anything, sir, you come see me.'],
-  'Pvt. Avery': ['They say we go up the jump towers next week, sir. I\u2019m not scared.'],
-  'T/5 Pruitt': ['You got blisters, sir? Come see me after. Everybody\u2019s got them.'],
+  'Pvt. Avery': ['They say we go up the jump towers next week, sir. I ain\u2019t scared.'],
+  'T/5 Pruitt': ['You got blisters, sir? Come see me after. Everybody\u2019s got \u2019em.'],
 };
-const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir.', 'See you at the top, sir.'], course: ['The wire\u2019s lower than it looks, sir.', 'After you, sir.'], range: ['Tolliver says squeeze, don\u2019t pull, sir.', 'Bet you a dollar I hit more than you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir.'] };
+const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir.', 'See you at the top, sir.'], course: ['The wire\u2019s lower than it looks, sir.', 'After you, sir.'], range: ['Tolliver says squeeze, don\u2019t yank, sir.', 'Bet you a dollar I hit more\u2019n you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir.'] };
 function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
   const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; const line = pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra);
   if (s.name === WHITLOCK && s.mate && inCamp()) return whitlockTalk(s, line, then);   // your platoon sergeant has more to tell you than one line
@@ -403,12 +403,12 @@ function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You st
 // Your platoon sergeant. Ask him and he tells you, in his own words, what your own page shows: how the platoon is holding up, who has not made up his mind about you,
 // and how you stand with the captain. Each question brings you back to the same three, until you say that will be all.
 const WHITLOCK = 'Sgt. Whitlock';
-const WL_MEN = { High: 'Morale\u2019s high, sir. The men are doing good.', Good: 'Morale\u2019s good, sir.', Steady: 'They\u2019re doing okay, sir.', Low: 'Morale\u2019s low, sir. The men aren\u2019t happy.' };
-const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'He likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He hasn\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watching you, sir.', 'On notice': 'He doesn\u2019t trust you, sir. He won\u2019t let anything slide.' };
+const WL_MEN = { High: 'Morale\u2019s high, sir. The men are doin\u2019 good.', Good: 'Morale\u2019s good, sir.', Steady: 'They\u2019re doin\u2019 okay, sir.', Low: 'Morale\u2019s low, sir. The men ain\u2019t happy.' };
+const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'He likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He ain\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watchin\u2019 you, sir.', 'On notice': 'He don\u2019t trust you, sir. He won\u2019t let nothin\u2019 slide.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
-  if (!ks.length) L.push('They don\u2019t know you yet, sir. Go talk to them.');
-  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`${lo} ${trustOf(lo) < 25 ? 'isn\u2019t sure about you yet' : 'is starting to trust you'}, sir.`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} trusts you, sir.`); if (L.length === 1) L.push('Nobody stands out, sir.'); }
+  if (!ks.length) L.push('They don\u2019t know you yet, sir. Go talk to \u2019em.');
+  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`${lo} ${trustOf(lo) < 25 ? 'ain\u2019t sure about you yet' : 'is startin\u2019 to trust you'}, sir.`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} trusts you, sir.`); if (L.length === 1) L.push('Nobody stands out, sir.'); }
   return L;
 }
 function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the barracks at 1430 today, sir. Footlockers too.' : 'He inspects the barracks every other day, sir. Footlockers too.']; }

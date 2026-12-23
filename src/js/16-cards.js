@@ -47,19 +47,19 @@ function buildCards() {   // a plank across a packing case, a box to sit on at e
 // ---- what the bank man says, at six moments of a game ----
 const CARD_LINES = {
   'Pfc. Marchetti': {   /* the steady hand: quiet, exact figures */
-    greet: 'Evening, sir. We\u2019re playing twenty-one. The bank stands on seventeen.',
+    greet: 'Evenin\u2019, sir. We\u2019re playin\u2019 twenty-one. Bank stands on seventeen.',
     win: 'That\u2019s yours, sir.',
     lose: 'Bank wins, sir.',
-    broke: 'You\u2019re out of money, sir. I can\u2019t take credit.',
+    broke: 'You\u2019re outta money, sir. I can\u2019t take credit.',
     leave: 'Good night, sir.',
     call: 'That\u2019s the bugle. Cards down. Pay up.',
   },
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
     greet: 'Have a seat, Lieutenant. Your money\u2019s good here.',
-    win: 'Nice hand, sir. I should stop playing cards with officers.',
+    win: 'Nice hand, sir. I gotta quit playin\u2019 cards with officers.',
     lose: 'Tough luck, sir.',
     broke: 'You\u2019re broke, sir? There\u2019s always next payday.',
-    leave: 'Quitting while you\u2019re ahead, sir? Smart.',
+    leave: 'Quittin\u2019 while you\u2019re ahead, sir? Smart.',
     call: 'There\u2019s the bugle. That\u2019s it for tonight, sir.',
   },
 };
