@@ -1089,6 +1089,7 @@ function plant(name, G) {
     const g = G[lod]; if (!g) continue;
     const b = new THREE.InstancedMesh(g.bg, g.bark, n), l = new THREE.InstancedMesh(g.lg, g.leaf, n);
     b.castShadow = l.castShadow = SCULPT || lod !== 'far'; b.receiveShadow = true; l.receiveShadow = !(SCULPT && !name.startsWith('pine'));   /* leaf cards take no shadow from one another, or the crown goes blotchy: it is shaded as one round mass */ if (g.depth) l.customDepthMaterial = g.depth; if (SCULPT) l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); b.frustumCulled = l.frustumCulled = false; b.count = l.count = 0;
+    l.instanceMatrix = b.instanceMatrix;   // a tree's trunk and crown stand in the same place: one list of places serves both, so it is sent to the graphics card once, not twice
     b.userData.noFar = l.userData.noFar = true; scene.add(b, l); kind.lod[lod] = [b, l];
   }
   if (!K.bush && FARSH.ok) {   // the same trees once more, all of them and standing still, seen only by the picture of far shadows (see "shadows far from you")
@@ -1099,10 +1100,13 @@ function plant(name, G) {
   forest.push(kind); stats.trees += n;
 }
 // every frame each tree is handed to the version that suits its distance; trees you cannot see are skipped unless their shadow could reach you
-const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere();
+const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), forestSeen = { m: new Float32Array(16), ok: false, off: false };
 const SUNX = SUN.x / Math.hypot(SUN.x, SUN.z), SUNZ = SUN.z / Math.hypot(SUN.x, SUN.z);
 function updateForest(cam) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  // Speed (Troy, 23 Dec): this used to re-send every tree's place to the graphics card every frame, about two megabytes, even standing still. Now nothing is done
+  // while the view has not changed, and when it has, only the places of the trees actually drawn are sent.
+  { const e = pm.elements; let same = forestSeen.ok && !SPEEDOFF.trees === !forestSeen.off; for (let i = 0; same && i < 16; i++) if (e[i] !== forestSeen.m[i]) same = false; if (same) return; forestSeen.m.set(e); forestSeen.ok = true; forestSeen.off = SPEEDOFF.trees; }
   const cx = cam.position.x, cz = cam.position.z; stats.drawn = 0;
   if (SPEEDOFF.trees) { for (const kind of forest) for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; return; }   // the speed test, with the woods taken away
   for (const kind of forest) {
@@ -1118,7 +1122,7 @@ function updateForest(cam) {
       if (d > maxR * 0.86) { const k = Math.max(0.02, 1 - smooth(maxR * 0.86, maxR, d)); for (let e = 0; e < 11; e++) if ((e & 3) !== 3) arr[o + e] *= k; }   // rises out of the haze at the edge of sight
       if (pair[1].instanceColor) pair[1].instanceColor.array.set(t.c, i * 3);
     }
-    for (const lod of LODS) if (L[lod]) { const [b, l] = L[lod]; l.instanceMatrix.array.set(b.instanceMatrix.array.subarray(0, cnt[lod] * 16)); b.count = l.count = cnt[lod]; b.instanceMatrix.needsUpdate = l.instanceMatrix.needsUpdate = true; if (l.instanceColor) l.instanceColor.needsUpdate = true; b.visible = l.visible = cnt[lod] > 0; stats.drawn += cnt[lod]; }
+    for (const lod of LODS) if (L[lod]) { const [b, l] = L[lod], n = cnt[lod]; b.count = l.count = n; if (n) { const im = b.instanceMatrix; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; if (l.instanceColor) { const ic = l.instanceColor; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; } } b.visible = l.visible = n > 0; stats.drawn += n; }
   }
 }
 
@@ -3037,9 +3041,13 @@ function onStage(stage) {
   mates.forEach((m, k) => { m.path = null; if (stage === 'course') m.path = [...exitLane(m), ...(m.x > 60 ? [[47, CZ + 6.6]] : []), STATION(k)]; if (stage === 'range') m.path = [...exitLane(m), ...toRange(m), rangeSlot(k)]; });
 }
 const camP = new THREE.Vector3(), tmpV = new THREE.Vector3();
+const menFr = new THREE.Frustum(), menPm = new THREE.Matrix4(), menSph = new THREE.Sphere();
 function updateMen(dt) {
   frameNo++; drill.t += dt; drill.x += drill.dir * 1.55 * dt; if (drill.x > 22) drill.dir = -1; if (drill.x < -22) drill.dir = 1;
   let nf = 0;
+  // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
+  // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
+  menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
   for (const m of men) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
@@ -3060,7 +3068,9 @@ function updateMen(dt) {
       if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
         o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x + ox + Math.sin(m.yaw) * fw, gy + (m.lift === SIT_DROP ? 0 : m.lift) + (rec.hy - REC.stand) * sc - 0.01, m.z + oz + Math.cos(m.yaw) * fw); }
       else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); } }   /* he leans forward as he goes down or comes up */
-    m.mesh.castShadow = d2 < 60 * 60;
+    m.mesh.castShadow = d2 < 60 * 60 && !SPEEDOFF.menShadow;
+    { let seen = d2 < 14 * 14 || mode === 'menu' || mode === 'scene'; if (!seen) { menSph.center.set(m.x, gy + 1, m.z); menSph.radius = 3; seen = menFr.intersectsSphere(menSph); if (!seen && m.mesh.castShadow && shSet) { menSph.center.set(m.x + shX * shLen * 0.5, gy + 0.5, m.z + shZ * shLen * 0.5); menSph.radius = shLen * 0.5 + 3; seen = menFr.intersectsSphere(menSph); } }
+      const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
@@ -5618,14 +5628,16 @@ function lookSpeed() {
   const sharp = v => { renderer.setPixelRatio(v); if (composer) { composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); } };
   const tests = [['As it is', () => {}, () => {}], ['Half as sharp', () => sharp(pr0 / 2), () => sharp(pr0)], ['No glow or edge smoothing', () => { SPEEDOFF.post = true; }, () => { SPEEDOFF.post = false; }],
     ['Shadows not redrawn', () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = au0; }], ['No trees', () => { SPEEDOFF.trees = true; }, () => { SPEEDOFF.trees = false; }],
-    ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }]];
-  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 25 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
+    ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['Men with plain faces', () => { SPD.inf = men.map(m => m.mesh.morphTargetInfluences ? m.mesh.morphTargetInfluences.slice() : null); men.forEach(m => { const f = m.mesh.morphTargetInfluences; if (f) f.fill(0); }); }, () => men.forEach((m, i) => { const f = m.mesh.morphTargetInfluences; if (f && SPD.inf[i]) for (let k = 0; k < f.length; k++) f[k] = SPD.inf[i][k]; })],
+    ['Men cast no shadow', () => { SPEEDOFF.menShadow = true; }, () => { SPEEDOFF.menShadow = false; }],
+    ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }]];
+  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 30 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), card = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').slice(0, 70) : 'unknown';
   let i = 0; const next = () => { if (i >= tests.length) return done(); const [name, on, off] = tests[i]; on(); setTimeout(() => { const f0 = RENDERS, t0 = performance.now(); setTimeout(() => { const fps = (RENDERS - f0) / ((performance.now() - t0) / 1000); off(); out.push([name, fps]); box.textContent = 'Speed test: ' + (i + 1) + ' of ' + tests.length + '\u2026'; i++; next(); }, 2600); }, 800); };
   const done = () => { SPD.on = false; const base = out[0][1]; box.textContent = '';
     const add = (t, cls) => { const d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls; box.append(d); };
     add('Speed test \u00B7 frames a second', 'h'); out.forEach(([n, f], k) => add(n + ': ' + f.toFixed(0) + (k && f - base > base * 0.08 ? '  (+' + (f - base).toFixed(0) + ')' : ''), k && f - base > base * 0.08 ? 'up' : ''));
-    add(`Screen ${Math.round(innerWidth * pr0)} \u00D7 ${Math.round(innerHeight * pr0)} \u00B7 sharpness ${pr0.toFixed(2)} \u00B7 ${LOW ? 'phone' : 'high'} quality`, 'd'); add(card, 'd'); add('Tap to close', 'd'); SPD.last = out; };
+    add(`Screen ${Math.round(innerWidth * pr0)} \u00D7 ${Math.round(innerHeight * pr0)} \u00B7 sharpness ${pr0.toFixed(2)} \u00B7 ${LOW ? 'phone' : 'high'} quality`, 'd'); add(card, 'd'); add(men.filter(m => m.o.visible && m.seen).length + ' of ' + men.filter(m => m.o.visible).length + ' men in view', 'd'); add('Tap to close', 'd'); SPD.last = out; };
   next();
 }
 function lookInspect() {   // the hut inspection without waiting for an inspection day: first press takes you to your hut at 1300 with the faults dealt; a second press brings the captain now
