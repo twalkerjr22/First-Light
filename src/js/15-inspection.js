@@ -8,14 +8,14 @@ const INSP_CALL = 780, INSP_AT = 870;   // to the huts at 1300; the captain at 1
 const inspDay = () => inCamp() && (INSP.forced || (!LOOK && (save.day || 1) % 2 === 0));   // every other day at Toccoa: days two and four
 const inspDue = b => b === 'drill' && inspDay() && !rpgDay().insp;
 const inspHolds = b => (b === 'drill' && (INSP.phase === 'prep' || INSP.phase === 'walk')) || (b === 'free' && INSP.confined);
-const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < 3.15;
+const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < h.hw - 0.05;
 const lastName = n => n.replace(/^\S+\s+/, '');
 // what can be wrong. Each: what you do about it yourself, what you tell the man, what the captain says when he finds it, and the note when it is put right
 const FAULT = {
   blanket: { fix: n => `Make ${n}'s bunk`, tell: 'make your bunk', rk: n => `${n}. This bunk is not made.`, done: 'Bunk made' },
   gear: { fix: n => `Stow the gear on ${n}'s bunk`, tell: 'stow your gear', rk: n => `Equipment on the bed, ${n}. It has a place. This is not it.`, done: 'Gear stowed' },
   boots: { fix: n => `Put ${n}'s boots away`, tell: 'put your boots away', rk: n => `${n}. Boots go under the bunk, not in my aisle.`, done: 'Boots put away' },
-  locker: { fix: n => `Close ${n}'s footlocker`, tell: 'square away your footlocker', rk: n => `An open footlocker, ${n}, and everything in it thrown.`, done: 'Footlocker squared away' },
+  locker: { tell: 'square away your footlocker', rk: n => `Look at this footlocker, ${n}. Nothing in it is where it belongs.`, done: 'Footlocker squared away' },   // not seen from the aisle: the lid has to come up
   butts: { fix: () => 'Pick up the cigarette ends', tell: 'pick up those cigarette ends', rk: n => `Cigarette ends on my floor. Yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
@@ -37,31 +37,33 @@ function inspShape(kind, s) {   // the fault itself, built bold enough to be see
     boot(s.lx - 0.2, 0.5, false); boot(s.lx + 0.22, -0.9, true);
     return { c: [s.lx, fy + 0.16, bz], sz: [0.95, 0.38, 0.5] };
   }
-  if (kind === 'locker') {   // the lid thrown back against the bunk and his things heaped in the top of it
-    const lx = s.lx, lz = s.lz, top = fy + 0.37;
-    put(bx(0.8, 0.44, 0.035), 0x9a7c52, lx, top + 0.21, lz - e * 0.25, 0, { rx: -e * 0.22, lo: 0.9, hi: 1.08 }); put(bx(0.74, 0.03, 0.4), 0x2c2118, lx, top + 0.012, lz, 0, flat(1));
-    put(cbox(0.34, 0.09, 0.25, 0.03), 0xdcd6c2, lx - 0.17, top + 0.06, lz + e * 0.03, 0.4, { lo: 0.85, hi: 1.05, jit: 0.12 }); put(cbox(0.3, 0.07, 0.2, 0.03), 0x5f6440, lx + 0.2, top + 0.055, lz - e * 0.04, -0.3, { lo: 0.85, hi: 1.1, jit: 0.14 }); put(cbox(0.3, 0.035, 0.36, 0.012), 0xdcd6c2, lx - 0.1, top - 0.02, lz + e * 0.3, 0.15, { rx: e * 1.2, lo: 0.82, hi: 1.02 });
-    put(cyl(0.045, 0.045, 0.1, 8), 0xb9b4a0, lx + 0.02, top + 0.07, lz + e * 0.1, 0, { lo: 0.8, hi: 1.2 });
-    return { c: [lx, top + 0.2, lz], sz: [0.9, 0.62, 0.66] };
-  }
   // cigarette ends: a tin used for an ashtray tipped on the boards by the bunk, ash spilled, the ends scattered
   const bxp = x + 1.2, bz = z + e * 1.5;   // at the aisle's edge, in front of the gap between two bunks put(cyl(0.26, 0.26, 0.008, 12), 0x2b2a27, bxp, fy + 0.006, bz, 0, flat(1)); put(cyl(0.06, 0.06, 0.1, 10), 0xb9b9ae, bxp + 0.16, fy + 0.062, bz + 0.05, 0.4, { rz: 1.5708, lo: 0.8, hi: 1.25 });
   for (let i = 0; i < 7; i++) { const a = hash(i * 5 + 1, 17) * 6.283, d = 0.06 + hash(i * 3 + 2, 29) * 0.26; put(bx(0.1, 0.03, 0.03), i % 3 ? 0xe8e2d0 : 0xc79b5a, bxp + Math.sin(a) * d, fy + 0.022, bz + Math.cos(a) * d, a * 2.3, flat(1.1)); }
   return { c: [bxp, fy + 0.1, bz], sz: [0.72, 0.26, 0.72] };
 }
+// the footlockers: whose one is, what its prompt says, what using it does
+const lockerFault = L => INSP.faults.find(f => f.L === L && f.open);
+function lockerOwner(L) { const f = INSP.faults.find(q => q.L === L); if (f) return f.m; let own = null; sleepers.spots.forEach((s, k) => { if (Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && (!own || !s.up)) own = mates[k]; }); return own; }
+function lockerLabel(L) { const o = lockerOwner(L), n = o ? lastName(o.name) + "'s" : 'the', f = lockerFault(L); return !L.want ? `Open ${n} footlocker` : f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk') ? `Square away ${n} footlocker` : `Close ${n} footlocker`; }
+function lockerUse(L) { const f = lockerFault(L); if (!L.want) { L.want = 1; burst(260, 1.2, 0.09, 0.26, 'lowpass'); tone(170, 0.16, 0.035, 'sawtooth', 0.03); } else if (f && !f.seen && !f.told && (INSP.phase === 'prep' || INSP.phase === 'walk')) inspFix(f, true); else { L.want = 0; burst(220, 1.1, 0.07, 0.3, 'lowpass', 0.22); } }
 function inspMake(c) {
-  const f = { ...c, open: true, seen: false, told: 0 }; let box; f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
+  const f = { ...c, open: true, seen: false, told: 0 }; let box;
+  if (c.kind === 'locker') { f.L = LOCKERS.find(L => Math.abs(L.x - c.s.x) < 0.1 && L.toward === c.s.e && !INSP.faults.some(q => q.L === L)); if (f.L) { f.L.jumbled = true; f.L.want = 0; f.L.k = 0.001; return f; } f.kind = c.kind = 'gear'; }   /* (a bunk with no footlocker of its own to open: his kit is on the bed) */ f.mesh = piece(() => { box = inspShape(c.kind, c.s); }); f.mesh.castShadow = true; scene.add(f.mesh);
   f.u = { x: box.c[0], z: box.c[2], reach: 1.95, when: () => f.open && !f.seen && !f.told && INSP.phase !== 'done', label: () => FAULT[c.kind].fix(lastName(c.m.name)), act: () => inspFix(f, true), hl: { c: box.c, s: box.sz } }; usables.push(f.u);
   return f;
 }
-function inspGone(f) { if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
-function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; }
+function inspGone(f) { if (f.L) { f.L.jumbled = false; f.L.k = Math.min(f.L.k, 0.999); } if (f.mesh) { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; } const i = usables.indexOf(f.u); if (i >= 0) usables.splice(i, 1); }
+function inspClear() { for (const f of INSP.faults) inspGone(f); INSP.faults.length = 0; for (const L of LOCKERS) L.want = 0; INSP.peekL = null; }
 function inspFix(f, byYou) { if (!f.open) return; f.open = false; inspGone(f); burst(900, 0.8, 0.16, 0.22, 'bandpass'); burst(2600, 0.7, 0.08, 0.1, 'highpass', 0.07); if (byYou) { INSP.you++; toast(FAULT[f.kind].done); } }
 function inspDeal() {   // three to five faults, the same ones if the day is loaded again
   inspClear(); const day = save.day || 1, h = myHut(), cand = [], kinds = {};
   mates.forEach((m, k) => { const s = sleepers.spots[k]; if (!s || s.hut !== h) return; const kind = FAULT_OF[m.name] || (m.extra ? ['blanket', 'gear', 'boots', 'locker'][(hash(k * 3, 5) * 4) | 0] : null); if (kind) cand.push({ m, k, s, kind, w: hash(k * 13 + 1, day * 7) + (FAULT_OF[m.name] ? 0.3 : 0) }); });
   cand.sort((a, b) => b.w - a.w); const n = 3 + ((hash(day, 91) * 3) | 0);
   for (const c of cand) { if (INSP.faults.length >= n) break; if ((kinds[c.kind] = (kinds[c.kind] || 0) + 1) > 2) continue; INSP.faults.push(inspMake(c)); }
+  if (!INSP.faults.some(f => f.L)) {   // there is always one footlocker that needs opening, or nobody would open any
+    const free = LOCKERS.filter(L => !INSP.faults.some(f => Math.abs(f.s.x - L.x) < 0.1 && f.s.e === L.toward)), L = free[(hash(day, 57) * free.length) | 0], k = L ? sleepers.spots.findIndex(s => Math.abs(s.x - L.x) < 0.1 && s.e === L.toward && mates[sleepers.spots.indexOf(s)]) : -1;
+    if (k >= 0) INSP.faults.push(inspMake({ m: mates[k], k, s: sleepers.spots[k], kind: 'locker' })); }
 }
 function inspStart() {
   Object.assign(INSP, { phase: 'prep', si: 0, step: '', wait: 0, found: 0, absent: false, face: null, wl: null, ready: false, coming: false, tipped: false, you: 0 }); inspDeal();
@@ -77,12 +79,12 @@ function inspMate(m, dt) {
   if (m.task == null) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (!inHut(e3[0], e3[1], s.hut)) m.via = [...(m.via || []), ...hutIn(e3, s)]; }
   if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
   const told = INSP.phase === 'prep' && INSP.faults.find(f => f.open && f.told && f.m === m);
-  if (told) { yaw += Math.PI; if (game.time - told.told > 3.6) inspFix(told, false); }   // he turns to his bunk and puts it right
+  if (told) { yaw += Math.PI; if (game.time - told.told > 3.6) { inspFix(told, false); if (told.L) told.L.want = 0; } }   // he turns to his bunk and puts it right
   const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
   if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
     const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
     if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end is squared away, sir.', 3.5); }
-    else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); wl.f = null; } } else wl.t = 0; }
+    else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if (f.L) f.L.want = 1; if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); if (f.L) f.L.want = 0; wl.f = null; } } else wl.t = 0; }
   }
   if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
   m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = told || (wl && !wl.done && wl.f) ? 'hips' : 'stand'; turn(m, yaw, dt); m.speed = 0;
@@ -90,13 +92,13 @@ function inspMate(m, dt) {
 // the prompt on a man during the inspection: tell him about his own fault, send the platoon sergeant to the far end, or say you are ready
 function inspLabel(s) {
   if (INSP.phase !== 'prep' || !s.mate) return '';
-  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) return `Tell ${s.name}: ${FAULT[f.kind].tell}`;
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) return `Tell ${s.name}: ${FAULT[f.kind].tell}`;   /* a footlocker has to have been opened before you can know to tell him */
   if (s.k === 0) return !INSP.wl ? 'Have Sgt. Whitlock check the far end' : !INSP.ready ? 'Tell Sgt. Whitlock you are ready for the captain' : '';
   return '';
 }
 function inspUse(s) {
   if (INSP.phase !== 'prep' || !s.mate) return false;
-  const f = INSP.faults.find(q => q.open && !q.told && q.m === s); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
+  const f = INSP.faults.find(q => q.open && !q.told && q.m === s && (!q.L || q.L.want)); if (f) { f.told = game.time; sfx.uiPick && sfx.uiPick(); say(s.name, FAULT_SAY[s.name] || 'Yes, sir.', 3.5); return true; }
   if (s.k === 0 && !INSP.wl) { INSP.wl = { t: 0, f: null, done: false }; say('Sgt. Whitlock', 'I will take the far end, sir.', 3.5); return true; }
   if (s.k === 0 && !INSP.ready) { INSP.ready = true; say('Sgt. Whitlock', 'I will send word to the captain, sir.', 3.5); return true; }
   return false;
@@ -124,11 +126,11 @@ function inspTick(dt) {
   const here = inHut(player.x, player.z);
   if (INSP.phase === 'prep') {
     if (here && beacon.visible) beacon.visible = false;
-    if (here && !INSP.tipped) { INSP.tipped = true; tip('Walk the hut and look at every bunk and footlocker. Sgt. Whitlock, by the door, will check the far end if you ask him.', 9); }
+    if (here && !INSP.tipped) { INSP.tipped = true; tip('Walk the hut. Look at every bunk, and open the footlockers: what is wrong inside one cannot be seen from the aisle. Sgt. Whitlock, by the door, will check the far end if you ask him.', 11); }
     if (!INSP.coming && (INSP.ready || DAY.t >= INSP_AT - 20)) { INSP.coming = true; if (Math.hypot(r.x - 3, r.z + 33.6) > 4) { r.x = 3; r.z = -33.6; } /* he always comes from the gate to the mountain, down the middle of the camp */ capt.go([[3, -20], [h.out[0], HEAD_Z], h.out.slice()], INSP.ready ? 3 : 2.6); }
     if (INSP.coming && capt.idle() && Math.hypot(r.x - h.out[0], r.z - h.out[1]) < 1) {   // he is at the step
       INSP.phase = 'walk'; INSP.absent = !here; INSP.step = 'door'; INSP.wait = 3.4; DAY.lastMin = -1; say('Sgt. Whitlock', 'Platoon, ten-HUT!', 2.6);
-      const bays = [...new Set(sleepers.spots.filter(s => s.hut === h).map(s => +s.x.toFixed(2)))].sort((a, b) => Math.abs(a - h.in[0]) - Math.abs(b - h.in[0])); INSP.stops = bays; INSP.si = -1; capt.go([h.in.slice()], 1.5);
+      const bays = [...new Set(sleepers.spots.filter(s => s.hut === h).map(s => +s.x.toFixed(2)))].sort((a, b) => Math.abs(a - h.in[0]) - Math.abs(b - h.in[0])); INSP.stops = bays; INSP.si = -1; capt.go([h.in.slice()], 1.5); for (const L of LOCKERS) if (!L.jumbled) L.want = 0;   /* the men shut what you left open; one that is wrong inside and open stays open for him to see */
     }
     return;
   }
@@ -136,9 +138,13 @@ function inspTick(dt) {
   if ((INSP.wait -= dt) > 0) return;
   if (INSP.step === 'door') { INSP.step = 'bays'; say('Capt. Rourke', INSP.absent ? 'Sergeant. Where is your lieutenant?' : 'Lieutenant. Let us see how your men live.', 4); INSP.wait = 2.4; return; }
   if (INSP.step === 'bays') {
-    const bay = INSP.stops[INSP.si], f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && Math.abs(q.s.x - bay) < 0.1);
+    const bay = INSP.stops[INSP.si], at = q => Math.abs(q.s.x - bay) < 0.1, day = save.day || 1; if (INSP.peekL) { if (!INSP.peekL.jumbled) INSP.peekL.want = 0; INSP.peekL = null; }
+    const f = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && (!q.L || q.L.want));
     if (f) { f.seen = true; INSP.found++; INSP.face = f.s.e < 0 ? 0 : Math.PI; say('Capt. Rourke', FAULT[f.kind].rk(f.m.name), 4.5); burst(180, 1.1, 0.12, 0.2, 'lowpass'); INSP.wait = 3.8; return; }
-    if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, (save.day || 1) * 5) > 0.62) { INSP.face = hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; INSP.wait = 1.7; return; }   // now and then he stops at a bunk that is right, looks it over, and walks on without a word
+    const hid = bay == null ? null : INSP.faults.find(q => q.open && !q.seen && at(q) && q.L && !q.L.want && !q.passed);   // a footlocker that is wrong inside and shut: he has about an even chance of lifting its lid
+    if (hid) { hid.passed = true; if (hash(day * 3 + INSP.si * 7, 11) < 0.5) { hid.L.want = 1; INSP.face = hid.s.e < 0 ? 0 : Math.PI; burst(260, 1.2, 0.09, 0.26, 'lowpass'); INSP.wait = 1.4; return; } }
+    if (bay != null && INSP.face == null && hash(INSP.si * 7 + 3, day * 5) > 0.55) {   // now and then he stops at a bunk that is right, lifts the lid of its footlocker, looks, and walks on without a word
+      const Ls = LOCKERS.filter(L => Math.abs(L.x - bay) < 0.1 && !L.jumbled), L = Ls[(hash(INSP.si, 3) * Ls.length) | 0]; INSP.face = L ? (L.toward < 0 ? 0 : Math.PI) : hash(INSP.si, 3) > 0.5 ? 0 : Math.PI; if (L) { L.want = 1; INSP.peekL = L; burst(260, 1.2, 0.09, 0.22, 'lowpass'); } INSP.wait = 2.2; return; }
     INSP.face = null; INSP.si++;
     if (INSP.si < INSP.stops.length) { capt.go([[INSP.stops[INSP.si], h.c[1]]], 1.25); INSP.wait = 0.5; } else { INSP.step = 'back'; capt.go([h.in.slice()], 1.6); INSP.wait = 0.6; }
     return;

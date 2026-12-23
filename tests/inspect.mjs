@@ -12,12 +12,13 @@ const walls = `for (const m of [...g.mates, g.cadre.rourke]) { if (m.asleep) con
 const look = (x, z, yaw, pitch) => run(`p.x = ${x}; p.z = ${z}; p.yaw = ${yaw}; p.pitch = ${pitch}; p.vx = p.vz = 0; g.update(0.0001); 0`);
 await run(`document.getElementById('go').onclick(); for (let i = 0; i < 30; i++) g.update(1/30); 0`); await step(2);
 // the call at 1300 as it happens in play: the men walk to the huts from wherever they were
+await look(0, 25.5, Math.PI, -0.03); await pic('0_company_street'); await look(-3, 39.6, Math.PI / 2, -0.1); await pic('0_between_huts');
 await run(press); await step(2, walls); console.log('after the button', await run(`JSON.stringify({ phase: g.INSP.phase, t: g.DAY.t | 0, atBunks: g.mates.filter(m => m.locked).length, hits: Object.keys(window.__hit || {}).slice(0, 6) })`));
-await step(1.5);
+await step(1.5); await run(`(L => { L.want = 1; })(g.LOCKERS.find(L => !L.jumbled)); for (let k = 0; k < 16; k++) g.update(1/20); 0`);
 console.log('faults', await run(`JSON.stringify(g.INSP.faults.map(f => [f.kind, f.m.name, +f.s.x.toFixed(1), f.s.up ? 'upper' : 'lower', f.s.e]))`));
 await look(6.6, 34, -Math.PI / 2, -0.1); await pic('1_hut_at_1300');
-const F = await run(`g.INSP.faults.map(f => ({ kind: f.kind, x: f.s.x, e: f.s.e, up: f.s.up, ux: f.u.x, uz: f.u.z }))`);
-for (let i = 0; i < F.length; i++) { const f = F[i], floor = f.kind === 'boots' || f.kind === 'butts' || f.kind === 'locker', px = f.ux - 1.5, pz = 34 - f.e * 0.15; await look(px, pz, Math.atan2(-(f.ux - px), -(f.uz - pz)), floor ? -0.55 : f.up ? 0.02 : -0.4); await run('g.update(0.2); 0'); await pic('2_fault_' + i + '_' + f.kind); }
+const F = await run(`g.INSP.faults.map(f => ({ kind: f.kind, x: f.s.x, e: f.s.e, up: f.s.up, ux: f.u ? f.u.x : f.L.x, uz: f.u ? f.u.z : f.L.z, lock: !!f.L }))`);
+for (let i = 0; i < F.length; i++) { const f = F[i]; if (f.lock) await run(`g.INSP.faults[${i}].L.want = 1; for (let k = 0; k < 16; k++) g.update(1/20); 0`); const floor = f.kind === 'boots' || f.kind === 'butts' || f.kind === 'locker', px = f.ux - 1.5, pz = 34 - f.e * 0.15; await look(px, pz, Math.atan2(-(f.ux - px), -(f.uz - pz)), floor ? -0.55 : f.up ? 0.02 : -0.4); await run('g.update(0.2); 0'); await pic('2_fault_' + i + '_' + f.kind); }
 console.log('prompt at a fault', await run(`g.update(0.05); document.getElementById('prompt').textContent`));
 // tell the first man; send the sergeant
 await run(`g.INSP.faults[0].told = g.game ? g.game.time : 0; 0`); const m0 = await run(`(f => ({ x: f.m.x, z: f.m.z, e: f.s.e }))(g.INSP.faults[0])`); await look(m0.x - 1.6, 34 - m0.e * 0.3, m0.e < 0 ? Math.PI - 0.9 : 0.9, -0.12); await step(1.6); await pic('3_man_told');

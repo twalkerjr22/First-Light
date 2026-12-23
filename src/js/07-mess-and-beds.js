@@ -195,6 +195,7 @@ function buildHQ() {   // it stands end-on to the main street, as the camp's bui
   for (const dx of [-1.35, 1.35]) for (let i = 0; i < 3; i++) put(new THREE.IcosahedronGeometry(0.16, 0), 0xe8e3d4, x + dx, 0.1, zf + 1.3 + i * 0.95, i * 1.3, { lo: 0.85, hi: 1.05 });   // whitewashed stones either side of the way in
 }
 // ---------- where things stand, after the real camp ----------
+const HUT_W = 7.6;   // a barracks hut's width. It was 6.4, which left an aisle a yard wide between the footlockers (Troy, 22 Dec: "the barrack is a bit cramped"); the real ones had about twice that
 const BARRACKS = { x: 14, rows: [34, 45, 56, 67] };   // the huts stand in two files either side of the company street (x = 0), a row at each of these z
 const TENTS = { x: 44, z: 34, dx: 8, dz: 10, cols: 6, rows: 4 };   // the tent city: a grid, the first row along the main street
 const JUMP = { x: -58, z: -14 };   // the jump tower, on the west edge of the PT field; its cable runs down to the west
@@ -252,7 +253,7 @@ function latrineFit(b) {   // the company latrine: wash basins under a mirror, a
 function buildCamp() {
   // The living area, laid out after the real camp: a company street runs south from the main street with the barracks standing end-on down both sides of it,
   // every door in a gable end facing the street; east of them the tent city in straight rows.
-  for (const bz of BARRACKS.rows) { const ours = bz === BARRACKS.rows[0]; barracks(BARRACKS.x, bz, { endDoor: true, mine: ours ? 3 : -1, propped: ours }); barracks(-BARRACKS.x, bz, { endDoor: true, rot: Math.PI, propped: ours }); }   /* the platoon's two huts keep their doors hooked back: men file in and out of them all day */
+  for (const bz of BARRACKS.rows) { const ours = bz === BARRACKS.rows[0]; barracks(BARRACKS.x, bz, { endDoor: true, wid: HUT_W, mine: ours ? 3 : -1, propped: ours }); barracks(-BARRACKS.x, bz, { endDoor: true, wid: HUT_W, rot: Math.PI, propped: ours }); }   /* the platoon's two huts keep their doors hooked back: men file in and out of them all day */
   barracks(0, 73.6, { len: 10, wid: 4.8, noStove: true, night: 2, blind: (front, dx) => !front && Math.abs(dx) < 2.5, fit: latrineFit, lining: { lower: 0x77826a, upper: 0xdcd5be, wood: 0x937a55, frame: false } });   // the company latrine closes the foot of the street
   for (let r = 0; r < TENTS.rows; r++) for (let c = 0; c < TENTS.cols; c++) { calmOn = LOOK && r === 0 && c === 0; tent(TENTS.x + c * TENTS.dx, TENTS.z + r * TENTS.dz); calmOn = false; }   // squad tents, row by row from the main street back (in the look test the first is built in the calmer look)
   // the gate, its sign, and a rail fence running out from it
