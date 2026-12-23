@@ -7,7 +7,7 @@ const INSP = { phase: '', faults: [], stops: [], si: 0, step: '', wait: 0, found
 const INSP_CALL = 780, INSP_AT = 870;   // to the huts at 1300; the captain at 1430
 const inspDay = () => inCamp() && (INSP.forced || (!LOOK && (save.day || 1) % 2 === 0));   // every other day at Toccoa: days two and four
 const inspDue = b => b === 'drill' && inspDay() && !rpgDay().insp;
-const inspHolds = b => (b === 'drill' && (INSP.phase === 'prep' || INSP.phase === 'walk')) || (b === 'free' && INSP.confined);
+const inspHolds = b => (b === 'drill' && (INSP.phase === 'prep' || INSP.phase === 'walk')) || (b === 'free' && !!INSP.run);
 const myHut = () => home.post && home.post.hut, inHut = (x, z, h = myHut()) => !!h && Math.abs(x - h.c[0]) < 8.9 && Math.abs(z - h.c[1]) < h.hw - 0.05;
 const lastName = n => n.replace(/^\S+\s+/, '');
 // what can be wrong. Each: what you do about it yourself, what you tell the man, what the captain says when he finds it, and the note when it is put right
@@ -70,9 +70,10 @@ function inspStart() {
   mates.forEach(m => { if (!m.asleep) { m.task = null; m.cards = false; } }); if (!inHut(player.x, player.z)) placeBeacon({ x: myHut().out[0], z: myHut().out[1] });
 }
 // what the corner note says while an inspection is on
-function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Put right what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.confined && DAY.block === 'free' ? 'The platoon is confined to its huts tonight. The card tables are closed.' : ''; }
+function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Put right what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.run === 'form' ? 'The platoon is forming at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.' : INSP.run === 'go' ? (INSP.cp === 1 ? 'Lead the platoon up the mountain to the halfway marker.' : 'Bring the platoon back down to the gate.') : INSP.run === 'solo' ? 'Sgt. Whitlock has taken the platoon up the mountain without you.' : ''; }
 // a man of the platoon while the huts are being readied or inspected, or kept in for the evening: at the aisle end of his own bunk, beside his footlocker
 function inspMate(m, dt) {
+  if (INSP.run) return inspRunMate(m, dt);
   const k = m.k, s = sleepers.spots[k]; m.aim = false; m.easy = INSP.phase !== 'prep' && INSP.phase !== 'walk';   /* standing by for inspection is standing at attention, from the moment he is at his bunk: still, arms straight down (Troy, 22 Dec: "they should all be standing still at attention"). Only a platoon kept in for the evening stands easy */ if (!s) { m.mode = 'stand'; m.speed = 0; return; }
   let tx = s.sx, tz = s.sz, yaw = s.e > 0 ? 0 : Math.PI;
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.task = 0; m.locked = true; m.snap = false; }
@@ -108,14 +109,47 @@ function inspVerdict() {
   const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(); INSP.face = null; INSP.phase = 'done';
   if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That is how a hut is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
   else if (n === 1) { T.insp = 'pass'; say('Capt. Rourke', INSP.absent && !INSP.found ? 'The hut is in order. Its lieutenant was not in it. Be here next time.' : 'One fault. I will let one go. Not two.', 6); earn(8, 'Hut inspection', 'One fault', 'insp'); morale(2, 'The hut passed inspection', 'insp'); }
-  else { T.insp = 'fail'; INSP.confined = true; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
-    order('Capt. Rourke', "Captain's orders", `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || n} faults in one hut, Lieutenant. Your platoon is confined to it tonight. No cards and no evening. It will be right by morning.`, 'Tonight the platoon stays in its huts and the card tables are closed. The evening is still yours.', { key: 'insp' }); }
+  else { T.insp = 'fail'; morale(-6, 'The hut failed inspection', 'insp'); spirit(-5, 'Your hut failed inspection', 'insp');
+    order('Capt. Rourke', "Captain's orders", `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || n} faults in one hut, Lieutenant. Your platoon runs the mountain at 1800, and you will lead it. Perhaps the climb will teach them to make a bed.`, 'At 1800 the platoon forms at the gate to the mountain trail, north of the parade ground. Lead it up to the halfway marker and back.', { key: 'insp' }); }
   capt.go([h.out.slice(), [h.out[0], HEAD_Z], [3, -20], [3, -33.6]], 2.6);
   mates.forEach((m, k) => { const s = sleepers.spots[k]; m.task = null; m.locked = false; if (s && !m.asleep) m.via = hutOut(s); });
   after(4.5, () => { inspClear(); if (inCamp() && DAY.block === 'drill') say('Sgt. Whitlock', 'Platoon, fall in on the parade ground! We drill until supper.', 4.5); }); DAY.lastMin = -1; beacon.visible = false; persist();
 }
+// ---------- the punishment: the platoon runs the mountain ----------
+// A failed inspection is paid for at 1800. Instead of going off duty the platoon forms at the gate to the mountain trail; the lieutenant leads it to the halfway marker and
+// back, and the evening is whatever is left afterwards. It pays no experience (failing must never be worth it); running it with them gives back half the morale the failure
+// cost. If he is not at the gate within an hour by the clock (a little over a minute), Sgt. Whitlock takes them up without him, and that costs more.
+function inspRunTick(T, dt) {
+  if (!INSP.run) { if (T.insp === 'fail' && !T.inspRun && DAY.block === 'free') { INSP.run = 'form'; INSP.cp = 0; INSP.runT = DAY.t; mates.forEach(m => { if (!m.asleep) { m.task = null; m.cards = false; m.locked = false; } }); placeBeacon(penCPs[0]); DAY.lastMin = -1; } return !!INSP.run; }
+  const p = player, near = (o, d) => Math.hypot(p.x - o.x, p.z - o.z) < d, end = how => { T.inspRun = how; INSP.run = ''; squadState = 'hold'; mates.forEach(m => { m.task = null; m.locked = false; m.via = [[clamp(m.x, -3, 3.4), -25]]; });   /* straight back down from the gate first, clear of what stands beside it, then wherever the evening takes him */ beacon.visible = false; DAY.lastMin = -1; persist(); };
+  if (DAY.block !== 'free') { if (INSP.run !== 'solo') morale(-4, 'The mountain was never run', 'inspRun'); end('missed'); return false; }   // lights out came first
+  if (INSP.run === 'form') {
+    if (near(penCPs[0], 5.2)) { INSP.run = 'go'; INSP.cp = 1; squadMode('gate'); squadState = 'follow'; sfx.good(); say('Sgt. Whitlock', 'Platoon, on the lieutenant! Double time!', 4); placeBeacon(penCPs[1]); DAY.lastMin = -1; }
+    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We cannot wait on him. Platoon, follow me!', 4); }
+  } else if (INSP.run === 'solo') { INSP.lead += INSP.dir * 3.3 * dt; if (INSP.lead > TL * 0.5) INSP.dir = -1; if (INSP.dir < 0 && INSP.lead <= 0) end('missed'); }
+  else if (near(penCPs[INSP.cp], 5.2)) {
+    sfx.good();
+    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'Halfway, sir. Turn them around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
+    else { say('Sgt. Whitlock', 'Platoon, fall out. What is left of the evening is yours.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
+  }
+  return !!INSP.run;
+}
+function inspRunMate(m, dt) {
+  m.aim = false; m.easy = false;
+  if (INSP.run === 'go') return mateRun(m, dt);
+  if (INSP.run === 'solo') {   // the same column, keeping station on the sergeant's pace up to the marker and down again
+    const want = INSP.lead - (m.row * 2.3 + 0.6), d = want - m.s; m.v = lerp(m.v, Math.abs(d) < 0.35 ? 0 : clamp(d * 1.5 + INSP.dir * 2.8, -8.6, 8.6), 1 - Math.exp(-dt * 5)); if (Math.abs(m.v) > 0.3) m.dir = Math.sign(m.v);
+    m.s = clamp(m.s + m.v * dt, -40, TL - 1); const sp = Math.abs(m.v); m.mode = sp > 2.4 ? 'run' : sp > 0.3 ? 'walk' : 'stand'; m.speed = sp; m.lift = 0; lineAt(m.s, tp); m.x = tp.x - tp.dz * m.lat; m.z = tp.z + tp.dx * m.lat; m.yaw = Math.atan2(tp.dx * m.dir, tp.dz * m.dir); return;
+  }
+  lineAt(-(2.4 + m.row * 1.9), tp); const tx = tp.x - tp.dz * m.lat, tz = tp.z + tp.dx * m.lat;   // forming up: his place in the column at the gate, facing the mountain
+  if (m.snap) { m.x = tx; m.z = tz; m.yaw = Math.PI; m.via = null; m.task = 0; m.locked = true; m.snap = false; }
+  if (m.task == null) { m.task = 0; const s = sleepers.spots[m.k], e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z], way = []; if (s && inHut(e3[0], e3[1], s.hut)) way.push(...hutOut(s)); const from = way.length ? way[way.length - 1] : e3; if (from[0] > 45 && from[1] < 30) way.push([38, 15]); m.via = [...(m.via || []), ...way]; }
+  if (m.via && m.via.length) { m.locked = false; if (stepTo(m, m.via[0][0], m.via[0][1], dt, 0.4)) m.via.shift(); return; }
+  if (Math.hypot(tx - m.x, tz - m.z) > 0.2) { m.locked = false; stepTo(m, tx, tz, dt, 0.2); return; }
+  m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = 'stand'; turn(m, Math.PI, dt); m.speed = 0;
+}
 function inspTick(dt) {
-  const T = rpgDay(), h = myHut(), r = cadre.rourke; if (!h) return; INSP.confined = T.insp === 'fail';
+  const T = rpgDay(), h = myHut(), r = cadre.rourke; if (!h) return; if (inspRunTick(T, dt)) return;
   if (!INSP.phase || INSP.phase === 'done') {
     if (INSP.phase === 'done' && DAY.block !== 'drill') INSP.phase = '';
     if (!inspDay() || T.insp || INSP.phase) return;

@@ -55,9 +55,10 @@ const LOOK_RATES = [[DAY_RATE, 'Clock: normal', 'Normal clock: an hour passes in
 function lookFast(b) { LT.fast = ((LT.fast | 0) + 1) % 3; const [rate, label, note] = LOOK_RATES[LT.fast]; DAY.rate = rate; b.textContent = label; toast(note); }   // each press steps the clock's speed
 function lookOrder() { const c = CALLS[DAY.idx], L = CALL_LINE[c.id]; order(L[1], c.name, L[2], c.id === 'mess' ? `Take your ${c.name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : c.what, { key: 'call' }); }   // the orders slip for the call the clock is on, without waiting for the next one
 function lookInspect() {   // the hut inspection without waiting for an inspection day: first press takes you to your hut at 1300 with the faults dealt; a second press brings the captain now
-  if (INSP.phase === 'prep') { INSP.ready = true; toast('The captain is on his way'); return; } if (INSP.phase === 'walk') return;
+  if (INSP.phase === 'prep') { INSP.ready = true; toast('The captain is on his way'); return; } if (INSP.phase === 'walk' || INSP.run) return;
+  if (rpgDay().insp === 'fail' && !rpgDay().inspRun) { DAY.t = 1080.5; daySnap(); const p = player; p.x = 0; p.z = -22; p.vx = p.vz = 0; p.yaw = 0; p.pitch = -0.04; inspTick(0); toast('1800: the platoon is forming at the trail gate. Walk up to them to start the run.'); return; }   // after a failed inspection the next press takes you to the punishment
   if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.row = null; }   // the five standing for the Faces button go back to the platoon
-  INSP.forced = true; const T = rpgDay(); T.insp = null; INSP.phase = ''; DAY.t = INSP_CALL + 0.5; daySnap(); const h = myHut(), p = player; p.x = h.in[0] + 0.4; p.z = h.c[1]; p.y = h.fy; p.vx = p.vz = 0; p.yaw = -Math.PI / 2; p.pitch = -0.08; inspTick(0);
+  INSP.forced = true; const T = rpgDay(); T.insp = null; T.inspRun = null; INSP.phase = ''; DAY.t = INSP_CALL + 0.5; daySnap(); const h = myHut(), p = player; p.x = h.in[0] + 0.4; p.z = h.c[1]; p.y = h.fy; p.vx = p.vz = 0; p.yaw = -Math.PI / 2; p.pitch = -0.08; inspTick(0);
   toast('Hut inspection: the captain comes at 1430. Press Inspect again to bring him now.');
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
