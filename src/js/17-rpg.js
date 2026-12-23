@@ -30,7 +30,7 @@ const SKILLS = [
     ['quick', 'Quick hands', 'You reload faster.', n => 'you reload ' + 6 * n + '% faster', null, [
       ['snap', 1, 'Snap aim', 'You aim 50% faster.'],
       ['swig', 1, 'Quick swig', 'A drink from your canteen takes half the time.'],
-      ['ready', 1, 'Clip ready', 'When the rifle runs empty you start reloading at once, with no pause.'],
+      ['ready', 1, 'Clip ready', 'When the rifle runs empty you start reloading right away, with no pause.'],
       ['empty', 3, 'Empty reload', 'Reloading an empty rifle is 30% faster.'],
       ['topup', 3, 'Top up', 'Reloading before the rifle is empty is 30% faster.'],
       ['trigger', 3, 'Quick trigger', 'You can fire 20% faster.'],
@@ -150,7 +150,7 @@ function spiritHud() { const b = spiritBand(), e = $('spiritV'); e.textContent =
 // First version: they are earned by being among the men (talking, eating, cards) and by how you do in front of them (the run, the course, the range).
 // What they do so far: at reveille a platoon in good heart lifts your Spirit and a low one drags it. In the field they will decide how the platoon holds, obeys and shoots.
 const TRUST_BANDS = [[80, 'Would follow you anywhere', 'He\u2019d follow you anywhere.'], [50, 'Trusts you', 'He trusts you.'], [25, 'Warming to you', 'He\u2019s warming to you.'], [0, 'Wary', 'He doesn\u2019t know what to make of you yet.']];
-const MORALE_BANDS = [[80, 'High', 'The platoon is in high heart.'], [60, 'Good', 'The platoon is in good heart.'], [35, 'Steady', 'The platoon is steady.'], [0, 'Low', 'The platoon is low.']];
+const MORALE_BANDS = [[80, 'High', 'The platoon is in high spirits.'], [60, 'Good', 'The platoon is in good spirits.'], [35, 'Steady', 'The platoon is steady.'], [0, 'Low', 'The platoon is low.']];
 const MAN_TYPE = { 'Sgt. Whitlock': 'The anchor', 'Cpl. Dunne': 'The stickler', 'Pfc. Marchetti': 'The steady hand', 'Pvt. Hollis': 'The quiet one', 'Pvt. Brennan': 'The talker', 'Pvt. Oyler': 'The griper', 'Pvt. Lindqvist': 'The competitor', 'Pvt. Castellano': 'The reader', 'Pvt. Rudd': 'The hard case', 'Pfc. Novak': 'The fixer', 'Pvt. Avery': 'The kid', 'T/5 Pruitt': 'The caretaker, your medic' };
 const known = name => name in MAN_TYPE, bandOf = (B, v) => B.find(b => v >= b[0]);
 function menState() { rpgDay(); if (!save.trust) save.trust = {}; if (typeof save.morale !== 'number') save.morale = 50; return save; }
@@ -178,7 +178,7 @@ function morale(delta, why, key) {   // the platoon's own mood
 }
 function menMorning() {   // at reveille: how the platoon is feeling reaches you, and yesterday fades a little
   menState(); const b = moraleBand()[1]; save.morale += (50 - save.morale) * 0.1;
-  if (b === 'High' || b === 'Good') spirit(b === 'High' ? 4 : 2, 'The platoon is in good heart', 'menAM'); else if (b === 'Low') spirit(-3, 'The platoon is low', 'menAM');
+  if (b === 'High' || b === 'Good') spirit(b === 'High' ? 4 : 2, 'The platoon is in good spirits', 'menAM'); else if (b === 'Low') spirit(-3, 'The platoon is low', 'menAM');
 }
 function spirit(delta, why, key) {   // a comfort or a hardship. With a key it counts once a day
   const T = rpgDay(); if (key) { if (T.paid['s:' + key]) return; T.paid['s:' + key] = 1; }
@@ -275,7 +275,7 @@ function drawSheet() {
   } else if (sheetTab === 'men') {
     SH.mate = clamp(SH.mate, 0, mates.length - 1); L.append(el('h2', '', 'Dog Company'), el('p', 'key', 'The men of your platoon: what each one makes of you, and how they\u2019re holding up together.'), el('p', 'key', 'Your platoon: ' + mates.length + ' men. Morale: ' + moraleBand()[1] + '.'), el('p', 'key', 'A man starts out wary. As he comes to know you he warms to you, then trusts you, and at last would follow you anywhere.')); let sq = -1; rosterOrder().forEach(i => { const m = mates[i]; if (m.squad !== sq) { sq = m.squad; L.append(el('h2', '', SQUADS[sq])); } const r = el('button', 'pick' + (i === SH.mate ? ' on' : ''), m.name); if (known(m.name)) r.append(el('span', 'lv', trustBand(m.name)[1])); r.onclick = () => { SH.mate = i; sfx.uiPick(); drawSheet(); }; L.append(r); });
     { const m = mates[SH.mate], T = rpgDay(), line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
-      R.append(el('h2', '', 'The platoon'), paper(el('h3', '', 'Morale: ' + moraleBand()[1]), el('p', '', moraleBand()[2] + ' It rises when you\u2019re among the men and do well in front of them, and falls when you\u2019re missing or fall short. A platoon in good heart lifts your Spirit each morning.'), ...((T.men || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
+      R.append(el('h2', '', 'The platoon'), paper(el('h3', '', 'Morale: ' + moraleBand()[1]), el('p', '', moraleBand()[2] + ' It rises when you\u2019re among the men and do well in front of them, and falls when you\u2019re missing or fall short. A platoon in good spirits lifts your Spirit each morning.'), ...((T.men || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
       if (known(m.name)) R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', MAN_TYPE[m.name] + ' \u00B7 ' + SQUADS[m.squad]), el('p', '', trustBand(m.name)[2] + ' Talk to him, eat at his table and sit in on his card game, and he\u2019ll make up his mind about you.'), ...(((T.man || {})[m.name] || []).slice(-4).map(e => line(e[2] + '  ' + e[0], e[1] > 0 ? 'Up' : 'Down')))));
       else R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', SQUADS[m.squad]), el('p', '', 'One of the platoon. You don\u2019t know him yet.'))); }
   } else {

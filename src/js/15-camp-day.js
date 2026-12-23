@@ -77,7 +77,7 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
   const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call);
-  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Put right what\u2019s wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
+  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Fix what\u2019s wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
   else if (b === 'free' && rpgDay().insp === 'fail' && !rpgDay().inspRun) order('Sgt. Whitlock', 'The mountain', "The platoon is forming at the trail gate, sir. Captain's orders.", 'Go to the gate to the mountain trail, north of the parade ground. Lead the platoon up to the halfway marker and back.', { key: 'call', quiet: !!call });
   else if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);

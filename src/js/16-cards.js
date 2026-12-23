@@ -57,7 +57,7 @@ const CARD_LINES = {
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
     greet: 'Pull up a box, Lieutenant. Your money spends the same as ours.',
     win: 'Well, look at that. Remind me not to play cards with an educated man.',
-    lose: 'Hard luck, sir. If it helps, it\u2019s going to a good home.',
+    lose: 'Tough luck, sir. If it helps, it\u2019s going to a good home.',
     broke: 'Cleaned out, sir? Payday comes round again. It always does.',
     leave: 'Leaving while you can still afford to, sir. Smartest man at the table.',
     call: 'There goes the bugle. Saved, sir, whichever one of us was losing.',

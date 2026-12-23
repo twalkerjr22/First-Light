@@ -407,11 +407,11 @@ const WL_MEN = { High: 'They\u2019re riding high, sir. I haven\u2019t seen a pla
 const WL_RK = { Trusted: 'He takes your word, sir. I haven\u2019t seen him do that for many.', 'In good standing': 'You\u2019re in good with him, sir. He\u2019ll let a small thing go for an officer he rates.', 'No opinion yet': 'He hasn\u2019t made up his mind about you, sir. That won\u2019t last.', 'Watching you': 'He\u2019s watching you, sir. Close.', 'On notice': 'He\u2019s got you on notice, sir. He won\u2019t let one thing go.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
-  if (!ks.length) L.push('They don\u2019t know you yet, sir. Walk the huts of an evening. Let \u2019em see you.');
+  if (!ks.length) L.push('They don\u2019t know you yet, sir. Walk through the barracks at night. Let \u2019em see you.');
   else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`If you want a name, sir: ${lo}. ${trustBand(lo)[2]}`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} is the other way. ${trustBand(hi)[2]}`); if (L.length === 1) L.push('No one man I\u2019d pick out, sir.'); }
   return L;
 }
-function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the huts at 1430 today, sir. Footlockers too.' : 'He inspects the huts every other day at 1430, sir. Footlockers too.']; }
+function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the barracks at 1430 today, sir. Footlockers too.' : 'He inspects the barracks every other day at 1430, sir. Footlockers too.']; }
 function whitlockTalk(s, line, then) {
   const again = () => whitlockTalk(s, 'Anything else, sir?', then);
   convo(WHITLOCK, [line], { man: s, replies: [
