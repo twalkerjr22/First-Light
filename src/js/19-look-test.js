@@ -71,13 +71,15 @@ function lookSpeed() {
     ['Shadows not redrawn', () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = au0; }], ['No trees', () => { SPEEDOFF.trees = true; }, () => { SPEEDOFF.trees = false; }],
     ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['Men with plain faces', () => { SPD.inf = men.map(m => m.mesh.morphTargetInfluences ? m.mesh.morphTargetInfluences.slice() : null); men.forEach(m => { const f = m.mesh.morphTargetInfluences; if (f) f.fill(0); }); }, () => men.forEach((m, i) => { const f = m.mesh.morphTargetInfluences; if (f && SPD.inf[i]) for (let k = 0; k < f.length; k++) f[k] = SPD.inf[i][k]; })],
     ['Men cast no shadow', () => { SPEEDOFF.menShadow = true; }, () => { SPEEDOFF.menShadow = false; }],
-    ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }]];
-  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 30 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
+    ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }],
+    ['As it is, again', () => {}, () => {}]];   // the same as the first line: if the two differ, the machine changed pace during the test and the lines between cannot be compared
+  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 35 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), card = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').slice(0, 70) : 'unknown';
   let i = 0; const next = () => { if (i >= tests.length) return done(); const [name, on, off] = tests[i]; on(); setTimeout(() => { const f0 = RENDERS, t0 = performance.now(); setTimeout(() => { const fps = (RENDERS - f0) / ((performance.now() - t0) / 1000); off(); out.push([name, fps]); box.textContent = 'Speed test: ' + (i + 1) + ' of ' + tests.length + '\u2026'; i++; next(); }, 2600); }, 800); };
   const done = () => { SPD.on = false; const base = out[0][1]; box.textContent = '';
     const add = (t, cls) => { const d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls; box.append(d); };
     add('Speed test \u00B7 frames a second', 'h'); out.forEach(([n, f], k) => add(n + ': ' + f.toFixed(0) + (k && f - base > base * 0.08 ? '  (+' + (f - base).toFixed(0) + ')' : ''), k && f - base > base * 0.08 ? 'up' : ''));
+    { const again = out[out.length - 1][1]; if (Math.abs(again - base) > base * 0.15) add('The first and last lines should match and do not: this device changed pace during the test (heat, or something else running), so the lines cannot be compared. Worth running again.', 'warn'); }
     add(`Screen ${Math.round(innerWidth * pr0)} \u00D7 ${Math.round(innerHeight * pr0)} \u00B7 sharpness ${pr0.toFixed(2)} \u00B7 ${LOW ? 'phone' : 'high'} quality`, 'd'); add(card, 'd'); add(men.filter(m => m.o.visible && m.seen).length + ' of ' + men.filter(m => m.o.visible).length + ' men in view', 'd'); add('Tap to close', 'd'); SPD.last = out; };
   next();
 }
