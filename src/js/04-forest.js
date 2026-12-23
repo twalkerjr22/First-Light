@@ -247,6 +247,7 @@ const SUNX = SUN.x / Math.hypot(SUN.x, SUN.z), SUNZ = SUN.z / Math.hypot(SUN.x, 
 function updateForest(cam) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const cx = cam.position.x, cz = cam.position.z; stats.drawn = 0;
+  if (SPEEDOFF.trees) { for (const kind of forest) for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; return; }   // the speed test, with the woods taken away
   for (const kind of forest) {
     const cnt = { near: 0, mid: 0, far: 0 }, L = kind.lod, bush = kind.K.bush, midR = bush ? RANGE.bushMid : RANGE.mid, nearR = bush ? RANGE.near * 0.8 : RANGE.near, farR = bush ? (RANGE.bushFar || 0) : RANGE.far, maxR = Math.max(farR, midR);
     for (const t of kind.trees) {

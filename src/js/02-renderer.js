@@ -50,6 +50,10 @@ function followShadow(p, L0) {   // the shadow box follows you in whole texels o
   sunLight.position.copy(sunLight.target.position).addScaledVector(L, 260); sunLight.target.updateMatrixWorld();
   if (!FARSH.set || FARSH.dir.dot(L) < 0.99966) { FARSH.dir.copy(L); FARSH.set = true; FARSH.dirty = true; }   // the far shadows are redrawn when the sun has moved a degree and a half
 }
+// ---------- the speed test's switches ----------
+// Troy, 23 Dec: "from a game like this I would expect it to run 60fps with no problem on a computer or phone". What slows a machine cannot be told from here, only on it.
+// So the look test has a Speed button (lookSpeed) that turns one thing off at a time and counts the frames. These are its switches; in play they are all off.
+const SPEEDOFF = { post: false, men: false, trees: false, small: false }; let RENDERS = 0;
 // ---------- shadows far from you ----------
 // Troy, 23 Dec: walking toward the pines their crowns "got darker around the leaves area" and lighter again as he walked away, and it "looks glitchy": "the shadows
 // should be solid and not moving based on the player's position, it should just be based on the sun". The cause: the sun's shadows are drawn in a box that follows
