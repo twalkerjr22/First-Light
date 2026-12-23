@@ -165,6 +165,12 @@ function regard(names, delta, why, key) {   // one man or several think better o
   if (stepped) menCard({ kind: 'man', main: stepped + ' \u00B7 ' + trustBand(stepped)[1], why: trustBand(stepped)[2], good: delta > 0, big: true, level: 3 - TRUST_BANDS.indexOf(trustBand(stepped)) });   /* a man is only announced when his word changes, so a table of six is not six lines */
   return moved;
 }
+// Capt. Rourke's opinion of you: one standing, shown as a word like a man's trust. It is the other side of every choice between your men and your commander (Troy, 22 Dec:
+// "whose trust do I want more? My soldiers or my commander?"). It is worth something only while he commands the company, which is the gamble. For now it changes how hard
+// he is at an inspection; what else it buys is still to be decided.
+const RK_WORDS = [[2, 'Trusted', 'He takes your word.'], [1, 'In good standing', 'He thinks well of you.'], [0, 'No opinion yet', 'He has not made up his mind about you.'], [-1, 'Watching you', 'He is watching you closely.'], [-9, 'On notice', 'He does not trust you.']];
+const rkBand = () => RK_WORDS.find(b => (save.rk || 0) >= b[0]);
+function standing(delta, why) { const was = rkBand()[1]; save.rk = clamp((save.rk || 0) + delta, -3, 3); persist(); menCard({ kind: 'man', main: 'Capt. Rourke', why, good: delta > 0 }); if (rkBand()[1] !== was) menCard({ kind: 'man', main: 'Capt. Rourke \u00B7 ' + rkBand()[1], why: rkBand()[2], good: delta > 0, big: true, level: clamp((save.rk || 0) + 2, 1, 4) }); }
 function morale(delta, why, key) {   // the platoon's own mood
   const T = rpgDay(); menState(); if (key) { if (T.paid['m:' + key]) return; T.paid['m:' + key] = 1; }
   const was = moraleBand()[1], from = save.morale; save.morale = clamp(save.morale + delta, 0, 100); menLog(why, delta > 0); persist(); const now = moraleBand()[1];
@@ -274,7 +280,7 @@ function drawSheet() {
       else R.append(el('h2', '', 'The man'), paper(el('h3', '', m.name), el('p', '', SQUADS[m.squad]), el('p', '', 'One of the platoon. You do not know him yet.'))); }
   } else {
     const line = (k, v) => { const r = el('div', 'line'); r.append(el('span', '', k), el('b', '', v)); return r; };
-    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
+    L.append(el('h2', '', 'Service'), paper(line('Name', 'Mercer, Daniel'), line('Rank', 'Second Lieutenant'), line('Unit', 'Dog Company, 2nd Battalion'), line('Station', 'Camp Toccoa, Georgia'), line('Capt. Rourke', rkBand()[1]), line('Day', String(save.day || 1)), line('Skill points earned', String(save.spEver || 0))));
     R.append(el('h2', '', 'Training'), paper(line('Best time on the mountain', save.best != null ? fmt(save.best) : 'Not yet run'), line('Mountain runs', String(save.runs || 0))), el('h2', '', 'With the men'), paper(line('Meals taken with them', String(save.meals || 0)), line('Meals missed', String(save.missedMeals || 0))));
   }
   L.scrollTop = sl; R.scrollTop = what === SH.drawn ? sr : 0; SH.drawn = what;

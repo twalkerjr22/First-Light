@@ -118,7 +118,7 @@ function liveLocker(x, fy, z, toward) {
   const L = { x, z, fy, toward, body, hinge, neat, mess, k: 0, want: 0, jumbled: false }; LOCKERS.push(L);
   usables.push({ x, z, reach: 1.5, label: () => lockerLabel(L), act: () => lockerUse(L), hl: { obj: body, c: [0, 0.2, 0], s: [0.86, 0.44, 0.5] } });
 }
-function lockTick(dt) { for (const L of LOCKERS) { if (L.k === L.want) continue; L.k = clamp(L.k + clamp(L.want - L.k, -dt * 3.2, dt * 3.2), 0, 1); const a = L.k * L.k * (3 - 2 * L.k), show = L.k > 0.1; L.hinge.rotation.x = -L.toward * 1.9 * a; L.neat.visible = show && !L.jumbled; L.mess.visible = show && L.jumbled; } }
+function lockTick(dt) { for (const L of LOCKERS) { if (L.k === L.want) continue; L.k = clamp(L.k + clamp(L.want - L.k, -dt * 3.2, dt * 3.2), 0, 1); const a = L.k * L.k * (3 - 2 * L.k), show = L.k > 0.1; L.hinge.rotation.x = -L.toward * 1.9 * a; L.neat.visible = show && !L.jumbled; L.mess.visible = show && L.jumbled; if (L.extra) L.extra.visible = show; } }
 function lamp(x, y, z) { const [lx, lz] = xfP(x, z), e = [lx, y - 0.12, lz]; SKY.lamps.push(e); NIGHT.known.add(e); nightHalo(x, y - 0.07, z, 1.1);   /* after dark every lamp has its glow (see the camp touches) */ put(bx(0.02, 0.5, 0.02), C.steel, x, y + 0.3, z); put(new THREE.ConeGeometry(0.24, 0.15, 8, 1, true), 0x2f3a2a, x, y, z); put(new THREE.IcosahedronGeometry(0.06, 0), 0xffe9b0, x, y - 0.07, z, 0, flat(3.2)); }
 // the inside of a boarded building, as the camp's wooden huts were: the frame left showing (sole and top plates, studs, a rail at sill height) with the wall boards behind it, painted in two tones
 function hutLining(b, st) {
