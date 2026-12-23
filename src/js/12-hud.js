@@ -93,8 +93,9 @@ function convoPress() {   // one press: finish the line, or go on to the next, o
 function convoMove(d) { const c = TK.cur; if (!c || !c.replies || !$('talk').classList.contains('done') || TK.i < c.lines.length - 1) return; TK.sel = clamp(TK.sel + d, 0, c.replies.length - 1); [...$('tkOpts').children].forEach((b, k) => b.classList.toggle('on', k === TK.sel)); sfx.key(); }
 function convoPick(k, pressed) { const c = TK.cur, now = performance.now(); if (!c || !c.replies || !c.replies[k] || TK.i < c.lines.length - 1 || TK.n < TK.text.length || (!pressed && now - TK.at < 220)) return; TK.at = now; convoEnd(c.replies[k].act); }
 function convoEnd(next) {   // what follows may be the next thing he says: then the box stays up and goes straight on
-  TK.cur = null; mode = 'play'; if (next) next();
+  const man = TK.cur && TK.cur.man; TK.cur = null; mode = 'play'; if (next) next();
   if (TK.q.length && mode === 'play') return convoOpen(TK.q.shift()); $('talk').classList.add('hidden'); document.body.classList.remove('talking');
+  if (man && mode === 'play') saluteNow(man);   // the talk is over: he salutes you before he goes (Troy, 23 Dec: "after speaking with me men should salute")
 }
 function convoAside() { if (TK.cur) { TK.q.unshift(TK.cur); TK.cur = null; $('talk').classList.add('hidden'); document.body.classList.remove('talking'); } }   // the pause menu opened over a talk: it starts again when play does
 $('talk').addEventListener('click', () => convoPress()); $('talk').addEventListener('touchstart', e => { e.preventDefault(); convoPress(); }, { passive: false });

@@ -45,6 +45,13 @@ const toLight = (m, k) => handTo(m, 0.0, -0.045, 0.235, 0.5, 0.3, 0.7, 0.09, -0.
 // the lighter and its flame, and the butt he treads out when he is done. These ride in his left hand and are made the first time he needs them.
 function leftHold(m, what, flame) { if (m.pack === undefined) { m.pack = packMake(); m.lighter = lighterMake(); for (const o of [m.pack, m.lighter]) if (o && m.B.LeftHand) m.B.LeftHand.add(o); }
   if (m.pack) m.pack.visible = what === 'pack'; if (m.lighter) { m.lighter.visible = what === 'lighter'; const f = m.lighter.flame; f.visible = what === 'lighter' && flame; if (f.visible) { const q = 0.85 + Math.random() * 0.3; f.scale.set(1, q, 1); } } }
+// A salute on the spot, for the end of a talk with the lieutenant. The same rules as the salute of a man who sees you coming: out of doors only (the Army did not
+// salute under a roof, except when reporting), not from a bench or with a rifle up, and not from an officer in a cap, who is senior to you and is saluted first.
+function saluteNow(m) {
+  if (!REC || !REC.c.salute || (m.L && m.L.cap) || m.sitK > 0 || m.aim || m.asleep || m.mode === 'crawl') return false;
+  if (floorAt(m.x, m.z) > heightAt(m.x, m.z) + 0.06 || (m.sm && m.sm.st !== 'wait')) return false;
+  m.sal = { t: 0, walk: false }; m.salCd = 90 + Math.random() * 60; m.stay = REC.c.salute.dur + 0.9; return true;   // the salute and the moment its hold is stretched by
+}
 function actsStep(m, dt, md, ease, d2) {
   const out = floorAt(m.x, m.z) <= heightAt(m.x, m.z) + 0.06;   // out of doors: nobody salutes or lights up under a roof
   // --- a cigarette

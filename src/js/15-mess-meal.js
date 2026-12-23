@@ -7,9 +7,9 @@ const helping = (x, y, z) => { put(cyl(0.05, 0.066, 0.024, 8), 0xdcc47a, x - 0.0
 const mealSeat = () => { const table = MESS.tables[1]; return { x: table - 0.72, z: MESS.seat0 + 0.95, ax: table - 1.5, yaw: -Math.PI / 2 }; };   // your place: the middle table, between the first two men on its west bench
 const mealName = () => CALLS[DAY.idx].name, mealOn = () => inCamp() && DAY.block === 'mess' && !meal.done;
 const TABLE_TALK = [
-  'Pass the salt down, would you.', 'They call this coffee. I have washed my feet in better.', 'Eat it while it is hot, sir. It does not improve.', 'My mother would weep to see these eggs.',
-  'Anybody get mail? No. Me neither.', 'You see Hollis on the wall yesterday? Like a cat up a curtain.', 'I hear the next class jumps from the towers before the month is out.', 'Three miles up, three miles down. I dream about that mountain now.',
-  'Seconds, if they have any. A man gets hollow here.', 'Sergeant says the range again after this. Keep your elbows in.', 'Where are you from, sir? I never asked.', 'Quiet today. That usually means something is coming.',
+  'Pass the salt down, would you.', 'They call this coffee. I\u2019ve washed my feet in better.', 'Eat it while it\u2019s hot, sir. It don\u2019t improve.', 'My mother would weep to see these eggs.',
+  'Anybody get mail? No. Me neither.', 'You see Hollis on the wall yesterday? Like a cat up a curtain.', 'I hear the next class jumps from the towers before the month\u2019s out.', 'Three miles up, three miles down. I dream about that mountain now.',
+  'Seconds, if they got any. A man gets hollow here.', 'Sergeant says the range again after this. Keep your elbows in.', 'Where are you from, sir? I never asked.', 'Quiet today. That usually means something\u2019s coming.',
 ];
 function mealBuild() {   // your tin plate and cup, set down in front of you while you eat
   meal.plate = piece(() => { const s = mealSeat(), TIN = 0xb9bcc0; put(cyl(0.11, 0.09, 0.02, 9), TIN, s.x + 0.52, 0.8 + MESS.fy, s.z, 0, { lo: 0.85, hi: 1.15 }); put(cyl(0.036, 0.032, 0.075, 7), TIN, s.x + 0.54, 0.83 + MESS.fy, s.z + 0.19, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.029, 0.029, 0.004, 7), 0x2c1b10, s.x + 0.54, 0.869 + MESS.fy, s.z + 0.19, 0, flat(1)); });
@@ -22,7 +22,7 @@ function mealBuild() {   // your tin plate and cup, set down in front of you whi
   meal.held = piece(() => { const TIN = 0xb9bcc0; put(cbox(0.46, 0.02, 0.32, 0.012), TIN, 0, 0, 0, 0, { lo: 0.8, hi: 1.12 }); put(cbox(0.42, 0.006, 0.28, 0.01), 0x9a9da2, 0, 0.012, 0, 0, flat(1)); put(cyl(0.11, 0.09, 0.02, 9), TIN, -0.08, 0.024, 0.01, 0, { lo: 0.85, hi: 1.15 }); helping(-0.08, 0.034, 0.01);
     put(cyl(0.036, 0.032, 0.075, 7), TIN, 0.15, 0.052, -0.06, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.029, 0.029, 0.004, 7), 0x2c1b10, 0.15, 0.091, -0.06, 0, flat(1)); put(bx(0.012, 0.004, 0.15), 0xc9ccd0, 0.12, 0.018, 0.08, 0.25, flat(1.1)); });
   meal.held.castShadow = false; meal.held.frustumCulled = false; meal.held.visible = false; meal.held.position.set(0, -0.3, -0.76); meal.held.rotation.x = 0.22; camera.add(meal.held);
-  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you are, Lieutenant. It is hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I do not promise more than that.']), 4); mealHud(); } });
+  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['There you go, Lieutenant. It\u2019s hot, at least.', 'Lieutenant. Mind the coffee, it bites.', 'Plenty of it, sir. I don\u2019t promise more than that.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
   usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat && !player.seat.cards, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
@@ -31,7 +31,7 @@ function mealSit() { const p = player, s = mealSeat(); p.seat = s; Object.assign
 function mealRise() { const p = player, s = p.seat; if (!s) return; if (s.cards) return cardsLeave(); p.seat = null; p.x = s.ax; p.z = s.z; p.vx = p.vz = 0; meal.plate.visible = false; meal.food.visible = false; mealHud(); }
 function mealHud() {   // what the objective says while a meal is on
   if (!inCamp() || DAY.block !== 'mess') return; const n = mealName().toLowerCase();
-  const t = meal.done ? (player.seat ? 'Fed. Get up when you are ready.' : `You have eaten. The platoon finishes its ${n}.`) : player.seat ? 'Eat. The men talk; you can listen.' : meal.tray ? 'Carry your tray to your place at the middle table, with the platoon.' : `Mess call. Take your ${n} at the serving line in the mess hall.`;
+  const t = meal.done ? (player.seat ? 'Fed. Get up when you\u2019re ready.' : `You\u2019ve eaten. The platoon finishes its ${n}.`) : player.seat ? 'Eat. The men talk; you can listen.' : meal.tray ? 'Carry your tray to your place at the middle table, with the platoon.' : `Mess call. Take your ${n} at the serving line in the mess hall.`;
   if ($('objV').textContent !== t) $('objV').textContent = t;
 }
 function mealTick(dt) {   // every frame in camp
@@ -58,6 +58,6 @@ function mealPlates(dt) {   // a helping on the plate of every man sitting at ta
   if (n || P.count) { P.count = K.count = n; P.instanceMatrix.needsUpdate = K.instanceMatrix.needsUpdate = true; }
 }
 function mealBlockEnd() {   // the call after a meal: were you fed?
-  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; morale(-2, 'You were not at chow', 'miss' + DAY.idx); spirit(-6, 'A missed meal', 'miss' + DAY.idx); after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You did not eat, sir. It is a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
+  if (meal.live && !meal.done && meal.key === (save.day || 1) + ':' + DAY.idx) { save.missedMeals = (save.missedMeals || 0) + 1; morale(-2, 'You weren\u2019t at chow', 'miss' + DAY.idx); spirit(-6, 'A missed meal', 'miss' + DAY.idx); after(7, () => { if (inCamp()) say('Sgt. Whitlock', pick(['Missed you at chow, sir. The cooks kept nothing back.', 'You didn\u2019t eat, sir. It\u2019s a long way to the next one.', 'No chow, sir? The men notice who sits with them.']), 5.5); }); }
   if (beacon.visible && DAY.block === 'mess') beacon.visible = false;
 }

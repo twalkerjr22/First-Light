@@ -48,16 +48,16 @@ function buildCards() {   // a plank across a packing case, a box to sit on at e
 const CARD_LINES = {
   'Pfc. Marchetti': {   /* the steady hand: quiet, exact figures */
     greet: 'Evening, sir. Twenty-one. The bank stands on seventeen and pays what it owes.',
-    win: 'That is yours, sir. Count it if you like. I did.',
+    win: 'That\u2019s yours, sir. Count it if you like. I did.',
     lose: 'Bank takes it, sir. Nothing personal in arithmetic.',
-    broke: 'You are light, sir. I do not hold markers, not even an officer\u2019s.',
+    broke: 'You\u2019re light, sir. I don\u2019t hold markers, not even an officer\u2019s.',
     leave: 'Good night, sir. The seat will be here tomorrow.',
-    call: 'That is the call. Cards down, gentlemen. Square up.',
+    call: 'That\u2019s the call. Cards down, gents. Square up.',
   },
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
     greet: 'Pull up a box, Lieutenant. Your money spends the same as ours.',
     win: 'Well, look at that. Remind me not to play cards with an educated man.',
-    lose: 'Hard luck, sir. If it helps, it is going to a good home.',
+    lose: 'Hard luck, sir. If it helps, it\u2019s going to a good home.',
     broke: 'Cleaned out, sir? Payday comes round again. It always does.',
     leave: 'Leaving while you can still afford to, sir. Smartest man at the table.',
     call: 'There goes the bugle. Saved, sir, whichever one of us was losing.',
@@ -73,7 +73,7 @@ function cardDraw() { if (cg.pack.length < 12) { cg.pack = [...Array(52).keys()]
 function cardsSettle(win, msg) { save.cash += win; persist(); cg.phase = 'done'; cg.shown = true; cg.msg = msg; cg.say = win > cg.bet ? cardLine('win') : win === 0 ? cardLine('lose') : ''; /* a stand-off passes without a word */ if (win > 0) sfx.good(); cardsDraw(); }
 function cardsBet(d) { if (cg.phase === 'play') return; const i = clamp(CARD_BETS.indexOf(cg.bet) + d, 0, CARD_BETS.length - 1); if (CARD_BETS[i] !== cg.bet) { cg.bet = CARD_BETS[i]; sfx.uiMove(); cardsDraw(); } }   // the stake, one step up or down: the arrow keys, or the d-pad
 function cardsDeal() {   // the clock stands still while the card screen is up, so every hand costs a few minutes of the evening instead
-  if (cg.phase === 'play') return; cashFix(); sfx.uiTab(); if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You have not got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
+  if (cg.phase === 'play') return; cashFix(); sfx.uiTab(); if (DAY.t >= cg.end) { cg.phase = 'over'; cg.msg = 'The call has sounded. The game is over.'; cg.say = cardLine('call'); return cardsDraw(); } if (save.cash < cg.bet) { cg.msg = 'You haven\u2019t got ' + coins(cg.bet) + ' to put down.'; cg.say = cardLine('broke'); return cardsDraw(); }
   save.cash -= cg.bet; DAY.t += CARD_MINUTES; spirit(3, 'A game of cards', 'cards'); regard(mates.filter(m => { const cs = cardSeatOf(m.k); return cs && cs.sp === cg.sp; }).map(m => m.name), 2, 'You sat in on his card game', 'cards'); morale(1, 'You played cards with the men', 'cards'); cg.you = [cardDraw(), cardDraw()]; cg.bank = [cardDraw(), cardDraw()]; cg.shown = false; cg.phase = 'play'; cg.say = ''; cg.msg = 'Your ' + coins(cg.bet) + ' is down.';
   const y = handOf(cg.you), b = handOf(cg.bank);
   if (y === 21) return b === 21 ? cardsSettle(cg.bet, 'Twenty-one each. A stand-off: your money comes back.') : cardsSettle(cg.bet + Math.round(cg.bet * 1.5), 'Twenty-one in two cards. The bank pays you ' + coins(Math.round(cg.bet * 1.5)) + '.');

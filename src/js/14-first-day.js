@@ -8,19 +8,19 @@ const PASS = { run: 224, course: 42 };   /* the run is longer since the mountain
 // the captain's remarks change from run to run and with how you did
 const LINES = {
   gate: ['The mountain teaches one thing, Mercer: pace. Jog the climb, sprint when it counts, and stay out of the red.', 'Up to the cairn and back. Your platoon runs at your shoulder, so every man sees how you carry it.', 'This mountain has broken better men than you, Lieutenant. Go and find out which kind you are.'],
-  runStart: ['I am timing you myself, Mercer. In this company the officers finish first.', 'The mountain does not care about your commission, Lieutenant. Neither do I.', 'Every man up there is watching how you run. Give them something to follow.'],
-  runExcellent: ['{t}. Hm. Perhaps the Army did not make a mistake with you.', '{t}. That is a time. Do it again tomorrow and I may believe it.'],
-  runPass: ['{t}. Acceptable. Do not let it go to your head.', '{t}. You will not embarrass me. Barely.'],
-  runSlow: ['{t}. I have seen pack mules climb faster. Do better, Lieutenant.', '{t}. Your platoon waited for you, Mercer. Think about that.'],
-  brief: ['Listen up. Hurdles, wire, wall, log. One day it will be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Dog Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
-  coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I have seen worse from lieutenants.'],
-  courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it is done. The mountain. Halfway and back. Then you run my course again.'],
-  mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you will show me that log again.'],
-  rangeFail: ['{h} of ten. A paratrooper who cannot shoot is a passenger. The mountain. Halfway and back. Then the range again.'],
-  rangePass: ['{h} of ten. You will do, Lieutenant.', '{h} of ten. Remember that feeling. It is harder when they shoot back.'],
-  rangeSecond: ['{h} of ten. We are out of morning, Mercer. You and I will be back here at dawn.'],
-  penalty: ['Run. And think about why you are running.', 'Still here, Lieutenant? The halfway marker is that way.'],
-  mud: ['You are in the mud, sir. Back on the log. Slow is smooth.', 'Mud again, sir. Eyes on the far end of the log, not your feet.', 'Off the log, sir. Take it at a walk.'],
+  runStart: ['I\u2019m timing you myself, Mercer. In this company the officers finish first.', 'The mountain doesn\u2019t care about your commission, Lieutenant. Neither do I.', 'Every man up there is watching how you run. Give them something to follow.'],
+  runExcellent: ['{t}. Hm. Maybe the Army didn\u2019t make a mistake with you.', '{t}. That\u2019s a time. Do it again tomorrow and I might believe it.'],
+  runPass: ['{t}. Acceptable. Don\u2019t let it go to your head.', '{t}. You won\u2019t embarrass me. Barely.'],
+  runSlow: ['{t}. I\u2019ve seen pack mules climb faster. Do better, Lieutenant.', '{t}. Your platoon waited for you, Mercer. Think about that.'],
+  brief: ['Listen up. Hurdles, wire, wall, log. One day it\u2019ll be hedgerows, ditches and a man shooting at you.', 'This course is forty seconds of your life, Dog Company. I expect you to hate every one of them.', 'Speed keeps a paratrooper alive after he lands. This is where you find some.'],
+  coursePass: ['{t}. So you can follow a demonstration. Good.', '{t}. Adequate. The men were faster. Rifle range, all of you.', '{t}. You kept your feet. I\u2019ve seen worse from lieutenants.'],
+  courseFail: ['{t}. Not good enough. The mountain, Lieutenant. Halfway marker and back. Your platoon will wait.', '{t}. I showed you how it\u2019s done. The mountain. Halfway and back. Then you run my course again.'],
+  mudFail: ['Three times in the mud. The mountain, Mercer. Halfway and back. Then you\u2019ll show me that log again.'],
+  rangeFail: ['{h} of ten. A paratrooper who can\u2019t shoot is a passenger. The mountain. Halfway and back. Then the range again.'],
+  rangePass: ['{h} of ten. You\u2019ll do, Lieutenant.', '{h} of ten. Remember that feeling. It\u2019s harder when they shoot back.'],
+  rangeSecond: ['{h} of ten. We\u2019re out of morning, Mercer. You and I\u2019ll be back here at dawn.'],
+  penalty: ['Run. And think about why you\u2019re running.', 'Still here, Lieutenant? The halfway marker is that way.'],
+  mud: ['You\u2019re in the mud, sir. Back on the log. Slow is smooth.', 'Mud again, sir. Eyes on the far end of the log, not your feet.', 'Off the log, sir. Take it at a walk.'],
 };
 const line = (k, v = {}) => pick(LINES[k]).replace('{t}', v.t ?? '').replace('{h}', v.h ?? '');
 const beacon = new THREE.Group();
@@ -67,9 +67,9 @@ function advance() {
     if (game.cp === 0) {
       startClock(PASS.run); squadMode('follow'); tip(how('Hold [Shift] to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Click the left stick to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Sprint is the button by your right thumb. The bar at the left is your stamina: run it empty and you fall.'), 11);
       const wait = game.brief ? Math.max(0, 6 - (game.time - game.briefAt)) : 0, id = game.seq;
-      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'Run on empty and you go into the red. Stay there too long and you will go down.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
+      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'Run on empty and you go into the red. Stay there too long and you\u2019ll go down.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
     }
-    if (game.cp === 4) say('Sgt. Whitlock', 'That is the top, sir. Touch the stones and turn around. All downhill to breakfast.');
+    if (game.cp === 4) say('Sgt. Whitlock', 'That\u2019s the top, sir. Touch the stones and turn around. All downhill to breakfast.');
     if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter
     game.cp++;
     if (game.cp >= runCPs.length) {
@@ -87,10 +87,10 @@ function advance() {
     if (game.cp === 0) { startClock(PASS.course); game.seq++; say('Cpl. Baines', `Go! Jump the logs. Get low for the wire${TOUCH ? ' with the Crouch button' : ' with C'}.`); }
     game.cp++;
     if (game.cp >= courseCPs.length) {
-      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course'); morale(fail ? -2 : 2, fail ? 'You did not pass the obstacle course' : 'You took the obstacle course with them', 'course');
+      game.running = false; game.results.course = game.t; const ft = fmt(game.t), fail = game.t > PASS.course || game.mud >= 3; earn(fail ? 8 : gradeOf(game.t, PASS.course) === 'Excellent' ? 30 : 20, 'Obstacle course \u00B7 ' + (fail ? 'Not passed' : gradeOf(game.t, PASS.course)), ft, 'course'); morale(fail ? -2 : 2, fail ? 'You didn\u2019t pass the obstacle course' : 'You took the obstacle course with them', 'course');
       if (fail && !game.retry.course) punish('course', game.mud >= 3 ? line('mudFail') : line('courseFail', { t: ft }));
       else {
-        const said = fail ? `${ft}. Still slow, Mercer, and we are out of morning. Rifle range.` : line('coursePass', { t: ft }); say('Capt. Rourke', said, 6.5);
+        const said = fail ? `${ft}. Still slow, Mercer, and we\u2019re out of morning. Rifle range.` : line('coursePass', { t: ft }); say('Capt. Rourke', said, 6.5);
         after(sayFor(said, 6.5) + 0.3, () => { if (mode === 'play' && game.stage === 'range' && game.brief === 0) order('Sgt. Hale', 'Rifle range', 'The captain wants the platoon on the rifle range, sir. Out the west gate. Sergeant Tolliver has your rifle.', 'Go to the rifle range, outside the west gate.', { key: 'stage' }); });
         if (!fail) { player.regenMul = Math.max(player.regenMul, 1.3); toast('Fitness up \u00B7 stamina comes back 30% faster'); }
         enterStage('range');
@@ -112,7 +112,7 @@ function startRange() {
   game.clip = 8; game.reserve = 16; game.shots = 0; game.hits = 0; updateAmmo();
   for (const t of targets) t.up = true;
   setObjective('Rifle Range', 'Knock down all 10 targets. You have 24 rounds.'); tip(how('[Left click] fire \u00B7 [Right click] aim \u00B7 [R] reload', '[RT] fire \u00B7 [LT] aim \u00B7 [X] reload', 'Fire, Aim and Reload are the buttons at the right'), 12);
-  say('S/Sgt. Tolliver', `Eight rounds to a clip. ${TOUCH ? 'Tap Aim to steady up' : 'Right click to aim'}, squeeze, do not jerk. Fire when ready.`, 7); sfx.bolt();
+  say('S/Sgt. Tolliver', `Eight rounds to a clip. ${TOUCH ? 'Tap Aim to steady up' : 'Right click to aim'}, squeeze, don\u2019t jerk. Fire when ready.`, 7); sfx.bolt();
 }
 function finishMission() {
   const r = game.results, h = r.hits ?? game.hits, sh = r.shots ?? game.shots, q = h >= 10 && sh <= 12 ? 'Expert' : h >= 10 && sh <= 17 ? 'Sharpshooter' : h >= 7 ? 'Marksman' : 'Unqualified';
@@ -135,6 +135,6 @@ function beginRoam(load = false) {
   }
   Object.assign(game, { stage: 'roam', running: false, started: true, cp: 0, penalty: null }); game.seq++; $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false;
   rifleProp.visible = !game.rifle; for (const t of targets) t.up = true; game.reserve = 96; updateAmmo(); squadMode('hold'); placeRoam(); capt.path = [];
-  daySnap(); if (!save.dayHint) { save.dayHint = 1; tipLater('clock', 'From here the camp runs on a clock. The top left says what is on now and what comes next. To skip ahead, rest on your bunk.', 16); }
+  daySnap(); if (!save.dayHint) { save.dayHint = 1; tipLater('clock', 'From here the camp runs on a clock. The top left says what\u2019s on now and what comes next. To skip ahead, rest on your bunk.', 16); }
 }
 

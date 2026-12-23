@@ -112,7 +112,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 $('mus').onclick = () => { audioInit(); sfx.uiPick(); $('mus').textContent = 'Music: ' + (music.toggle() ? 'on' : 'off'); };
 // full screen, where the window the game sits in allows it
 const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement, fsRoot = document.documentElement, fsAsk = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
-const fsLabel = () => { $('fs').textContent = fsNow() ? 'Leave full screen' : 'Full screen'; }, fsNo = () => { $('fs').textContent = 'Full screen is not allowed here'; };
+const fsLabel = () => { $('fs').textContent = fsNow() ? 'Leave full screen' : 'Full screen'; }, fsNo = () => { $('fs').textContent = 'Full screen isn\u2019t allowed here'; };
 $('fs').classList.toggle('hidden', !fsAsk);
 $('fs').onclick = () => { try { if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = fsAsk.call(fsRoot); if (p && p.catch) p.catch(fsNo); } } catch (e) { fsNo(); } };
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);

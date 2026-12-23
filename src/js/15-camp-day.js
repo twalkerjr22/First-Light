@@ -24,12 +24,12 @@ function bugle(kind) {   // a bugle is three or four notes of one chord; each ca
 const CALL_LINE = {
   reveille: ['assembly', 'Sgt. Hale', 'Dog Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
   mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
-  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That is the duty day, sir. The men are on their own time until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
+  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That\u2019s the duty day, sir. The men are on their own time till lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
 };
 const DAY_TALK = {
   reveille: ['All present, sir. Some of us only just.', 'Cold for Georgia this morning, sir.'], pt: ['Side-straddle hop, sir. The sergeant counts and we suffer.', 'I joined to jump out of airplanes, sir. Nobody mentioned this part.'],
-  mess: ['Powdered eggs again, sir. You get used to them, they tell me.', 'The coffee will hold a spoon upright, sir.', 'Sit down, sir. There is room on the bench.'], range: ['Wind is left to right this morning, sir.', 'Sergeant Tolliver says squeeze. I keep squeezing, sir.'],
-  drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister is getting married.', 'Some of the boys have a card game going in the tents, sir.', 'Quiet evening, sir. I will take it.'], taps: [],
+  mess: ['Powdered eggs again, sir. You get used to \u2019em, they tell me.', 'Coffee\u2019ll hold a spoon upright, sir.', 'Sit down, sir. There\u2019s room on the bench.'], range: ['Wind\u2019s left to right this morning, sir.', 'Sergeant Tolliver says squeeze. I keep squeezing, sir.'],
+  drill: ['Left, right, left, sir. I dream it now.'], free: ['Letter from home today, sir. My sister\u2019s getting married.', 'Some of the boys got a card game going in the tents, sir.', 'Quiet evening, sir. I\u2019ll take it.'], taps: [],
 };
 function dayHud() {
   const c = CALLS[DAY.idx], n = nextCall(), note = inspNote(), what = note || c.what, k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${note ? (DAY.block === 'drill' ? 'Hut inspection' : "Captain's orders") : c.name}`;
@@ -77,7 +77,7 @@ function dayCall(announce) {   // a new call: every man leaves what he is doing 
 }
 function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are wanted
   const b = DAY.block, [call, who, text] = CALL_LINE[b]; if (call) bugle(DAY.idx === 0 ? 'reveille' : call);
-  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Put right what is wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
+  if (inspDue(b)) order('Sgt. Whitlock', 'Hut inspection', 'Platoon, to your huts! Stand by your bunks. The captain comes through at 1430.', 'Go to your hut at the head of the company street. Put right what\u2019s wrong before Capt. Rourke comes, or tell the man whose bunk it is.', { key: 'call', quiet: true });
   else if (b === 'free' && rpgDay().insp === 'fail' && !rpgDay().inspRun) order('Sgt. Whitlock', 'The mountain', "The platoon is forming at the trail gate, sir. Captain's orders.", 'Go to the gate to the mountain trail, north of the parade ground. Lead the platoon up to the halfway marker and back.', { key: 'call', quiet: !!call });
   else if (b === 'free') say(who, text, 5.5); else order(who, CALLS[DAY.idx].name, text, b === 'mess' ? `Take your ${CALLS[DAY.idx].name.toLowerCase()} at the serving line in the mess hall, east of the parade ground.` : CALLS[DAY.idx].what, { key: 'call', quiet: !!call });   /* the bugle is the order's sound when there is one */
   beacon.visible = false; if (b === 'reveille' && !DAY.present) placeBeacon(POST); else if (b === 'taps' && home.bed) placeBeacon(home.bed);
@@ -99,7 +99,7 @@ function dayTick(dt) {
   const camp = inCamp();
   if (!camp && DAY.t >= 990) { dayTint(); return; }   // a morning's training never runs past the afternoon
   const was = DAY.t; DAY.t += dt * DAY.rate; if (DAY.t >= 1440) DAY.t -= 1440;
-  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you have not slept`); spirit(-12, 'No sleep'); }
+  if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you haven\u2019t slept`); spirit(-12, 'No sleep'); }
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You were missed at roll call, sir. The captain keeps a list.', 5.5); }); }

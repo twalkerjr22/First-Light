@@ -34,7 +34,7 @@ function useItem(id) {   // on yourself: a cigarette, a bar of chocolate. Each k
 function spendItem(id, all) { const G = GOODS[id]; save.uses = save.uses || {}; const left = all ? 0 : (save.uses[id] ?? G.uses) - 1; if (left > 0) save.uses[id] = left; else { delete save.uses[id]; save.carry.splice(save.carry.indexOf(id), 1); } persist(); }
 function giveItem(id, s) {   // to one of the men you know: it is his, and he thinks the better of you
   const G = GOODS[id]; if (!G || !save.carry.includes(id) || !known(s.name)) return; spendItem(id, true);
-  if (!regard(s.name, G.gift, 'You gave him ' + ITEMS[id][0].toLowerCase(), 'gift' + id)) youCard({ main: s.name + ' thanks you', why: 'He has had the same from you today, so it changes nothing more.' }); morale(1, 'You looked after one of the men', 'gift'); }
+  if (!regard(s.name, G.gift, 'You gave him ' + ITEMS[id][0].toLowerCase(), 'gift' + id)) youCard({ main: s.name + ' thanks you', why: 'He\u2019s had the same from you today, so it changes nothing more.' }); morale(1, 'You looked after one of the men', 'gift'); }
 // ---- every button of a menu can be reached without a mouse: the arrow keys or the d-pad move a mark from button to button, and Enter or A presses it ----
 // (A controller could open the trade, give and footlocker screens and then press nothing in them. The title screen and the captain's report use the same mark.)
 const NAV = { on: false, i: 0 };
@@ -62,7 +62,7 @@ function drawMan() {
   const In = $('chIn'), Out = $('chOut'); In.textContent = ''; Out.textContent = '';
   if (shop) { let any = 0; for (const id in GOODS) { const n = novakStock(id), G = GOODS[id]; if (!n) continue; any++; row(In, ITEMS[id][0] + ' \u00B7 ' + coins(G.price) + (n > 1 ? ' \u00B7 ' + n + ' left' : ' \u00B7 the last one'), 'Buy', () => {
         const no = t => { sfx.uiNo(); $('chDesc').textContent = t; };
-        if (cashFix() < G.price) return no('You have not got ' + coins(G.price) + ' in your pocket.'); if (save.carry.includes(id)) return no('You are carrying some already. Use it or give it away first.'); if (save.carry.length >= CARRY_MAX) return no('Your pockets are full.');
+        if (cashFix() < G.price) return no('You haven\u2019t got ' + coins(G.price) + ' in your pocket.'); if (save.carry.includes(id)) return no('You are carrying some already. Use it or give it away first.'); if (save.carry.length >= CARRY_MAX) return no('Your pockets are full.');
         save.cash -= G.price; save.carry.push(id); const T = rpgDay(); (T.bought || (T.bought = {}))[id] = ((T.bought || {})[id] || 0) + 1; sfx.uiPick(); persist(); regard(NOVAK, 1, 'You did business with him', 'trade'); $('chDesc').textContent = 'Bought for ' + coins(G.price) + '. ' + ITEMS[id][1]; }, false, ITEMS[id][1]); }
     if (!any) row(In, 'Nothing left today. He will have more tomorrow.'); }
   for (const id of save.carry) { const G = GOODS[id]; row(Out, ITEMS[id][0] + (G && G.uses > 1 ? ' \u00B7 ' + ((save.uses || {})[id] ?? G.uses) + ' left' : ''), G && known(s.name) ? 'Give' : '', () => { giveItem(id, s); sfx.uiPick(); $('chDesc').textContent = s.name + ' takes it. It is his now.'; }, false, ITEMS[id][1]); }
@@ -87,14 +87,14 @@ function drawChest() {
       row.append(name, b); box.append(row); }
     if (!list.length) { const e = document.createElement('div'); e.textContent = 'Nothing here.'; e.className = 'none'; box.append(e); }
     /* Money is a thing like any other: it is in your pocket or in the footlocker, and you move it between them five dollars at a time or all at once. It takes up no room. */
-    const mine = to === save.chest, have = mine ? cashFix() : save.stash || 0; if (have > 0) { const row = document.createElement('div'), name = document.createElement('span'), what = mine ? 'The money in your pocket. Only this can be spent or staked at cards.' : 'Money put away in your footlocker, where it cannot be spent or lost at cards.'; name.textContent = 'Money \u00B7 ' + money(have); row.append(name); row.dataset.desc = what;
+    const mine = to === save.chest, have = mine ? cashFix() : save.stash || 0; if (have > 0) { const row = document.createElement('div'), name = document.createElement('span'), what = mine ? 'The money in your pocket. Only this can be spent or staked at cards.' : 'Money put away in your footlocker, where it can\u2019t be spent or lost at cards.'; name.textContent = 'Money \u00B7 ' + money(have); row.append(name); row.dataset.desc = what;
       row.onclick = () => { chestSel = null; $('chDesc').textContent = what; };
       for (const amt of have > 500 ? [500, have] : [have]) { const b = document.createElement('button'); b.textContent = verb + (amt === have ? ' all' : ' ' + money(amt)); b.onclick = e => { e.stopPropagation(); sfx.uiPick(); if (mine) { save.cash -= amt; save.stash = (save.stash || 0) + amt; } else { save.stash -= amt; save.cash = cashFix() + amt; } persist(); drawChest(); }; row.append(b); }
       box.append(row); }
   }
   navMark();
 }
-function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.remove('man', 'noshop'); $('chInCol').querySelector('h3').textContent = 'In the footlocker'; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you are carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? lookAt() + ' What you carry is changed at your footlocker.' : lookAt() + ' Take what you want to carry; stow what you do not.'; $('chest').classList.remove('hidden'); chKeys(); sfx.uiOpen(); hideTouch(); document.exitPointerLock?.(); drawChest(); navOpen(); }
+function openChest(kit = false) { if (mode !== 'play') return; chestKit = kit; $('chest').classList.remove('man', 'noshop'); $('chInCol').querySelector('h3').textContent = 'In the footlocker'; $('chest').classList.toggle('kit', kit); $('chTag').textContent = kit ? 'What you\u2019re carrying \u00B7 Lt. D. Mercer' : 'Your footlocker \u00B7 Lt. D. Mercer'; $('chClose').textContent = kit ? 'Close' : 'Close the lid'; mode = 'chest'; chestSel = null; $('chDesc').textContent = kit ? lookAt() + ' What you carry is changed at your footlocker.' : lookAt() + ' Take what you want to carry; stow what you don\u2019t.'; $('chest').classList.remove('hidden'); chKeys(); sfx.uiOpen(); hideTouch(); document.exitPointerLock?.(); drawChest(); navOpen(); }
 $('kitB').onclick = () => openChest(true);
 $('chClose').onclick = () => { sfx.uiClose(); $('chest').classList.add('hidden'); mode = 'play'; if (TOUCH) showTouch(); else { try { $('c').requestPointerLock()?.catch?.(() => {}); } catch (e) {} } };
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved

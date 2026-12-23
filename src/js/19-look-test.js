@@ -27,10 +27,10 @@ const LOOK_NOTICES = [
   { kind: 'morale', main: 'Morale', why: 'You ate with the men', good: true },
   { kind: 'man', main: 'Sgt. Whitlock', why: 'You stopped to talk', good: true },
   { kind: 'man', main: '6 of your men', why: 'You ate at their table', good: true },
-  { kind: 'man', main: 'Sgt. Whitlock \u00B7 Warming to you', why: 'He is warming to you.', good: true, big: true, level: 1 },
+  { kind: 'man', main: 'Sgt. Whitlock \u00B7 Warming to you', why: 'He\u2019s warming to you.', good: true, big: true, level: 1 },
   { kind: 'morale', main: 'Platoon morale \u00B7 Good', why: 'The platoon is in good heart.', good: true, big: true, level: 2 },
-  { kind: 'man', main: 'Pvt. Oyler \u00B7 Would follow you anywhere', why: 'He would follow you anywhere.', good: true, big: true, level: 3 },
-  { kind: 'morale', main: 'Morale', why: 'You were not at chow', good: false },
+  { kind: 'man', main: 'Pvt. Oyler \u00B7 Would follow you anywhere', why: 'He\u2019d follow you anywhere.', good: true, big: true, level: 3 },
+  { kind: 'morale', main: 'Morale', why: 'You weren\u2019t at chow', good: false },
   { kind: 'morale', main: 'Platoon morale \u00B7 Low', why: 'The platoon is low.', good: false, big: true, level: 0 },
 ];
 function lookNotice() { LT.note = ((LT.note ?? -1) + 1) % LOOK_NOTICES.length; menQ.length = 0; menT = 0; menGap = 0; menCard({ ...LOOK_NOTICES[LT.note] }); }

@@ -341,7 +341,8 @@ function updateMen(dt) {
   let nf = 0;
   for (const m of men) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
-    if (m.ctrl) m.ctrl(m, dt);
+    if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
+    else if (m.ctrl) m.ctrl(m, dt);
     /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
     if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
       if (m.sitK === 0) { if (fresh || jump > 1.5) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ else if (jump > 0.05 && jump < 0.7) { m.sfx = px - m.x; m.sfz = pz - m.z; } else m.sfx = m.sfz = null; }
@@ -377,24 +378,24 @@ function updateMen(dt) {
 }
 // talking to the men
 const TALK = {
-  'Capt. Rourke': ['You have somewhere to be, Lieutenant.', 'An officer does not wait to be told twice.', 'I expect more from you than from them. Remember that.', 'When I am satisfied, Mercer, you will be the first to know.'],
-  'Sgt. Hale': ['He is hard on you because the Germans will be harder, sir.', 'Fill your canteen before the climb, sir. Water point is right there.', 'Pace yourself and you will beat his clock.', 'Good men, your platoon. They will follow you if you give them a reason.'],
-  'Cpl. Baines': ['The stopwatch does not lie, sir.', 'Jump early on the wall. Everybody jumps late.', 'Slow on the log, fast everywhere else.'],
-  'S/Sgt. Tolliver': ['Front sight, sir. Keep your eye on the front sight.', 'Eight rounds. You will hear the clip sing when it is empty.', 'Squeeze. Let the shot surprise you.'],
-  'Sgt. Whitlock': ['Platoon is with you, sir. Set the pace and we will hold it.', 'I have had worse officers, sir. Not many better yet. We will see.'],
-  'Cpl. Dunne': ['The captain is in a mood, sir. He is always in a mood.', 'Heard we ship out before the leaves turn. Just a rumor.'],
-  'Pfc. Marchetti': ['My mother thinks I am a cook, sir. Do not tell her about the airplanes.'],
-  'Pvt. Hollis': ['Fifty dollars a month extra for jumping, sir. That is why I am here.'],
+  'Capt. Rourke': ['You\u2019ve got somewhere to be, Lieutenant.', 'An officer doesn\u2019t wait to be told twice.', 'I expect more from you than from them. Remember that.', 'When I\u2019m satisfied, Mercer, you\u2019ll be the first to know.'],
+  'Sgt. Hale': ['He\u2019s hard on you \u2019cause the Germans\u2019ll be harder, sir.', 'Fill your canteen before the climb, sir. Water point\u2019s right there.', 'Pace yourself and you\u2019ll beat his clock.', 'Good men, your platoon. They\u2019ll follow you if you give \u2019em a reason.'],
+  'Cpl. Baines': ['Stopwatch don\u2019t lie, sir.', 'Jump early on the wall. Everybody jumps late.', 'Slow on the log, fast everywhere else.'],
+  'S/Sgt. Tolliver': ['Front sight, sir. Keep your eye on the front sight.', 'Eight rounds. You\u2019ll hear the clip sing when she\u2019s empty.', 'Squeeze. Let the shot surprise you.'],
+  'Sgt. Whitlock': ['Platoon\u2019s with you, sir. Set the pace and we\u2019ll hold it.', 'I\u2019ve had worse officers, sir. Not many better yet. We\u2019ll see.'],
+  'Cpl. Dunne': ['Captain\u2019s in a mood, sir. He\u2019s always in a mood.', 'Heard we ship out before the leaves turn. Just a rumor.'],
+  'Pfc. Marchetti': ['My mother thinks I\u2019m a cook, sir. Don\u2019t tell her about the airplanes.'],
+  'Pvt. Hollis': ['Fifty bucks a month extra for jumpin\u2019, sir. That\u2019s why I\u2019m here.'],
   'Pvt. Brennan': ['Permission to never see this mountain again, sir?'],
-  'Pvt. Oyler': ['I grew up on a farm, sir. This is still worse than haying.'],
-  'Pvt. Lindqvist': ['First time I have been warm since Minnesota, sir.'],
-  'Pvt. Castellano': ['You think the food is better in England, Lieutenant?'],
-  'Pvt. Rudd': ['I counted the steps up the mountain once, sir. Lost count twice.'],
-  'Pfc. Novak': ['Keep your canteen full, sir. There is a water point by the gate.'],
-  'Pvt. Avery': ['They say the jump towers are next week. I am not scared, sir. Much.'],
-  'T/5 Pruitt': ['Blisters, sir? See me after. Everybody has blisters.'],
+  'Pvt. Oyler': ['Grew up on a farm, sir. This is still worse than hayin\u2019.'],
+  'Pvt. Lindqvist': ['First time I\u2019ve been warm since Minnesota, sir.'],
+  'Pvt. Castellano': ['You figure the chow\u2019s any better in England, Lieutenant?'],
+  'Pvt. Rudd': ['Counted the steps up that mountain once, sir. Lost count twice.'],
+  'Pfc. Novak': ['Keep your canteen full, sir. There\u2019s a water point by the gate.'],
+  'Pvt. Avery': ['They say the jump towers are next week. I ain\u2019t scared, sir. Much.'],
+  'T/5 Pruitt': ['Blisters, sir? See me after. Everybody\u2019s got blisters.'],
 };
-const STAGE_TALK = { run: ['Do not sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['The wire is lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, do not jerk. That is all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We will be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I do not trust it.'] };
+const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir. It gets everybody.', 'See you at the top, sir.'], course: ['Wire\u2019s lower than it looks, sir.', 'After you, Lieutenant.'], range: ['Squeeze, don\u2019t jerk. That\u2019s all Tolliver ever says.', 'Bet you a dollar I drop more than you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir. I don\u2019t trust it.'] };
 function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
   const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; const line = pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra);
   if (s.name === WHITLOCK && s.mate && inCamp()) return whitlockTalk(s, line, then);   // your platoon sergeant has more to tell you than one line
@@ -402,12 +403,12 @@ function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You st
 // Your platoon sergeant. Ask him and he tells you, in his own words, what your own page shows: how the platoon is holding up, who has not made up his mind about you,
 // and how you stand with the captain. Each question brings you back to the same three, until you say that will be all.
 const WHITLOCK = 'Sgt. Whitlock';
-const WL_MEN = { High: 'They are in high heart, sir. I have not seen a platoon like it.', Good: 'They are in good heart, sir.', Steady: 'Steady, sir. No more than that.', Low: 'They are low, sir. I will not dress it up.' };
-const WL_RK = { Trusted: 'He takes your word, sir. I have not seen him do that for many.', 'In good standing': 'You stand well with him, sir. He will let a small thing go for an officer he rates.', 'No opinion yet': 'He has not made up his mind about you, sir. That will not last.', 'Watching you': 'He is watching you, sir. Closely.', 'On notice': 'He has you on notice, sir. He will not let one thing go.' };
+const WL_MEN = { High: 'They\u2019re riding high, sir. I haven\u2019t seen a platoon like it.', Good: 'They\u2019re in good shape, sir.', Steady: 'Steady, sir. No more than that.', Low: 'They\u2019re low, sir. I won\u2019t dress it up.' };
+const WL_RK = { Trusted: 'He takes your word, sir. I haven\u2019t seen him do that for many.', 'In good standing': 'You\u2019re in good with him, sir. He\u2019ll let a small thing go for an officer he rates.', 'No opinion yet': 'He hasn\u2019t made up his mind about you, sir. That won\u2019t last.', 'Watching you': 'He\u2019s watching you, sir. Close.', 'On notice': 'He\u2019s got you on notice, sir. He won\u2019t let one thing go.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
-  if (!ks.length) L.push('They do not know you yet, sir. Walk the huts of an evening. Let them see you.');
-  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`If you want a name, sir: ${lo}. ${trustBand(lo)[2]}`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} is the other way. ${trustBand(hi)[2]}`); if (L.length === 1) L.push('No one man I would pick out, sir.'); }
+  if (!ks.length) L.push('They don\u2019t know you yet, sir. Walk the huts of an evening. Let \u2019em see you.');
+  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`If you want a name, sir: ${lo}. ${trustBand(lo)[2]}`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} is the other way. ${trustBand(hi)[2]}`); if (L.length === 1) L.push('No one man I\u2019d pick out, sir.'); }
   return L;
 }
 function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the huts at 1430 today, sir. Footlockers too.' : 'He inspects the huts every other day at 1430, sir. Footlockers too.']; }
@@ -416,6 +417,6 @@ function whitlockTalk(s, line, then) {
   convo(WHITLOCK, [line], { man: s, replies: [
     { label: 'How are the men, Sergeant?', act: () => convo(WHITLOCK, whitlockMen(), { man: s, then: again }) },
     { label: 'How do I stand with the captain?', act: () => convo(WHITLOCK, whitlockCaptain(), { man: s, then: again }) },
-    { label: 'That will be all.', act: then }] });
+    { label: 'That\u2019ll be all, Sergeant.', act: then }] });
 }
 

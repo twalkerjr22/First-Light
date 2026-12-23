@@ -63,10 +63,10 @@ function update(dt) {
     p.sprinting = sprint;
     let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? (perk('aimwalk') ? 3.6 : 2.4) : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
     if (moving && p.grounded) { const dh = heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z), easy = dh > 0 && perk('hills'); speed *= clamp(1 - dh * (easy ? 0.375 : 0.75), easy ? 0.79 : 0.58, 1.12); }
-    if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * (perk('legs') ? 0.85 : 1) * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You are in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you will go down.`, 4); } } p.sinceSprint = 0; }
+    if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * (perk('legs') ? 0.85 : 1) * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You\u2019re in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you\u2019ll go down.`, 4); } } p.sinceSprint = 0; }
     else { p.sinceSprint += dt; if (p.sinceSprint > (perk('wind') ? 0.35 : 0.7)) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? (perk('still') ? 36.4 : 26) : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
     // running on empty: the red builds, and if it fills you go down
-    if (redlining && !downed) { p.red = Math.min(1, p.red + dt / (perk('push') ? 9 : 4.5)); if (p.red >= 1) { p.down = p.downT = perk('up') ? 2.1 : 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He is out. Hold up, platoon!']), 4); } }
+    if (redlining && !downed) { p.red = Math.min(1, p.red + dt / (perk('push') ? 9 : 4.5)); if (p.red >= 1) { p.down = p.downT = perk('up') ? 2.1 : 4.2; p.red = 0.35; game.collapses++; game.legClean = false; p.crouch = false; say('Sgt. Whitlock', pick(['Lieutenant is down! Give him air!', 'Man down! Easy, sir. Breathe.', 'He\u2019s out. Hold up, platoon!']), 4); } }
     else p.red = Math.max(0, p.red - dt / (moving ? 7 : 3.5));
     if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'On your feet, sir. Jog it from here.', 3.5); } }
     if (p.red > 0.04 && (hbT -= dt) <= 0) { hbT = lerp(0.78, 0.34, p.red); tone(62, 0.1, 0.18 + 0.4 * p.red); tone(52, 0.13, 0.12 + 0.3 * p.red, 'sine', 0.13); if (p.red > 0.3) burst(520, 0.7, 0.28, 0.1 * p.red, 'bandpass', 0.2); }
@@ -106,11 +106,11 @@ function update(dt) {
     else if (st === 'course') {
       if (game.cp === 0 && !game.courseOpen && game.brief === 0 && capt.idle() && near(cap, 10)) {   // the captain briefs the platoon, then runs the course himself to show how it is done
         game.brief = 1; beacon.visible = false; setObjective('Obstacle Course', 'Listen to the captain');
-        const T = seq([['Capt. Rourke', line('brief'), 6], ['Capt. Rourke', 'Watch closely. I will show you this once.', 3.5]]), id = game.seq;
+        const T = seq([['Capt. Rourke', line('brief'), 6], ['Capt. Rourke', 'Watch close. I\u2019ll show you this once.', 3.5]]), id = game.seq;
         after(T, () => { if (game.seq === id && game.stage === 'course') { game.brief = 2; capt.go([[50.6, CZ], [148, CZ], [148.6, CZ + 5.4]], 6.4); setObjective('Obstacle Course', 'Watch the captain run the course'); } });
       }
       if (game.brief === 2 && game.cp === 0) {
-        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That is the standard, Dog Company. Meet it.']];
+        const NARR = [[57, `Hurdles. Over them, never around. ${TOUCH ? 'Jump button.' : 'Space to jump.'}`], [86, `The wire. Get low and stay low${TOUCH ? ' with the Crouch button' : ' with C'}.`], [107, 'The wall. Hit it running and jump early.'], [118, 'The log. Slow is smooth. Fall in the mud and you start it again.'], [146.5, 'That\u2019s the standard, Dog Company. Meet it.']];
         if (game.demoStep < NARR.length && cap.x > NARR[game.demoStep][0]) { say('Capt. Rourke', NARR[game.demoStep][1], 4.5); game.demoStep++; if (game.demoStep === 2) { game.courseOpen = true; setObjective('Obstacle Course', 'Your turn. Start at the gate when ready.'); placeBeacon(courseCPs[0]); } }
       }
       if ((game.cp > 0 || game.courseOpen) && near(courseCPs[game.cp], 3.2)) advance();

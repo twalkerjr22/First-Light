@@ -17,7 +17,8 @@ for (const [tag, ctx] of [['desk', { viewport:{width:1280,height:720} }], ['phon
   await run("g.convoPick(0); g.update(1/30); 0"); await wait(300); await run("g.convoPress(); 0"); await wait(300); console.log(tag, 'he answers', await box()); await pic('3_answer');
   for (let k = 0; k < 8; k++) { await wait(260); if ((await box()).includes('Anything else')) break; await run("g.convoPress(); 0"); }
   await wait(1600); console.log(tag, 'back to the questions', await box());
-  await run("g.convoMove(1); g.convoMove(1); 0"); await wait(260); await run("g.convoPress(); g.update(1/30); 0"); console.log(tag, 'after That will be all', await box(), await run("g.mode ? g.mode() : ''"));
+  await run("g.convoMove(1); g.convoMove(1); 0"); await wait(260); await run("g.convoPress(); g.update(1/30); 0"); console.log(tag, 'after the last reply', await box());
+  console.log(tag, 'he salutes', await run("const m = g.mates.find(x => x.name === 'Sgt. Whitlock'); const a = !!m.sal; for (let i = 0; i < 27; i++) g.update(1/30); g.render(); [a, !!m.sal, m.mode, m.speed.toFixed(2), Math.hypot(m.x - p.x, m.z - p.z).toFixed(2)]")); await pic('4_salute');
   await q.close();
 }
 await b.close();
