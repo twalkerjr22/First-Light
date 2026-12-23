@@ -128,7 +128,8 @@ function inspUse(s) {
   if (s.k === 0 && !INSP.ready) { INSP.ready = true; say('Sgt. Whitlock', 'I will send word to the captain, sir.', 3.5); return true; }
   return false;
 }
-function inspFace(s, dt) { if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
+function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   /* in a planned scene he faces where the scene has him face */
+  if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
 function inspVerdict() {
   const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(), slack = (save.rk || 0) > 0 ? 2 : (save.rk || 0) < 0 ? 0 : 1; INSP.face = null; INSP.phase = 'done';   // slack: how many faults he lets go. One as a rule; two if he thinks well of you; none if he does not
   if (n === 0) { T.insp = 'pass'; say('Capt. Rourke', 'Not a thing out of place. That is how a hut is kept, Lieutenant.', 6); earn(15, 'Hut inspection', 'Nothing out of place', 'insp'); morale(6, 'The hut passed inspection', 'insp'); spirit(5, 'Your hut passed inspection', 'insp'); }
