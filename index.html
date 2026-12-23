@@ -160,6 +160,7 @@ button.sm{font-size:13px;padding:8px 12px 6px}
 #mKeys{right:16px;width:min(380px,50vw);font-size:10.5px;padding:9px 12px}#mKeyList{gap:0 12px}
 #hint{left:calc(50% - 16px);bottom:8px;max-width:258px;font-size:11px;padding:5px 9px 4px 8px}#hint b{font-size:10px;padding:0 4px}}
 @media (orientation:portrait){#mBoard{width:100%;border-right:0}#mOrders,#mKeys{display:none}#hint{max-width:86vw;bottom:344px}}
+#lookspeed{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;background:rgba(14,15,11,.92);border:1px solid rgba(214,196,140,.4);color:#efe9d3;font:14px/1.55 'Courier Prime','Courier New',monospace;padding:14px 18px;min-width:250px;max-width:92vw;cursor:pointer;user-select:text;-webkit-user-select:text}#lookspeed .h{color:var(--amber);font-weight:700;margin-bottom:4px}#lookspeed .up{color:#b8e08a}#lookspeed .d{color:#bdb69d;font-size:12px}
 #lookbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;white-space:nowrap;width:max-content;max-width:97vw}#lookbar.hidden{display:none}#lookfps{align-self:center;font:11px 'Courier Prime',monospace;color:var(--ink);background:rgba(14,15,11,.55);padding:5px 8px;border-radius:2px;letter-spacing:.02em}#lookbar button{margin:0;font-size:10px;padding:7px 9px;letter-spacing:.1em;background:rgba(14,15,11,.6)}
 @media (orientation:portrait){#lookbar{top:178px}}
 @media (orientation:landscape) and (max-height:560px){#lookbar{top:6px;gap:3px}#lookbar button{font-size:9px;padding:5px 5px;letter-spacing:.06em}}   /* on a phone held sideways the buttons sit between the objective and the Menu button, touching neither */
@@ -439,6 +440,10 @@ function followShadow(p, L0) {   // the shadow box follows you in whole texels o
   sunLight.position.copy(sunLight.target.position).addScaledVector(L, 260); sunLight.target.updateMatrixWorld();
   if (!FARSH.set || FARSH.dir.dot(L) < 0.99966) { FARSH.dir.copy(L); FARSH.set = true; FARSH.dirty = true; }   // the far shadows are redrawn when the sun has moved a degree and a half
 }
+// ---------- the speed test's switches ----------
+// Troy, 23 Dec: "from a game like this I would expect it to run 60fps with no problem on a computer or phone". What slows a machine cannot be told from here, only on it.
+// So the look test has a Speed button (lookSpeed) that turns one thing off at a time and counts the frames. These are its switches; in play they are all off.
+const SPEEDOFF = { post: false, men: false, trees: false, small: false }; let RENDERS = 0;
 // ---------- shadows far from you ----------
 // Troy, 23 Dec: walking toward the pines their crowns "got darker around the leaves area" and lighter again as he walked away, and it "looks glitchy": "the shadows
 // should be solid and not moving based on the player's position, it should just be based on the sun". The cause: the sun's shadows are drawn in a box that follows
@@ -1099,6 +1104,7 @@ const SUNX = SUN.x / Math.hypot(SUN.x, SUN.z), SUNZ = SUN.z / Math.hypot(SUN.x, 
 function updateForest(cam) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const cx = cam.position.x, cz = cam.position.z; stats.drawn = 0;
+  if (SPEEDOFF.trees) { for (const kind of forest) for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; return; }   // the speed test, with the woods taken away
   for (const kind of forest) {
     const cnt = { near: 0, mid: 0, far: 0 }, L = kind.lod, bush = kind.K.bush, midR = bush ? RANGE.bushMid : RANGE.mid, nearR = bush ? RANGE.near * 0.8 : RANGE.near, farR = bush ? (RANGE.bushFar || 0) : RANGE.far, maxR = Math.max(farR, midR);
     for (const t of kind.trees) {
@@ -5603,6 +5609,25 @@ function lookTalk() {   // a conversation without having to find anyone: your pl
   if (Math.hypot(m.x - p.x, m.z - p.z) > 3 || !m.o.visible || m.asleep) { m.x = p.x - Math.sin(p.yaw) * 1.9; m.z = p.z - Math.cos(p.yaw) * 1.9; m.asleep = false; m.o.visible = true; m.speed = 0; m.mode = 'stand'; m.o.position.set(m.x, Math.max(heightAt(m.x, m.z), floorAt(m.x, m.z)), m.z); }
   p.pitch = -0.02; whitlockTalk(m, 'Evenin\u2019, sir. You wanted to see me?');
 }
+// The speed test: stand anywhere, press Speed, keep still for half a minute. It counts frames as the game is, then with one thing taken away at a time, and shows the list.
+// Whatever gives the most frames back is what that machine is short of. Nothing it changes is kept.
+const SPD = { on: false };
+function lookSpeed() {
+  if (SPD.on || mode !== 'play') return; SPD.on = true; const pr0 = renderer.getPixelRatio(), au0 = renderer.shadowMap.autoUpdate, out = [], forestSet = new Set(); for (const k of forest) for (const l in k.lod) k.lod[l].forEach(o => forestSet.add(o));
+  const small = []; scene.traverse(o => { if (o.isInstancedMesh && !forestSet.has(o) && o.visible && (o.layers.mask & 1)) { const ge = o.geometry, n = (ge.index ? ge.index.count : ge.attributes.position.count) / 3; if (n <= 40 && o.count > 300) small.push(o); } });
+  const sharp = v => { renderer.setPixelRatio(v); if (composer) { composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); } };
+  const tests = [['As it is', () => {}, () => {}], ['Half as sharp', () => sharp(pr0 / 2), () => sharp(pr0)], ['No glow or edge smoothing', () => { SPEEDOFF.post = true; }, () => { SPEEDOFF.post = false; }],
+    ['Shadows not redrawn', () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = au0; }], ['No trees', () => { SPEEDOFF.trees = true; }, () => { SPEEDOFF.trees = false; }],
+    ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }]];
+  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 25 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
+  const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), card = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').slice(0, 70) : 'unknown';
+  let i = 0; const next = () => { if (i >= tests.length) return done(); const [name, on, off] = tests[i]; on(); setTimeout(() => { const f0 = RENDERS, t0 = performance.now(); setTimeout(() => { const fps = (RENDERS - f0) / ((performance.now() - t0) / 1000); off(); out.push([name, fps]); box.textContent = 'Speed test: ' + (i + 1) + ' of ' + tests.length + '\u2026'; i++; next(); }, 2600); }, 800); };
+  const done = () => { SPD.on = false; const base = out[0][1]; box.textContent = '';
+    const add = (t, cls) => { const d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls; box.append(d); };
+    add('Speed test \u00B7 frames a second', 'h'); out.forEach(([n, f], k) => add(n + ': ' + f.toFixed(0) + (k && f - base > base * 0.08 ? '  (+' + (f - base).toFixed(0) + ')' : ''), k && f - base > base * 0.08 ? 'up' : ''));
+    add(`Screen ${Math.round(innerWidth * pr0)} \u00D7 ${Math.round(innerHeight * pr0)} \u00B7 sharpness ${pr0.toFixed(2)} \u00B7 ${LOW ? 'phone' : 'high'} quality`, 'd'); add(card, 'd'); add('Tap to close', 'd'); SPD.last = out; };
+  next();
+}
 function lookInspect() {   // the hut inspection without waiting for an inspection day: first press takes you to your hut at 1300 with the faults dealt; a second press brings the captain now
   if (INSP.phase === 'prep') { INSP.ready = true; toast('The captain is on his way'); return; } if (INSP.phase === 'walk' || INSP.run) return;
   if (rpgDay().insp === 'fail' && !rpgDay().inspRun) { DAY.t = 1080.5; daySnap(); const p = player; p.x = 0; p.z = -22; p.vx = p.vz = 0; p.yaw = 0; p.pitch = -0.04; inspTick(0); toast('1800: the platoon is forming at the trail gate. Walk up to them to start the run.'); return; }   // after a failed inspection the next press takes you to the punishment
@@ -5612,7 +5637,7 @@ function lookInspect() {   // the hut inspection without waiting for an inspecti
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', sceneAddress]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', sceneAddress]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); if (e.code === 'Digit8') lookInspect(); });
@@ -5865,7 +5890,8 @@ function render() {
     if (h && mode === 'play' && Math.hypot(h.x - p.x, h.z - p.z) < 9 && Math.abs(floorAt(p.x, p.z) - floorAt(h.x, h.z)) < 0.5) { tmpV.set(h.x, floorAt(h.x, h.z) + 1.05, h.z).project(camera); if (tmpV.z < 1 && Math.abs(tmpV.x) < 0.96 && Math.abs(tmpV.y) < 0.92) { on = true; t.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + 'px'; t.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + 'px'; } }
     t.classList.toggle('hidden', !on); }
   hlTick();
-  if (composer) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
+  RENDERS++; if (SPEEDOFF.men) for (const m of men) m.o.visible = false;
+  if (composer && !SPEEDOFF.post) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
 }
 
 // the dawn sky is a high-dynamic-range photograph, stored as two ordinary images: colour and brightness exponent
@@ -5910,7 +5936,7 @@ async function boot() {
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));
   if (TEST) renderer.info.autoReset = false;
-  window.__g = { FARSH, saluteNow, TK, convo, convoPress, convoPick, convoMove, convoTick, whitlockTalk, lookTalk: typeof lookTalk === 'function' ? lookTalk : null, STEP, stepBuf, stepRec, groundKind, snd: () => ({ ac, master }), sfxAll: sfx, SC, sceneAddress, sceneOpening, sceneSkip, sceneTick, choice, choicePick, standing, rkBand, rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
+  window.__g = { SPEEDOFF, SPD: typeof SPD === 'object' ? SPD : null, lookSpeed: typeof lookSpeed === 'function' ? lookSpeed : null, FARSH, saluteNow, TK, convo, convoPress, convoPick, convoMove, convoTick, whitlockTalk, lookTalk: typeof lookTalk === 'function' ? lookTalk : null, STEP, stepBuf, stepRec, groundKind, snd: () => ({ ac, master }), sfxAll: sfx, SC, sceneAddress, sceneOpening, sceneSkip, sceneTick, choice, choicePick, standing, rkBand, rpgDay, penCPs, trailCurve, LOCKERS, INSP, inspTick, inspStart, inspFix, huts, FAULT, ORD, order, orderAck, orderTick, sayFor, sayLine, tip, tipOff, youCard, NAV, navMove, navAct, toMenu, cardsBet, GOODS, novakStock, useItem, giveItem, openMan, manUse, novakOpen, regard, morale, trustOf, trustBand, moraleBand, talk, sunLight, cg, cardsDeal, cardsHit, cardsStand, cardsLeave, cardsSit, CARD_SPOTS, cardSeatOf, WASH, spirit, earn, openSheet, closeSheet, sheetStep, sheetMove, sheetAct, sfx, skill, skillBuy, perk, perkPick, picksLeft, picksOpen, shotMul, sheetBack, SH, SKILL_LIST, aimMul, reloadMul, spiritBand, cardsOn, payTick, CZ, RZ, RXO, HQ, BARRACKS, TENTS, JUMP, WAY, wayAdj, stats, boxes, joy, setSprint, sprintIs: () => sprintOn, setDoor, doors, meal, beacon, keys, units, GUARD, RT, DAY, CALLS, daySnap, dayHud, sleepers, beds, MESS, men, mates, cadre, capt, targets, solids, movers, fire, reload, drink, equip, begin, beginRoam, enterStage, advance, startRange, finishMission, saveStage, refreshMenu, courseCPs, penCPs, topAt, doors, usables, home, findFocus, useFocus, getFocus: () => focus, getMode: () => mode, toggleBig, updateSleep, segLen: SEGLEN, game, runCPs, getSave: () => save, squad: () => squadState, track: () => [trackS, trackV], floors, floorAt, skin: () => trooperSkin.image.toDataURL('image/jpeg', 0.9), boxes, THREE, scene, camera, renderer, player, update, render, stats, forest, heightAt, TR, startS, SUN, LOW, start, keys, info: () => renderer.info.render };
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
