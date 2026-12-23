@@ -48,6 +48,57 @@ function followShadow(p, L0) {   // the shadow box follows you in whole texels o
   const tex = SH_HALF * 2 / SH_MAP, a = Math.round(p.dot(shR) / tex) * tex, b = Math.round(p.dot(shU) / tex) * tex, c = p.dot(L);
   sunLight.target.position.copy(shR).multiplyScalar(a).addScaledVector(shU, b).addScaledVector(L, c);
   sunLight.position.copy(sunLight.target.position).addScaledVector(L, 260); sunLight.target.updateMatrixWorld();
+  if (!FARSH.set || FARSH.dir.dot(L) < 0.99966) { FARSH.dir.copy(L); FARSH.set = true; FARSH.dirty = true; }   // the far shadows are redrawn when the sun has moved a degree and a half
+}
+// ---------- shadows far from you ----------
+// Troy, 23 Dec: walking toward the pines their crowns "got darker around the leaves area" and lighter again as he walked away, and it "looks glitchy": "the shadows
+// should be solid and not moving based on the player's position, it should just be based on the sun". The cause: the sun's shadows are drawn in a box that follows
+// you (SH_HALF metres each way), sharp enough for a man's fingers, and beyond it there were none at all, so a tree gained its shade as the box reached it.
+// Now there is a second, still picture of the shadows of everything that does not move (trees, buildings), seen from the sun and covering the whole map. It is
+// redrawn only when the sun has moved a degree, so it costs nothing in an ordinary frame. Past the edge of the near box every lit surface reads its shade from this
+// picture instead, and the two are blended across the last stretch of the box. So a tree is in shade or it is not by where the sun is, wherever you stand.
+const FARSH = { size: LOW ? 2048 : 4096, half: 520, depth: 1500, on: { v: 0 }, mat: new THREE.Matrix4(), bias: new THREE.Vector2(), dir: new THREE.Vector3(), set: false, dirty: true, rt: null, cam: null, caster: null, marked: 0 };
+FARSH.cam = new THREE.OrthographicCamera(-FARSH.half, FARSH.half, FARSH.half, -FARSH.half, 1, FARSH.depth); FARSH.cam.layers.set(2);
+FARSH.caster = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });   // only how far each thing is from the sun is kept
+{ const C = THREE.ShaderChunk, call = 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )';
+  if (C.lights_fragment_begin.includes(call) && C.shadowmap_vertex.includes('vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;')) {
+    C.lights_fragment_begin = C.lights_fragment_begin.replace(call, 'farShadowMix( ' + call + ', vDirectionalShadowCoord[ i ] )');
+    C.shadowmap_pars_vertex += '\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n uniform mat4 uFarMat; varying vec3 vFarCoord;\n#endif\n';
+    C.shadowmap_vertex += '\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n vFarCoord = ( uFarMat * ( worldPosition + vec4( shadowWorldNormal * 0.32, 0.0 ) ) ).xyz;\n#endif\n';
+    C.shadowmap_pars_fragment += `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  uniform sampler2D uFarMap; uniform float uFarOn; uniform vec2 uFarBias; varying vec3 vFarCoord;
+  float farShadowMix( float near, vec4 sc ) {
+    if ( uFarOn < 0.5 ) return near;
+    vec3 c = sc.xyz / sc.w; float w = c.z > 1.0 ? 1.0 : smoothstep( 0.38, 0.49, max( abs( c.x - 0.5 ), abs( c.y - 0.5 ) ) );   // 0 well inside the near box, 1 at its edge and beyond
+    if ( w <= 0.0 || vFarCoord.x < 0.0 || vFarCoord.x > 1.0 || vFarCoord.y < 0.0 || vFarCoord.y > 1.0 || vFarCoord.z > 1.0 ) return near;
+    float d = vFarCoord.z - uFarBias.x, t = uFarBias.y;
+    float lit = 0.2 * ( step( d, texture2D( uFarMap, vFarCoord.xy ).r ) + step( d, texture2D( uFarMap, vFarCoord.xy + vec2( t, t * 0.4 ) ).r ) + step( d, texture2D( uFarMap, vFarCoord.xy + vec2( -t * 0.4, t ) ).r )
+      + step( d, texture2D( uFarMap, vFarCoord.xy + vec2( -t, -t * 0.4 ) ).r ) + step( d, texture2D( uFarMap, vFarCoord.xy + vec2( t * 0.4, -t ) ).r ) );
+    return mix( near, lit, w );
+  }
+#endif
+`;
+    for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon']) Object.assign(THREE.ShaderLib[k].uniforms, { uFarMap: { value: null }, uFarMat: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFarBias: { value: new THREE.Vector2() } });
+    // every material reads the same picture: its values are handed over as the material comes up to be drawn
+    THREE.Material.prototype.onBeforeRender = function (r, sc) { const u = r.properties.get(this).uniforms; if (u && u.uFarOn) { u.uFarMap.value = FARSH.rt ? FARSH.rt.depthTexture : null; u.uFarMat.value = FARSH.mat; u.uFarBias.value = FARSH.bias; u.uFarOn.value = sc === scene ? FARSH.on.v : 0; } };
+    FARSH.ok = true;
+  } else console.warn('far shadows: the shadow code of this three.js is not the one expected; far shadows are off');
+}
+function farShadowMark() {   // everything that casts a shadow and stays where it is: buildings, fences, posts. The men, what they carry and the trees drawn near you are left out (the trees have their own still set, see the forest)
+  const skip = new Set(men.map(m => m.o)); skip.add(camera); let n = 0;
+  const walk = o => { if (skip.has(o) || o.userData.noFar) return; if (o.isMesh && o.castShadow && !o.isSkinnedMesh && o.visible) { o.layers.enable(2); n++; } for (const c of o.children) walk(c); };
+  walk(scene); FARSH.marked = n;
+}
+function farShadowDraw() {   // called before a frame is drawn; does its work only when the sun has moved on
+  if (!FARSH.ok || !FARSH.dirty || !shSet) return; FARSH.dirty = false;
+  if (!FARSH.rt) { const S = FARSH.size, dt = new THREE.DepthTexture(S, S, THREE.UnsignedIntType); dt.minFilter = dt.magFilter = THREE.NearestFilter; FARSH.rt = new THREE.WebGLRenderTarget(S, S, { depthTexture: dt, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); }
+  farShadowMark(); const cam = FARSH.cam, L = FARSH.dir; cam.position.set(0, 40, 0).addScaledVector(L, FARSH.depth * 0.5); cam.up.set(0, 1, 0); cam.lookAt(0, 40, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  FARSH.mat.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse); FARSH.bias.set(0.4 / FARSH.depth, 0.9 / FARSH.size);
+  const rt0 = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate, om = scene.overrideMaterial, bg = scene.background, on = FARSH.on.v;
+  renderer.shadowMap.autoUpdate = false; scene.overrideMaterial = FARSH.caster; scene.background = null; FARSH.on.v = 0;
+  renderer.setRenderTarget(FARSH.rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(rt0);
+  renderer.shadowMap.autoUpdate = au; scene.overrideMaterial = om; scene.background = bg; FARSH.on.v = 1; FARSH.draws = (FARSH.draws || 0) + 1;
 }
 // the sun's disc and its glare
 function glowTex(stops) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [o, col] of stops) r.addColorStop(o, col); g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }

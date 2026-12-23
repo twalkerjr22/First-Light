@@ -211,6 +211,8 @@ function growSculpt(name) {
     if (name.startsWith('pine')) {   // one shape at every distance, so nothing changes as you walk toward it
       if (li) { out[lod] = { ...out.near, bg: paintTrunk(pineTrunk(K.h, li === 1 ? 6 : 4, li === 1 ? 5 : 3), K.h) }; out[lod].tris = triCount(out[lod].bg) + triCount(out[lod].lg); return; }
       sd = K.seed; bg = paintTrunk(pineTrunk(K.h, 7, 8), K.h); lg = pineFoliage(K.h, 11, 11, rng);
+    } else if (li === 1) {   // a leafy tree or a bush keeps its close-up shape out to the middle distance (Troy, 23 Dec: walking up to the mountain gate "the tree texture changed or popped in"). It changes only where it is a few dozen pixels tall
+      out[lod] = { ...out.near }; return;
     } else if (K.bush) {
       sd = K.seed; const bl = []; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + rng(), d = i ? 0.45 + rng() * 0.3 : 0; bl.push({ p: new THREE.Vector3(Math.cos(a) * d, 0.5 + rng() * 0.3, Math.sin(a) * d), r: 0.6 + rng() * 0.3, sh: 0.84 + rng() * 0.2 }); }
       lg = leafCards(bl, [16, 9, 5][li], [0.62, 0.8, 1.0][li], [0.66, 0.74, 0.84][li], K.seed * 7 + 3); bg = new THREE.CylinderGeometry(0.03, 0.05, 0.5, 3); bg.translate(0, 0.2, 0); paintTrunk(bg, 4);
@@ -230,7 +232,12 @@ function plant(name, G) {
     const g = G[lod]; if (!g) continue;
     const b = new THREE.InstancedMesh(g.bg, g.bark, n), l = new THREE.InstancedMesh(g.lg, g.leaf, n);
     b.castShadow = l.castShadow = SCULPT || lod !== 'far'; b.receiveShadow = true; l.receiveShadow = !(SCULPT && !name.startsWith('pine'));   /* leaf cards take no shadow from one another, or the crown goes blotchy: it is shaded as one round mass */ if (g.depth) l.customDepthMaterial = g.depth; if (SCULPT) l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); b.frustumCulled = l.frustumCulled = false; b.count = l.count = 0;
-    scene.add(b, l); kind.lod[lod] = [b, l];
+    b.userData.noFar = l.userData.noFar = true; scene.add(b, l); kind.lod[lod] = [b, l];
+  }
+  if (!K.bush && FARSH.ok) {   // the same trees once more, all of them and standing still, seen only by the picture of far shadows (see "shadows far from you")
+    const g = G.far || G.mid || G.near, fb = new THREE.InstancedMesh(g.bg, FARSH.caster, n), fl = new THREE.InstancedMesh(g.lg, FARSH.caster, n);
+    kind.trees.forEach((t, i) => { fb.setMatrixAt(i, t.m); fl.setMatrixAt(i, t.m); });
+    for (const o of [fb, fl]) { o.layers.set(2); o.frustumCulled = false; o.userData.noFar = true; o.matrixAutoUpdate = false; scene.add(o); }
   }
   forest.push(kind); stats.trees += n;
 }

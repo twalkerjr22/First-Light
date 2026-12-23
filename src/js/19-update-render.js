@@ -147,7 +147,7 @@ function render() {
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
   if (mode === 'scene') sceneCam();
   camera.updateMatrixWorld(); camP.copy(camera.position);
-  followShadow(camP, LIGHT);
+  followShadow(camP, LIGHT); farShadowDraw();
   updateGrass(camP.x, camP.z);
   updateForest(camera);
   sunVU.value.copy(LIGHT).transformDirection(camera.matrixWorldInverse);
