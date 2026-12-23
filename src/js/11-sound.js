@@ -1,4 +1,4 @@
-// ---------- sound: everything is made on the spot, nothing is downloaded ----------
+// ---------- sound: made on the spot, except the boots, which are recordings when the build has them (see "recorded boots" below) ----------
 let ac = null, noiseBuf = null, master = null, eng = null, engGain = null;
 function audioInit() {
   if (ac) { ac.resume?.(); return; }
@@ -8,6 +8,7 @@ function audioInit() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     ambInit();   // the low wind in the trees, and the rest of the sound of the place
+    stepsInit();   // the recorded boots, when the build packed them in
   } catch (e) { ac = null; }
 }
 function burst(freq, q, dur, vol, type = 'bandpass', delay = 0, dest = null) {
@@ -27,10 +28,11 @@ const sfx = {
   ping() { tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
   step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
+    if (stepRec(clayAt(player.x, player.z) > 0.45 ? 'earth' : 'grass', run)) return;   // a recording when there is one; what follows is the old code-made step
     const j = 0.93 + Math.random() * 0.14;
     if (clayAt(player.x, player.z) > 0.45) { burst((run ? 260 : 190) * j, 0.8, 0.09, run ? 0.34 : 0.2, 'lowpass'); burst(2700 * j, 1.3, 0.05, AMB.grit * (run ? 1.5 : 1), 'bandpass', 0.012); }
     else { burst((run ? 215 : 160) * j, 0.7, 0.1, run ? 0.25 : 0.15, 'lowpass'); burst(4600 * j, 0.8, 0.12, AMB.swish * (run ? 1.5 : 1), 'bandpass', 0.02); } },
-  board() { burst(420, 1.2, 0.07, 0.3, 'bandpass'); tone(95, 0.08, 0.2, 'sine'); },
+  board(run) { if (stepRec('wood', run)) return; burst(420, 1.2, 0.07, 0.3, 'bandpass'); tone(95, 0.08, 0.2, 'sine'); },
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
@@ -42,6 +44,46 @@ const sfx = {
   gulp() { for (let i = 0; i < 3; i++) tone(210 - i * 18, 0.13, 0.13, 'sine', i * 0.34, 430); },
   door() { burst(300, 1.5, 0.16, 0.25, 'bandpass'); tone(150, 0.12, 0.1, 'triangle', 0.02, 90); },
 };
+// ---------- recorded boots ----------
+// Troy, 23 Dec: the code-made sounds are "like they were made for a 8-bit game", the steps most of all. So the steps are recordings: a few different takes for
+// each surface, packed into the page by the build (assets/steps.json, which tools/steps.py makes from a folder of sound files). The game picks the surface under
+// each boot (boards in a hut or the mess hall, packed earth, grass), never plays the same take twice running, and shifts each one a little in pitch. A running
+// step is louder and a touch slower, which makes it heavier. Men near you are heard too, quieter with distance and from the side they are on.
+// When the file is not there, the old code-made steps play instead, so the game is whole either way.
+// NOBODY HAS HEARD THESE LEVELS YET: they are all in this one table so they can be set by ear.
+const STEPDATA = /*{{STEPS}}*/null;   // { grass: [a short sound file as base64, ...], earth: [...], wood: [...] }
+const STEP = {
+  grass: 0.55, earth: 0.55, wood: 0.6,   // how loud your own step is on each surface
+  run: 1.4,        // a running step is this much louder ...
+  runRate: 0.92,   // ... and played this much slower
+  vary: 0.07,      // each step is shifted in pitch by up to this much either way
+  men: 0.5,        // another man's boots right beside you, against your own
+  hear: 11,        // metres: beyond this another man's boots are not heard
+  gap: 0.07,       // seconds: at most one other man's step this often, so a platoon on the march is a tramp and not a roar
+};
+const stepBuf = {}, stepLast = {}; let menStepT = 0;
+function stepsInit() {
+  if (!STEPDATA || !ac) return;
+  for (const kind in STEPDATA) { stepBuf[kind] = []; for (const b64 of STEPDATA[kind]) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    ac.decodeAudioData(u.buffer, b => stepBuf[kind].push(b), () => {}); } catch (e) {} } }
+}
+function stepRec(kind, run, vol = 1, pan = 0) {   // true when a recording was played
+  const set = stepBuf[kind]; if (!ac || !set || !set.length) return false;
+  let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === stepLast[kind]) i = (i + 1 + Math.floor(Math.random() * (set.length - 1))) % set.length; stepLast[kind] = i;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = (run ? STEP.runRate : 1) * (1 + (Math.random() * 2 - 1) * STEP.vary);
+  g.gain.value = (STEP[kind] ?? 0.5) * (run ? STEP.run : 1) * vol * (0.88 + Math.random() * 0.24);
+  if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = pan; s.connect(g).connect(sp).connect(master); } else s.connect(g).connect(master);
+  s.start(); return true;
+}
+function groundKind(x, z) { return floorAt(x, z) > -1e8 ? 'wood' : clayAt(x, z) > 0.45 ? 'earth' : 'grass'; }
+function menSteps(dt) {   // the boots of the men near you
+  menStepT -= dt; if (!STEPDATA || !ac || ac.state !== 'running') return;
+  const p = player, R = STEP.hear, e = camera.matrixWorld.elements;   // e[0], e[2]: which way is to your right
+  for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible) continue;
+    const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) continue;
+    const b0 = Math.sin(m.stp ?? m.seed); m.stp = (m.stp ?? m.seed) + dt * (3.6 + m.speed * 1.1); if ((b0 > 0) === (Math.sin(m.stp) > 0) || menStepT > 0) continue;
+    const d = Math.sqrt(d2), k = 1 - d / R; menStepT = STEP.gap; stepRec(groundKind(m.x, m.z), md === 'run', STEP.men * k * k, d > 0.3 ? clamp((dx * e[0] + dz * e[2]) / d, -1, 1) * 0.7 : 0); }
+}
 // ---------- the sound of the place ----------
 // A quiet bed under everything, made on the spot like every other sound. Wind in the pines that rises and falls with the flag; birds by day, most of all
 // at first light; crickets and katydids after dark, an owl, a whip-poor-will, a train a long way off. Near things are heard near them: the halyard

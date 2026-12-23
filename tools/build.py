@@ -48,6 +48,9 @@ def game():
     clips = os.path.join(ROOT, 'assets', 'clips.json')   # the recorded movement: packed into the game when the file is here, left out when it is not (it is not in the repository)
     if os.path.exists(clips):
         js = once(js, '/*{{CLIPS}}*/null', open(clips, encoding='utf-8').read())
+    steps = os.path.join(ROOT, 'assets', 'steps.json')   # the recorded boots: packed in when the file is here (tools/steps.py makes it); without it the code-made steps play
+    if os.path.exists(steps):
+        js = once(js, '/*{{STEPS}}*/null', open(steps, encoding='utf-8').read())
     return js, len(parts)
 
 
