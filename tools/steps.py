@@ -14,11 +14,10 @@ each set in assets/steps.SOURCES.md when this is run.
 import array, base64, json, os, subprocess, sys, tempfile, wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RATE, MAX_S, FADE_S, PEAK = 24000, 0.5, 0.06, 0.8
+RATE, MAX_S, FADE_S, PEAK = 24000, 0.6, 0.06, 0.8
 
 
-def take(path):
-    """One file -> WAV bytes (mono, 16-bit, RATE), trimmed, faded and levelled."""
+def samples(path):
     with tempfile.TemporaryDirectory() as d:
         raw = os.path.join(d, 'a.wav')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-ac', '1', '-ar', str(RATE),
@@ -28,11 +27,27 @@ def take(path):
             a = array.array('h', w.readframes(w.getnframes()))
     if not a:
         sys.exit(f'nothing but silence in {path}')
+    return a
+
+
+def take(spec):
+    """One step -> WAV bytes (mono, 16-bit, RATE), trimmed, faded and levelled.
+    spec is a file, or two laid over each other as  a.ogg+b.ogg@0.5  (the second at half the level of the first)."""
+    path, _, over = spec.partition('+')
+    a = [float(v) for v in samples(path)]
+    if over:
+        over, _, lvl = over.partition('@')
+        b, k1 = samples(over), max(1.0, max(abs(v) for v in a))
+        k2 = float(lvl or 1) * k1 / max(1, max(abs(v) for v in b))
+        a += [0.0] * (len(b) - len(a))
+        for i, v in enumerate(b):
+            a[i] += v * k2
     n, fade = len(a), int(FADE_S * RATE)
     k = PEAK * 32767 / max(1, max(abs(v) for v in a))
     for i in range(n):
         f = min(1.0, (n - 1 - i) / fade) if fade else 1.0
         a[i] = int(max(-32767, min(32767, a[i] * k * f)))
+    a = array.array('h', a)
     out = os.path.join(tempfile.gettempdir(), f'step-{os.getpid()}.wav')
     with wave.open(out, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(a.tobytes())
@@ -57,7 +72,7 @@ def main():
             data, secs = take(f)
             out[kind].append(base64.b64encode(data).decode('ascii'))
             total += len(data)
-            print(f'{kind:6} {os.path.basename(f):40} {secs:.2f} s  {len(data):,} bytes')
+            print(f'{kind:6} {"+".join(os.path.basename(x) for x in f.split("+")):58} {secs:.2f} s  {len(data):,} bytes')
     dest = os.path.join(ROOT, 'assets', 'steps.json')
     with open(dest, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, separators=(',', ':'))

@@ -53,8 +53,9 @@ const sfx = {
 // NOBODY HAS HEARD THESE LEVELS YET: they are all in this one table so they can be set by ear.
 const STEPDATA = /*{{STEPS}}*/null;   // { grass: [a short sound file as base64, ...], earth: [...], wood: [...] }
 const STEP = {
-  grass: 0.55, earth: 0.55, wood: 0.6,   // how loud your own step is on each surface
-  run: 1.4,        // a running step is this much louder ...
+  grass: 0.2, earth: 0.2, wood: 0.2,   // how loud your own step is on each surface. Measured at the output (23 Dec): a walking step peaks at about 0.13 to 0.14 on all three, a little above the
+                                       // chime (0.10) and the raps of an order (0.13). The old code-made step on earth or grass peaked at 0.02, the old step on boards at 0.16.
+  run: 1.3,        // a running step is this much louder ...
   runRate: 0.92,   // ... and played this much slower
   vary: 0.07,      // each step is shifted in pitch by up to this much either way
   men: 0.5,        // another man's boots right beside you, against your own
