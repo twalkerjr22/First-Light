@@ -35,7 +35,7 @@ function update(dt) {
   time.value += dt; game.time += dt; music.update(); updateLife(dt); washTick(dt); rpgTick(dt);
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= game.time) timers.splice(i, 1)[0].fn();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
-  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick();
+  if (subT > 0 && (subT -= dt) <= 0) $('sub').style.opacity = 0; orderTick(); if (mode === 'scene') sceneTick(dt);
   for (const d of doors) { d.a = lerp(d.a, d.open ? 1 : 0, 1 - Math.exp(-dt * 7)); d.pivot.rotation.y = (d.yaw0 || 0) + (d.swing || -1) * d.a * (Math.PI / 2 - 0.08); }
   lockTick(dt); if (home.lid) home.lid.rotation.x = lerp(home.lid.rotation.x, mode === 'chest' && !chestKit ? -home.lidDir * 1.25 : 0, 1 - Math.exp(-dt * 8));
   if (mode === 'sleep') updateSleep(dt); if (mode === 'play') dayTick(dt); skyTick(DAY.t, dt, camP); clockHud(); if (LOOK) lookStep(dt);
@@ -145,6 +145,7 @@ function render() {
     gunKick.z = lerp(gunKick.z, 0, 0.2); gunKick.rot = lerp(gunKick.rot, 0, 0.18);
     gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
+  if (mode === 'scene') sceneCam();
   camera.updateMatrixWorld(); camP.copy(camera.position);
   followShadow(camP, LIGHT);
   updateGrass(camP.x, camP.z);

@@ -29,6 +29,7 @@ if [ "$1" = sit ]; then node "$ROOT/tests/sit.mjs"; exit; fi
 if [ "$1" = flicker ]; then node "$ROOT/tests/flicker.mjs" "$2"; exit; fi
 if [ "$1" = smoke ]; then node "$ROOT/tests/smoke.mjs"; exit; fi
 if [ "$1" = acts ]; then node "$ROOT/tests/acts.mjs"; exit; fi
+if [ "$1" = scene ]; then node "$ROOT/tests/scene.mjs"; exit; fi
 if [ "$1" = bottle ]; then node "$ROOT/tests/bottle.mjs"; exit; fi
 if [ "$1" = inspect ]; then node "$ROOT/tests/inspect.mjs"; exit; fi
 if [ "$1" = orders ]; then node "$ROOT/tests/orders.mjs"; exit; fi
