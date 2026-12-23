@@ -1,5 +1,5 @@
 // First Light service worker: keeps the game's files on the device so it opens fast and works offline
-const V = 'first-light-caf4fd86b9', OWN = ['./', 'manifest.json', 'icon-192.png', 'icon-180.png', 'sky_rgb.png', 'sky_e.png', 'soldier.json'];
+const V = 'first-light-c59fa1ce3d', OWN = ['./', 'manifest.json', 'icon-192.png', 'icon-180.png', 'sky_rgb.png', 'sky_e.png', 'soldier.json'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(OWN)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
