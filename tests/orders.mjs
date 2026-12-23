@@ -10,7 +10,7 @@ for (const [tag, ctx] of [['desk', { viewport:{width:1280,height:720} }], ['phon
   const mode = () => run("document.getElementById('order').classList.contains('hidden') ? 'no slip' : 'slip: ' + document.getElementById('orTitle').textContent");
   await run("window.__orders = true; document.getElementById('go').onclick(); for (let i = 0; i < 20; i++) g.update(1/30); g.render(); g.render(); 0");
   console.log(tag, 'first morning', await mode()); await pic('1_first_morning');
-  console.log(tag, 'clock held', await run("const t0 = g.DAY.t; for (let i = 0; i < 90; i++) g.update(1/30); g.DAY.t === t0"));
+  console.log(tag, 'clock and men held', await run("const t0 = g.DAY.t, at = g.men.map(m => m.x + m.z + m.yaw).join(); for (let i = 0; i < 90; i++) g.update(1/30); [g.DAY.t === t0, g.men.map(m => m.x + m.z + m.yaw).join() === at]"));
   await run("g.orderAck(); for (let i = 0; i < 3; i++) g.update(1/30); g.render(); g.render(); 0"); console.log(tag, 'after Understood', await mode()); await q.waitForTimeout(250); await pic('2_corner_note');
   await run("g.sayLine('Pvt. Novak', 'Powdered eggs again, sir. You get used to them, they tell me.', 4.5); g.render(); 0"); console.log(tag, 'chatter stays', await run("[g.sayFor('Sit down, sir.', 4.5), g.sayFor('Powdered eggs again, sir. You get used to them, they tell me.', 4.5), g.sayFor('x'.repeat(140), 7)].map(v => +v.toFixed(1)).join(' / ')")); await pic('3_chatter');
   // a camp day: one minute before breakfast, then let the call come
