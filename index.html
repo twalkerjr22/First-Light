@@ -3804,7 +3804,7 @@ function inspStart() {
 function inspNote() { return INSP.phase === 'prep' ? 'Look over your hut before Capt. Rourke comes at 1430. Put right what you find, or tell the man whose bunk it is.' : INSP.phase === 'walk' ? 'Capt. Rourke is inspecting your hut.' : INSP.confined && DAY.block === 'free' ? 'The platoon is confined to its huts tonight. The card tables are closed.' : ''; }
 // a man of the platoon while the huts are being readied or inspected, or kept in for the evening: at the aisle end of his own bunk, beside his footlocker
 function inspMate(m, dt) {
-  const k = m.k, s = sleepers.spots[k]; m.aim = false; m.easy = INSP.phase !== 'walk'; if (!s) { m.mode = 'stand'; m.speed = 0; return; }
+  const k = m.k, s = sleepers.spots[k]; m.aim = false; m.easy = INSP.phase !== 'prep' && INSP.phase !== 'walk';   /* standing by for inspection is standing at attention, from the moment he is at his bunk: still, arms straight down (Troy, 22 Dec: "they should all be standing still at attention"). Only a platoon kept in for the evening stands easy */ if (!s) { m.mode = 'stand'; m.speed = 0; return; }
   let tx = s.sx, tz = s.sz, yaw = s.e > 0 ? 0 : Math.PI;
   if (m.snap) { m.x = tx; m.z = tz; m.yaw = yaw; m.via = null; m.task = 0; m.locked = true; m.snap = false; }
   if (m.task == null) { m.task = 0; const e3 = m.via && m.via.length ? m.via[m.via.length - 1] : [m.x, m.z]; if (!inHut(e3[0], e3[1], s.hut)) m.via = [...(m.via || []), ...hutIn(e3, s)]; }
