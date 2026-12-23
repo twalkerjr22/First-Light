@@ -3074,23 +3074,23 @@ function updateMen(dt) {
 // talking to the men
 const TALK = {   // how they talk (Troy, 23 Dec): plainly. Short sentences, the thing itself, the way soldiers talk to an officer. No turns of phrase
   'Capt. Rourke': ['You\u2019ve got somewhere to be, Lieutenant.', 'I don\u2019t tell an officer twice.', 'I expect more from you than from them.', 'Something you need, Mercer?'],
-  'Sgt. Hale': ['He\u2019s hard on you because the Germans will be harder, sir.', 'Fill your canteen before the climb, sir. Water\u2019s right there.', 'Don\u2019t start too fast, sir. You\u2019ll make his time.', 'You\u2019ve got good men, sir.'],
-  'Cpl. Baines': ['The stopwatch doesn\u2019t lie, sir.', 'Jump early on the wall, sir. Everybody jumps late.', 'Go slow on the log, sir. Fast everywhere else.'],
-  'S/Sgt. Tolliver': ['Watch the front sight, sir. Not the target.', 'Eight rounds, sir. The clip pops out when it\u2019s empty.', 'Squeeze the trigger, sir. Don\u2019t pull it.'],
+  'Sgt. Hale': ['He\u2019s hard on you \u2019cause the Germans are gonna be harder, sir.', 'Fill your canteen before the climb, sir. Water\u2019s right there.', 'Don\u2019t start out too fast, sir. You\u2019ll make his time.', 'You got good men, sir.'],
+  'Cpl. Baines': ['Stopwatch don\u2019t lie, sir.', 'Jump early on the wall, sir. Everybody jumps late.', 'Go slow on the log, sir. Fast everywhere else.'],
+  'S/Sgt. Tolliver': ['Watch the front sight, sir. Not the target.', 'Eight rounds, sir. The clip pops out when it\u2019s empty.', 'Squeeze the trigger, sir. Don\u2019t yank it.'],
   'Sgt. Whitlock': ['The platoon\u2019s with you, sir.', 'What do you need, sir?'],
-  'Cpl. Dunne': ['Captain\u2019s in a bad mood, sir. He\u2019s always in a bad mood.', 'I heard we ship out in the fall, sir. Just a rumor.'],
-  'Pfc. Marchetti': ['My mother thinks I\u2019m a cook, sir. I didn\u2019t tell her about the jumping.'],
-  'Pvt. Hollis': ['Fifty bucks a month extra for jumping, sir. That\u2019s why I\u2019m here.'],
+  'Cpl. Dunne': ['Captain\u2019s in a bad mood, sir. He\u2019s always in a bad mood.', 'Heard we ship out in the fall, sir. Just a rumor.'],
+  'Pfc. Marchetti': ['My ma thinks I\u2019m a cook, sir. I ain\u2019t told her about the jumpin\u2019.'],
+  'Pvt. Hollis': ['Fifty bucks a month extra for jumpin\u2019, sir. That\u2019s why I\u2019m here.'],
   'Pvt. Brennan': ['I hate that mountain, sir.'],
   'Pvt. Oyler': ['I grew up on a farm, sir. This is worse.'],
-  'Pvt. Lindqvist': ['It\u2019s hot down here, sir. I\u2019m from Minnesota.'],
-  'Pvt. Castellano': ['You think the food\u2019s better in England, sir?'],
-  'Pvt. Rudd': ['How many more times are we running that mountain, sir?'],
+  'Pvt. Lindqvist': ['Sure is hot down here, sir. I\u2019m from Minnesota.'],
+  'Pvt. Castellano': ['You reckon the chow\u2019s any better in England, sir?'],
+  'Pvt. Rudd': ['How many more times we gotta run that mountain, sir?'],
   'Pfc. Novak': ['You need anything, sir, you come see me.'],
-  'Pvt. Avery': ['They say we go up the jump towers next week, sir. I\u2019m not scared.'],
-  'T/5 Pruitt': ['You got blisters, sir? Come see me after. Everybody\u2019s got them.'],
+  'Pvt. Avery': ['They say we go up the jump towers next week, sir. I ain\u2019t scared.'],
+  'T/5 Pruitt': ['You got blisters, sir? Come see me after. Everybody\u2019s got \u2019em.'],
 };
-const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir.', 'See you at the top, sir.'], course: ['The wire\u2019s lower than it looks, sir.', 'After you, sir.'], range: ['Tolliver says squeeze, don\u2019t pull, sir.', 'Bet you a dollar I hit more than you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir.'] };
+const STAGE_TALK = { run: ['Don\u2019t sprint the first bend, sir.', 'See you at the top, sir.'], course: ['The wire\u2019s lower than it looks, sir.', 'After you, sir.'], range: ['Tolliver says squeeze, don\u2019t yank, sir.', 'Bet you a dollar I hit more\u2019n you, sir.'], penalty: ['We\u2019ll be here when you get back, sir.', 'Sorry, sir. Captain says we wait.'], roam: ['Good day today, sir.', 'Quiet morning, sir.'] };
 function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You stopped to talk', 'talk')) morale(1, 'You were among the men', 'talk'); }   /* a word with a man counts once a day for him; being seen among them, once a day for the platoon */
   const own = TALK[s.name] || [], extra = s.mate ? (STAGE_TALK[game.stage] || (inCamp() && DAY_TALK[DAY.block]) || []) : []; const line = pick(Math.random() < 0.5 && extra.length ? extra : own.length ? own : extra);
   if (s.name === WHITLOCK && s.mate && inCamp()) return whitlockTalk(s, line, then);   // your platoon sergeant has more to tell you than one line
@@ -3098,12 +3098,12 @@ function talk(s, then) { if (s.mate && inCamp()) { if (regard(s.name, 3, 'You st
 // Your platoon sergeant. Ask him and he tells you, in his own words, what your own page shows: how the platoon is holding up, who has not made up his mind about you,
 // and how you stand with the captain. Each question brings you back to the same three, until you say that will be all.
 const WHITLOCK = 'Sgt. Whitlock';
-const WL_MEN = { High: 'Morale\u2019s high, sir. The men are doing good.', Good: 'Morale\u2019s good, sir.', Steady: 'They\u2019re doing okay, sir.', Low: 'Morale\u2019s low, sir. The men aren\u2019t happy.' };
-const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'He likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He hasn\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watching you, sir.', 'On notice': 'He doesn\u2019t trust you, sir. He won\u2019t let anything slide.' };
+const WL_MEN = { High: 'Morale\u2019s high, sir. The men are doin\u2019 good.', Good: 'Morale\u2019s good, sir.', Steady: 'They\u2019re doin\u2019 okay, sir.', Low: 'Morale\u2019s low, sir. The men ain\u2019t happy.' };
+const WL_RK = { Trusted: 'He trusts you, sir.', 'In good standing': 'He likes you, sir. He\u2019ll let small things slide.', 'No opinion yet': 'He ain\u2019t made up his mind about you yet, sir.', 'Watching you': 'He\u2019s watchin\u2019 you, sir.', 'On notice': 'He don\u2019t trust you, sir. He won\u2019t let nothin\u2019 slide.' };
 function whitlockMen() {
   const L = [WL_MEN[moraleBand()[1]]], ks = mates.map(m => m.name).filter(n => n && n !== WHITLOCK && known(n)).sort((a, b) => trustOf(a) - trustOf(b));
-  if (!ks.length) L.push('They don\u2019t know you yet, sir. Go talk to them.');
-  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`${lo} ${trustOf(lo) < 25 ? 'isn\u2019t sure about you yet' : 'is starting to trust you'}, sir.`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} trusts you, sir.`); if (L.length === 1) L.push('Nobody stands out, sir.'); }
+  if (!ks.length) L.push('They don\u2019t know you yet, sir. Go talk to \u2019em.');
+  else { const lo = ks[0], hi = ks[ks.length - 1]; if (trustOf(lo) < 50) L.push(`${lo} ${trustOf(lo) < 25 ? 'ain\u2019t sure about you yet' : 'is startin\u2019 to trust you'}, sir.`); if (hi !== lo && trustOf(hi) >= 50) L.push(`${hi} trusts you, sir.`); if (L.length === 1) L.push('Nobody stands out, sir.'); }
   return L;
 }
 function whitlockCaptain() { return [WL_RK[rkBand()[1]], inspDay() && DAY.t < INSP_AT ? 'He inspects the barracks at 1430 today, sir. Footlockers too.' : 'He inspects the barracks every other day, sir. Footlockers too.']; }
@@ -3728,7 +3728,7 @@ function advance() {
     if (game.cp === 0) {
       startClock(PASS.run); squadMode('follow'); tip(how('Hold [Shift] to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Click the left stick to sprint. The bar at the bottom left is your stamina: run it empty and you fall.', 'Sprint is the button by your right thumb. The bar at the left is your stamina: run it empty and you fall.'), 11);
       const wait = game.brief ? Math.max(0, 6 - (game.time - game.briefAt)) : 0, id = game.seq;
-      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'If you run out of breath you go into the red, sir. Stay there too long and you\u2019ll pass out.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
+      after(wait, () => { if (game.seq === id && game.stage === 'run' && game.cp >= 1 && game.cp < 3) seq([['Sgt. Whitlock', `Platoon, on the lieutenant! A steady jog holds all day, sir. ${TOUCH ? 'Push the stick all the way' : 'Hold Shift'} to sprint when it counts.`, 5.5], ['Sgt. Whitlock', 'You run out of breath, you go into the red, sir. Stay there too long and you\u2019ll pass out.', 5], ['Capt. Rourke', line('runStart'), 5.5]]); });
     }
     if (game.cp === 4) say('Sgt. Whitlock', 'That\u2019s the top, sir. Touch the stones and turn around. It\u2019s all downhill from here.');
     if (game.cp >= 1 && game.cp <= 5) gain();   // every marker reached on your feet makes you fitter
@@ -3825,12 +3825,12 @@ function bugle(kind) {   // a bugle is three or four notes of one chord; each ca
 const CALL_LINE = {
   reveille: ['assembly', 'Sgt. Hale', 'Dog Company, fall in! Roll call on the parade ground.'], pt: [null, 'Sgt. Whitlock', 'Open ranks for calisthenics. Side-straddle hop. Ready, begin!'],
   mess: ['mess', 'Sgt. Hale', 'Mess call. Platoon, fall out for chow.'], range: ['assembly', 'S/Sgt. Tolliver', 'Platoon to the firing line. Nobody fires until I say so.'],
-  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That\u2019s it for today, sir. The men are off duty until lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
+  drill: ['assembly', 'Sgt. Whitlock', 'Platoon, fall in! Forward, march!'], free: [null, 'Sgt. Hale', 'That\u2019s it for today, sir. The men are off duty till lights out.'], taps: ['taps', 'Sgt. Hale', 'Lights out in the company area. Good night, sir.'],
 };
 const DAY_TALK = {
-  reveille: ['All present, sir.', 'Cold this morning, sir.'], pt: ['I hate calisthenics, sir.', 'I joined up to jump out of planes, sir. Not this.'],
-  mess: ['Powdered eggs again, sir.', 'The coffee\u2019s terrible, sir.', 'Sit down, sir. There\u2019s room.'], range: ['It\u2019s windy today, sir.', 'Sergeant Tolliver keeps telling me to squeeze, sir.'],
-  drill: ['Left, right, left, sir. All day.'], free: ['I got a letter from home today, sir. My sister\u2019s getting married.', 'Some of the guys have a card game going, sir.', 'Quiet night, sir.'], taps: [],
+  reveille: ['All present, sir.', 'Cold this morning, sir.'], pt: ['I hate calisthenics, sir.', 'I joined up to jump outta planes, sir. Not this.'],
+  mess: ['Powdered eggs again, sir.', 'Coffee\u2019s awful, sir.', 'Sit down, sir. There\u2019s room.'], range: ['Windy today, sir.', 'Sergeant Tolliver keeps tellin\u2019 me to squeeze, sir.'],
+  drill: ['Left, right, left, sir. All day.'], free: ['Got a letter from home today, sir. My sister\u2019s gettin\u2019 married.', 'Some of the fellas got a card game goin\u2019, sir.', 'Quiet night, sir.'], taps: [],
 };
 function dayHud() {
   const c = CALLS[DAY.idx], n = nextCall(), note = inspNote(), what = note || c.what, k = `${LOOK ? 'Look test' : 'Day ' + (save.day || 1)} \u00B7 ${hhmm(DAY.t)} \u00B7 ${note ? (DAY.block === 'drill' ? 'Hut inspection' : "Captain's orders") : c.name}`;
@@ -3903,7 +3903,7 @@ function dayTick(dt) {
   if (was < 330 && DAY.t >= 330 && camp) { save.day = (save.day || 1) + 1; save.rested = 0; player.regenMul = 1; toast(`Day ${save.day} \u00B7 you haven\u2019t slept`); spirit(-12, 'No sleep'); }
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
-    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You missed roll call, sir. The captain noticed.', 5.5); }); }
+    if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You missed roll call, sir. Captain noticed.', 5.5); }); }
     if (camp && DAY.block === 'mess') mealBlockEnd();
     DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(DAY.rate < 4); /* no bugles or shouting while the clock is being run fast */ save.clock = DAY.t; persist();
   }
@@ -3987,7 +3987,7 @@ const FAULT = {
   butts: { fix: () => 'Pick up the cigarette butts', tell: 'pick up those cigarette butts', rk: n => `Cigarette butts on my floor. Are these yours, ${n}?`, done: 'Floor swept' },
 };
 const FAULT_OF = { 'Pvt. Oyler': 'blanket', 'Pvt. Brennan': 'gear', 'Pvt. Avery': 'boots', 'Pvt. Rudd': 'butts', 'Pfc. Novak': 'locker', 'Pvt. Castellano': 'gear', 'Pvt. Hollis': 'boots' };   // dealt by who the men are: the griper's bed, the talker's kit, the kid's boots, the hard case's cigarettes, the fixer's footlocker
-const FAULT_SAY = { 'Pvt. Oyler': 'I made it this morning, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'It won\u2019t happen again, sir.' };
+const FAULT_SAY = { 'Pvt. Oyler': 'I made it this mornin\u2019, sir.', 'Pvt. Brennan': 'Right away, sir.', 'Pvt. Avery': 'Yes, sir! Sorry, sir!', 'Pvt. Rudd': 'Yes, sir.', 'Pfc. Novak': 'I\u2019ll take care of it, Lieutenant.', 'Pvt. Castellano': 'Yes, sir. My mistake.', 'Pvt. Hollis': 'Yes, sir.', 'Pvt. Lindqvist': 'Won\u2019t happen again, sir.' };
 function inspShape(kind, s) {   // the fault itself, built bold enough to be seen from the aisle
   const e = s.e, x = s.x, z = s.z, y = s.y, fy = s.fy, K = 0x5f6440;
   if (kind === 'blanket') {   // thrown back in a heap, one end trailing off the bunk toward the aisle, the pillow knocked crooked
@@ -4043,7 +4043,7 @@ function bottleDeal() {
 }
 function bottleCard() {
   choice('A bottle of whiskey', "Under the folded shirts in Pfc. Novak's footlocker. Liquor in the barracks is forbidden, and Capt. Rourke is on his way.", [
-    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Sir, I can explain. It\u2019s just one bottle.', 4.5); } },
+    { label: 'Turn him in', note: 'Capt. Rourke thinks better of you. Novak is punished and trusts you less, and the platoon hears of it.', act: () => { INSP.bottle.state = 'reported'; bottleGone(); say(NOVAK, 'Sir, I can explain. It\u2019s just the one bottle.', 4.5); } },
     { label: 'Cover for him', note: 'Novak trusts you more, and the men see whose side you\u2019re on. You pour it out, and Capt. Rourke never hears of it.', act: () => { INSP.bottle.state = 'gone'; bottleGone(); convo(NOVAK, ['Thank you, sir. I owe you one.'], { man: mates.find(m => m.name === NOVAK) }); regard(NOVAK, 15, 'You covered for him over the whiskey'); morale(3, 'The men saw you cover for Novak'); toast('The bottle is poured out and gone'); } },
     { label: 'Not yet', note: 'Leave it where it is for now.', act: () => {} },
   ]);
@@ -4076,7 +4076,7 @@ function inspMate(m, dt) {
   const wl = k === 0 && INSP.phase === 'prep' && INSP.wl;
   if (wl && !wl.done) {   // the platoon sergeant works down the far end, one fault at a time
     const h = s.hut, f = wl.f && wl.f.open ? wl.f : (wl.f = INSP.faults.find(q => q.open && !q.told && Math.abs(q.s.x - h.in[0]) > 11.5) || null);
-    if (!f) { wl.done = true; say('Sgt. Whitlock', 'The far end\u2019s done, sir.', 3.5); }
+    if (!f) { wl.done = true; say('Sgt. Whitlock', 'Far end\u2019s done, sir.', 3.5); }
     else { tx = f.s.x - 0.35; tz = h.c[1]; yaw = f.s.e > 0 ? Math.PI : 0; if (Math.hypot(tx - m.x, tz - m.z) < 0.2) { if (f.L) f.L.want = 1; if ((wl.t += dt) > 4.2) { wl.t = 0; inspFix(f, false); if (f.L) f.L.want = 0; wl.f = null; } } else wl.t = 0; }
   }
   if (Math.hypot(tx - m.x, tz - m.z) > 0.14) { m.locked = false; stepTo(m, tx, tz, dt, 0.14); return; }
@@ -4118,11 +4118,11 @@ function inspRunTick(T, dt) {
   if (DAY.block !== 'free') { if (INSP.run !== 'solo') morale(-4, 'The mountain was never run', 'inspRun'); end('missed'); return false; }   // lights out came first
   if (INSP.run === 'form') {
     if (near(penCPs[0], 5.2)) { INSP.run = 'go'; INSP.cp = 1; squadMode('gate'); squadState = 'follow'; sfx.good(); say('Sgt. Whitlock', 'Platoon, on the lieutenant! Double time!', 4); placeBeacon(penCPs[1]); DAY.lastMin = -1; }
-    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait for him. Platoon, follow me!', 4); }
+    else if (DAY.t - INSP.runT > 60) { INSP.run = 'solo'; INSP.lead = 0; INSP.dir = 1; squadMode('gate'); beacon.visible = false; DAY.lastMin = -1; morale(-4, 'The platoon ran the mountain without you', 'inspRun'); if (near(penCPs[0], 60)) say('Sgt. Whitlock', 'We can\u2019t wait on him. Platoon, follow me!', 4); }
   } else if (INSP.run === 'solo') { INSP.lead += INSP.dir * 3.3 * dt; if (INSP.lead > TL * 0.5) INSP.dir = -1; if (INSP.dir < 0 && INSP.lead <= 0) end('missed'); }
   else if (near(penCPs[INSP.cp], 5.2)) {
     sfx.good();
-    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn them around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
+    if (INSP.cp === 1) { INSP.cp = 2; say('Sgt. Whitlock', 'That\u2019s halfway, sir. Turn \u2019em around.', 4); placeBeacon(penCPs[2]); DAY.lastMin = -1; }
     else { say('Sgt. Whitlock', 'Platoon, fall out. You\u2019re off duty.', 5); morale(3, 'You ran the mountain with them', 'inspRun'); end('done'); }
   }
   return !!INSP.run;
@@ -4195,7 +4195,7 @@ const helping = (x, y, z) => { put(cyl(0.05, 0.066, 0.024, 8), 0xdcc47a, x - 0.0
 const mealSeat = () => { const table = MESS.tables[1]; return { x: table - 0.72, z: MESS.seat0 + 0.95, ax: table - 1.5, yaw: -Math.PI / 2 }; };   // your place: the middle table, between the first two men on its west bench
 const mealName = () => CALLS[DAY.idx].name, mealOn = () => inCamp() && DAY.block === 'mess' && !meal.done;
 const TABLE_TALK = [
-  'Pass the salt.', 'This coffee\u2019s terrible.', 'Eat it while it\u2019s hot, sir.', 'These eggs are awful.', 'Anybody get mail? No? Me neither.', 'Did you see Hollis go over the wall yesterday? He\u2019s fast.', 'I heard the next class goes up the jump towers this month.', 'Three miles up, three miles down. I hate that mountain.', 'I\u2019m going back for seconds.', 'Sergeant says we\u2019re on the range again after this.', 'Where are you from, sir?', 'It\u2019s quiet today. I don\u2019t like it.',
+  'Pass the salt.', 'This coffee\u2019s awful.', 'Eat it while it\u2019s hot, sir.', 'These eggs ain\u2019t fit to eat.', 'Anybody get mail? No? Me neither.', 'You see Hollis go over that wall yesterday? He\u2019s fast.', 'Heard the next class goes up the jump towers this month.', 'Three miles up, three miles down. I hate that mountain.', 'I\u2019m goin\u2019 back for seconds.', 'Sarge says we\u2019re on the range again after this.', 'Where you from, sir?', 'Quiet today. I don\u2019t like it.',
 ];
 function mealBuild() {   // your tin plate and cup, set down in front of you while you eat
   meal.plate = piece(() => { const s = mealSeat(), TIN = 0xb9bcc0; put(cyl(0.11, 0.09, 0.02, 9), TIN, s.x + 0.52, 0.8 + MESS.fy, s.z, 0, { lo: 0.85, hi: 1.15 }); put(cyl(0.036, 0.032, 0.075, 7), TIN, s.x + 0.54, 0.83 + MESS.fy, s.z + 0.19, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.029, 0.029, 0.004, 7), 0x2c1b10, s.x + 0.54, 0.869 + MESS.fy, s.z + 0.19, 0, flat(1)); });
@@ -4208,7 +4208,7 @@ function mealBuild() {   // your tin plate and cup, set down in front of you whi
   meal.held = piece(() => { const TIN = 0xb9bcc0; put(cbox(0.46, 0.02, 0.32, 0.012), TIN, 0, 0, 0, 0, { lo: 0.8, hi: 1.12 }); put(cbox(0.42, 0.006, 0.28, 0.01), 0x9a9da2, 0, 0.012, 0, 0, flat(1)); put(cyl(0.11, 0.09, 0.02, 9), TIN, -0.08, 0.024, 0.01, 0, { lo: 0.85, hi: 1.15 }); helping(-0.08, 0.034, 0.01);
     put(cyl(0.036, 0.032, 0.075, 7), TIN, 0.15, 0.052, -0.06, 0, { lo: 0.8, hi: 1.2 }); put(cyl(0.029, 0.029, 0.004, 7), 0x2c1b10, 0.15, 0.091, -0.06, 0, flat(1)); put(bx(0.012, 0.004, 0.15), 0xc9ccd0, 0.12, 0.018, 0.08, 0.25, flat(1.1)); });
   meal.held.castShadow = false; meal.held.frustumCulled = false; meal.held.visible = false; meal.held.position.set(0, -0.3, -0.76); meal.held.rotation.x = 0.22; camera.add(meal.held);
-  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['Here you go, Lieutenant. It\u2019s hot.', 'Careful, sir. The coffee\u2019s hot.', 'There\u2019s plenty, sir.']), 4); mealHud(); } });
+  usables.push({ hl: { c: [MESS.cx, 0.82 + MESS.fy, MESS.z - 0.55], s: [0.8, 1.7, 3.6] }, x: MESS.cx - 0.2, z: MESS.z, reach: 2.4, when: () => mealOn() && !meal.tray, label: () => 'Take your ' + mealName().toLowerCase(), act: () => { meal.tray = true; sfx.good(); say('Cook', pick(['Here you go, Lieutenant. It\u2019s hot.', 'Careful, sir. Coffee\u2019s hot.', 'There\u2019s plenty, sir.']), 4); mealHud(); } });
   const s = mealSeat();
   usables.push({ x: s.x, z: s.z, reach: 1.7, when: () => mealOn() && meal.tray && !player.seat, label: () => 'Sit down and eat', act: mealSit });
   usables.push({ x: s.x, z: s.z, reach: 1.2, when: () => !!player.seat && !player.seat.cards, label: () => meal.done ? 'Get up from the table' : 'Leave your meal and get up', act: mealRise });
@@ -4230,7 +4230,7 @@ function mealTick(dt) {   // every frame in camp
   if (p.seat) { p.x = p.seat.x; p.z = p.seat.z; p.vx = p.vz = 0; p.crouch = false;
     if (!meal.done && DAY.block === 'mess' && (meal.t += dt) > MEAL_SECS) { meal.done = true; save.mealKey = key; save.meals = (save.meals || 0) + 1; p.stamina = p.maxSt; persist(); sfx.good(); toast(mealName() + ' eaten \u00B7 stamina restored'); spirit(6, 'A hot meal', 'meal' + DAY.idx); regard(mates.filter(m => m.k < 6).map(m => m.name), 2, 'You ate at his table', 'meal' + DAY.idx); morale(2, 'You ate with the men', 'meal' + DAY.idx); mealHud(); }
     if (!p.seat.cards && (meal.chat -= dt) < 0) { meal.chat = 7 + Math.random() * 5; const near = mates.filter(m => m.mode === 'sit' && Math.hypot(m.x - p.x, m.z - p.z) < 5.5); if (near.length) say(pick(near).name, pick(TABLE_TALK), 4.5); }
-    if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'Time to go, sir. The platoon\u2019s moving out.', 4); }
+    if (!p.seat.cards && DAY.block !== 'mess' && !meal.warned) { meal.warned = true; say('Sgt. Whitlock', 'Time to go, sir. Platoon\u2019s movin\u2019 out.', 4); }
   } else meal.warned = false;
   if (mealOn() && !p.seat && game.stage === 'roam') { const s = mealSeat(), tx = meal.tray ? s.x : MESS.cx - 0.6, tz = meal.tray ? s.z : MESS.z; if (!beacon.visible || Math.abs(beacon.position.x - tx) > 0.1) placeBeacon({ x: tx, z: tz }); }
 }
@@ -4515,7 +4515,7 @@ $('chClose').onclick = () => { sfx.uiClose(); $('chest').classList.add('hidden')
 // sleeping in your bunk: the day turns over, you wake rested, and the game is saved
 let sleepT = 0, sleepDone = false, sleepNap = false;
 function sleep() {
-  if (game.running) { say('Sgt. Whitlock', 'Not now, sir. You\u2019re being timed.', 3.5); return; }
+  if (game.running) { say('Sgt. Whitlock', 'Not now, sir. You\u2019re bein\u2019 timed.', 3.5); return; }
   sleepNap = napTime(); mode = 'sleep'; sleepT = 0; sleepDone = false; hideTouch(); $('sleepText').style.opacity = 0;
 }
 function updateSleep(dt) {
@@ -4586,19 +4586,19 @@ function buildCards() {   // a plank across a packing case, a box to sit on at e
 // ---- what the bank man says, at six moments of a game ----
 const CARD_LINES = {
   'Pfc. Marchetti': {   /* the steady hand: quiet, exact figures */
-    greet: 'Evening, sir. We\u2019re playing twenty-one. The bank stands on seventeen.',
+    greet: 'Evenin\u2019, sir. We\u2019re playin\u2019 twenty-one. Bank stands on seventeen.',
     win: 'That\u2019s yours, sir.',
     lose: 'Bank wins, sir.',
-    broke: 'You\u2019re out of money, sir. I can\u2019t take credit.',
+    broke: 'You\u2019re outta money, sir. I can\u2019t take credit.',
     leave: 'Good night, sir.',
     call: 'That\u2019s the bugle. Cards down. Pay up.',
   },
   'Pvt. Brennan': {   /* the talker: quick, jokes at his own expense */
     greet: 'Have a seat, Lieutenant. Your money\u2019s good here.',
-    win: 'Nice hand, sir. I should stop playing cards with officers.',
+    win: 'Nice hand, sir. I gotta quit playin\u2019 cards with officers.',
     lose: 'Tough luck, sir.',
     broke: 'You\u2019re broke, sir? There\u2019s always next payday.',
-    leave: 'Quitting while you\u2019re ahead, sir? Smart.',
+    leave: 'Quittin\u2019 while you\u2019re ahead, sir? Smart.',
     call: 'There\u2019s the bugle. That\u2019s it for tonight, sir.',
   },
 };
@@ -5598,7 +5598,7 @@ function lookTalk() {   // a conversation without having to find anyone: your pl
   if (mode !== 'play' || TK.cur) return; const m = mates.find(q => q.name === WHITLOCK); if (!m) return; const p = player;
   if (LT.row) { LT.row.forEach(q => { q.ctrl = q.ctrl0; if (q.gun) q.gun.visible = true; }); LT.row = null; }
   if (Math.hypot(m.x - p.x, m.z - p.z) > 3 || !m.o.visible || m.asleep) { m.x = p.x - Math.sin(p.yaw) * 1.9; m.z = p.z - Math.cos(p.yaw) * 1.9; m.asleep = false; m.o.visible = true; m.speed = 0; m.mode = 'stand'; m.o.position.set(m.x, Math.max(heightAt(m.x, m.z), floorAt(m.x, m.z)), m.z); }
-  p.pitch = -0.02; whitlockTalk(m, 'Evening, sir. You wanted to see me?');
+  p.pitch = -0.02; whitlockTalk(m, 'Evenin\u2019, sir. You wanted to see me?');
 }
 function lookInspect() {   // the hut inspection without waiting for an inspection day: first press takes you to your hut at 1300 with the faults dealt; a second press brings the captain now
   if (INSP.phase === 'prep') { INSP.ready = true; toast('The captain is on his way'); return; } if (INSP.phase === 'walk' || INSP.run) return;
