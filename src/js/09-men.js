@@ -131,6 +131,9 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run', 'Stand']) acts[n] = mx.clipAction(trooper.clips[n]);
   const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
   lrnd(); lrnd(); lrnd(); lrnd(); setFace(m, L.own ? { face: L.face || {}, o: {}, shape: L.shape, head: [1, 1, 1] } : manFace(L, men.length));   // his own face, his own height and the cut of his head (the four numbers drawn here keep every later roll of the dice where it was)
+  // A man nobody can see is not worked out bone by bone when the picture is drawn. The engine goes through every part of every man each frame (68 parts a man) whether or not he
+  // is drawn; for a man out of sight, or put away, that is skipped. The game's own code can still ask for him in full (it passes true), and he is done in full the frame he comes into view.
+  m.o.updateMatrixWorld = function (force) { if (!force && (m.seen === false || !this.visible)) return; THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
 // turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
@@ -138,7 +141,7 @@ const mv = new THREE.Vector3(), mq = new THREE.Quaternion(), mw = new THREE.Quat
 function point(m, bone, child, r, u, f) {
   if (!bone || !child) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
   mv.set(-c * r + s * f, u, s * r + c * f).normalize(); ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize();
-  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
+  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
 }
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
 const SIT_DROP = -0.43, SIT_DOWN = REC ? 1.8 : 0.8, SIT_UP = REC ? 1.7 : 0.65, BENCH_DOWN = REC ? 3.0 : 1.6, BENCH_UP = REC ? 2.8 : 1.35;   /* with the recorded movement a man takes the time a real one does */   /* a bench takes longer: one leg over, then the other, then down */
@@ -210,11 +213,12 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
-function pointW(bone, child, dir) { ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); bone.parent.getWorldQuaternion(mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true); }
+function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
+  ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
   if (!arm || !fore || !hand) return; rcA.setFromMatrixPosition(arm.matrixWorld); const L1 = rcA.distanceTo(rcE.setFromMatrixPosition(fore.matrixWorld)), L2 = rcE.distanceTo(rcD.setFromMatrixPosition(hand.matrixWorld));
   rcD.copy(t).sub(rcA); const d = rcD.length() || 1e-4, D = clamp(d, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.985); rcD.multiplyScalar(1 / d); const x = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
-  rcV.copy(pole).addScaledVector(rcD, -pole.dot(rcD)).normalize(); rcE.copy(rcA).addScaledVector(rcD, x).addScaledVector(rcV, h); rcV.copy(rcE).sub(rcA).normalize(); pointW(arm, fore, rcV);
+  rcV.copy(pole).addScaledVector(rcD, -pole.dot(rcD)).normalize(); rcE.copy(rcA).addScaledVector(rcD, x).addScaledVector(rcV, h); rcV.copy(rcE).sub(rcA).normalize(); pointW(arm, fore, rcV, hand);
   rcE.setFromMatrixPosition(fore.matrixWorld); rcV.copy(t).sub(rcE).normalize(); pointW(fore, hand, rcV);
 }
 // a sitting man in recorded movement (08-recorded.js): the recording gives the whole body, and what the table needs is laid over it the way it always was — thighs level and shins
@@ -372,7 +376,8 @@ function updateMen(dt) {
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { o.updateMatrixWorld(true); overlay(m); }
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+      overlay(m); }
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
       let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }

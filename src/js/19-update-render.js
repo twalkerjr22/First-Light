@@ -130,7 +130,7 @@ function update(dt) {
     touchKit();
   }
   if (player.seat) { player.x = player.seat.x; player.z = player.seat.z; }   // at table you stay in your seat, whatever the bench's edges think
-  updateMen(dt);
+  if (!SPEEDOFF.menStill) updateMen(dt);   // (the speed test can hold the men still, to tell what moving them costs from what drawing them costs)
 }
 const homeTag = document.createElement('div'); homeTag.className = 'ntag hidden'; homeTag.textContent = 'Your bunk'; $('tags').appendChild(homeTag);
 const tagPool = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'ntag hidden'; $('tags').appendChild(d); return d; });

@@ -17,15 +17,20 @@ function eyeFrames(L, inf) {   // where this man's eyes sit on his carved head, 
   return [-1, 1].map(sd => new THREE.Matrix4().makeRotationY(Math.PI + sd * E.yaw).setPosition(sd * (E.x + 0.0032 * gap), E.y + hh * 0.18, E.z - 0.0012).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0042)));
 }
 const hP = new THREE.Vector3(), hF = new THREE.Vector3(), hT = new THREE.Vector3(), hA = new THREE.Vector3(), hQ = new THREE.Quaternion(), hW = new THREE.Quaternion(), hPq = new THREE.Quaternion(), eW = new THREE.Matrix4(), eB = new THREE.Matrix4(), eC = new THREE.Color(), eS = new THREE.Color(0x3a1408);
+// A bone's turn in the world, read from where it already stands. Three's own getWorldQuaternion first works out every bone above it again; straight after that has been done
+// for a bone, its parent's is already current, and doing it a second time was half the cost of posing a man (23 Dec, when Troy found the game slowest among the men).
+const wqP = new THREE.Vector3(), wqS = new THREE.Vector3();
+function worldQ(o, q) { o.matrixWorld.decompose(wqP, q, wqS); return q; }
 function faceBone(bone, head, k, limit) {   // swing a bone so the face comes round toward the camera: a share k of the way, never past `limit` radians
   hP.setFromMatrixPosition(head.matrixWorld); hF.copy(trooper.headFwd).transformDirection(head.matrixWorld); hT.copy(camP).sub(hP).normalize(); const ang = hF.angleTo(hT); if (ang < 1e-3) return;
-  hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); bone.parent.getWorldQuaternion(hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
+  hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); worldQ(bone.parent, hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
 }
 function eyeMan(m, dt, d) {   // one man's face for this frame; called for men close enough for it to show
   if (EYE.n >= EYE.max || !trooper.headM) return; const B = m.B, still = m.mode === 'stand' || m.mode === 'hips' || m.mode === 'sit';
   let rel = Math.atan2(camP.x - m.x, camP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   m.track = lerp(m.track || 0, still && d < 5.5 && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
-  m.o.updateMatrixWorld(true); if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
+  B.Head.updateWorldMatrix(true, false);   /* only the bones from his hips up to his head are worked out again here, which is all a turned head and a blink read (it was the whole man: 68 parts for every man near you, every frame) */
+  if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
   m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.blink > 0) return;   // between blinks there is nothing to draw
   const shut = Math.sin(-m.blink / 0.16 * Math.PI), E = m.eyeM || (m.eyeM = eyeFrames(m.FL || m.L)); eC.set(m.skin).lerp(eS, 0.2);
   for (let s = 0; s < 2; s++) { const k = EYE.n * 2 + s; eW.multiplyMatrices(B.Head.matrixWorld, E[s]).multiply(eB.makeTranslation(0, 1 - shut, 0).scale(hT.set(1, Math.max(shut, 0.05), 1))); eyeLids.setMatrixAt(k, eW); eyeLids.setColorAt(k, eC); }   // the lid comes down from the top of the eye

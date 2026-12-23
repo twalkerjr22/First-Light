@@ -94,7 +94,7 @@ function menSteps(dt) {   // the boots of the men near you, each heard as his ow
   const p = player, R = STEP.hear, e = camera.matrixWorld.elements;   // e[0], e[2]: which way is to your right
   for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible) { if (m.ft) m.ft = null; continue; }
     const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) { if (m.ft) m.ft = null; continue; }
-    const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue;
+    const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue; L.updateWorldMatrix(true, false); Rt.updateWorldMatrix(true, false);   // where his feet are this frame (the legs only)
     const base = m.o.position.y, y0 = L.matrixWorld.elements[13] - base, y1 = Rt.matrixWorld.elements[13] - base; if (Math.min(y0, y1) < -0.3 || Math.min(y0, y1) > 1) continue;   // a man only just shown has not been placed yet
     const f = m.ft || (m.ft = { lo: Math.min(y0, y1), up: [false, false] }); let land = false;
     f.lo = Math.min(f.lo + dt * 0.1, y0, y1);   // how high his ankle sits with the foot flat, found as he goes
