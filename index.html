@@ -81,7 +81,7 @@ body.touch #prompt{display:none}
 #scText{position:absolute;left:7vw;bottom:calc(11vh + 5vh);max-width:80vw;color:#f1ecd9;opacity:0;transition:opacity 1.1s;text-shadow:0 2px 14px rgba(0,0,0,.75)}#scText.on{opacity:1}
 #scText h2{font:400 clamp(22px,4.2vw,46px)/1.1 'Stardos Stencil','Arial Narrow',sans-serif;letter-spacing:.06em;margin:0}#scText p{font:400 clamp(13px,1.7vw,18px)/1.4 'Courier Prime','Courier New',monospace;margin:.45em 0 0;opacity:.92}#scText p:empty{display:none}
 #scText.title{left:0;right:0;max-width:none;bottom:auto;top:50%;transform:translateY(-50%);text-align:center}#scText.title h2{font-size:clamp(40px,9vw,112px);letter-spacing:.16em}
-#scLine{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(11vh + 3.5vh);width:max-content;max-width:min(86vw,760px);margin:0;text-align:center;font:400 clamp(14px,1.9vw,20px)/1.4 'Courier Prime','Courier New',monospace;color:#f4efdc;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9);opacity:0;transition:opacity .35s}#scLine.on{opacity:1}#scLine b{color:#e3b25a;font-weight:700}
+#scLine{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(11vh + 3.5vh);width:max-content;max-width:min(86vw,760px);margin:0;text-align:center;font:400 clamp(14px,1.9vw,20px)/1.4 'Courier Prime','Courier New',monospace;color:#f4efdc;text-shadow:0 1px 3px rgba(0,0,0,.9);opacity:0;transition:opacity .35s;background:rgba(8,9,8,.72);padding:.55em 1em .5em;border-left:3px solid #c9a24a;box-sizing:border-box;text-align:left}#scLine.on{opacity:1}#scLine b{color:#e3c173;font-weight:700}#scLine b{color:#e3b25a;font-weight:700}
 #scSkip{position:absolute;right:16px;bottom:calc(5.5vh - 13px);pointer-events:auto;margin:0;font-size:11px;padding:6px 12px 5px;background:transparent;color:#cfc9b4;border:1px solid rgba(207,201,180,.45)}#scKeys{position:absolute;right:86px;bottom:calc(5.5vh - 9px);color:#8f8a78;font-size:11.5px}#scene.out #scSkip,#scene.out #scKeys{display:none}
 #scFade{position:absolute;inset:0;background:#050505;opacity:0;z-index:1}#scText,#scSkip,#scKeys,#scLine{z-index:2}#scText.date{left:0;right:0;max-width:none;bottom:auto;top:50%;transform:translateY(-50%);text-align:center;transition:opacity 1.6s}#scText.date h2{font:400 clamp(20px,3.3vw,40px)/1.2 'Courier Prime','Courier New',monospace;letter-spacing:.1em}#scText.date p{font-size:clamp(14px,2vw,22px);letter-spacing:.08em;margin-top:.7em}
 #lids{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}#lids i{position:absolute;left:-10%;right:-10%;height:58%;background:#050505;box-shadow:0 0 46px 34px #050505}#lids i.t{top:0;border-radius:0 0 50% 50%/0 0 26% 26%}#lids i.b{bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0}body.in-scene #lookbar,body.in-scene #lookfps,body.in-scene #hint,body.in-scene #badge{display:none!important}
@@ -5793,14 +5793,14 @@ function mercerAsleep(on) {   // the lieutenant in his own bunk, for the camera 
   if (!home.post) return; if (!home.me && on) { if (!SKINS.mercer) makeSkin('mercer'); const m = home.me = piece(() => sleeper(home.post, 0, 'mercer')); sleepHeadMeshes(m); m.castShadow = false; scene.add(m); } if (home.me) home.me.visible = !!on; }
 function sceneOpening() {
   const air = (x, z, up, s) => [x, Math.max(heightAt(x, z), 0) + up, z, s], b = home.post, fy = b.fy, e = b.e, hx = b.x, hy = b.y + 0.205, hz = b.z - e * 0.71, gz = GATE.z;
-  sceneStart({ black: 6.6, early: 0.9,
-    path: [air(PEAK.x - 40, PEAK.z - 120, 70), air(PEAK.x - 8, PEAK.z - 12, 34, 4.2), air(70, -175, 46, 3.4), air(165, -95, 42, 3.4), [232, 46, -40, 2.8], [268, 44, -4, 2.0], [262, 38, gz, 1.4],   // over the mountain and round to the east, above the tops of the woods (they stand to about 32 m there), turning on to the line of the road
-      [232, 20, gz, 1.9], [200, 8, gz, 1.9], [174, 5.6, gz, 1.6], [150, 3.6, gz, 1.5],   // down between the trees on to the road outside the camp (it is clear for 7 m either side), over the truck standing at the gate, and in under the arch (the gate is at x = 156; the arch is 7 m high in the middle)
-      [100, 4.6, gz + 0.4, 3.4], [40, 4.2, gz + 1, 3.8], [9, 3.0, gz + 2.5, 2.0], [2.4, 2.4, 27.5, 1.3],   // along the camp road to the head of the company street
+  sceneStart({ black: 5.4, early: 0.9,
+    path: [air(PEAK.x - 40, PEAK.z - 120, 70), air(PEAK.x - 8, PEAK.z - 12, 34, 4.2), air(60, -170, 46, 3.2), air(150, -70, 42, 3.0), [192, 42, -22, 1.9], [204, 30, gz, 1.7],   // over the mountain and down toward the main gate, above the tops of the woods (they stand to about 32 m there), turning on to the line of the road just outside it (it went out half as far again until Troy found it too long, 24 Dec: "it goes really wide around the camp")
+      [184, 13, gz, 1.6], [170, 6.4, gz, 1.3], [150, 5.0, gz, 1.5],   // down between the trees on to the road (it is clear for 7 m either side), over the truck standing at the gate, and in under the arch (the gate is at x = 156; the arch is 7 m high in the middle)
+      [100, 4.9, gz + 0.4, 3.0], [40, 4.2, gz + 1, 3.3], [9, 3.0, gz + 2.5, 2.0], [2.4, 2.4, 27.5, 1.3],   // along the camp road to the head of the company street
       [1.8, fy + 1.76, 32.9, 1.4], [3.5, fy + 1.72, 34, 1.2], [8.8, fy + 1.66, 34, 1.5], [hx - 1.0, fy + 1.5, 34.3, 1.0],   // in at the hut door and along the aisle past the sleeping platoon, quicker now
       [hx + 1.0, fy + 1.22, b.z + e * 1.44, 0.7], [hx + 0.75, fy + 1.05, b.z + e * 0.14, 0.6], [hx + 0.22, hy + 0.115, hz + e * 0.15, 0.6]],   // into the bay beside his bunk, over him, and down to his face
     look: [hx, hy + 0.02, hz], lookFrom: 0.86,
-    cards: [[-5.7, -1.7, '17 August 1942', 'Camp Toccoa, Georgia', 'date'], [2.2, 7.4, 'First Light', '', 'title'], [25.0, 29.8, 'Dog Company', '506th Parachute Infantry Regiment'], [35.0, 38.6, '2nd Lt. Daniel Mercer', '']],
+    cards: [[-4.7, -1.5, '17 August 1942', 'Camp Toccoa, Georgia', 'date'], [2.2, 7.2, 'First Light', '', 'title'], [19.2, 23.8, 'Dog Company', '506th Parachute Infantry Regiment'], [28.6, 32.2, '2nd Lt. Daniel Mercer', '']],
     start: () => { if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.row = null; } /* (the look test's row of five goes back to bed) */ DAY.t = 323; daySnap(); for (const d of doors) if (d.propped) setDoor(d, true); mercerAsleep(true); OPEN.fired = false; tone(98, 7, 0.05, 'sine'); tone(147, 7, 0.035, 'sine', 0.6); tone(196, 6, 0.025, 'sine', 4); },
     done: () => sceneWake(),
   });
@@ -5835,14 +5835,28 @@ function sceneWake() {   // through Mercer's eyes: waking in his bunk
 function sceneAddress(first) {   // first: the real thing on a new game's first morning; it ends with the platoon at the trail gate and the mountain to run
   if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.row = null; } DAY.t = 341; daySnap(); for (let i = 0; i < 4; i++) updateMen(0.05);   // the company is on the parade ground
   let x0 = 1e9, x1 = -1e9, zf = 1e9, zb = -1e9; for (const m of mates) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); zf = Math.min(zf, m.z); zb = Math.max(zb, m.z); } const cx = (x0 + x1) / 2, r = cadre.rourke, rz = zf - 3.6, R = () => cadre.rourke;
-  sceneStart({ dur: 31,
-    shots: [{ t: 0, from: [cx + 17, 8.5, zb + 19], to: [cx + 12, 6.2, zb + 13], look: [cx - 2, 1.4, zf - 8], fov: 46 },
-      { t: 6.2, from: [x0 - 2.6, 1.56, zf - 1.5], to: [x0 - 1.7, 1.6, zf - 1.75], look: [x1, 1.5, zf - 0.5], fov: 38 },
-      { t: 11.6, from: [cx - 0.62, 1.63, zf + 0.42], to: [cx - 0.5, 1.64, zf + 0.12], who: R, up: 1.52, fov: 36 },
-      { t: 25.2, from: [cx + 1.5, 1.82, rz - 2.3], to: [cx + 1.2, 1.78, rz - 1.9], look: [cx - 0.4, 1.4, zf + 2.5], fov: 44 }],
-    cues: [[0, () => { r.x = x0 - 9; r.z = rz; r.yaw = Math.PI / 2; capt.go([[cx, rz]], 1.55); }], [11.9, () => { SC.rkYaw = 0; }]],   // he comes along the front from the left, stops in the middle and turns to them
-    cards: [[0.9, 5.4, 'Dog Company', 'The first morning. 0540.']],
-    lines: [[12.6, 16.8, 'Capt. Rourke', 'I\u2019m Captain Rourke. This is Dog Company, and you\u2019re not fit to be in it. Not yet.'], [17.2, 21.4, 'Capt. Rourke', 'You\u2019ll run that mountain every day until I say you\u2019re ready.'], [21.8, 24.9, 'Capt. Rourke', 'Some of you won\u2019t make it. The rest will be paratroopers.'], [25.9, 30.2, 'Capt. Rourke', 'Lieutenant Mercer. Take your platoon up.']],
+  // What he says (rewritten 24 Dec: Troy found the first version dry and fake: "he doesn't introduce himself... it should be like real talk"). A company commander's first
+  // words to men who arrived last week: who he is, that every man here asked to come, what he expects, what happens to the man who can't, why it matters, and the mountain.
+  // Rourke speaks correctly and plainly, with no speech-making. Our own words: nothing here is taken from the series or the books.
+  const say = [['Good morning, Dog Company. I\u2019m Captain Rourke. I command this company.', 4.4], ['Every one of you volunteered. Nobody was sent here. Remember that when it gets hard.', 4.4],
+    ['You came to jump out of airplanes. Before you do, you have to get past me.', 4.0], ['What I expect is simple. Be on time. Keep your rifle clean. Do what you\u2019re told the first time.', 4.6],
+    ['It sounds simple. Half the men standing here won\u2019t manage it.', 3.6], ['Those men will be gone inside a month. On a truck, to some outfit that walks to war.', 4.6],
+    ['The rest of you I will make into the best soldiers in this army.', 4.0], ['Not for my sake. Where we\u2019re going, that\u2019s what keeps the man beside you alive.', 4.6],
+    ['You see that mountain behind me. You\u2019ll know every yard of it before you leave this camp.', 4.4], ['We start now. Lieutenant Mercer. Take your platoon up.', 4.2]];
+  const lines = []; let lt = 8.9; const at = []; for (const [text, d] of say) { at.push(lt); lines.push([lt, lt + d, 'Capt. Rourke', text]); lt += d + 0.4; }   // at[k]: when his k-th line begins
+  const him = { from: [cx - 0.62, 1.63, zf + 0.42], to: [cx - 0.5, 1.64, zf + 0.12], who: R, up: 1.52, fov: 36 }, himNear = { from: [cx + 0.72, 1.6, zf + 0.3], to: [cx + 0.56, 1.62, zf + 0.04], who: R, up: 1.56, fov: 29 };   // on him, from between two men of the front rank
+  sceneStart({ dur: lt + 0.5,
+    shots: [{ t: 0, from: [cx + 17, 8.5, zb + 19], to: [cx + 12, 6.2, zb + 13], look: [cx - 2, 1.4, zf - 8], fov: 46 },   // wide, from behind the ranks
+      { t: 4.2, from: [x0 - 2.6, 1.56, zf - 1.5], to: [x0 - 1.7, 1.6, zf - 1.75], look: [x1, 1.5, zf - 0.5], fov: 38 },   // low along the front rank's faces as he comes past
+      { t: 8.6, ...him },
+      { t: at[2] - 0.2, from: [cx + 1.5, 1.82, rz - 2.3], to: [cx + 1.2, 1.78, rz - 1.9], look: [cx - 0.4, 1.4, zf + 2.5], fov: 44 },   // from behind him, the ranks he is speaking to
+      { t: at[4] - 0.2, from: [x1 + 2.4, 1.58, zf - 1.4], to: [x1 + 1.5, 1.6, zf - 1.65], look: [x0, 1.5, zf - 0.4], fov: 36 },   // the front rank's faces from the other end, hearing who will be gone
+      { t: at[6] - 0.2, ...himNear },
+      { t: at[8] - 0.2, from: [cx + 8, 12, zb + 27], to: [cx + 6, 10.6, zb + 21], look: [cx, 20, -120], fov: 46 },   // from high behind the ranks: the company small on the parade ground, the woods, and the mountain standing over them (from the ground the trees along the north fence hide it)
+      { t: at[9] - 0.2, ...him }],
+    cues: [[0, () => { r.x = x0 - 4; r.z = rz; r.yaw = Math.PI / 2; capt.go([[cx, rz]], 1.55); }], [8.3, () => { SC.rkYaw = 0; }]],   // he comes along the front from the left, stops in the middle and turns to them
+    cards: [[0.8, 4.0, 'Dog Company', 'The first morning. 0540.']],
+    lines,
     start: () => { tone(110, 6, 0.04, 'sine'); tone(165, 6, 0.03, 'sine', 0.8); },
     done: first ? () => { game.firstRun = true; begin('run'); } : () => { const p = player; Object.assign(p, { x: cx + 2.2, z: rz - 1.2, yaw: Math.PI, pitch: -0.03, vx: 0, vz: 0 }); p.y = heightAt(p.x, p.z); capt.go([[3, -20], [3, -33.6]], 1.6); },   /* you are standing in front of your platoon as he walks off toward the gate */
   });
