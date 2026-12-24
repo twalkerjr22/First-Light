@@ -289,6 +289,21 @@ function paintTrooper(o = {}, part) {   // o: { uni, seed, tee, cap, bare, web, 
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return { tex, A, AT, cv };
 }
 let trooperSkin = null, trooperSheet = null, trooper = null;
+// A man's figure is put together triangle by triangle, three points each, so a point where several triangles meet was stored once for each of them: about 13,000 points
+// for a figure that has under 3,000 different ones. The graphics chip moved every one of them by its bones and by the man's shape sliders, twice a frame (once for the
+// picture, once for his shadow), for every man in view: this is what made a group of men close to you so dear (Troy, 23 Dec: "as soon as I got near the men who are
+// marching... the frame rate tanks"). weldFigure keeps each different point once and has the triangles share it. Only points that are the same in every respect (place,
+// normal, paint, bones, every slider, bit for bit) are joined, so the triangles drawn are exactly the ones drawn before. `?test&soup` builds the figure the old way, to compare.
+const SOUP = TEST && new URLSearchParams(location.search).has('soup');
+function weldFigure(g) {
+  const names = Object.keys(g.attributes), A = names.map(k => g.attributes[k]), M = g.morphAttributes.position || [], n = A[0].count;
+  const bits = a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.byteLength >> 2), words = a => a.array instanceof Float32Array ? bits(a) : a.array;
+  const cols = [...A, ...M].map(a => [words(a), a.itemSize]), seen = new Map(), index = new Uint16Array(n), keep = [];
+  for (let i = 0; i < n; i++) { let k = ''; for (const [w, sz] of cols) for (let c = 0; c < sz; c++) k += w[i * sz + c] + ','; let j = seen.get(k); if (j === undefined) { j = keep.length; seen.set(k, j); keep.push(i); } index[i] = j; }
+  if (keep.length > 65535) return;   // (never: a figure has under 3,000)
+  const pick = a => { const out = new a.array.constructor(keep.length * a.itemSize); keep.forEach((i, j) => { for (let c = 0; c < a.itemSize; c++) out[j * a.itemSize + c] = a.array[i * a.itemSize + c]; }); const b = new THREE.BufferAttribute(out, a.itemSize, a.normalized); return b; };
+  names.forEach((k, q) => g.setAttribute(k, pick(A[q]))); if (M.length) g.morphAttributes.position = M.map(pick); g.setIndex(new THREE.BufferAttribute(index, 1)); stats.trooperPoints = keep.length;
+}
 // Cloth that catches the light (Troy, 22 Dec: "detailed and sharp"; the cloth had no folds that catch light). The uniform's painted folds, seams, pocket edges and weave are
 // turned into relief: wherever the paint is lighter or darker than the cloth around it, the surface stands up or sinks a little, so the sun picks out the same folds the brush drew.
 // Only fine detail counts (each spot against the average round it), so a dark belt on a pale jacket is not a step. Faces and hands are on their own sheet and stay smooth.
@@ -509,6 +524,7 @@ function buildTrooper(gltf) {
   for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(inv); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; v.set(nor[i], nor[i + 1], nor[i + 2]).applyMatrix3(nm).normalize(); nor[i] = v.x; nor[i + 1] = v.y; nor[i + 2] = v.z; }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   { const m3 = new THREE.Matrix3().setFromMatrix4(inv); for (const a of mph) for (let i = 0; i < a.length; i += 3) if (a[i] || a[i + 1] || a[i + 2]) { v.set(a[i], a[i + 1], a[i + 2]).applyMatrix3(m3); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } g.morphAttributes.position = mph.map(a => new THREE.Float32BufferAttribute(a, 3)); g.morphTargetsRelative = true; }
+  if (!SOUP) weldFigure(g);
   const mat = trooperMat(tex, sheet0);
 
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shape; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shape] = mesh;

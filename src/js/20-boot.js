@@ -24,6 +24,6 @@ async function boot() {
   $('go').disabled = false; refreshMenu();
   if (TEST) return;
   let last = performance.now();
-  (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); render(); })(last);
+  (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now(); update(dt); const t1 = performance.now(); render(); FRAME_MS.game += t1 - t0; FRAME_MS.draw += performance.now() - t1; })(last);
 }
 boot().catch(e => { console.error(e); $('go').textContent = 'Could not load'; $('note').textContent = String(e && e.message || e); });

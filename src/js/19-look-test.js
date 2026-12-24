@@ -110,5 +110,7 @@ function lookStep(dt) {   // the first tent's lantern and the glow of its canvas
   LT.bar.classList.toggle('hidden', mode !== 'play');
   if ((LT.barT = (LT.barT || 0) + dt) > 0.5) { LT.barT = 0; lookBarPos(); }
   if (LT.smokeT > 0 && (LT.smokeT -= dt) <= 0) lookSmokeGo();
-  { const now = performance.now(); LT.fN = (LT.fN || 0) + 1; if (!LT.fT0) LT.fT0 = now; if (now - LT.fT0 >= 600) { const v = LT.fN * 1000 / (now - LT.fT0); LT.fN = 0; LT.fT0 = now; LT.fps.textContent = Math.round(v) + ' fps \u00B7 ' + (LOW ? 'phone quality' : 'high quality'); } }
+  { const now = performance.now(); LT.fN = (LT.fN || 0) + 1; if (!LT.fT0) LT.fT0 = now; if (now - LT.fT0 >= 600) { const v = LT.fN * 1000 / (now - LT.fT0); const per = (now - LT.fT0) / LT.fN, gm = FRAME_MS.game / LT.fN, dr = FRAME_MS.draw / LT.fN, seen = men.filter(m => m.o.visible && m.seen !== false), near = seen.filter(m => m.mesh.castShadow).length; FRAME_MS.game = FRAME_MS.draw = 0; LT.fN = 0; LT.fT0 = now;
+    // frames a second; then, of each frame's time, how much went on the game's own work and on handing the picture over (the rest is the graphics chip or waiting for the screen); then the men in view and how many of them are near enough to cast a shadow
+    LT.fps.textContent = Math.round(v) + ' fps \u00B7 ' + gm.toFixed(0) + '+' + dr.toFixed(0) + ' of ' + per.toFixed(0) + ' ms \u00B7 ' + seen.length + ' men, ' + near + ' near'; } }
 }

@@ -38,6 +38,7 @@ if [ "$1" = crowd ]; then node "$ROOT/tests/crowd.mjs" "$2"; exit; fi
 if [ "$1" = pose ]; then node "$ROOT/tests/pose.mjs"; exit; fi
 if [ "$1" = route ]; then node "$ROOT/tests/route.mjs"; exit; fi
 if [ "$1" = mem ]; then node "$ROOT/tests/mem.mjs" "$2"; exit; fi
+if [ "$1" = same ]; then node "$ROOT/tests/same.mjs" "$2" "$3"; exit; fi
 if [ "$1" = talk ]; then node "$ROOT/tests/talk.mjs"; exit; fi
 if [ "$1" = scene ]; then node "$ROOT/tests/scene.mjs"; exit; fi
 if [ "$1" = bottle ]; then node "$ROOT/tests/bottle.mjs"; exit; fi
