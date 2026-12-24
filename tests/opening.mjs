@@ -1,0 +1,26 @@
+// A new game's opening, photographed moment by moment: the date on black, the flight in through the gate to Mercer asleep, the waking through his eyes, the first orders
+// slip, standing up, roll call, the captain's speech, and the mountain. tests/run.sh opening [phone]
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const phone = process.argv[2] === 'phone';
+const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
+const q = await (await b.newContext(phone ? { viewport:{width:832,height:362}, deviceScaleFactor:1.5, hasTouch:true, isMobile:true } : { viewport:{width:1120,height:630} })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message)); q.on('console',m=>{ if (m.type()==='error' && !/Failed to load resource/.test(m.text())) console.log('CONSOLE '+m.text().slice(0,200)); });
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.evaluate(() => { window.__opening = true; window.__orders = true; document.getElementById('go').onclick(); });
+const st = () => q.evaluate(() => { const g = __g; return { mode: typeof g.mode === 'function' ? g.mode() : g.mode, t: +g.SC.t.toFixed(2), on: g.SC.on, clock: +g.DAY.t.toFixed(1), stage: g.game ? g.game.stage : null, first: g.game ? g.game.first : null }; });
+const to = async (t, name) => { await q.evaluate(t => { const g = __g; let n = 0; while (g.SC.on && g.SC.t < t && n++ < 4000) g.update(1/30); g.render(); }, t); await q.waitForTimeout(250); await q.screenshot({ path: `open_${name}.jpg`, type: 'jpeg', quality: 80 }); console.log(name, JSON.stringify(await st())); };
+await to(-4, '01_date'); await q.waitForTimeout(1500); await q.screenshot({ path: 'open_01_date.jpg', type: 'jpeg', quality: 80 });
+const clear = () => q.evaluate(() => { const f = document.getElementById('scFade'); f.style.transition = 'none'; f.style.opacity = 0; });   // (the black lifts on the real clock, which a check stepped by hand outruns)
+await to(0.2, '01b'); await clear(); await to(4.5, '02_mountain'); await to(13.8, '03a_turn'); await to(15.8, '03b_turn'); await to(17.2, '03c_line'); await to(18.2, '03d_down'); await to(19.1, '04a_road'); await to(21.0, '04b_road'); await to(22.6, '04c_truck'); await to(23.75, '05_arch'); await to(29.5, '06_street'); await to(36.4, '07_door'); await to(39.4, '08_aisle'); await to(40.75, '09_over_him'); await to(41.1, '10_face'); await clear(); await q.screenshot({ path: 'open_10_face.jpg', type: 'jpeg', quality: 80 }); console.log('head', await q.evaluate(() => __g.home.me ? __g.home.me.children.length : -1));
+// into the waking
+await q.evaluate(() => { const g = __g; let n = 0; while (!g.SC.cut && n++ < 400) g.update(1/30); }); console.log('wake started', JSON.stringify(await st()));
+await to(1.9, '11_lids'); await to(4.9, '12_bunk_above'); await to(6.3, '13_sitting_up'); await to(7.4, '14_floor'); await to(9.0, '15_seated');
+await q.evaluate(() => { const g = __g; for (let i = 0; i < 12; i++) g.update(1/30); g.render(); }); await q.waitForTimeout(600); await q.screenshot({ path: 'open_16_order.jpg', type: 'jpeg', quality: 80 }); console.log('order', JSON.stringify(await st()), await q.evaluate(() => ({ slip: !document.getElementById('order').classList.contains('hidden'), from: document.getElementById('orFrom').textContent, say: document.getElementById('orSay').textContent, eye: +__g.player.eye.toFixed(2), lids: document.getElementById('lids').className })));
+await q.evaluate(() => { const g = __g; g.orderAck(); for (let i = 0; i < 75; i++) g.update(1/30); g.render(); }); await q.waitForTimeout(300); await q.screenshot({ path: 'open_17_standing.jpg', type: 'jpeg', quality: 80 });
+console.log('standing', JSON.stringify(await st()), await q.evaluate(() => { const g = __g; return { eye: +g.player.eye.toFixed(2), menUp: g.mates.filter(m => !m.asleep).length + ' of ' + g.mates.length, hint: document.getElementById('hint').textContent.slice(0, 60) }; }));
+// out to roll call: put him on his post and let the clock run
+await q.evaluate(() => { const g = __g; for (let i = 0; i < 600; i++) g.update(1/30); Object.assign(g.player, { x: 7.3, z: -10.2, yaw: Math.PI }); g.player.y = g.heightAt(7.3, -10.2); for (let i = 0; i < 40; i++) g.update(1/30); g.render(); }); await q.waitForTimeout(300); await q.screenshot({ path: 'open_18_roll_call.jpg', type: 'jpeg', quality: 80 }); console.log('roll call', JSON.stringify(await st()));
+await q.evaluate(() => { const g = __g; let n = 0; while (!g.SC.on && n++ < 400) g.update(1/30); }); console.log('captain', JSON.stringify(await st()));
+await to(14, '19_rourke'); await to(27, '20_rourke_last');
+await q.evaluate(() => { const g = __g; let n = 0; while (g.SC.on && n++ < 600) g.update(1/30); for (let i = 0; i < 20; i++) g.update(1/30); g.render(); }); await q.waitForTimeout(1800); await q.screenshot({ path: 'open_21_mountain.jpg', type: 'jpeg', quality: 80 });
+console.log('after', JSON.stringify(await st()), await q.evaluate(() => ({ slip: !document.getElementById('order').classList.contains('hidden'), from: document.getElementById('orFrom').textContent, say: document.getElementById('orSay').textContent })));
+await b.close();

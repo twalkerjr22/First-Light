@@ -50,7 +50,8 @@ function update(dt) {
     /* Sitting down or getting up, your view glides to its new place and height instead of jumping there, in about the time the men take. */
     if (p.seat !== glide.seat) { glide.seat = p.seat; if (glide.lx != null && Math.hypot(p.x - glide.lx, p.z - glide.lz) < 3) { glide.x = glide.lx - p.x; glide.z = glide.lz - p.z; glide.yaw = Math.atan2(Math.sin(glide.lyaw - p.yaw), Math.cos(glide.lyaw - p.yaw)); glide.k = 1; } }
     glide.k = Math.max(0, glide.k - dt / 0.75); glide.lx = p.x; glide.lz = p.z; glide.lyaw = p.yaw;
-    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : glide.k > 0 ? 3.4 : 12)));
+    if (p.rise > 0) p.rise -= dt;   // getting up off his bunk on the first morning: slower than straightening from a crouch
+    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : glide.k > 0 ? 3.4 : p.rise > 0 ? 2.6 : 12)));
     let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x + padS.lx, fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y - padS.ly;
     if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;

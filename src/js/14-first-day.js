@@ -43,9 +43,10 @@ function enterStage(stage) {
   game.stage = stage; game.cp = 0; game.running = false; game.t = 0; game.seq++; game.courseOpen = false; game.mud = 0; game.brief = 0; game.demoStep = 0; game.rangeDone = false;
   $('timer').classList.add('hidden'); rifleProp.visible = false;
   if (stage === 'run') { equip(false); squadMode('gate'); setObjective('The Mountain', runLabels[0]); placeBeacon(runCPs[0]);
-    const hale = () => order('Sgt. Hale', 'The mountain', 'Morning, Lieutenant. Your platoon\u2019s at the gate. Captain Rourke is waiting. We run the mountain first.', runLabels[0], { key: 'stage' }), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
+    const fromRoll = !!game.firstRun; game.firstRun = false;   /* straight from the first roll call: the captain has just said it himself */
+    const hale = () => order('Sgt. Hale', 'The mountain', fromRoll ? 'Your platoon\u2019s at the trail gate, sir. Captain\u2019s waitin\u2019. Mountain first.' : 'Morning, Lieutenant. Your platoon\u2019s at the gate. Captain Rourke is waiting. We run the mountain first.', runLabels[0], { key: 'stage' }), id = game.seq, fresh = () => game.seq === id && game.stage === 'run' && game.cp === 0 && mode === 'play';
     const opened = !!game.intro; game.intro = false; if (opened) after(4.4, () => { if (fresh() && !game.brief) hale(); }); else hale();   /* a new game opens on a card (where, when, who): the sergeant waits for it to lift */
-    after(opened ? 6.2 : 1.5, () => { if (fresh()) tip(how('[W][A][S][D] move \u00B7 the mouse looks \u00B7 [E] use a thing or talk to a man', 'Left stick moves \u00B7 right stick looks \u00B7 [X] use a thing or talk to a man', 'Left thumb moves \u00B7 right thumb looks \u00B7 the amber button uses a thing or talks to a man'), 12); }); }
+    if (!fromRoll) after(opened ? 6.2 : 1.5, () => { if (fresh()) tip(how('[W][A][S][D] move \u00B7 the mouse looks \u00B7 [E] use a thing or talk to a man', 'Left stick moves \u00B7 right stick looks \u00B7 [X] use a thing or talk to a man', 'Left thumb moves \u00B7 right thumb looks \u00B7 the amber button uses a thing or talks to a man'), 12); }); }
   if (stage === 'course') {
     equip(false); squadMode('hold');
     if (game.retry.course) { game.courseOpen = true; setObjective('Obstacle Course', 'Run the obstacle course again. Start at its gate.'); placeBeacon(courseCPs[0]); }
@@ -126,6 +127,21 @@ function begin(stage = 'run', keep = false) {
   Object.assign(p, { x: at[0], z: at[1], yaw: at[2], pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: save.maxSt || 100, regenMul: Math.max(keep ? save.regenMul || 1 : 1, save.rested === save.day ? 1.2 : 1) }); p.stamina = p.maxSt; p.y = heightAt(p.x, p.z);
   Object.assign(game, { started: true, results: keep ? { ...(save.results || {}) } : {}, retry: keep ? { ...(save.retry || {}) } : {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true });
   for (const t of targets) t.up = false; dayReset(stage === 'course' ? 512 : stage === 'range' ? 602 : 362); resetMen(); $('done').classList.add('hidden'); enterStage(stage);
+}
+// A new game begins in the dark before the first reveille, with the camp living by its own clock: the platoon is asleep in its huts, the opening scene brings the camera
+// to the lieutenant's bunk, he wakes, and the camp's own reveille takes everyone to roll call. When he takes his post there (or misses it), Capt. Rourke speaks to the
+// company and the first morning's training begins as it always did (the mountain, the course, the range). game.first: 1 until roll call, 2 while the captain is awaited, 0 after.
+function beginFirst() {
+  ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');
+  const p = player, w = home.wake; Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, pitch: -0.03, vx: 0, vz: 0, vy: 0, crouch: false, red: 0, down: 0, grounded: true, recoil: 0, maxSt: 100, regenMul: 1 }); p.stamina = p.maxSt; p.y = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z));
+  Object.assign(game, { started: true, results: {}, retry: {}, penalty: null, water: 3, spentCount: 0, drinkT: 0, collapses: 0, legClean: true, stage: 'roam', running: false, cp: 0, first: 1, firstT: 0, firstRun: false }); game.seq++;
+  for (const t of targets) t.up = false; equip(false); resetMen(); $('timer').classList.add('hidden'); $('done').classList.add('hidden'); beacon.visible = false; rifleProp.visible = false; squadMode('hold'); placeRoam(); capt.path = []; save.dayHint = save.dayHint || 0; DAY.t = 323; daySnap();
+}
+function firstTick(dt) {   // called while the camp's clock runs: is it time for the captain?
+  if (game.first === 2 && (game.firstT -= dt) <= 0) { game.first = 0; sceneAddress(true); }
+}
+function firstMissed() {   // reveille is over and the lieutenant never took his post: no speech for him. The picture goes dark and comes back on the parade ground with his platoon gone to the trail gate
+  game.first = 0; const k = $('black'); k.style.transition = 'opacity .7s'; k.style.opacity = 1; setTimeout(() => { if (mode !== 'play' || game.stage !== 'roam') { k.style.opacity = 0; return; } game.firstRun = true; begin('run'); k.style.opacity = 0; }, 800);
 }
 function beginRoam(load = false) {
   ORD.q.length = 0; ORD.cur = null; $('order').classList.add('hidden');

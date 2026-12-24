@@ -103,13 +103,15 @@ function dayTick(dt) {
   const i = callIndex(DAY.t);
   if (i !== DAY.idx) {
     if (camp && DAY.live && DAY.block === 'reveille' && !DAY.present) { save.absent = (save.absent || 0) + 1; after(6, () => { if (inCamp()) say('Sgt. Hale', 'You missed roll call, sir. Captain noticed.', 5.5); }); }
+    if (camp && game.first === 1 && DAY.block === 'reveille') firstMissed();
     if (camp && DAY.block === 'mess') mealBlockEnd();
     DAY.idx = i; DAY.block = CALLS[i].id; dayState(); if (camp) dayCall(DAY.rate < 4); /* no bugles or shouting while the clock is being run fast */ save.clock = DAY.t; persist();
   }
   dayState();
   if (camp) {
     const mn = DAY.t | 0; inspTick(dt); if (mn !== DAY.lastMin) { DAY.lastMin = mn; dayHud(); } mealTick(dt); payTick();
-    if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); }
+    if (DAY.block === 'reveille' && !DAY.present && Math.hypot(player.x - POST.x, player.z - POST.z) < 3.4) { DAY.present = true; save.roll = (save.roll || 0) + 1; beacon.visible = false; sfx.good(); toast('Present at roll call'); say('Sgt. Hale', pick(['Platoon all present or accounted for, sir.', 'All present, sir. Good morning.', 'Every man here, sir. Most of them awake.']), 5); persist(); if (game.first === 1) { game.first = 2; game.firstT = 4.2; } }
+    firstTick(dt);
   }
   dayTint();
 }
