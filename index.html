@@ -392,6 +392,9 @@ const LOW = false;
 const SCULPT = true;   // the painted low-poly style is the game's look
 $('q').style.display = 'none';   // the Quality button: nothing left to choose
 
+
+// The look being tried beside the painted one (24 Dec; Troy, of a picture of a low-poly Army camp: "Could we make our game have this type of look?", then "yes on the restyle a corner first and with the button before and after"). 1: flat colour on faceted shapes, with no painted grain, turf or grit. The look test's Look button sets it; the game leaves it at 0.
+const LOOKFLAT = { value: 0 };
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: LOW, stencil: true, powerPreference: 'high-performance' });   // the stencil is for the outline round whatever you are about to use
 $('c').addEventListener('webglcontextrestored', () => { if (typeof SHED === 'number' && SHED) location.reload(); });   // the painted sheets cannot be sent again once their canvases are let go (see shedSheet)
@@ -817,9 +820,9 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit };
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit }; sh.uniforms.uFlat = LOOKFLAT;
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; uniform float uFlat; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
@@ -839,6 +842,9 @@ async function buildGround() {
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
+        if (uFlat > 0.5) {   // the low-poly look: grass and earth are each one flat colour with a clean edge between them, and every triangle of the ground is a shade lighter or darker than its neighbours
+          vec2 cq = wp / ${(WORLD / SEG).toFixed(4)}, ci = floor(cq), cf = fract(cq); float tri = step(1.0, cf.x + cf.y), hsh = fract(sin(dot(ci + tri * 0.37, vec2(127.1, 311.7))) * 43758.5453);
+          float kf = step(0.45, sp.r); col = mix(mix(mix(${L(GRASS_A)}, ${L(GRASS_B)}, step(0.5, sp.b)), ${L(0x7f9150)}, 0.6), ${L(0xa98f63)}, kf) * (0.86 + 0.28 * hsh); gDirtK = kf; }   // (the grass is taken well toward a quiet olive: the painted look's bright green was made to sit under painted blades)
         diffuseColor.rgb *= col * mix(0.42, 1.0, sp.g);`);
     };
   } else groundMat = new THREE.MeshStandardMaterial({ map: grass, normalMap: dirtN, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.94, metalness: 0 });
@@ -1188,10 +1194,14 @@ async function buildGrass(gltf) {
     mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   }
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = time;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTime = time; sh.uniforms.uFlat = LOOKFLAT;
+    sh.vertexShader = 'uniform float uTime; uniform float uFlat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz; float fade = 1.0 - smoothstep(${(GC * GN * 0.5 - 14).toFixed(1)}, ${(GC * GN * 0.5 - 3).toFixed(1)}, distance(ip.xz, cameraPosition.xz));
       transformed *= fade; float ph = ip.x * 0.7 + ip.z * 0.53;
+      #ifdef USE_COLOR
+      vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(0.74, 0.66, 0.62) + vec3(0.05, 0.05, 0.01), uFlat);
+      #endif
+      { float hk = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= mix(1.0, step(0.86, hk) * 2.0, uFlat); }   // the low-poly look: one tuft in seven is kept, twice the size
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
@@ -5927,6 +5937,13 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
 const LOOK_FIG = ['Soldier: old', 'Soldier: 1 new', 'Soldier: all new', 'Heads: yours', 'Heads: no helmet', 'New head', 'New head, bare'];   // the last two: the eight head studies Troy brought in, on every man in a helmet, and the same men bare-headed
 function lookFigApply() { const mid = LT.row && LT.row[2]; for (const m of men) figSet(m, LT.fig >= 2 || (LT.fig === 1 && m === mid), false, LT.fig >= 3 ? LT.fig - 2 : 0); }
 function lookFig(b) { LT.fig = ((LT.fig | 0) + 1) % 7; b.textContent = LOOK_FIG[LT.fig]; lookFigApply(); toast(LT.fig === 1 ? 'The man in the middle is the rebuilt soldier. The other four are today\u2019s.' : LT.fig === 2 ? 'Every man in a helmet is the new soldier.' : LT.fig === 3 ? 'The eight heads you sent, on every man in a helmet.' : LT.fig === 4 ? 'The same heads with the helmets off.' : LT.fig === 5 ? 'One new head, built toward your picture, on every man in his own colouring.' : LT.fig === 6 ? 'The new head with the helmets off.' : 'Everyone is today\u2019s soldier again.'); }
+// The Look button: the painted world, or the same world in flat colour on faceted shapes, to judge one against the other from the same spot.
+function flatTex(tex) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gr = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; } const o = document.createElement('canvas'); o.width = o.height = 1; const og = o.getContext('2d'); og.fillStyle = `rgb(${Math.round(r / 256)},${Math.round(gr / 256)},${Math.round(b / 256)})`; og.fillRect(0, 0, 1, 1); const t = new THREE.CanvasTexture(o); t.colorSpace = tex.colorSpace; return t; } catch (e) { return null; } }   // a picture boiled down to its one average colour
+function lookFlat(b) { LT.flat = !LT.flat; LOOKFLAT.value = LT.flat ? 1 : 0; b.textContent = LT.flat ? 'Look: low-poly' : 'Look: painted';
+  if (!LT.flatMats) { LT.flatMats = []; const seen = new Set(); scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || seen.has(m) || m === groundMat || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) continue; seen.add(m); const plain = m.map && !m.alphaTest && !m.transparent ? flatTex(m.map) : null; if (plain || m.bumpMap || m.normalMap) LT.flatMats.push({ m, map: m.map, bump: m.bumpMap, nrm: m.normalMap, flat: m.flatShading, plain }); } }); }   // every painted surface in the world that is not cut out with holes (leaves keep their picture) and not a man
+  for (const r of LT.flatMats) { if (r.plain) r.m.map = LT.flat ? r.plain : r.map; r.m.bumpMap = LT.flat ? null : r.bump; r.m.normalMap = LT.flat ? null : r.nrm; r.m.flatShading = LT.flat ? true : r.flat; r.m.needsUpdate = true; }
+  if (groundMat) { if (!LT.gn) LT.gn = groundMat.normalScale.clone(); groundMat.normalScale.copy(LT.flat ? new THREE.Vector2(0, 0) : LT.gn); groundMat.flatShading = LT.flat; groundMat.needsUpdate = true; }
+  toast(LT.flat ? 'The low-poly look: flat colour on faceted shapes. Ground, grass, wood and walls so far; trees and sky are still the painted ones.' : 'The painted look, as the game is today.'); }
 function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
   const n = mates.length; if (LT.row) LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.rowN = LT.row ? (LT.rowN + 5) % n : (LT.rowN || 0); const row = []; for (let k = 0; k < Math.min(5, n); k++) row.push(mates[(LT.rowN + k) % n]);
   LT.row = null; lookGo('faces'); row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.ctrl = s => { s.x = 63.88 + k * 0.66; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; };   /* standing easy, whatever the hour had them doing, and without the rifle across their chests */ m.ctrl(m); }); LT.row = row; lookFigApply(); toast(row.map(m => m.name).join(' \u00B7 ')); }
@@ -6010,7 +6027,7 @@ function lookInspect() {   // the hut inspection without waiting for an inspecti
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Soldier: old', lookFig], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Soldier: old', lookFig], ['Look: painted', lookFlat], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); if (e.code === 'Digit8') lookInspect(); });
