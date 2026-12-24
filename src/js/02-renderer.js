@@ -54,6 +54,7 @@ function followShadow(p, L0) {   // the shadow box follows you in whole texels o
 // ---------- the speed test's switches ----------
 // Troy, 23 Dec: "from a game like this I would expect it to run 60fps with no problem on a computer or phone". What slows a machine cannot be told from here, only on it.
 // So the look test has a Speed button (lookSpeed) that turns one thing off at a time and counts the frames. These are its switches; in play they are all off.
+const PACE = { ms: 0 };   // 0: as many pictures a second as the device will give; 33.3: no more than 30
 const FRAME_MS = { game: 0, draw: 0 };   // time spent in the game's own work and in handing the picture to the graphics chip, added up for the look test's readout
 const SPEEDOFF = { post: false, men: false, trees: false, small: false }; let RENDERS = 0;
 // ---------- shadows far from you ----------
