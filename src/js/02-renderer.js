@@ -85,7 +85,7 @@ FARSH.caster = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.Doub
 `;
     for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon']) Object.assign(THREE.ShaderLib[k].uniforms, { uFarMap: { value: null }, uFarMat: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFarBias: { value: new THREE.Vector2() } });
     // every material reads the same picture: its values are handed over as the material comes up to be drawn
-    THREE.Material.prototype.onBeforeRender = function (r, sc) { const u = r.properties.get(this).uniforms; if (u && u.uFarOn) { u.uFarMap.value = FARSH.rt ? FARSH.rt.depthTexture : null; u.uFarMat.value = FARSH.mat; u.uFarBias.value = FARSH.bias; u.uFarOn.value = sc === scene ? FARSH.on.v : 0; } };
+    THREE.Material.prototype.onBeforeRender = function (r, sc) { const u = r.properties.get(this).uniforms; if (u && u.uFarOn) { u.uFarMap.value = FARSH.rt ? FARSH.rt.depthTexture : null; u.uFarMat.value = FARSH.mat; u.uFarBias.value = FARSH.bias; u.uFarOn.value = sc === scene && !SPEEDOFF.far ? FARSH.on.v : 0; } };
     FARSH.ok = true;
   } else console.warn('far shadows: the shadow code of this three.js is not the one expected; far shadows are off');
 }
