@@ -392,9 +392,6 @@ const LOW = false;
 const SCULPT = true;   // the painted low-poly style is the game's look
 $('q').style.display = 'none';   // the Quality button: nothing left to choose
 
-
-// The look being tried beside the painted one (24 Dec; Troy, of a picture of a low-poly Army camp: "Could we make our game have this type of look?", then "yes on the restyle a corner first and with the button before and after"). 1: flat colour on faceted shapes, with no painted grain, turf or grit. The look test's Look button sets it; the game leaves it at 0.
-const LOOKFLAT = { value: 0 };
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: LOW, stencil: true, powerPreference: 'high-performance' });   // the stencil is for the outline round whatever you are about to use
 $('c').addEventListener('webglcontextrestored', () => { if (typeof SHED === 'number' && SHED) location.reload(); });   // the painted sheets cannot be sent again once their canvases are let go (see shedSheet)
@@ -820,9 +817,9 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit }; sh.uniforms.uFlat = LOOKFLAT;
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; uniform float uFlat; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
@@ -842,9 +839,6 @@ async function buildGround() {
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
-        if (uFlat > 0.5) {   // the low-poly look: grass and earth are each one flat colour with a clean edge between them, and every triangle of the ground is a shade lighter or darker than its neighbours
-          vec2 cq = wp / ${(WORLD / SEG).toFixed(4)}, ci = floor(cq), cf = fract(cq); float tri = step(1.0, cf.x + cf.y), hsh = fract(sin(dot(ci + tri * 0.37, vec2(127.1, 311.7))) * 43758.5453);
-          float kf = step(0.45, sp.r); col = mix(mix(mix(${L(GRASS_A)}, ${L(GRASS_B)}, step(0.5, sp.b)), ${L(0x7f9150)}, 0.6), ${L(0xa98f63)}, kf) * (0.86 + 0.28 * hsh); gDirtK = kf; }   // (the grass is taken well toward a quiet olive: the painted look's bright green was made to sit under painted blades)
         diffuseColor.rgb *= col * mix(0.42, 1.0, sp.g);`);
     };
   } else groundMat = new THREE.MeshStandardMaterial({ map: grass, normalMap: dirtN, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.94, metalness: 0 });
@@ -1194,14 +1188,10 @@ async function buildGrass(gltf) {
     mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   }
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = time; sh.uniforms.uFlat = LOOKFLAT;
-    sh.vertexShader = 'uniform float uTime; uniform float uFlat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTime = time;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz; float fade = 1.0 - smoothstep(${(GC * GN * 0.5 - 14).toFixed(1)}, ${(GC * GN * 0.5 - 3).toFixed(1)}, distance(ip.xz, cameraPosition.xz));
       transformed *= fade; float ph = ip.x * 0.7 + ip.z * 0.53;
-      #ifdef USE_COLOR
-      vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(0.74, 0.66, 0.62) + vec3(0.05, 0.05, 0.01), uFlat);
-      #endif
-      { float hk = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= mix(1.0, step(0.86, hk) * 2.0, uFlat); }   // the low-poly look: one tuft in seven is kept, twice the size
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
@@ -2474,7 +2464,7 @@ let trooperSkin = null, trooperSheet = null, trooper = null;
 // in that manner, none of the pack's: the rebuilt soldier with every round part cut to a few flat sides, each face lit as one plane, a sheet of flat colour, and a bigger head.
 // `?smooth` gives the rebuilt figure as it was first shown (round, with the calm painted sheet).
 const FIG3 = !new URLSearchParams(location.search).has('smooth'), FIG_HEAD = 1.16;
-const FIG2 = (LOOK || TEST) && !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2 && new URLSearchParams(location.search).has('fig2');   // (`?nofig2` leaves it out: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
+const FIG2 = (LOOK || TEST) && !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2;   // (`?nofig2` leaves it out: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
 // A man's figure is put together triangle by triangle, three points each, so a point where several triangles meet was stored once for each of them: about 13,000 points
 // for a figure that has under 3,000 different ones. The graphics chip moved every one of them by its bones and by the man's shape sliders, twice a frame (once for the
 // picture, once for his shadow), for every man in view: this is what made a group of men close to you so dear (Troy, 23 Dec: "as soon as I got near the men who are
@@ -2593,7 +2583,7 @@ function buildTrooper(gltf) {
     if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
     uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
   let FACET = 1, BULK = {}, HSK = 1.12;   // how many sides a round part keeps (1: all of them; the blocky figure halves them); how much thicker each limb is; the hand's size against the body
-  for (const shapeName of ['helmet', 'cap', 'bare', ...(FIG2 ? ['helmet2', 'helmet3', 'bare3'] : [])]) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training (and the rebuilt figure, where it is being compared)
+  for (const shapeName of ['helmet', 'cap', 'bare', ...(FIG2 ? ['helmet3', 'bare3'] : [])]) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training (and the rebuilt figure, where it is being compared)
   const N3 = shapeName === 'helmet3' || shapeName === 'bare3', N2 = shapeName === 'helmet2' || N3, shape = N2 ? 'helmet' : shapeName;   /* (helmet3, bare3: the low-poly man with no head of his own, with and without the helmet, for a head that is hung on his head bone: the trial heads in 08-trial-heads.js) */ const F3 = N2 && FIG3; FACET = F3 ? 0.5 : 1; BULK = F3 ? { arm: 1.15, thigh: 1.09, shin: 1.12, boot: 1.1 } : {}; HSK = F3 ? 1.3 : 1.12;   // the blocky figure: thick limbs, big hands and boots
   pos.length = nor.length = uvs.length = si.length = sw.length = grips.length = 0;
   // torso: one continuous shape from the crotch to the neck, heroic in the chest and shoulders
@@ -2845,62 +2835,9 @@ function buildTrooper(gltf) {
   stats.trooperTris = pos.length / 9; trooperSkin = tex; trooperSheet = sheet0;
 }
 
-// ---- A head toward the picture ----
-// On 24 Dec Troy sent a picture of eight low-poly soldiers' heads ("Could we achieve this?"): a head of clear planes (brow ridge, eye sockets, cheekbones, a square jaw
-// and a flat chin), eyes set into the sockets with a white, an iris and a dark lid line under heavy low brows, a wedge of a nose, two lips, and short hair in a faceted
-// cap with a clean hairline and short sides. The picture is a picture, not a model, so nothing of it is used: this is our own head built toward that manner, by the
-// method of the eight studies in 08-trial-heads.js (surfaces drawn from rings of points, every feature a shape and none paint), with their measure (y runs downward from
-// 392, the eyes are at 148, the chin at 294) so it hangs on a man the same way. One head so far, for Troy to judge before any more are made.
-const STUDY = { geo: {}, ANG: [0, 14, 30, 48, 68, 80, 90, 115, 140, 162, 180, 198, 220, 245, 270, 280, 292, 312, 330, 346] };   // where round the head each ring has a point, in degrees from straight ahead: close together across the face, wide apart round the back
-function studySurface(out, color, rows, caps = true) {   // one closed surface from rings of points. color: one colour, or a function of the middle of a face (x, y, z) that gives one, so that each flat face has a single tone
-  const n = rows[0].length, last = (rows.length - 1) * n, P = rows.flat().map(([x, y, z]) => new THREE.Vector3(x, 392 - y, z)), idx = [];
-  for (let r = 0; r < rows.length - 1; r++) for (let q = 0; q < n; q++) { const k = r * n + q, j = r * n + (q + 1) % n; if ((r + q) & 1) idx.push(k, j, j + n, k, j + n, k + n); else idx.push(k, j, k + n, j, j + n, k + n); }   // each four-sided patch is cut into two faces, the cut turning the other way on the next patch, so the faces do not run in stripes
-  if (caps) for (let k = 1; k < n - 1; k++) idx.push(0, k + 1, k, last, last + k, last + k + 1);
-  const c = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(); for (const p of P) c.add(p); c.multiplyScalar(1 / P.length); let vol = 0;
-  for (let t = 0; t < idx.length; t += 3) { a.subVectors(P[idx[t]], c); b.subVectors(P[idx[t + 1]], c); d.subVectors(P[idx[t + 2]], c); vol += a.dot(b.cross(d)); }
-  for (let t = 0; t < idx.length; t += 3) { const tri = vol < 0 ? [idx[t], idx[t + 2], idx[t + 1]] : [idx[t], idx[t + 1], idx[t + 2]], A = P[tri[0]], B = P[tri[1]], C = P[tri[2]];
-    const col = typeof color === 'function' ? color((A.x + B.x + C.x) / 3, 392 - (A.y + B.y + C.y) / 3, (A.z + B.z + C.z) / 3) : color; for (const p of [A, B, C]) { out.pos.push(p.x, p.y, p.z); out.col.push(col.r, col.g, col.b); } }
-}
-function studyHeadGeo(skinHex, hairHex, eyeHex, hat) {
-  const key = [skinHex, hairHex, eyeHex, hat ? 1 : 0].join('|'); if (STUDY.geo[key]) return STUDY.geo[key];
-  const out = { pos: [], col: [] }, pi = Math.PI, skin = new THREE.Color(skinHex).multiplyScalar(0.9), hair = new THREE.Color(hairHex),   /* (the skin a shade deeper than the man's hands: a fair face in full sun lost its planes) */ mul = (c, k) => c.clone().multiplyScalar(k), mix = (a, b, t) => a.clone().lerp(b, t), S = (color, rows, caps) => studySurface(out, color, rows, caps);
-  const flush = new THREE.Color(skin.r * 1.02, skin.g * 0.85, skin.b * 0.8), lipLow = mix(skin, new THREE.Color(0.6, 0.29, 0.26), 0.3), lipUp = mix(skin, new THREE.Color(0.36, 0.15, 0.13), 0.46), browC = mix(hair, new THREE.Color(0x1c120b), 0.5 + 0.42 * Math.min(1, (hair.r + hair.g + hair.b) * 1.2)), lash = new THREE.Color(0x1c130d), white = new THREE.Color(0xd4cdbf), iris = mix(new THREE.Color(eyeHex), new THREE.Color(0x120e0b), 0.5).multiplyScalar(0.3);   // a fair man's brows are pulled further toward brown so they still read; the lid line is dark on every man
-  const hash = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
-  // one ring of the head at a height: so wide, so deep in front and behind. The front is nearly flat and turns back at the cheek; the sides are boxy. In front it can be
-  // pressed in for the eye sockets, stand out at the cheekbones, or stand forward round the mouth.
-  const ring = (y, w, f, b, e = {}) => STUDY.ANG.map(dg => { const a = dg * pi / 180, c = Math.cos(a), s = Math.sin(a), x = Math.abs(s) < 1e-9 ? 0 : w * Math.sign(s) * Math.abs(s) ** 0.8, ax = Math.abs(x);
-    let z = c > 0 ? f * (1 - (1 - c) ** 2) : b * (-c) ** 0.9; if (c > 0.05) z += -(e.socket || 0) * Math.exp(-(((ax - 37) / 19) ** 2)) + (e.cheek || 0) * Math.exp(-(((ax - 58) / 15) ** 2)) + (e.muzzle || 0) * Math.exp(-((ax / 24) ** 2)); return [x, y, z]; });
-  const skinAt = (x, y, z) => { const ax = Math.abs(x); let k = 1;   // shade built into the skin where light does not reach, and a little colour in the cheeks: one tone to a face
-    if (z > 40 && y > 139 && y < 159 && ax > 14 && ax < 60) k *= 0.84; if (z > 40 && y > 236 && y < 258 && ax < 26) k *= 0.94; if (y > 292) k *= 0.78;
-    const c = mul(skin, k); if (z > 30 && y > 166 && y < 218 && ax > 26 && ax < 74) c.lerp(flush, 0.14); return c; };
-  S((x, y) => mul(skin, y > 300 ? 0.84 : 0.8), [ring(332, 56, 44, -58), ring(296, 63, 47, -66), ring(262, 64, 48, -70), ring(226, 62, 44, -68)]);   // the neck
-  const SK = [[297, 31, 60, -6], [290, 37, 88, -24], [276, 52, 94, -42], [262, 64, 93, -56], [246, 73.5, 92, -68, { muzzle: -1 }], [230, 77, 95, -80, { muzzle: 3 }], [206, 80, 95, -91, { muzzle: 2, cheek: 1.5 }],
-    [178, 83, 95.5, -101, { cheek: 5 }], [162, 82.5, 95, -104, { cheek: 3, socket: 4 }], [153, 82, 94, -105, { socket: 9 }], [144, 82, 94.5, -106, { socket: 9.5 }], [137, 82.5, 100, -106, { socket: -1 }], [121, 83, 98.5, -106],
-    [96, 78.5, 91, -100], [76, 66, 72, -86], [64, 45, 46, -58], [58, 20, 20, -24]];
-  S(skinAt, SK.map(r => ring(...r)));   // the face and skull, from under the chin to the crown
-  const R8 = (y, w) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [w * Math.sin(k * pi / 4), y, w * Math.cos(k * pi / 4)]), earC = mix(skin, flush, 0.3);
-  for (const s of [-1, 1]) {
-    S(earC, [[196, 4], [186, 10.5], [160, 14.5], [142, 11], [136, 5]].map(([y, w]) => R8(y, w).map(([x, h, z]) => [x * 0.5 + s * (81.5 + (164 - y) * 0.1), h, z - 6])));   // an ear
-    const E = [[21.5, 150.2, 89.5], [30, 144.2, 89.6], [44.5, 144.8, 88.4], [53, 149.8, 86.2], [44.5, 155.4, 88.2], [30, 155.8, 89.4]];   // the eye: its white is a flat almond set into the socket
-    S(white, [E.map(([x, y, z]) => [s * x, y, z]), E.map(([x, y, z]) => [s * x, y, z - 6])]);
-    const I = [[32.2, 145.6], [42.8, 145.6], [44.2, 149.8], [42.8, 154.4], [32.2, 154.4], [30.8, 149.8]]; S(iris, [I.map(([x, y]) => [s * x, y, 90.2]), I.map(([x, y]) => [s * x, y, 86])]);   // the iris: one dark shape, its top tucked under the lid
-    S(lash, [[19.5, 150.6, 153, 90.8], [29.5, 142.6, 146.2, 91.2], [45, 143.2, 146.8, 90], [55, 149.6, 152.2, 87.4]].map(([x, top, bot, z]) => [[top, z], [bot, z + 0.3], [bot, z - 4], [top, z - 4]].map(([y, dz]) => [s * x, y, dz])));   // the upper lid: a dark line over the eye
-    S(browC, [[11, 130, 141.5, 105], [24, 126.5, 140, 105.5], [40, 125.5, 138, 104], [56, 127, 137, 99.5], [68, 131.5, 137.5, 91], [75, 135.5, 138.5, 80]].map(([x, top, bot, z]) => [[top, z - 2.5], [bot, z], [bot, z - 14], [top, z - 14]].map(([y, dz]) => [s * x, y, dz])));   // the brow: a heavy block, low over the eye and lowest toward the nose
-  }
-  S((x, y, z) => mul(skin, y > 209 ? 0.8 : 1), [[214, 11, 104], [210, 17, 116], [203, 16, 124], [192, 12.5, 119], [165, 9.5, 108], [142, 8.5, 101.5], [132, 10, 101]].map(([y, w, z]) => [[-w * 0.6, y, z], [w * 0.6, y, z], [w, y, z - 6], [w * 1.25, y, 86], [-w * 1.25, y, 86], [-w, y, z - 6]]));   // the nose: a wedge with a flat front, widest at the wings, shaded underneath
-  const lip = (y, w, z) => [[-w, y, z], [w, y, z], [w * 1.2, y, 86], [-w * 1.2, y, 86]];
-  S(lipUp, [lip(225.2, 15, 98.8), lip(227.6, 24, 99.8), lip(229.6, 28, 99)]); S(mul(skin, 0.3), [lip(229.4, 28.5, 99.5), lip(230.9, 28.5, 99.5)]); S(lipLow, [lip(230.7, 27, 99.4), lip(234.6, 22.5, 100.2), lip(238, 15, 98.6)]);   // the upper lip, the line of the mouth, the lower lip
-  { const HL = [99, 95, 90, 100, 124, 152, 137, 152, 192, 211, 215, 211, 192, 152, 137, 152, 124, 100, 90, 95], quiff = hat ? 0 : 1;   // the hair. How low the hairline comes at each point round the head: straight across the brow with a small peak, back at the temples, down in a short sideburn just in front of the ear, over the ear, and low on the nape
-    const skAt = y => { let i = SK.length - 1; while (i > 1 && SK[i - 1][0] < y) i--; const A0 = SK[i], B0 = SK[i - 1], k = Math.min(1, Math.max(0, (y - A0[0]) / (B0[0] - A0[0]))); return [1, 2, 3].map(j => A0[j] + (B0[j] - A0[j]) * k); };   // the skull's width and depths at any height
-    const thick = y => 3.4 + 9.6 * Math.min(1, Math.max(0, (132 - y) / 62));   // short at the back and sides, fuller on top
-    const row = ys => STUDY.ANG.map((dg, k) => { const y = Math.min(ys, HL[k]), [w, f, b] = skAt(y), th = thick(y), a = dg * pi / 180, front = Math.max(0, Math.cos(a)) ** 3, up = quiff * front * Math.max(0, 1 - Math.abs(y - 80) / 30), j = (hash(k, ys, 3) - 0.5) * 2.4;
-      const [x, , z] = ring(y, w + th, f + th, b - th)[k]; return [x + (y < 100 ? j : 0), y - th * Math.min(1, Math.max(0, (112 - y) / 54)) - up * 7 + (y < 100 ? j : 0), z + up * 8]; });   // each point of the hair stands off the skull by the hair's thickness there; a point that would fall below the hairline stays on it
-    const rim = row(999);
-    S((x, y, z) => mul(hair, 0.88 + 0.24 * hash(Math.round(x), Math.round(y), Math.round(z))), [rim.map(([x, y, z]) => [x * 0.9, y + 4, z * 0.9]), ...[999, 205, 185, 165, 150, 137, 121, 104, 88, 74, 64, 58].map(row)]); }   // cropped close at the sides and back, fuller on top and standing up a little over the brow; each face of it a slightly different tone
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); g.computeBoundingSphere(); stats.tris_study = out.pos.length / 9;
-  return STUDY.geo[key] = g;
-}
-// ---- Eight head studies, on trial ----
+// ---- The men's heads: the approved style ----
+// (Approved by Troy on 24 Dec 2026: "Here is the style I approve, the 'yours' one", then, with the lips below, "YESSSS the faces look great now!!" The guide to making a
+// new face in this style is docs/faces.md. Every other kind of face that was tried that day was taken out at his word.)
 // Troy brought these in on 24 Dec as a zip of code-built heads ("could you try these faces out first? Just want to see them"). Each is a rigid low-poly head whose features
 // are all shape and none paint: a brow ridge, a dark block for each eye, a wedge of a nose, two lips, on two of them a moustache, and a cap of hair with a few swept locks.
 // Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, width, jaw, nose, the heights of the
@@ -2959,11 +2896,6 @@ function trialHeadGeo(i, hat) {
 function trialHead(i, hat) {   // one of the eight, ready to hang on a man's head bone: its eyes at the height of our own head's eyes, looking the way our head looks
   if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
-  o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
-}
-function studyHead(m, hat) {   // the one new head (08-study-head.js) in this man's own complexion, hair and eye colour, hung the same way
-  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
-  const u = m.uni0 || {}, o = new THREE.Mesh(studyHeadGeo(new THREE.Color(u.skin ?? UNI.skin).getHex(), new THREE.Color(u.hair ?? UNI.hair).getHex(), new THREE.Color((m.FL && m.FL.eye) || '#4a3a2a').getHex(), hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
 const trialPick = m => { const k = mates.indexOf(m); return (k >= 0 ? k : m.i) % TRIAL_HEADS.length; }, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the eight a man gets (the platoon in order, so a row of five is five different heads), and that head's complexion for his hands
@@ -3110,7 +3042,7 @@ function spectacles() {
   const o = new THREE.Group(), f = new THREE.Mesh(specsGeo[0], specsMat), l = new THREE.Mesh(specsGeo[1], lensMat); o.add(f, l); o.matrixAutoUpdate = false; o.matrix.copy(trooper.headM); return o;
 }
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
-  const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ m.face0 = F.face; if (m.fig2) { FL.fig2 = true; if (FIG3) FL.face = lowFace(F.face, FL.uni && FL.uni.hair); } const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
+  const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ m.face0 = F.face; if (m.fig2) FL.fig2 = true; const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
   m.skinMat = trooperMat(tex, null, 1, !!m.fig2 && FIG3); shedSheet(tex); m.mesh.material = [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   m.headF = F.head; if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
@@ -3135,27 +3067,19 @@ const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', '
 function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = trooperSheet; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; sheet = pt.cv; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex, sheet); shedSheet(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 // The low-poly figure's face: the same man, his eyes and brows redrawn for the flat face (the paint is eyeLow in 08-soldier-figure.js). Each number here is taken from the
 // number his first face was dealt, so a man with narrow eyes still has the narrowest and a man with a heavy brow the heaviest; where his lid and his brow peak is his own too.
-// The block face's numbers (the paint is in 08-soldier-figure.js, `F.block`). Each is taken from the number the man's first face was dealt, so the man with the narrowest eyes
-// still has them and the man with the heaviest brow still has it.
-function lowFace(F, hair) { F = F || {}; const k = (v, a, b) => clamp((v - a) / (b - a), 0, 1), hx = new THREE.Color(hair ?? UNI.hair).getHex(), ch = sh => Math.round(((hx >> sh) & 255) * 0.4 + ((0x1c120b >> sh) & 255) * 0.6), browC = (ch(16) << 16) | (ch(8) << 8) | ch(0);   /* (the brow is his hair's colour pulled well toward dark brown, so a fair man's brows are still a clear block on a pale face) */
-  const hood = clamp((F.lid || 0) * 0.3 + (F.old ? 0.2 : 0), 0, 0.8);   // a heavy-lidded man has a narrower eye, not a line drawn over it
-  return { ...F, block: true, lid: 0, eyeGap: 20.5 + k(F.eyeGap ?? 27, 25, 29.6) * 4, eyeW: 8.6 + k(F.eyeW ?? 11, 9.8, 12.6) * 2.4, eyeH: 4.6 + k(F.eyeH ?? 6, 4.6, 7) * 1.8 - hood, eyeTilt: clamp((F.eyeTilt || 0) * 0.5, -0.5, 1.2),
-    brow: 8.4 + k(F.brow ?? 6.5, 4.6, 8.8) * 3.2, browTilt: clamp((F.browTilt ?? 0) * 0.6 + 0.5, -0.8, 3), arch: clamp(F.arch ?? 0, -0.5, 1.6), browGap: k(F.arch ?? 0, -1, 1.8) * 1.2, mouth: 16.5 + k(F.mouth ?? 21, 18, 24) * 4.5, smile: clamp((F.smile || 0) * 0.7, -1.2, 1.2), lowLip: F.lowLip ?? (Math.floor((F.mouth ?? 21) * 7.3 + (F.brow ?? 6.5) * 3.1) % 3 !== 0), browC }; }
-// The cut of his head. On the low-poly figure the differences a man was dealt are made about twice as large, in the width, length and depth of the whole head and in his
-// jaw, chin, cheeks and skull, because few flat planes show a difference only when it is a big one (Troy, 24 Dec: "Some wider. Different shapes... our faces look the same").
-const LOW_SHAPE = { jaw: [0.8, -0.1, 1.5, 0.6], chin: [0.6, -0.7, 0.2, -0.3], jut: [0.8, -0.5, 0.7, 0], cheek: [0.7, -0.3, 1, 0.2], cheekbone: [0.9, -0.3, 1.1, 0.2], skull: [1, -0.7, 0.8, 0], wide: [0.9, -0.2, 1.4, 0.4], long: [0.7, -0.7, 0.3, -0.1], nose: [0.9, 0.1, 1.5, 0.6], noseLong: [0.7, -0.5, 0.7, 0], noseWide: [0.9, 0, 1.2, 0.5], bridge: [0.9, -0.7, 0.9, 0], brow: [1, -0.4, 1.2, 0.2] },   // for each way a head can be pushed: times so much, never below, never above, and so much added for every man
-  lowCut = (k, v) => { const c = LOW_SHAPE[k]; return c ? clamp(v * c[0] + c[3], c[1], c[2]) : clamp(v, -1, 1); };   // The low-poly heads are one family (24 Dec; Troy circled two men whose heads had come out narrow, long and pointed, "weird and uncanny", and asked that they "look like the guy in our example"): a broad face, a square jaw, a flat chin and a nose and mouth of a good size. The men differ inside that family; none may leave it. (The first low-poly heads doubled every difference, which is what made those two.)
+// The cut of his head. On the low-poly figure the head is a shape of its own hung on the head bone (08-trial-heads.js), so the first figure's sliders are all at rest and
+// the bone has the same scale on every man: the helmet hangs on it, and the Army's helmet came in one size.
 function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], inf = m.mesh.morphTargetInfluences, sh = m.sh || {};
   if (m.B.Head) { if (low) m.B.Head.scale.setScalar(FIG_HEAD);   /* (the same for every man: the helmet hangs on this bone, and the Army's helmet came in one size. A man's own width of face is in his head's shape, not in this) */ else m.B.Head.scale.set(h[0], h[1], h[2]); }
-  if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? (k === 'eyeGap' || m.hd3 ? 0 : lowCut(k, sh[k] || 0)) : sh[k] || 0; }); }
+  if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? 0 : sh[k] || 0; }); }
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
-function figSet(m, on, again, heads) { const hd = on && FIG3 ? heads | 0 : 0; if (!trooper.shapes.helmet2 || m.shape !== 'helmet' || (!!m.fig2 === on && (m.hd3 | 0) === hd && !again)) return;   /* (again: paint him afresh though he is already in that figure. heads: 1, one of the eight trial heads under his helmet; 2, the same bare-headed; 3 and 4, the one new study head, under his helmet and bare-headed) */ const k2 = m.key + '+2';
+function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0; if (!trooper.shapes.helmet3 || m.shape !== 'helmet' || (!!m.fig2 === on && (m.hd3 | 0) === hd && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.B.Head.remove(m.head3); m.head3 = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.mesh.geometry = trooper.shapes[!on ? 'helmet' : hd === 2 || hd === 4 ? 'bare3' : hd ? 'helmet3' : 'helmet2'].geometry; m.FL = { ...m.FL, face: on && FIG3 ? lowFace(m.face0, m.uni0 && m.uni0.hair) : m.face0, fig2: on }; if (hd === 1 || hd === 2) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a trial head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.mesh.geometry = trooper.shapes[!on ? 'helmet' : hd === 2 ? 'bare3' : 'helmet3'].geometry; m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
-  if (hd && m.B.Head) { m.head3 = hd >= 3 ? studyHead(m, hd === 3) : trialHead(pick, hd === 1); m.B.Head.add(m.head3); } }
+  if (hd && m.B.Head) { m.head3 = trialHead(pick, hd === 1); m.B.Head.add(m.head3); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -5934,16 +5858,9 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
   Object.assign(p, { x, z, yaw, pitch, vx: 0, vz: 0 }); p.y = Math.max(heightAt(x, z), floorAt(x, z)); toast(text); for (const d of doors) setDoor(d, true); }
 // The rebuilt soldier beside today's (24 Dec). One press puts the middle man of the five in the rebuilt figure and leaves the four round him as they are today, so the two
 // stand side by side in the same light; a second press puts every helmeted man in camp in it; a third puts everyone back. Nothing else changes.
-const LOOK_FIG = ['Soldier: old', 'Soldier: 1 new', 'Soldier: all new', 'Heads: yours', 'Heads: no helmet', 'New head', 'New head, bare'];   // the last two: the eight head studies Troy brought in, on every man in a helmet, and the same men bare-headed
-function lookFigApply() { const mid = LT.row && LT.row[2]; for (const m of men) figSet(m, LT.fig >= 2 || (LT.fig === 1 && m === mid), false, LT.fig >= 3 ? LT.fig - 2 : 0); }
-function lookFig(b) { LT.fig = ((LT.fig | 0) + 1) % 7; b.textContent = LOOK_FIG[LT.fig]; lookFigApply(); toast(LT.fig === 1 ? 'The man in the middle is the rebuilt soldier. The other four are today\u2019s.' : LT.fig === 2 ? 'Every man in a helmet is the new soldier.' : LT.fig === 3 ? 'The eight heads you sent, on every man in a helmet.' : LT.fig === 4 ? 'The same heads with the helmets off.' : LT.fig === 5 ? 'One new head, built toward your picture, on every man in his own colouring.' : LT.fig === 6 ? 'The new head with the helmets off.' : 'Everyone is today\u2019s soldier again.'); }
-// The Look button: the painted world, or the same world in flat colour on faceted shapes, to judge one against the other from the same spot.
-function flatTex(tex) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gr = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; } const o = document.createElement('canvas'); o.width = o.height = 1; const og = o.getContext('2d'); og.fillStyle = `rgb(${Math.round(r / 256)},${Math.round(gr / 256)},${Math.round(b / 256)})`; og.fillRect(0, 0, 1, 1); const t = new THREE.CanvasTexture(o); t.colorSpace = tex.colorSpace; return t; } catch (e) { return null; } }   // a picture boiled down to its one average colour
-function lookFlat(b) { LT.flat = !LT.flat; LOOKFLAT.value = LT.flat ? 1 : 0; b.textContent = LT.flat ? 'Look: low-poly' : 'Look: painted';
-  if (!LT.flatMats) { LT.flatMats = []; const seen = new Set(); scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || seen.has(m) || m === groundMat || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) continue; seen.add(m); const plain = m.map && !m.alphaTest && !m.transparent ? flatTex(m.map) : null; if (plain || m.bumpMap || m.normalMap) LT.flatMats.push({ m, map: m.map, bump: m.bumpMap, nrm: m.normalMap, flat: m.flatShading, plain }); } }); }   // every painted surface in the world that is not cut out with holes (leaves keep their picture) and not a man
-  for (const r of LT.flatMats) { if (r.plain) r.m.map = LT.flat ? r.plain : r.map; r.m.bumpMap = LT.flat ? null : r.bump; r.m.normalMap = LT.flat ? null : r.nrm; r.m.flatShading = LT.flat ? true : r.flat; r.m.needsUpdate = true; }
-  if (groundMat) { if (!LT.gn) LT.gn = groundMat.normalScale.clone(); groundMat.normalScale.copy(LT.flat ? new THREE.Vector2(0, 0) : LT.gn); groundMat.flatShading = LT.flat; groundMat.needsUpdate = true; }
-  toast(LT.flat ? 'The low-poly look: flat colour on faceted shapes. Ground, grass, wood and walls so far; trees and sky are still the painted ones.' : 'The painted look, as the game is today.'); }
+const LOOK_FIG = ['Helmets: on', 'Helmets: off'];   // every man in a helmet is the low-poly soldier with one of the approved heads; this takes the helmets off to see the faces and hair whole
+function lookFigApply() { for (const m of men) figSet(m, true, false, LT.fig ? 2 : 1); }
+function lookFig(b) { LT.fig = LT.fig ? 0 : 1; b.textContent = LOOK_FIG[LT.fig]; lookFigApply(); toast(LT.fig ? 'Helmets off.' : 'Helmets on.'); }
 function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
   const n = mates.length; if (LT.row) LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = true; }); LT.rowN = LT.row ? (LT.rowN + 5) % n : (LT.rowN || 0); const row = []; for (let k = 0; k < Math.min(5, n); k++) row.push(mates[(LT.rowN + k) % n]);
   LT.row = null; lookGo('faces'); row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.ctrl = s => { s.x = 63.88 + k * 0.66; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; };   /* standing easy, whatever the hour had them doing, and without the rifle across their chests */ m.ctrl(m); }); LT.row = row; lookFigApply(); toast(row.map(m => m.name).join(' \u00B7 ')); }
@@ -6027,7 +5944,7 @@ function lookInspect() {   // the hut inspection without waiting for an inspecti
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Soldier: old', lookFig], ['Look: painted', lookFlat], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Helmets: on', lookFig], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); if (e.code === 'Digit8') lookInspect(); });
