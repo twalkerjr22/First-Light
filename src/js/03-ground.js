@@ -205,9 +205,9 @@ async function buildGround() {
     const L = hex => v3(new THREE.Color(hex));
     groundMat = new THREE.MeshStandardMaterial({ normalMap: dirtN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit };
+      sh.uniforms.uSplat = { value: splat }; sh.uniforms.uPaint = { value: paint }; sh.uniforms.uDirt = { value: dirt }; sh.uniforms.uTurf = { value: turf }; sh.uniforms.uGrit = { value: grit }; sh.uniforms.uFlat = LOOKFLAT;
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uSplat; uniform sampler2D uPaint; uniform sampler2D uDirt; uniform sampler2D uTurf; uniform sampler2D uGrit; uniform float uFlat; float gDirtK = 0.0;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(nonPerturbedNormal, normal, 0.12 + 0.88 * gDirtK));').replace('#include <map_fragment>', `
         vec2 wp = vWp.xz; vec4 sp = texture2D(uSplat, wp / ${WORLD.toFixed(1)} + 0.5);
         float p1 = texture2D(uPaint, wp * 0.085).r, p2 = texture2D(uPaint, wp * 0.019 + 0.37).r;
         vec3 grassC = mix(${L(GRASS_A)}, ${L(GRASS_B)}, smoothstep(0.3, 0.7, sp.b)) * (0.93 + p1 * 0.14);
@@ -227,6 +227,9 @@ async function buildGround() {
         dirtC = mix(dirtC, ${L(0x8d8472)} * dA.g * 2.0 * (0.9 + p1 * 0.2), dA.b);
         float e = sp.r + (p1 - 0.5) * 0.26 + (marks - 1.0) * 0.08, k = smoothstep(0.38, 0.52, e), rim = smoothstep(0.24, 0.4, e) * (1.0 - k); gDirtK = k;
         vec3 col = mix(mix(grassC, ${L(0x4c5a26)}, rim * 0.7), dirtC, k);
+        if (uFlat > 0.5) {   // the low-poly look: grass and earth are each one flat colour with a clean edge between them, and every triangle of the ground is a shade lighter or darker than its neighbours
+          vec2 cq = wp / ${(WORLD / SEG).toFixed(4)}, ci = floor(cq), cf = fract(cq); float tri = step(1.0, cf.x + cf.y), hsh = fract(sin(dot(ci + tri * 0.37, vec2(127.1, 311.7))) * 43758.5453);
+          float kf = step(0.45, sp.r); col = mix(mix(mix(${L(GRASS_A)}, ${L(GRASS_B)}, step(0.5, sp.b)), ${L(0x7f9150)}, 0.6), ${L(0xa98f63)}, kf) * (0.86 + 0.28 * hsh); gDirtK = kf; }   // (the grass is taken well toward a quiet olive: the painted look's bright green was made to sit under painted blades)
         diffuseColor.rgb *= col * mix(0.42, 1.0, sp.g);`);
     };
   } else groundMat = new THREE.MeshStandardMaterial({ map: grass, normalMap: dirtN, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.94, metalness: 0 });
