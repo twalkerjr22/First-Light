@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>wait</title><style>body{margin:0;background:#e9e5da}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="module">
+// The face bench: draws heads from src/js/08-trial-heads.js alone, with no game round them, in a few seconds.
+// Served and photographed by bench.mjs (same folder). Query:
+//   heads=0,1,2      which heads (rows of TRIAL_HEADS), left to right          (default: all)
+//   views=0,35,90    one row of pictures per angle, in degrees: 0 front, 90 side, 180 behind   (default: 0)
+//   hat              leave the swept locks off, as under a helmet (the helmet itself is not drawn here)
+//   noon             a hard light from nearly overhead, like the game at midday (default: a soft light from the upper left)
+//   px=1.3           screen pixels per head unit (default 1)
+//   src=/tests/.out/try.js   read the heads from another file in the repository (a scratch copy of 08-trial-heads.js to try numbers in)
+// Each head stands in a cell 300 units wide and 330 high. The middle of a cell is x = 0, y = 175 on the head's own measure.
+import * as THREE from 'three'; window.THREE = THREE; window.stats = {};
+await new Promise((res, rej) => { const s = document.createElement('script'); s.src = (new URLSearchParams(location.search).get('src') || '/src/js/08-trial-heads.js') + '?' + Date.now(); s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+const q = new URLSearchParams(location.search), heads = q.get('heads') ? q.get('heads').split(',').map(Number) : TRIAL_HEADS.map((_, i) => i), views = (q.get('views') || '0').split(',').map(Number), px = +(q.get('px') || 1), hat = q.has('hat');
+const CW = 300, CH = 330, c = document.getElementById('c'); c.width = Math.round(heads.length * CW * px); c.height = Math.round(views.length * CH * px);
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setClearColor(0xe9e5da); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+if (q.has('noon')) { scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x9a9070, 1.1)); const sun = new THREE.DirectionalLight(0xfff2d8, 2.6); sun.position.set(0.6, 5, 1.6); scene.add(sun); }
+else { scene.add(new THREE.HemisphereLight(0xfff4e4, 0xb9a48c, 1.5)); const key = new THREE.DirectionalLight(0xfff0dc, 1.9); key.position.set(-2.2, 3.2, 4); scene.add(key); const fill = new THREE.DirectionalLight(0xdfe6f2, 0.5); fill.position.set(3, 1, 2); scene.add(fill); }
+const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0 });   // the game's own material for these heads (trialHead), less its sky reflection
+const tris = {};
+views.forEach((deg, row) => heads.forEach((i, col) => { const pivot = new THREE.Group(), m = new THREE.Mesh(trialHeadGeo(i, hat), mat); m.position.set(0, -(392 - 175), 0);   // turn each head about its own middle
+  pivot.add(m); pivot.rotation.y = deg * Math.PI / 180; pivot.position.set((col + 0.5) * CW, -(row + 0.5) * CH, 0); scene.add(pivot); tris[i] = stats['tris_trial' + i + (hat ? 'h' : 'b')]; }));
+const cam = new THREE.OrthographicCamera(0, heads.length * CW, 0, -views.length * CH, 1, 4000); cam.position.set(0, 0, 1500); r.render(scene, cam);
+document.title = 'triangles ' + JSON.stringify(tris); window.done = true;
+</script>

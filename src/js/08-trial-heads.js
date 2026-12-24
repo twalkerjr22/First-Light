@@ -3,7 +3,7 @@
 // new face in this style is docs/faces.md. Every other kind of face that was tried that day was taken out at his word.)
 // Troy brought these in on 24 Dec as a zip of code-built heads ("could you try these faces out first? Just want to see them"). Each is a rigid low-poly head whose features
 // are all shape and none paint: a brow ridge, a dark block for each eye, a wedge of a nose, two lips, on two of them a moustache, and a cap of hair with a few swept locks.
-// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, width, jaw, nose, the heights of the
+// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, a width that nothing reads (the real one is W below), jaw, nose, the heights of the
 // fringe from left to right, moustache), and so is the way each surface is drawn from rings of points; what is ours is how a head is joined to a man: every surface goes
 // into one mesh with a colour at each point (the studies had sixteen meshes a head), the bust under the neck is left off because our men have shoulders of their own, and
 // under a helmet the swept locks are left off and the cropped hair kept.
@@ -37,14 +37,14 @@ function trialHeadGeo(i, hat) {
   }
   S(skin, [[212, 12, 105], [207, 16, 119], [201, 17, 124], [148, 10, 103], [135, 8, 99]].map(([y, w, z]) => { w *= nose; return [[-w * 0.72, y, z], [w * 0.72, y, z], [w, y, z - 5], [w * 1.19, y, 85], [-w * 1.19, y, 85], [-w, y, z - 5]]; }));   // the nose
   const mouth = [36, 39, 34, 32, 35, 37, 33, 36][i], lip = (y, w, z) => section(y, w, z, 87);
-  // The lips (24 Dec; Troy, choosing these heads as the standard: "the lips look a bit off... too pink or wide... use the lips style from option B"): the mouth of the new
-  // head in 08-study-head.js, on these heads. A thin upper lip a shade darker than the skin, a dark line for the mouth, and a lower lip that is nearly the skin's own
+  // The lips (24 Dec; Troy, choosing these heads as the standard: "the lips look a bit off... too pink or wide... use the lips style from option B"): the mouth of a later
+  // head that was itself turned down (option B), on these heads. A thin upper lip a shade darker than the skin, a dark line for the mouth, and a lower lip that is nearly the skin's own
   // colour; about four fifths of the width the studies gave it. The studies' lips were two wide wedges of pink.
   { const sk = tone(skin, 1), lipUp = sk.clone().lerp(new THREE.Color(0.36, 0.15, 0.13), 0.46), lipLow = sk.clone().lerp(new THREE.Color(0.6, 0.29, 0.26), 0.3), mw = mouth * 0.78, lp = (y, w, z) => section(y, w, z, 86);
     S(lipUp, [lp(226.7, mw * 0.54, 95.2), lp(229.1, mw * 0.86, 96.2), lp(231.1, mw, 95.4)]); S(tone(skin, 0.3), [lp(230.9, mw * 1.02, 96), lp(232.4, mw * 1.02, 96)]); S(lipLow, [lp(232.2, mw * 0.96, 95.8), lp(236.1, mw * 0.8, 96.6), lp(239.5, mw * 0.54, 95)]); }
   if (stache) S(tone(hair, 0.63).lerp(new THREE.Color(0x1c120b), 0.4), [lip(228.6, 37, 98.6), lip(223, 27, 99.4), lip(219, 9, 97)]);   // a moustache: above the upper lip and wider than the mouth, in the hair's colour pulled toward dark brown so that on a red-haired man it does not read as a second pair of lips
   const base = ring(0, W + 5, 103, -111), rim = base.map(([x, , z], k) => { const f = fringe.map(v => Math.round(391 - 110 * v)), h = [f[2], f[3], f[4], f[4] + 14, 136, 158, 140, 147, 187, 208, 218, 222, 224, 222, 218, 208, 187, 147, 140, 158, 133, f[0] + 17, f[0], f[1]]; return [x, h[k], z]; });   // (the study drew the hair in at the back, which left it inside the skull there: a bald patch from behind. Here it keeps its full depth)
-  const height = [37, 35, 36, 40, 47, 35, 37, 37][i], dome = [0.11, 0.22, 0.34, 0.46, 0.58, 0.70, 0.81, 0.9, 0.96, 1].map(t => rim.map(([x, y, z], k) => { const a = t * pi / 2, scale = Math.cos(a * 0.91); return [x * scale * (1 + 0.095 * Math.sin(pi * t)) + Math.sin(i) * t * 6, y - (y - height) * Math.sin(a) + Math.sin(k * 3 + i) * 2, z * scale * (1 + 0.12 * Math.sin(pi * t))]; }));
+  const height = [37, 35, 36, 40, 43, 35, 37, 37][i],   /* (the fifth was 47: from 44 up the skull comes through the hair at the back) */ dome = [0.11, 0.22, 0.34, 0.46, 0.58, 0.70, 0.81, 0.9, 0.96, 1].map(t => rim.map(([x, y, z], k) => { const a = t * pi / 2, scale = Math.cos(a * 0.91); return [x * scale * (1 + 0.095 * Math.sin(pi * t)) + Math.sin(i) * t * 6, y - (y - height) * Math.sin(a) + Math.sin(k * 3 + i) * 2, z * scale * (1 + 0.12 * Math.sin(pi * t))]; }));
   S(hair, [rim.map(([x, y, z]) => [x * 0.84, y + 4, z * 0.8]), rim, ...dome]);   // the cropped hair
   if (!hat) {   // the swept locks across the forehead and at one temple: left off under a helmet
     const lock = (path, r, color) => S(color, path.map(([x, y, z, size], k) => { const a = path[Math.max(0, k - 1)], b = path[Math.min(path.length - 1, k + 1)], theta = Math.atan2(b[1] - a[1], b[0] - a[0]); return seq(10, j => { const angle = j * pi / 5, dy = r * size * Math.cos(angle); return [x - dy * Math.sin(theta), y + dy * Math.cos(theta), z + r * size * 0.78 * Math.sin(angle)]; }); }));
@@ -61,4 +61,4 @@ function trialHead(i, hat) {   // one of the eight, ready to hang on a man's hea
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
-const trialPick = m => { const k = mates.indexOf(m); return (k >= 0 ? k : m.i) % TRIAL_HEADS.length; }, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the eight a man gets (the platoon in order, so a row of five is five different heads), and that head's complexion for his hands
+const trialPick = m => m.i % TRIAL_HEADS.length, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the heads a man gets: by his number among all the men, so men made one after another differ and a man keeps his head whatever is done to his helmet, and that head's complexion for his hands
