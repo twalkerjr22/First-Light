@@ -5838,12 +5838,20 @@ function sceneAddress(first) {   // first: the real thing on a new game's first 
   // What he says (rewritten 24 Dec: Troy found the first version dry and fake: "he doesn't introduce himself... it should be like real talk"). A company commander's first
   // words to men who arrived last week: who he is, that every man here asked to come, what he expects, what happens to the man who can't, why it matters, and the mountain.
   // Rourke speaks correctly and plainly, with no speech-making. Our own words: nothing here is taken from the series or the books.
-  const say = [['Good morning, Dog Company. I\u2019m Captain Rourke. I command this company.', 4.4], ['Every one of you volunteered. Nobody was sent here. Remember that when it gets hard.', 4.4],
-    ['You came to jump out of airplanes. Before you do, you have to get past me.', 4.0], ['What I expect is simple. Be on time. Keep your rifle clean. Do what you\u2019re told the first time.', 4.6],
-    ['It sounds simple. Half the men standing here won\u2019t manage it.', 3.6], ['Those men will be gone inside a month. On a truck, to some outfit that walks to war.', 4.6],
-    ['The rest of you I will make into the best soldiers in this army.', 4.0], ['Not for my sake. Where we\u2019re going, that\u2019s what keeps the man beside you alive.', 4.6],
-    ['You see that mountain behind me. You\u2019ll know every yard of it before you leave this camp.', 4.4], ['We start now. Lieutenant Mercer. Take your platoon up.', 4.2]];
-  const lines = []; let lt = 8.9; const at = []; for (const [text, d] of say) { at.push(lt); lines.push([lt, lt + d, 'Capt. Rourke', text]); lt += d + 0.4; }   // at[k]: when his k-th line begins
+  // Third wording, the same night (Troy: "you're putting everything in sentences... 'You men are not ready, period. But you will be ready, period.' Human beings don't talk in
+  // perfect sentences... make it sound like a human being speaking"). So he speaks in runs, one thought leaning on the next with "and", "but" and "because", the way a man
+  // does when he is talking to a hundred others and has not written it down. Each line stays up for as long as it takes to read.
+  const say = ['Good morning, Dog Company. For those of you who don\u2019t know me yet, I\u2019m Captain Rourke, and I command this company.',
+    'Now, every one of you volunteered for this. Nobody sent you here, and I want you to remember that when it gets hard, because it will.',
+    'You came here to jump out of airplanes, and you will, but before any of you gets near one you\u2019re going to have to get past me.',
+    'I don\u2019t ask for much. I ask that you\u2019re on time, that your rifle\u2019s clean, and that when you\u2019re told to do something you do it the first time.',
+    'That sounds easy, but I can tell you right now that about half the men standing here won\u2019t manage it.',
+    'Those men will be gone inside a month, and they\u2019ll go out that gate on a truck to some outfit that walks to war.',
+    'The rest of you I\u2019m going to make into the best soldiers in this army, and that\u2019s not for my sake.',
+    'It\u2019s because where we\u2019re going, that\u2019s the only thing that keeps the man next to you alive.',
+    'So take a good look at that mountain behind me, because you\u2019re going to know every yard of it before you leave this camp.',
+    'All right, we start now. Lieutenant Mercer, take your platoon up.'].map(t => [t, 1.2 + t.length * 0.036]);
+  const lines = []; let lt = 8.9; const at = []; for (const [text, d] of say) { at.push(lt); lines.push([lt, lt + d, 'Capt. Rourke', text]); lt += d + 0.35; }   // at[k]: when his k-th line begins
   const him = { from: [cx - 0.62, 1.63, zf + 0.42], to: [cx - 0.5, 1.64, zf + 0.12], who: R, up: 1.52, fov: 36 }, himNear = { from: [cx + 0.72, 1.6, zf + 0.3], to: [cx + 0.56, 1.62, zf + 0.04], who: R, up: 1.56, fov: 29 };   // on him, from between two men of the front rank
   sceneStart({ dur: lt + 0.5,
     shots: [{ t: 0, from: [cx + 17, 8.5, zb + 19], to: [cx + 12, 6.2, zb + 13], look: [cx - 2, 1.4, zf - 8], fov: 46 },   // wide, from behind the ranks
