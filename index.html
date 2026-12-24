@@ -477,7 +477,7 @@ FARSH.caster = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.Doub
 `;
     for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon']) Object.assign(THREE.ShaderLib[k].uniforms, { uFarMap: { value: null }, uFarMat: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFarBias: { value: new THREE.Vector2() } });
     // every material reads the same picture: its values are handed over as the material comes up to be drawn
-    THREE.Material.prototype.onBeforeRender = function (r, sc) { const u = r.properties.get(this).uniforms; if (u && u.uFarOn) { u.uFarMap.value = FARSH.rt ? FARSH.rt.depthTexture : null; u.uFarMat.value = FARSH.mat; u.uFarBias.value = FARSH.bias; u.uFarOn.value = sc === scene ? FARSH.on.v : 0; } };
+    THREE.Material.prototype.onBeforeRender = function (r, sc) { const u = r.properties.get(this).uniforms; if (u && u.uFarOn) { u.uFarMap.value = FARSH.rt ? FARSH.rt.depthTexture : null; u.uFarMat.value = FARSH.mat; u.uFarBias.value = FARSH.bias; u.uFarOn.value = sc === scene && !SPEEDOFF.far ? FARSH.on.v : 0; } };
     FARSH.ok = true;
   } else console.warn('far shadows: the shadow code of this three.js is not the one expected; far shadows are off');
 }
@@ -1102,16 +1102,17 @@ function plant(name, G) {
   forest.push(kind); stats.trees += n;
 }
 // every frame each tree is handed to the version that suits its distance; trees you cannot see are skipped unless their shadow could reach you
-const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), forestSeen = { m: new Float32Array(16), ok: false, off: false };
+const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), forestSeen = { m: new Float32Array(16), ok: false, off: 0 };
 const SUNX = SUN.x / Math.hypot(SUN.x, SUN.z), SUNZ = SUN.z / Math.hypot(SUN.x, SUN.z);
 function updateForest(cam) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   // Speed (Troy, 23 Dec): this used to re-send every tree's place to the graphics card every frame, about two megabytes, even standing still. Now nothing is done
   // while the view has not changed, and when it has, only the places of the trees actually drawn are sent.
-  { const e = pm.elements; let same = forestSeen.ok && !SPEEDOFF.trees === !forestSeen.off; for (let i = 0; same && i < 16; i++) if (e[i] !== forestSeen.m[i]) same = false; if (same) return; forestSeen.m.set(e); forestSeen.ok = true; forestSeen.off = SPEEDOFF.trees; }
+  { const e = pm.elements; let same = forestSeen.ok && (SPEEDOFF.trees ? 1 : SPEEDOFF.leafy ? 2 : 0) === forestSeen.off; for (let i = 0; same && i < 16; i++) if (e[i] !== forestSeen.m[i]) same = false; if (same) return; forestSeen.m.set(e); forestSeen.ok = true; forestSeen.off = SPEEDOFF.trees ? 1 : SPEEDOFF.leafy ? 2 : 0; }
   const cx = cam.position.x, cz = cam.position.z; stats.drawn = 0;
   if (SPEEDOFF.trees) { for (const kind of forest) for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; return; }   // the speed test, with the woods taken away
   for (const kind of forest) {
+    if (SPEEDOFF.leafy && !kind.K.bush && kind.K.h < 20) { for (const l in kind.lod) kind.lod[l][0].count = kind.lod[l][1].count = 0; continue; }   // the speed test, with the leafy trees taken away (the pines are the two tall kinds)
     const cnt = { near: 0, mid: 0, far: 0 }, L = kind.lod, bush = kind.K.bush, midR = bush ? RANGE.bushMid : RANGE.mid, nearR = bush ? RANGE.near * 0.8 : RANGE.near, farR = bush ? (RANGE.bushFar || 0) : RANGE.far, maxR = Math.max(farR, midR);
     for (const t of kind.trees) {
       const rx = t.x - cx, rz = t.z - cz, d = Math.hypot(rx, rz); if (d > maxR) continue;
@@ -5575,6 +5576,7 @@ function touchTick(dt) {   // the few numbers that move: the wind, the switches 
 const LT = { lamp: null, glow: null, bulb: null, at: 'faces', bar: null, fast: 0 };
 const LOOK_SPOTS = {   // where each button drops you, and what it says: x, z, yaw, pitch, note
   faces: () => [65.2, 30.3, 0, -0.03, 'Five of your platoon. Press Faces again for the next five.'],   // you stand to the south of them, so the sun is on their faces
+  range: () => { if (!men.some(m => m.o.visible && m.mode === 'aim')) { DAY.t = 600; daySnap(); } return [-98, -6, Math.PI / 2 - 0.3, -0.03, 'Coming up to the rifle range. Your platoon is in front of you: some shooting, the rest waiting their turn.']; },   // where the walk from camp arrives, with the whole platoon in view (Troy, 23 Dec: the frame rate "absolutely tanks" on the way here); this puts him, and the Speed test, straight on the spot
   mess: () => [68.9, MESS.z, -Math.PI / 2, -0.12, 'Mess call. Take a plate here, then sit at the marked seat behind you. The men are already at table.'],
   bunk: () => { const h = home.bed, t = home.lidDir; return [h.x + 2.4, h.z + t * 1.9, Math.atan2(2.4, t * 1.3), -0.18, 'Your barracks. Your bunk is the one with the red blanket.']; } };
 function lookBuild() {
@@ -5645,12 +5647,13 @@ function lookSpeed() {
   const sharp = v => { renderer.setPixelRatio(v); if (composer) { composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); } };
   const tests = [['As it is', () => {}, () => {}], ['Half as sharp', () => sharp(pr0 / 2), () => sharp(pr0)], ['No glow or edge smoothing', () => { SPEEDOFF.post = true; }, () => { SPEEDOFF.post = false; }],
     ['Shadows not redrawn', () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = au0; }], ['No trees', () => { SPEEDOFF.trees = true; }, () => { SPEEDOFF.trees = false; }],
+    ['No leafy trees (pines stay)', () => { SPEEDOFF.leafy = true; }, () => { SPEEDOFF.leafy = false; }], ['No far shadows', () => { SPEEDOFF.far = true; }, () => { SPEEDOFF.far = false; }],
     ['No grass or small plants', () => small.forEach(o => { o.visible = false; }), () => small.forEach(o => { o.visible = true; })], ['Men with plain faces', () => { SPD.inf = men.map(m => m.mesh.morphTargetInfluences ? m.mesh.morphTargetInfluences.slice() : null); men.forEach(m => { const f = m.mesh.morphTargetInfluences; if (f) f.fill(0); }); }, () => men.forEach((m, i) => { const f = m.mesh.morphTargetInfluences; if (f && SPD.inf[i]) for (let k = 0; k < f.length; k++) f[k] = SPD.inf[i][k]; })],
     ['Men cast no shadow', () => { SPEEDOFF.menShadow = true; }, () => { SPEEDOFF.menShadow = false; }],
     ['Men held still', () => { SPEEDOFF.menStill = true; }, () => { SPEEDOFF.menStill = false; }],   // drawn as they stand, not moved: what is left of the men's cost is the drawing
     ['No men', () => { SPD.vis = men.map(m => m.o.visible); SPEEDOFF.men = true; }, () => { SPEEDOFF.men = false; men.forEach((m, i) => { m.o.visible = SPD.vis[i]; }); }],
     ['As it is, again', () => {}, () => {}]];   // the same as the first line: if the two differ, the machine changed pace during the test and the lines between cannot be compared
-  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 40 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
+  const box = SPD.box || (SPD.box = document.createElement('div')); box.id = 'lookspeed'; box.textContent = 'Speed test: keep still for about 45 seconds\u2026'; document.body.append(box); box.onclick = () => { if (!SPD.on) box.remove(); };
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), card = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').slice(0, 70) : 'unknown';
   let i = 0; const next = () => { if (i >= tests.length) return done(); const [name, on, off] = tests[i]; on(); setTimeout(() => { const f0 = RENDERS, t0 = performance.now(); setTimeout(() => { const fps = (RENDERS - f0) / ((performance.now() - t0) / 1000); off(); out.push([name, fps]); box.textContent = 'Speed test: ' + (i + 1) + ' of ' + tests.length + '\u2026'; i++; next(); }, 2600); }, 800); };
   const done = () => { SPD.on = false; const base = out[0][1]; box.textContent = '';
@@ -5669,7 +5672,7 @@ function lookInspect() {   // the hut inspection without waiting for an inspecti
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', sceneAddress]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', sceneAddress]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); if (e.code === 'Digit8') lookInspect(); });
