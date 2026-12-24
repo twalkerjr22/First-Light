@@ -32,7 +32,7 @@ function eyeMan(m, dt, d) {   // one man's face for this frame; called for men c
   m.track = lerp(m.track || 0, still && d < 5.5 && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
   B.Head.updateWorldMatrix(true, false);   /* only the bones from his hips up to his head are worked out again here, which is all a turned head and a blink read (it was the whole man: 68 parts for every man near you, every frame) */
   if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
-  m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.blink > 0) return;   // between blinks there is nothing to draw
+  m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.blink > 0 || m.hd3) return;   /* (a trial head's eyes are blocks of their own, with no painted eye for a lid to close over) */   // between blinks there is nothing to draw
   const shut = Math.sin(-m.blink / 0.16 * Math.PI), E = m.eyeM || (m.eyeM = eyeFrames(m.FL || m.L)); eC.set(m.skin).lerp(eS, 0.2);
   for (let s = 0; s < 2; s++) { const k = EYE.n * 2 + s; eW.multiplyMatrices(B.Head.matrixWorld, E[s]).multiply(eB.makeTranslation(0, 1 - shut, 0).scale(hT.set(1, Math.max(shut, 0.05), 1))); eyeLids.setMatrixAt(k, eW); eyeLids.setColorAt(k, eC); }   // the lid comes down from the top of the eye
   EYE.n++;
