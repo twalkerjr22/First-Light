@@ -2927,8 +2927,12 @@ function trialHeadGeo(i, hat) {
   }
   S(skin, [[212, 12, 105], [207, 16, 119], [201, 17, 124], [148, 10, 103], [135, 8, 99]].map(([y, w, z]) => { w *= nose; return [[-w * 0.72, y, z], [w * 0.72, y, z], [w, y, z - 5], [w * 1.19, y, 85], [-w * 1.19, y, 85], [-w, y, z - 5]]; }));   // the nose
   const mouth = [36, 39, 34, 32, 35, 37, 33, 36][i], lip = (y, w, z) => section(y, w, z, 87);
-  S(tone('b77e71', i === 1 || i === 5 ? 0.8 : 1), [lip(240, 15, 96), lip(232, mouth, 99)]); S('84564d', [lip(232, mouth, 99), lip(227, 14, 97)]);   // the lips
-  if (stache) S(dark, [lip(230, 38, 101), lip(223, 27, 102), lip(219, 9, 99)]);
+  // The lips (24 Dec; Troy, choosing these heads as the standard: "the lips look a bit off... too pink or wide... use the lips style from option B"): the mouth of the new
+  // head in 08-study-head.js, on these heads. A thin upper lip a shade darker than the skin, a dark line for the mouth, and a lower lip that is nearly the skin's own
+  // colour; about four fifths of the width the studies gave it. The studies' lips were two wide wedges of pink.
+  { const sk = tone(skin, 1), lipUp = sk.clone().lerp(new THREE.Color(0.36, 0.15, 0.13), 0.46), lipLow = sk.clone().lerp(new THREE.Color(0.6, 0.29, 0.26), 0.3), mw = mouth * 0.78, lp = (y, w, z) => section(y, w, z, 86);
+    S(lipUp, [lp(226.7, mw * 0.54, 95.2), lp(229.1, mw * 0.86, 96.2), lp(231.1, mw, 95.4)]); S(tone(skin, 0.3), [lp(230.9, mw * 1.02, 96), lp(232.4, mw * 1.02, 96)]); S(lipLow, [lp(232.2, mw * 0.96, 95.8), lp(236.1, mw * 0.8, 96.6), lp(239.5, mw * 0.54, 95)]); }
+  if (stache) S(tone(hair, 0.63).lerp(new THREE.Color(0x1c120b), 0.4), [lip(228.6, 37, 98.6), lip(223, 27, 99.4), lip(219, 9, 97)]);   // a moustache: above the upper lip and wider than the mouth, in the hair's colour pulled toward dark brown so that on a red-haired man it does not read as a second pair of lips
   const base = ring(0, W + 5, 103, -111), rim = base.map(([x, , z], k) => { const f = fringe.map(v => Math.round(391 - 110 * v)), h = [f[2], f[3], f[4], f[4] + 14, 136, 158, 140, 147, 187, 208, 218, 222, 224, 222, 218, 208, 187, 147, 140, 158, 133, f[0] + 17, f[0], f[1]]; return [x, h[k], z]; });   // (the study drew the hair in at the back, which left it inside the skull there: a bald patch from behind. Here it keeps its full depth)
   const height = [37, 35, 36, 40, 47, 35, 37, 37][i], dome = [0.11, 0.22, 0.34, 0.46, 0.58, 0.70, 0.81, 0.9, 0.96, 1].map(t => rim.map(([x, y, z], k) => { const a = t * pi / 2, scale = Math.cos(a * 0.91); return [x * scale * (1 + 0.095 * Math.sin(pi * t)) + Math.sin(i) * t * 6, y - (y - height) * Math.sin(a) + Math.sin(k * 3 + i) * 2, z * scale * (1 + 0.12 * Math.sin(pi * t))]; }));
   S(hair, [rim.map(([x, y, z]) => [x * 0.84, y + 4, z * 0.8]), rim, ...dome]);   // the cropped hair
