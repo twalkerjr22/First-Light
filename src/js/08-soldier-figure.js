@@ -386,7 +386,10 @@ let SHED = 0;
 function shedSheet(tex) { const c = tex && tex.image; if (!c || !c.getContext || c.width <= 1) return; renderer.initTexture(tex); c.width = c.height = 1; SHED++; }
 const trooperMat = (tex, cv, relief = 1, facets = false) => {
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, alphaTest: 0.5, flatShading: facets });   /* (facets: every face is lit as one flat plane, for the blocky figure) */ if (cv && CLOTH_RELIEF && relief > 0) { mat.bumpMap = clothRelief(cv, LOW ? 512 : 1024); mat.bumpScale = CLOTH_RELIEF * relief; }   // less light poured in from all round, so the carved brow, nose and jaw throw shade of their own
-  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimL = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 3.0); totalEmissiveRadiance += vec3(0.8, 0.84, 0.92) * rimL * 0.12 + diffuseColor.rgb * 0.028;'); };
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimL = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 3.0); totalEmissiveRadiance += vec3(0.8, 0.84, 0.92) * rimL * 0.12 + diffuseColor.rgb * 0.028;');
+    if (facets) {   /* a tone to every facet (24 Dec; Troy, of a picture of low-poly soldiers: "How could we get this look for uniforms?"): each flat face of the cloth is a shade lighter or darker than its neighbours, as if cut from the same cloth at a different angle. Each point of the figure carries a number; a face takes the number of one of its corners, whole, so the shade is fixed to the man and does not move with him or with the light */
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tone;\nflat varying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = tone;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vTone;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.89 + 0.22 * vTone;'); } };
   return mat;
 };
 function buildTrooper(gltf) {
@@ -468,6 +471,8 @@ function buildTrooper(gltf) {
     tube([{ f: sp2, y: sp2.L + 0.004, w: 0.146, d: 0.126, v: 0, ...NK, k2: 0.2 }, { f: sp2, y: sp2.L + 0.027, w: 0.116, d: 0.11, v: 0.6, ...NK }, { f: sp2, y: sp2.L + 0.04, w: 0.102, d: 0.101, v: 0.85, ...NK }, { f: sp2, y: sp2.L + 0.034, w: 0.086, d: 0.088, v: 1, ...NK }], A.collar, { n: 12, caps: [false, false] });   // a collar that lies down round the base of the neck, not a funnel up to the jaw
     const chest = lerpWD([[-0.09, 0.228, 0.155], [0, 0.256, 0.166], [sp2.L * 0.5, 0.282, 0.17], [sp2.L * 0.92, 0.262, 0.142]]), skirt = lerpWD([[-0.117, 0.25, 0.181], [-0.04, 0.24, 0.171], [0.03, 0.221, 0.157]]);
     for (const s of [-1, 1]) { const a = (x) => Math.PI + s * x;
+      if (F3) panel(sp2, chest, a(0.035), a(0.21), sp2.L * 0.56, sp2.L * 0.93, 0.016, A.collar, { edge: 0.12 });   // a lapel: the collar lying open on the chest beside the throat
+      if (F3) panel(sp2, chest, a(0.27), a(0.43), sp2.L * 0.3, sp2.L * 0.39, 0.046, A.helmet, { edge: 0.2 });   // the buckle of the suspender
       panel(sp2, chest, a(0.13), a(0.55), -0.012, 0.09, 0.021, A.cpocket); panel(sp2, chest, a(0.11), a(0.57), 0.05, 0.095, 0.032, A.cpocket, { sub: [0, 0, 1, 0.42], edge: 0.1 });
       panel(hips, skirt, a(0.2), a(0.7), -0.102, -0.022, 0.023, A.cargo, { wk: legW }); panel(hips, skirt, a(0.18), a(0.72), -0.054, -0.017, 0.034, A.cargo, { wk: legW, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
   }
@@ -619,6 +624,8 @@ function buildTrooper(gltf) {
     { const out = right.clone().multiplyScalar(m ? 1 : -1), ao = Math.atan2(out.dot(th.X), out.dot(th.Z)), thigh = lerpWD([[0.05, 0.128, 0.134], [th.L * 0.55, 0.116, 0.122], [th.L - 0.04, 0.096, 0.1]]);
       panel(th, thigh, ao - 0.62, ao + 0.62, th.L * 0.28, th.L * 0.7, 0.03, A.cargo, { down: true }); panel(th, thigh, ao - 0.66, ao + 0.66, th.L * 0.27, th.L * 0.45, 0.042, A.cargo, { down: true, sub: [0, 0, 1, 0.42], edge: 0.1 }); }
     tube([{ f: sh, y: sh.L * 0.5, w: 0.074, d: 0.078, v: 0 }, { f: sh, y: sh.L * 0.525, w: 0.09, d: 0.094, v: 0.03 }, { f: sh, y: sh.L * 0.585, w: 0.088, d: 0.092, v: 0.085 }, { f: sh, y: sh.L * 0.595, w: 0.078, d: 0.083, v: 0.1 }, { f: sh, y: sh.L * 0.8, w: 0.07, d: 0.076, v: 0.3 }, { f: sh, y: sh.L + 0.03, w: 0.066, d: 0.082, v: 0.49 }], A.boot, { n: 12, down: true, caps: [true, false] });
+    if (F3) { const af = Math.atan2(fwd.dot(sh.X), fwd.dot(sh.Z)), shaft = lerpWD([[sh.L * 0.585, 0.088, 0.092], [sh.L * 0.8, 0.07, 0.076], [sh.L + 0.03, 0.066, 0.082]]);   // the laces: bars across the front of the shaft, from the instep to the top
+      for (let k = 0; k < 6; k++) { const y = sh.L * (0.63 + k * 0.058); panel(sh, shaft, af - 0.34, af + 0.34, y, y + 0.011, 0.009, A.strap, { down: true, edge: 0.2 }); } }
     // the boot is one stiff piece: its foot is carried by the lower leg like its shaft, with no joint at the ankle
     { const lv = lean({ ...frame(s + 'Foot', J(s + 'Foot').add(fwd.clone().multiplyScalar(U * 0.2)), up), bone: B(s + 'Leg') }, 'boot'), G = J(s + 'Foot').sub(J(s + 'ToeBase')).dot(up) / U + 0.014, R = (y, w, d, v, lift = 0) => ({ f: lv, y, w, d, v, oz: -G + d + lift });
       tube([R(-0.088, 0.036, 0.03, 0.52, 0.012), R(-0.06, 0.057, 0.058, 0.58), R(-0.005, 0.066, 0.074, 0.66), R(0.06, 0.07, 0.06, 0.76), R(0.125, 0.073, 0.047, 0.86), R(0.18, 0.068, 0.043, 0.94), R(0.212, 0.05, 0.034, 0.98, 0.004), R(0.226, 0.026, 0.02, 1, 0.012)], A.boot, { n: 12, down: true, turn: Math.PI }); }
@@ -654,6 +661,7 @@ function buildTrooper(gltf) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   { const m3 = new THREE.Matrix3().setFromMatrix4(inv); for (const a of mph) for (let i = 0; i < a.length; i += 3) if (a[i] || a[i + 1] || a[i + 2]) { v.set(a[i], a[i + 1], a[i + 2]).applyMatrix3(m3); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } g.morphAttributes.position = mph.map(a => new THREE.Float32BufferAttribute(a, 3)); g.morphTargetsRelative = true; }
   if (!SOUP) weldFigure(g);
+  if (F3) { const P = g.attributes.position, t = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const h = Math.sin(P.getX(i) * 127.1 + P.getY(i) * 311.7 + P.getZ(i) * 74.7) * 43758.5453; t[i] = h - Math.floor(h); } g.setAttribute('tone', new THREE.Float32BufferAttribute(t, 1)); }   // the number each point carries for the shade of its facets
   const mat = trooperMat(tex, sheet0);
 
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shapeName; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shapeName] = mesh; stats['tris_' + shapeName] = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
