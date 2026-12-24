@@ -318,6 +318,11 @@ function cigMake() { if (!CIG_AT) return null; const [a, b] = CIG_AT, d = b.clon
   const paper = new THREE.Mesh(CIG_GEO, CIG_MAT); paper.scale.set(r, L, r); const ember = new THREE.Mesh(CIG_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 1.5, 0.3), fog: false })); ember.scale.set(r * 1.12, L * 0.1, r * 1.12); ember.position.y = L * 0.5; ember.visible = false;
   g.add(paper, ember); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.ember = ember; return g; }
 const GRIP_BEND = [1.2, 2.6, 3.6], GRIP_THUMB = [1.5, 0.45];   // a hand closed round a handle about three centimetres through: how far each finger joint has turned by then, and the thumb's bend and swing
+// A painted sheet is handed to the graphics chip as soon as it is made, and the canvas it was painted on is then let go. Kept, the canvases were a second copy of every man's
+// paint (about 145 MB on a phone, 465 MB on a computer), and each sheet was only sent the first time its man came into view, a small hitch for each new face. If the graphics
+// chip ever loses everything (a phone coming back from another app can do this), there is nothing left to send again, so the page loads afresh (see the renderer).
+let SHED = 0;
+function shedSheet(tex) { const c = tex && tex.image; if (!c || !c.getContext || c.width <= 1) return; renderer.initTexture(tex); c.width = c.height = 1; SHED++; }
 const trooperMat = (tex, cv) => {
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, alphaTest: 0.5 }); if (cv && CLOTH_RELIEF) { mat.bumpMap = clothRelief(cv, LOW ? 512 : 1024); mat.bumpScale = CLOTH_RELIEF; }   // less light poured in from all round, so the carved brow, nose and jaw throw shade of their own
   mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimL = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 3.0); totalEmissiveRadiance += vec3(0.8, 0.84, 0.92) * rimL * 0.12 + diffuseColor.rgb * 0.028;'); };

@@ -169,7 +169,8 @@ function render() {
     t.classList.toggle('hidden', !on); }
   hlTick();
   RENDERS++; if (SPEEDOFF.men) for (const m of men) m.o.visible = false;
-  if (composer && !SPEEDOFF.post) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera);
+  DRAWING = true;   // while the picture is drawn the engine walks every object in the scene; men out of sight are left out of that walk (see the men)
+  try { if (composer && !SPEEDOFF.post) { grade.uniforms.uTime.value = time.value % 10; composer.render(); } else renderer.render(scene, camera); } finally { DRAWING = false; }
 }
 
 // the dawn sky is a high-dynamic-range photograph, stored as two ordinary images: colour and brightness exponent

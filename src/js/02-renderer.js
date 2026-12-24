@@ -1,5 +1,6 @@
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: LOW, stencil: true, powerPreference: 'high-performance' });   // the stencil is for the outline round whatever you are about to use
+$('c').addEventListener('webglcontextrestored', () => { if (typeof SHED === 'number' && SHED) location.reload(); });   // the painted sheets cannot be sent again once their canvases are let go (see shedSheet)
 const PR = Math.min(devicePixelRatio || 1, LOW ? 1.3 : 2);
 renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SCULPT ? 0.8 : 0.7;
@@ -61,7 +62,7 @@ const SPEEDOFF = { post: false, men: false, trees: false, small: false }; let RE
 // Now there is a second, still picture of the shadows of everything that does not move (trees, buildings), seen from the sun and covering the whole map. It is
 // redrawn only when the sun has moved a degree, so it costs nothing in an ordinary frame. Past the edge of the near box every lit surface reads its shade from this
 // picture instead, and the two are blended across the last stretch of the box. So a tree is in shade or it is not by where the sun is, wherever you stand.
-const FARSH = { size: LOW ? 2048 : 4096, half: 520, depth: 1500, on: { v: 0 }, mat: new THREE.Matrix4(), bias: new THREE.Vector2(), dir: new THREE.Vector3(), set: false, dirty: true, rt: null, cam: null, caster: null, marked: 0 };
+const FARSH = { size: LOW || PHONE ? 2048 : 4096,   /* a phone keeps the smaller picture, for memory, as it keeps the smaller sheets of paint (these are shadows 80 m off and further) */ half: 520, depth: 1500, on: { v: 0 }, mat: new THREE.Matrix4(), bias: new THREE.Vector2(), dir: new THREE.Vector3(), set: false, dirty: true, rt: null, cam: null, caster: null, marked: 0 };
 FARSH.cam = new THREE.OrthographicCamera(-FARSH.half, FARSH.half, FARSH.half, -FARSH.half, 1, FARSH.depth); FARSH.cam.layers.set(2);
 FARSH.caster = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });   // only how far each thing is from the sun is kept
 { const C = THREE.ShaderChunk, call = 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )';

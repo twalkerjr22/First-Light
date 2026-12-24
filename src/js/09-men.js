@@ -102,7 +102,7 @@ function spectacles() {
 }
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
   const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
-  m.skinMat = trooperMat(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
+  m.skinMat = trooperMat(tex); shedSheet(tex); m.mesh.material = [SKINS[m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
@@ -122,7 +122,7 @@ const PLATOON_MORE = [
 ];
 const KNOWN = 12;   // how many of the platoon are the known men; they keep the places they always had in every scene
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
-function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = trooperSheet; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; sheet = pt.cv; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex, sheet); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
+function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = trooperSheet; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; sheet = pt.cv; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex, sheet); shedSheet(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -132,17 +132,19 @@ function makeMan(look, x, z, yaw, mode, ctrl) {
   const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key };   // eyes: he turns his face to you and blinks when you are near
   lrnd(); lrnd(); lrnd(); lrnd(); setFace(m, L.own ? { face: L.face || {}, o: {}, shape: L.shape, head: [1, 1, 1] } : manFace(L, men.length));   // his own face, his own height and the cut of his head (the four numbers drawn here keep every later roll of the dice where it was)
   // A man nobody can see is not worked out bone by bone when the picture is drawn. The engine goes through every part of every man each frame (68 parts a man) whether or not he
-  // is drawn; for a man out of sight, or put away, that is skipped. The game's own code can still ask for him in full (it passes true), and he is done in full the frame he comes into view.
-  m.o.updateMatrixWorld = function (force) { if (!force && (m.seen === false || !this.visible)) return; THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
+  // is drawn; for a man out of sight, or put away, that is skipped. The game's own code, outside the drawing, still gets him in full when it asks, and he is done in full the frame he comes into view.
+  m.o.updateMatrixWorld = function (force) { if (DRAWING && (m.seen === false || !this.visible)) return; THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   setAnim(m, 'Idle'); mx.update(m.seed); men.push(m); return m;
 }
 // turn a bone to lie along a direction given in the man's own terms: to his right, up, straight ahead
 const mv = new THREE.Vector3(), mq = new THREE.Quaternion(), mw = new THREE.Quaternion(), mpq = new THREE.Quaternion(), ma = new THREE.Vector3(), mb = new THREE.Vector3(), mm = new THREE.Matrix4(), ms = new THREE.Vector3(1, 1, 1), mz = new THREE.Vector3(0, 0, 0);
-function point(m, bone, child, r, u, f) {
+function point(m, bone, child, r, u, f, next) {   // next: the bone after `child`, when the very next thing is to point `child` at it (that call works out everything below; this one then only needs these three)
   if (!bone || !child) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
   mv.set(-c * r + s * f, u, s * r + c * f).normalize(); ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize();
-  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); bone.updateMatrixWorld(true);
+  mq.setFromUnitVectors(mb, mv); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq);
+  if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true);
 }
+let DRAWING = false;
 let POSE_W = 1;   // how far a pose is taken on: 1 is all the way; less while a man is part way through sitting down or getting up
 const SIT_DROP = -0.43, SIT_DOWN = REC ? 1.8 : 0.8, SIT_UP = REC ? 1.7 : 0.65, BENCH_DOWN = REC ? 3.0 : 1.6, BENCH_UP = REC ? 2.8 : 1.35;   /* with the recorded movement a man takes the time a real one does */   /* a bench takes longer: one leg over, then the other, then down */
 const sitEase = m => smooth(m.over ? 0.5 : 0, 1, m.sitK);   // how far he is down on the seat; at a bench the first half goes on getting over it   // how far the hips come down on to a bench, and the seconds it takes to sit and to rise
@@ -184,8 +186,8 @@ function atEase(m, dt) {   // standing about off duty: his own way of standing e
   if ((m.fidT = (m.fidT ?? 6 + hash(m.i, 9) * 14) - dt) < 0) { m.fidT = 9 + Math.random() * 16; if (Math.random() < 0.5) m.fid = 2.6; else G.side = -G.side; }
   m.sideK = lerp(m.sideK ?? G.side, G.side, 1 - Math.exp(-dt * 1.6)); const fk = m.fid > 0 ? smooth(0, 0.5, m.fid) * (1 - smooth(2.1, 2.6, m.fid)) : 0; if (m.fid > 0) m.fid -= dt;
   const pose = STANCE_POSE[G.stance === 'onehip' ? 'hips' : G.stance];
-  if (pose) { POSE_W = w; for (const [S, s] of [['Left', -1], ['Right', 1]]) { if (G.stance === 'onehip' && s !== G.side) continue; if (fk > 0.02 && s === 1) continue; const [a, f] = pose(s); point(m, B[S + 'Arm'], B[S + 'ForeArm'], a[0], a[1], a[2]); point(m, B[S + 'ForeArm'], B[S + 'Hand'], f[0], f[1], f[2]); } }
-  if (fk > 0.02) { POSE_W = fk; point(m, B.RightArm, B.RightForeArm, 0.12, -0.92, 0.36); point(m, B.RightForeArm, B.RightHand, -0.42, 0.86, 0.3); }   /* the right hand up to his jaw, elbow down. (It went to the back of his neck with the elbow out, which from the front read as a salute: Troy took it for one, 22 Dec. Nothing but a salute may look like a salute.) */
+  if (pose) { POSE_W = w; for (const [S, s] of [['Left', -1], ['Right', 1]]) { if (G.stance === 'onehip' && s !== G.side) continue; if (fk > 0.02 && s === 1) continue; const [a, f] = pose(s); point(m, B[S + 'Arm'], B[S + 'ForeArm'], a[0], a[1], a[2], B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], f[0], f[1], f[2]); } }
+  if (fk > 0.02) { POSE_W = fk; point(m, B.RightArm, B.RightForeArm, 0.12, -0.92, 0.36, B.RightHand); point(m, B.RightForeArm, B.RightHand, -0.42, 0.86, 0.3); }   /* the right hand up to his jaw, elbow down. (It went to the back of his neck with the elbow out, which from the front read as a salute: Troy took it for one, 22 Dec. Nothing but a salute may look like a salute.) */
   POSE_W = 1; const tr = 1 - (m.track || 0);
   if (B.Hips) B.Hips.rotateZ(m.sideK * 0.04 * w); if (B.Spine) B.Spine.rotateZ(-m.sideK * 0.065 * w); carriage(m, G, w);
   if (B.Neck) { B.Neck.rotateY(m.gy * 0.4 * tr * w); B.Neck.rotateX((m.gp * 0.5 + fk * 0.12) * tr * w); } if (B.Head) { B.Head.rotateY(m.gy * 0.6 * tr * w); B.Head.rotateX(m.gp * 0.5 * tr * w); }
@@ -194,21 +196,21 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
   if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
-    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
-  else if (md === 'aim') { point(m, B.RightArm, B.RightForeArm, 0.5, -0.62, 0.36); point(m, B.RightForeArm, B.RightHand, -0.56, 0.3, 0.76); point(m, B.LeftArm, B.LeftForeArm, 0.3, -0.42, 0.86); point(m, B.LeftForeArm, B.LeftHand, 0.44, 0.24, 0.86); }
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
+  else if (md === 'aim') { point(m, B.RightArm, B.RightForeArm, 0.5, -0.62, 0.36, B.RightHand); point(m, B.RightForeArm, B.RightHand, -0.56, 0.3, 0.76); point(m, B.LeftArm, B.LeftForeArm, 0.3, -0.42, 0.86, B.LeftHand); point(m, B.LeftForeArm, B.LeftHand, 0.44, 0.24, 0.86); }
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
-    for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
+    for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
   else if (md === 'sit' && REC && m.rs) recSit(m);
   else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
     const T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, v = (T / (17 + (m.seed * 3 % 1) * 9) + m.seed * 0.37) % 1;
     const pc = m.cards, drink = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : v < 0.11 ? smooth(0, 0.3, v / 0.11) * (1 - smooth(0.7, 1, v / 0.11)) : 0, bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : drink > 0 ? 0 : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), lean = pc ? 0.1 : Math.max(bite, drink * 0.25);   /* at cards (pc) he holds his hand up off the board in his left and now and then reaches out with his right */
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? bite : drink;   // at rest the forearm lies along the board with the hand by the plate; raised, the hand comes in to the mouth
-      point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
-      point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
+      point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.13, -0.05, 1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, 0.07);
+      point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
     point(m, B.Neck, B.Head, 0, 1, 0.1 + lean * 0.34);
     m.gripL = pc ? 0.55 : 0.8 * smooth(0, 0.25, drink); m.gripR = pc ? 0.55 : 0.75 * smooth(0, 0.2, bite);
-    if (m.over && m.sitK < 0.62) for (const [S, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.12, -0.18, 1); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, -0.2); } } }   /* over the bench: the knee comes up high and across, first one leg, then the other */
+    if (m.over && m.sitK < 0.62) for (const [S, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.12, -0.18, 1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], 0, -1, -0.2); } } }   /* over the bench: the knee comes up high and across, first one leg, then the other */
   POSE_W = 1;
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
@@ -228,15 +230,15 @@ function recSit(m) {
   if (S.b && S.f < 1) { recPose(m, S.b, S.tb, all, S.lb); recPose(m, S.a, S.ta, smooth(0, 1, S.f), S.la); } else recPose(m, S.a, S.ta, all, S.la);
   if (HIP_REST === undefined) { const t = trooper.clips.TPose.tracks.find(t => /Hips\.position$/.test(t.name)); HIP_REST = t ? new THREE.Vector3().fromArray(t.values, 0) : null; }
   if (HIP_REST) B.Hips.position.lerp(HIP_REST, all); m.o.updateMatrixWorld(true);
-  if (m.over && m.sitK < 0.62) for (const [Sd, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.12, -0.18, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, -0.2); } }   // the second leg is still coming over the bench as he starts down
+  if (m.over && m.sitK < 0.62) for (const [Sd, s, t0] of [['Right', 1, 0.04], ['Left', -1, 0.3]]) { POSE_W = Math.sin(Math.PI * clamp((m.sitK - t0) / 0.27, 0, 1)); if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.12, -0.18, 1, B[Sd + 'Foot']); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, -0.2); } }   // the second leg is still coming over the bench as he starts down
   const down = smooth(0.6, 1, S.p), T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, pc = m.cards, table = m.over || pc;
   const bite = pc ? 0.07 + 0.2 * smooth(0.02, 0.1, u) * (1 - smooth(0.16, 0.26, u)) : smooth(0.02, 0.13, u) * (1 - smooth(0.2, 0.31, u)), hold = pc ? 0.1 + 0.05 * Math.sin(T * 0.9 + m.seed * 9) : 0;
   for (const [Sd, s] of [['Left', -1], ['Right', 1]]) { const up = s > 0 ? Math.max(bite, m.dragK || 0) : hold;   /* at cards a smoker's right hand also comes up for a drag */
-    POSE_W = down; if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.13, -0.05, 1); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, 0.07); }
+    POSE_W = down; if (POSE_W > 0.01) { point(m, B[Sd + 'UpLeg'], B[Sd + 'Leg'], s * 0.13, -0.05, 1, B[Sd + 'Foot']); point(m, B[Sd + 'Leg'], B[Sd + 'Foot'], 0, -1, 0.07); }
     /* at a mess table a hand is the recording's only while it is up off the board (a drink at the mouth, a gesture): the person recorded had no table in front of him, so a hand he rests in his lap would come up through ours. Below that height the arm lies on the board as it always did */
     const hd = B[Sd + 'Hand'], own = pc || !hd ? 0 : S.sw * smooth(S.gy + 0.86, S.gy + 1.0, hd.matrixWorld.elements[13]);
     POSE_W = table ? smooth(0.8, 1, S.p) * (1 - own) : 0;
-    if (POSE_W > 0.01) { if (pc) { point(m, B[Sd + 'Arm'], B[Sd + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06); point(m, B[Sd + 'ForeArm'], B[Sd + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
+    if (POSE_W > 0.01) { if (pc) { point(m, B[Sd + 'Arm'], B[Sd + 'ForeArm'], s * (0.2 + up * 0.12), -0.8, 0.46 + up * 0.06, B[Sd + 'Hand']); point(m, B[Sd + 'ForeArm'], B[Sd + 'Hand'], -s * (0.3 + up * 0.36), -0.1 + up * 0.84, 0.9 - up * 0.86); }
       else {   /* at the mess the wrist is put on the board itself, by the plate, however tall he sits; with a bite the right one travels to his mouth */
         const cy = Math.cos(m.yaw), sy = Math.sin(m.yaw), hw = B.Head.matrixWorld.elements, f0 = 0.4, r0 = s * 0.16, f1 = 0.07, r1 = s * 0.05;
         rcT.set(m.x + sy * f0 - cy * r0, S.gy + 0.83, m.z + cy * f0 + sy * r0); if (up > 0.001) { rcM.set(hw[12] + sy * f1 - cy * r1, hw[13] - 0.02, hw[14] + cy * f1 + sy * r1); rcT.lerp(rcM, up); rcT.y += Math.sin(Math.PI * up) * 0.04; }
