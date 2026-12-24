@@ -102,8 +102,8 @@ function spectacles() {
 }
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
   const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ if (m.fig2) FL.fig2 = true; const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
-  m.skinMat = trooperMat(tex); shedSheet(tex); m.mesh.material = [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
-  if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
+  m.skinMat = trooperMat(tex, null, 1, !!m.fig2 && FIG3); shedSheet(tex); m.mesh.material = [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
+  m.headF = F.head; if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]).multiplyScalar(m.fig2 && FIG3 ? FIG_HEAD : 1); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
   if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && HEAD_STYLE !== 'painted' && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
@@ -126,8 +126,8 @@ function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = tr
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 function figSet(m, on) { if (!trooper.shapes.helmet2 || m.shape !== 'helmet' || !!m.fig2 === on) return; const k2 = m.key + '+2';
-  if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true }); SKINS[k2] = trooperMat(pt.tex, pt.cv, 0.22); shedSheet(pt.tex); }
-  m.fig2 = on; m.mesh.geometry = trooper.shapes[on ? 'helmet2' : 'helmet'].geometry; const old = m.skinMat, tex = paintTrooper({ ...m.FL, fig2: on }, 'skin').tex; m.skinMat = trooperMat(tex); shedSheet(tex); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); } }
+  if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
+  m.fig2 = on; m.mesh.geometry = trooper.shapes[on ? 'helmet2' : 'helmet'].geometry; const old = m.skinMat, tex = paintTrooper({ ...m.FL, fig2: on }, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); if (m.B.Head) { const h = m.headF || [1, 1, 1]; m.B.Head.scale.set(h[0], h[1], h[2]).multiplyScalar(on && FIG3 ? FIG_HEAD : 1); } m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
