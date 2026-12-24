@@ -1,10 +1,10 @@
 // The soldier close up, to judge the figure. The look test's row of five, seen from the front, the side, behind and close.   tests/run.sh fig <name> [one|all]
 // "one" presses the look test's Soldier button once (the middle man rebuilt, the four round him today's); "all" presses it twice (every man rebuilt).
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const tag = process.argv[2] || 'a', presses = { one: 1, all: 2 }[process.argv[3]] || 0;
+const tag = process.argv[2] || 'a', presses = { one: 1, all: 2, allb: 3 }[process.argv[3]] || 0;
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:900,height:760}, deviceScaleFactor:1 })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
-await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 const info = await q.evaluate((presses) => { const g = __g; document.getElementById('go').onclick(); for (let i = 0; i < 20; i++) g.update(1/30); g.DAY.t = 720; g.daySnap(); for (let i = 0; i < 90; i++) g.update(1/30);
   const btn = [...document.querySelectorAll('#lookbar button')].find(e => e.textContent.startsWith('Soldier')); for (let i = 0; i < presses; i++) btn.click(); const label = btn.textContent;
   for (const id of ['lookbar', 'hud', 'tip', 'hint', 'toast', 'prompt', 'objective']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } document.body.classList.add('shot');
@@ -21,5 +21,6 @@ if (process.argv[4] === 'walk') { for (const [name, t, mode] of [['march', 13 * 
 // faces close up, ten men: each man's face square on, the way you see him when you talk to him   (tests/run.sh fig <name> all faces)
 if (process.argv[4] === 'faces') { for (let set = 0; set < 2; set++) { if (set) await q.evaluate(() => { const g = __g, b = document.getElementById('lookbar'); b.style.display = ''; [...b.querySelectorAll('button')].find(e => e.textContent === 'Faces').click(); b.style.display = 'none'; for (let i = 0; i < 90; i++) g.update(1/30); });
   for (let k = 0; k < 5; k++) { const eye = await q.evaluate(([set, k]) => { const g = __g, m = g.mates[set * 5 + k]; window.__row = [m, m, m, m, m]; const v = new g.THREE.Vector3(); m.B.Head.getWorldPosition(v); return v.y + 0.13; }, [set, k]);
-    await shot('face' + (set * 5 + k), 0, 0.72, eye, 0); } } }
+    await shot('face' + (set * 5 + k), 0, 0.72, eye, 0);
+    if (process.env.FL_FACES) console.log('face' + (set * 5 + k), await q.evaluate(([set, k]) => { const m = __g.mates[set * 5 + k], F = (m.FL && m.FL.face) || {}, r = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v; return JSON.stringify({ name: m.name, fig2: m.fig2, hair: m.FL.uni && m.FL.uni.hair && m.FL.uni.hair.toString(16), browC: F.browC && F.browC.toString(16), brow: r(F.brow), tilt: r(F.browTilt), arch: r(F.arch), eyeW: r(F.eyeW), eyeH: r(F.eyeH), gap: r(F.eyeGap), lid: r(F.lid), lidDrop: r(F.lidDrop), mouth: r(F.mouth), block: F.block, tash: !!m.FL.moustache, f0: { brow: r(m.face0 && m.face0.brow), eyeW: r(m.face0 && m.face0.eyeW), eyeH: r(m.face0 && m.face0.eyeH), gap: r(m.face0 && m.face0.eyeGap), mouth: r(m.face0 && m.face0.mouth), arch: r(m.face0 && m.face0.arch) } }); }, [set, k])); } } }   // (FL_FACES=1 also prints each man's face numbers)
 await b.close();
