@@ -1,4 +1,6 @@
-// ---- Eight head studies, on trial ----
+// ---- The men's heads: the approved style ----
+// (Approved by Troy on 24 Dec 2026: "Here is the style I approve, the 'yours' one", then, with the lips below, "YESSSS the faces look great now!!" The guide to making a
+// new face in this style is docs/faces.md. Every other kind of face that was tried that day was taken out at his word.)
 // Troy brought these in on 24 Dec as a zip of code-built heads ("could you try these faces out first? Just want to see them"). Each is a rigid low-poly head whose features
 // are all shape and none paint: a brow ridge, a dark block for each eye, a wedge of a nose, two lips, on two of them a moustache, and a cap of hair with a few swept locks.
 // Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, width, jaw, nose, the heights of the
@@ -57,11 +59,6 @@ function trialHeadGeo(i, hat) {
 function trialHead(i, hat) {   // one of the eight, ready to hang on a man's head bone: its eyes at the height of our own head's eyes, looking the way our head looks
   if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
-  o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
-}
-function studyHead(m, hat) {   // the one new head (08-study-head.js) in this man's own complexion, hair and eye colour, hung the same way
-  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
-  const u = m.uni0 || {}, o = new THREE.Mesh(studyHeadGeo(new THREE.Color(u.skin ?? UNI.skin).getHex(), new THREE.Color(u.hair ?? UNI.hair).getHex(), new THREE.Color((m.FL && m.FL.eye) || '#4a3a2a').getHex(), hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
 const trialPick = m => { const k = mates.indexOf(m); return (k >= 0 ? k : m.i) % TRIAL_HEADS.length; }, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the eight a man gets (the platoon in order, so a row of five is five different heads), and that head's complexion for his hands

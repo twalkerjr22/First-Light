@@ -334,7 +334,7 @@ let trooperSkin = null, trooperSheet = null, trooper = null;
 // in that manner, none of the pack's: the rebuilt soldier with every round part cut to a few flat sides, each face lit as one plane, a sheet of flat colour, and a bigger head.
 // `?smooth` gives the rebuilt figure as it was first shown (round, with the calm painted sheet).
 const FIG3 = !new URLSearchParams(location.search).has('smooth'), FIG_HEAD = 1.16;
-const FIG2 = (LOOK || TEST) && !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2 && new URLSearchParams(location.search).has('fig2');   // (`?nofig2` leaves it out: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
+const FIG2 = (LOOK || TEST) && !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2;   // (`?nofig2` leaves it out: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
 // A man's figure is put together triangle by triangle, three points each, so a point where several triangles meet was stored once for each of them: about 13,000 points
 // for a figure that has under 3,000 different ones. The graphics chip moved every one of them by its bones and by the man's shape sliders, twice a frame (once for the
 // picture, once for his shadow), for every man in view: this is what made a group of men close to you so dear (Troy, 23 Dec: "as soon as I got near the men who are
@@ -453,7 +453,7 @@ function buildTrooper(gltf) {
     if (keep) keep.push([pos.length, k]); pos.push(p.x, p.y, p.z); tN.set(0, 0, 0).addScaledVector(f.X, n[0]).addScaledVector(f.Y, n[1]).addScaledVector(f.Z, n[2]); nor.push(tN.x, tN.y, tN.z);
     uvs.push((R[0] + clamp(u, 0.004, 0.996) * R[2]) / AT, 1 - (R[1] + clamp(1 - v, 0.004, 0.996) * R[3]) / AT); si.push(f.bone, wk ? wk[0] : f.bone, 0, 0); sw.push(1 - k2, k2, 0, 0); } };
   let FACET = 1, BULK = {}, HSK = 1.12;   // how many sides a round part keeps (1: all of them; the blocky figure halves them); how much thicker each limb is; the hand's size against the body
-  for (const shapeName of ['helmet', 'cap', 'bare', ...(FIG2 ? ['helmet2', 'helmet3', 'bare3'] : [])]) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training (and the rebuilt figure, where it is being compared)
+  for (const shapeName of ['helmet', 'cap', 'bare', ...(FIG2 ? ['helmet3', 'bare3'] : [])]) {   // the same man three ways: helmet and web gear, an officer's cap, bare-headed for physical training (and the rebuilt figure, where it is being compared)
   const N3 = shapeName === 'helmet3' || shapeName === 'bare3', N2 = shapeName === 'helmet2' || N3, shape = N2 ? 'helmet' : shapeName;   /* (helmet3, bare3: the low-poly man with no head of his own, with and without the helmet, for a head that is hung on his head bone: the trial heads in 08-trial-heads.js) */ const F3 = N2 && FIG3; FACET = F3 ? 0.5 : 1; BULK = F3 ? { arm: 1.15, thigh: 1.09, shin: 1.12, boot: 1.1 } : {}; HSK = F3 ? 1.3 : 1.12;   // the blocky figure: thick limbs, big hands and boots
   pos.length = nor.length = uvs.length = si.length = sw.length = grips.length = 0;
   // torso: one continuous shape from the crotch to the neck, heroic in the chest and shoulders

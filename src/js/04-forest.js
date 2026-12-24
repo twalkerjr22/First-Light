@@ -324,14 +324,10 @@ async function buildGrass(gltf) {
     mat = new THREE.MeshStandardMaterial({ map: src.material.map, alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   }
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = time; sh.uniforms.uFlat = LOOKFLAT;
-    sh.vertexShader = 'uniform float uTime; uniform float uFlat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTime = time;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz; float fade = 1.0 - smoothstep(${(GC * GN * 0.5 - 14).toFixed(1)}, ${(GC * GN * 0.5 - 3).toFixed(1)}, distance(ip.xz, cameraPosition.xz));
       transformed *= fade; float ph = ip.x * 0.7 + ip.z * 0.53;
-      #ifdef USE_COLOR
-      vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(0.74, 0.66, 0.62) + vec3(0.05, 0.05, 0.01), uFlat);
-      #endif
-      { float hk = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= mix(1.0, step(0.86, hk) * 2.0, uFlat); }   // the low-poly look: one tuft in seven is kept, twice the size
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
