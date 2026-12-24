@@ -101,11 +101,12 @@ function spectacles() {
   const o = new THREE.Group(), f = new THREE.Mesh(specsGeo[0], specsMat), l = new THREE.Mesh(specsGeo[1], lensMat); o.add(f, l); o.matrixAutoUpdate = false; o.matrix.copy(trooper.headM); return o;
 }
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
-  const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ if (m.fig2) FL.fig2 = true; const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
+  const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ m.face0 = F.face; if (m.fig2) { FL.fig2 = true; if (FIG3) FL.face = lowFace(F.face); } const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
   m.skinMat = trooperMat(tex, null, 1, !!m.fig2 && FIG3); shedSheet(tex); m.mesh.material = [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
-  m.headF = F.head; if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]).multiplyScalar(m.fig2 && FIG3 ? FIG_HEAD : 1); if (F.tall) m.o.scale.setScalar(F.tall);
+  m.headF = F.head; if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
+  m.sh = sh; if (m.fig2 && FIG3) faceShape(m);
   if (m.specs) { m.B.Head.remove(m.specs); m.specs = null; } if (Ff.glasses && HEAD_STYLE !== 'painted' && m.B.Head && trooper.headM) { m.specs = spectacles(); m.B.Head.add(m.specs); }   // round wire spectacles are a thing he wears, not paint
 }
 const OD = ['od0', 'od1', 'od2', 'od3', 'od4', 'od5', 'od6', 'od7', 'od8', 'od9'], PT = ['pt0', 'pt1', 'pt2', 'pt3'];
@@ -123,11 +124,22 @@ const PLATOON_MORE = [
 const KNOWN = 12;   // how many of the platoon are the known men; they keep the places they always had in every scene
 const NAMES = ['Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
 function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = trooperSheet; if (key !== 'od0') { const pt = paintTrooper(L); tex = pt.tex; sheet = pt.cv; if (LOW && key !== 'mercer') { const c = document.createElement('canvas'); c.width = c.height = 768; c.getContext('2d').drawImage(pt.cv, 0, 0, 768, 768); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; } } SKINS[key] = trooperMat(tex, sheet); shedSheet(tex); }   // phone quality gets the same sheets at three quarters of the size (it was half, which showed as a blur close to); Lt. Mercer, who is looked at closely on the player screen, keeps his whole
+// The low-poly figure's face: the same man, his eyes and brows redrawn for the flat face (the paint is eyeLow in 08-soldier-figure.js). Each number here is taken from the
+// number his first face was dealt, so a man with narrow eyes still has the narrowest and a man with a heavy brow the heaviest; where his lid and his brow peak is his own too.
+function lowFace(F) { F = F || {}; const k = (v, a, b) => clamp((v - a) / (b - a), 0, 1), hash = Math.floor(Math.abs((F.eyeGap ?? 27) * 37.3 + (F.brow ?? 6.5) * 91.7 + (F.mouth ?? 21) * 13.1 + (F.eyeH ?? 6) * 57.9));
+  return { ...F, low: true, eyeGap: 21.5 + k(F.eyeGap ?? 27, 25, 29.6) * 4.5, eyeW: 8.2 + k(F.eyeW ?? 11, 9.8, 12.6) * 2.6, eyeH: Math.max(2.6, 2.9 + k(F.eyeH ?? 6, 4.6, 7) * 2.2 - 0.35 * (F.lid || 0)), eyeTilt: clamp(0.5 + (F.eyeTilt || 0) * 0.9, -0.4, 2.2),
+    brow: 3.4 + ((F.brow ?? 6.5) - 4.6) * 0.8, mouth: (F.mouth ?? 21) * 0.76, lipT: (F.lipT ?? 3.4) * 0.82, blush: (F.blush ?? 0.2) * 0.6, eyeCut: F.eyeCut ?? hash % 3, browCut: F.browCut ?? (hash >> 2) % 3 }; }
+// The cut of his head. On the low-poly figure the differences a man was dealt are made about twice as large, in the width, length and depth of the whole head and in his
+// jaw, chin, cheeks and skull, because few flat planes show a difference only when it is a big one (Troy, 24 Dec: "Some wider. Different shapes... our faces look the same").
+const LOW_SHAPE = { jaw: 1.9, chin: 1.7, jut: 1.5, cheek: 1.7, cheekbone: 1.5, skull: 1.6, wide: 2.2, long: 2.2, nose: 1.5, noseLong: 1.4, noseWide: 1.5, bridge: 1.2, brow: 1.2 };
+function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], inf = m.mesh.morphTargetInfluences, sh = m.sh || {};
+  if (m.B.Head) { if (low) m.B.Head.scale.set(1 + (h[0] - 1) * 2, 1 + (h[1] - 1) * 2, 1 + (h[2] - 1) * 1.5).multiplyScalar(FIG_HEAD); else m.B.Head.scale.set(h[0], h[1], h[2]); }
+  if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? (k === 'eyeGap' ? 0 : clamp((sh[k] || 0) * (LOW_SHAPE[k] || 1), -2.2, 2.2)) : sh[k] || 0; }); }
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 function figSet(m, on) { if (!trooper.shapes.helmet2 || m.shape !== 'helmet' || !!m.fig2 === on) return; const k2 = m.key + '+2';
   if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
-  m.fig2 = on; m.mesh.geometry = trooper.shapes[on ? 'helmet2' : 'helmet'].geometry; const old = m.skinMat, tex = paintTrooper({ ...m.FL, fig2: on }, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); if (m.B.Head) { const h = m.headF || [1, 1, 1]; m.B.Head.scale.set(h[0], h[1], h[2]).multiplyScalar(on && FIG3 ? FIG_HEAD : 1); } m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); } }
+  m.fig2 = on; m.mesh.geometry = trooper.shapes[on ? 'helmet2' : 'helmet'].geometry; m.FL = { ...m.FL, face: on && FIG3 ? lowFace(m.face0) : m.face0, fig2: on }; const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);

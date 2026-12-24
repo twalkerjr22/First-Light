@@ -8,6 +8,7 @@ const eyeLids = (() => {
 })();
 function eyeFramesPainted(L) {   // where this man's painted eyes sit on his head, from the same numbers his face was painted with
   const F = L.face || {}, eg = F.eyeGap ?? 27, ew = F.eyeW ?? 11, eh = F.eyeH ?? 6, a = eg / 256 * Math.PI * 2, W = 0.1, D = 0.117, hw = ew / 256 * Math.PI * 2 * 0.108 + 0.004, hh = eh / 224 * 0.29 + 0.0035;
+  if (F.low) return [-1, 1].map(sd => new THREE.Matrix4().makeRotationY(Math.PI).setPosition(sd * eg / 36 * 0.0588, 0.1385 + eh * 0.15 * 0.001295, -D * 0.809 - 0.002).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(ew / 36 * 0.0588 + 0.0035, (eh * 0.9 + 1.6) * 0.001295, 0.004)));   // the low-poly head: both eyes lie on the one flat plane of the face, whose edges stand 36 of the sheet's steps either side of the middle
   return [-1, 1].map(sd => { const x = sd * Math.sin(a) * W, z = -Math.cos(a) * D, yaw = Math.atan2(x / (W * W), -z / (D * D));   // the surface turns away from straight ahead by this much at the eye
     return new THREE.Matrix4().makeRotationY(Math.PI - yaw).setPosition(x + Math.sin(yaw) * 0.0015, 0.1385, z - Math.cos(yaw) * 0.0015).premultiply(trooper.headM).multiply(new THREE.Matrix4().makeScale(hw, hh, 0.0045)); });
 }
