@@ -1,7 +1,7 @@
 // The soldier close up, to judge the figure. The look test's row of five, seen from the front, the side, behind and close.   tests/run.sh fig <name> [one|all]
 // "one" presses the look test's Soldier button once (the middle man rebuilt, the four round him today's); "all" presses it twice (every man rebuilt).
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const tag = process.argv[2] || 'a', presses = { one: 1, all: 2, heads: 3, bare: 4 }[process.argv[3]] || 0;
+const tag = process.argv[2] || 'a', presses = { one: 1, all: 2, heads: 3, bare: 4, study: 5, studybare: 6 }[process.argv[3]] || 0;
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:900,height:760}, deviceScaleFactor:1 })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
 await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});

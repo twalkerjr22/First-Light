@@ -55,4 +55,9 @@ function trialHead(i, hat) {   // one of the eight, ready to hang on a man's hea
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
+function studyHead(m, hat) {   // the one new head (08-study-head.js) in this man's own complexion, hair and eye colour, hung the same way
+  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
+  const u = m.uni0 || {}, o = new THREE.Mesh(studyHeadGeo(new THREE.Color(u.skin ?? UNI.skin).getHex(), new THREE.Color(u.hair ?? UNI.hair).getHex(), new THREE.Color((m.FL && m.FL.eye) || '#4a3a2a').getHex(), hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
+  o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
+}
 const trialPick = m => { const k = mates.indexOf(m); return (k >= 0 ? k : m.i) % TRIAL_HEADS.length; }, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the eight a man gets (the platoon in order, so a row of five is five different heads), and that head's complexion for his hands
