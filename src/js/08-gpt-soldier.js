@@ -178,10 +178,11 @@ function gptSoldier(){
     bellows(mid,s*87,1268,113,s*.145,111,125,25,.31);
     bellows(spine,s*96,958,113,s*.15,144,125,38);
     kit='field';
-    // The cartridge belt: its pockets run all the way round the front and meet in the middle, with no buckle plate.
-    pouch(spine,s*34,1075,134,s*.04,60,100,50);
-    pouch(spine,s*98,1075,129,s*.16,60,100,50);
-    pouch(spine,s*157,1075,96,s*.68,70,100,50);
+    // The cartridge belt: four pockets across the front, meeting in the middle with no buckle plate, and the rest carried round the sides of the waist.
+    pouch(spine,s*35,1075,134,s*.04,64,100,50);
+    pouch(spine,s*103,1075,129,s*.14,64,100,50);
+    pouch(spine,s*183,1075,50,s*1.36,62,100,30);
+    pouch(spine,s*187,1075,-20,s*1.68,56,100,28);
     kit=coat;
     // Small mirrored collar points, cut to lie just above the sloped coat.
     const leaf=[[9,1486,69],[49,1484,66],[64,1451,87],[42,1433,98]]
