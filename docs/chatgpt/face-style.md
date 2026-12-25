@@ -13,7 +13,7 @@ This file is the face style for the game First Light. It is approved and fixed. 
 7. The mouth is calm and thin: a thin upper lip a shade darker than the skin, a dark line, a lower lip close to the skin's colour. No pink. No smile, no frown.
 8. A moustache is one block above the lip, wider than the mouth, in the hair colour pulled toward dark brown. Only some men have one (2 of the 8).
 9. Hair is a faceted cap with a clear hairline. Bare-headed, three swept locks lie across the brow, and most men have one more lock at the temple. Under a helmet the locks are left off; only the cap is inside the helmet.
-10. One family of heads: broad face, square jaw, flat chin, a nose and mouth of a good size. Men differ inside the family, never by leaving it.
+10. One family of heads, and a face shape for each man: a broad skull, a flat chin, a nose and mouth of a good size. Below the cheekbones each man has a jaw and face shape of his own (lean, square, round, long, full). Men differ inside the family, never by leaving it.
 
 The men are ordinary young American soldiers of 1942. Complexions run from fair to an olive tan. No freckles. Nothing comic.
 
@@ -37,7 +37,7 @@ Head half-width at the cheekbones is 78 to 88. The hair stands 5 units outside t
 
 ## Feature by feature
 
-- **Skull and face:** fourteen rings of 24 points from chin to crown. `W` is the half-width, `chin` the half-width of the flat chin, `jaw` how wide the face stays on the way down. The face is pressed in round x = ±36 for the eye sockets (2 units at y 158, 8 at y 144, 3 at y 136).
+- **Skull and face:** fourteen rings of 24 points from chin to crown. `W` is the half-width at the cheekbones. The five rings below the cheekbones take their numbers from the man's row in the list `shape`: that row is his face shape (see the table below). The face is pressed in round x = ±36 for the eye sockets (2 units at y 158, 8 at y 144, 3 at y 136).
 - **Eyes:** one block each, 16 wide, 12 high, 11 deep, colour `#28292c`. Centres at x = ±36, y = 148. Each turned outward by 0.12 radians. The same on every head.
 - **Brows:** four stations from x = 16 (by the nose) to x = 68 (the temple). Height `thick` + 1 at the nose end, 8 at the temple, so it tapers. 17 deep; its front overhangs the eye by about 11 units. Its bottom is 6 to 8 units above the eye. A small tilt: stern (outer ends up), level, or mild (outer ends down), at most 1.4 units.
 - **Nose:** five six-sided rings from under the tip (y 212) to between the brows (y 135). The first two points of each ring are the flat front. The tip stands about 29 units out from the face.
@@ -60,13 +60,26 @@ Head half-width at the cheekbones is 78 to 88. The hair stands 5 units outside t
 | 6 | `d9baa7` | `56382b` | 0.72 | 0.91 | 2.64, 2.75, 2.78, 2.8, 2.65 | | 79 | 25 | 10 | 33 | 37 | 17 | yes | stern | fair, dark brown hair, narrow face, the narrowest nose |
 | 7 | `c79f85` | `422c23` | 0.77 | 1 | 2.68, 2.55, 2.65, 2.79, 2.62 | | 82 | 27 | 12 | 36 | 37 | 20 | yes | level | medium, dark brown hair, heavy brow, thick fringe |
 
-Ranges a new head must stay inside: W 78 to 88; jaw 0.68 to 0.86; nose 0.91 to 1.09; chin 22 to 32; brow 9 to 13; mouth 32 to 39; hair top 35 to 43 (never above 43, or the skull shows through at the back); fringe 2.55 to 2.82. What makes two men look different at a glance is, in this order: skin and hair colour, the moustache, the brows, the locks, then width and jaw.
+In that table the jaw number is no longer read, and the chin number is the one from before each head had a shape of its own. The face below the cheekbones is set by the list `shape`, one row a head: `[chin, chinUp, jawLow, jawHigh, cheek, len, chinOut]` = half-width of the flat chin; how much wider one ring up; half-width at the jaw's corner low down; half-width at mouth height; the cheek as a part of W; the chin lower (+) or higher (-); the chin set forward.
+
+| Head | shape | In words |
+|---|---|---|
+| 0 | 22, 5, 50, 63, 0.91, 5, 0 | long and lean, running in to a narrow chin |
+| 1 | 37, 10, 75, 85, 0.975, 0, 2 | heavy and square: the sides drop straight to a broad jaw |
+| 2 | 28, 16, 66, 80, 1, -8, -2 | round and soft, short in the chin |
+| 3 | 22, 6, 54, 66, 0.93, 9, 0 | long and narrow |
+| 4 | 35, 8, 71, 81, 0.965, -5, 0 | square and short, a wide blunt chin |
+| 5 | 30, 14, 68, 82, 1, -2, 0 | a full face, broad all the way down |
+| 6 | 20, 8, 53, 69, 0.94, -5, -1 | short, running in quickly to a small chin |
+| 7 | 31, 6, 67, 78, 0.95, 6, 6 | a long block with a strong chin |
+
+Ranges a new head must stay inside: W 78 to 88; nose 0.91 to 1.09; brow 9 to 13; mouth 32 to 39; hair top 35 to 43 (never above 43, or the skull shows through at the back); fringe 2.55 to 2.82; shape: chin 20 to 37, chinUp 5 to 16, jawLow 50 to 75, jawHigh 63 to 85 and never wider than W, cheek 0.91 to 1, len -8 to 9, chinOut -2 to 6. The chin is flat on every man, never a point. What makes two men look different at a glance is, in this order: skin and hair colour, the moustache, the face shape, the brows, the locks.
 
 ## Do not
 
 1. Do not paint a face or use any texture. Every feature is a shape.
 2. Do not give the eyes a white, an iris, a lid or lashes. Do not make them wide or round, do not let them droop at the outer corner, and do not put a dark bar over the eye.
-3. Do not make men different by exaggerating the shape of the head. Stay in the family and inside the ranges.
+3. Do not make men different by stretching the whole head. The skull, the features and the flat chin stay in the family; what differs is the face below the cheekbones, by the list `shape` and inside its ranges.
 4. Do not give a man a small square moustache under the nose. A moustache is wider than the mouth.
 5. Do not draw the hair in at the back, and do not end it in a straight edge like a cap. Always look from behind.
 6. Do not make lips wide, pink or wedge-shaped, and do not make a moustache red-brown.
@@ -94,7 +107,7 @@ This is already done in the attached `paratrooper.html` (`ourHead(soldier, i)`),
 // new face in this style is docs/faces.md. Every other kind of face that was tried that day was taken out at his word.)
 // Troy brought these in on 24 Dec as a zip of code-built heads ("could you try these faces out first? Just want to see them"). Each is a rigid low-poly head whose features
 // are all shape and none paint: a brow ridge, a dark block for each eye, a wedge of a nose, two lips, on two of them a moustache, and a cap of hair with a few swept locks.
-// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, a width that nothing reads (the real one is W below), jaw, nose, the heights of the
+// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, a width that nothing reads (the real one is W below), a jaw number that nothing reads since 24 Dec (the face's shape is the list `shape` below), nose, the heights of the
 // fringe from left to right, moustache), and so is the way each surface is drawn from rings of points; what is ours is how a head is joined to a man: every surface goes
 // into one mesh with a colour at each point (the studies had sixteen meshes a head), the bust under the neck is left off because our men have shoulders of their own, and
 // under a helmet the swept locks are left off and the cropped hair kept.
@@ -113,12 +126,17 @@ function trialSurface(out, color, rows, M) {   // one closed surface from rings 
 }
 function trialHeadGeo(i, hat) {
   const key = i + (hat ? 'h' : 'b'); if (TRIAL.geo[key]) return TRIAL.geo[key];
-  const [skin, hair, , jaw, nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
-  const W = [80, 88, 83, 78, 85, 83, 79, 82][i], J = jaw * 92;
+  const [skin, hair, , , nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
+  const W = [80, 88, 83, 78, 85, 83, 79, 82][i];
   const ring = (y, w, f, b, indent = 0) => seq(N, k => { const a = k * 2 * pi / N, c = Math.cos(a), s = Math.sin(a), x = w * Math.sign(s) * Math.abs(s) ** 0.88, z = c > 0 ? f * (1 - (1 - c) ** 1.6) - indent * Math.exp(-(((Math.abs(x) - 36) / 22) ** 2)) : b * -c; return [x, y, z]; });
   S(tone(skin, 0.93), [ring(326, 50, 42, -54), ring(267, 62, 51, -67), ring(216, 60, 46, -66)]);   // the neck (the study's bust and shoulders are left off: it goes down into our man's own collar)
-  const chin = [24, 32, 27, 22, 30, 26, 25, 27][i];
-  S(skin, [[294, chin, 66, -4], [282, chin + 5, 91, -29], [262, J * 0.8, 91, -49], [233, (J + W * 0.89) / 2, 94, -71], [204, W * 0.94, 95, -89], [178, W * 0.975, 96, -99], [158, W, 94, -104, 2], [144, W, 94, -106, 8], [136, W, 99, -106, 3], [126, W, 99, -105], [98, W * 0.91, 91, -90], [72, W * 0.65, 68, -65], [65, W * 0.4, 40, -40], [61, 22, 23, -26]].map(row => ring(...row)));   // the face and skull
+  // The shape of each man's face below the cheekbones (24 Dec; Troy, of the eight as approved: "All of the characters have the same jaw / face shape", and to these eight: "Yes").
+  // Until then one jaw number and one chin number moved every face a little along the same line, so all eight ran in to the same chin. Now each has a shape of his own:
+  // [half-width of the flat chin, how much wider one ring up, the jaw's corner low down, the jaw's corner higher up, the cheek as a part of W, a longer (+) or shorter (-) chin, the chin set forward].
+  // 0 long and lean, 1 heavy and square, 2 round and soft, 3 long and narrow, 4 square and short, 5 a full face, 6 short with a small chin, 7 a long block with a strong chin.
+  const shape = [[22, 5, 50, 63, 0.91, 5, 0], [37, 10, 75, 85, 0.975, 0, 2], [28, 16, 66, 80, 1, -8, -2], [22, 6, 54, 66, 0.93, 9, 0], [35, 8, 71, 81, 0.965, -5, 0], [30, 14, 68, 82, 1, -2, 0], [20, 8, 53, 69, 0.94, -5, -1], [31, 6, 67, 78, 0.95, 6, 6]][i];
+  const [chin, chinUp, jawLow, jawHigh, cheek, len, chinOut] = shape;
+  S(skin, [[294 + len, chin, 66 + chinOut, -4], [282 + len, chin + chinUp, 91 + chinOut * 0.6, -29], [262 + len * 0.5, jawLow, 91, -49], [233, jawHigh, 94, -71], [204, W * cheek, 95, -89], [178, W * 0.975, 96, -99], [158, W, 94, -104, 2], [144, W, 94, -106, 8], [136, W, 99, -106, 3], [126, W, 99, -105], [98, W * 0.91, 91, -90], [72, W * 0.65, 68, -65], [65, W * 0.4, 40, -40], [61, 22, 23, -26]].map(row => ring(...row)));   // the face and skull
   const section = (y, w, f, b) => [[-w, y, f], [w, y, f], [w * 1.22, y, b], [-w * 1.22, y, b]], dark = tone(hair, 0.63);
   for (const s of [-1, 1]) {
     S(tone(skin, 0.96), [[193, 4], [184, 10], [159, 14], [142, 10], [137, 5]].map(([y, w]) => ring(y, w, w, -w).map(([x, h, z]) => [x + s * (W - 2 + (164 - y) * 0.12), h, z + 14])));   // an ear
@@ -153,5 +171,4 @@ function trialHead(i, hat) {   // one of the eight, ready to hang on a man's hea
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
 const trialPick = m => m.i % TRIAL_HEADS.length, trialSkin = i => new THREE.Color('#' + TRIAL_HEADS[i][0]).multiplyScalar(TRIAL.tone).getHex();   // which of the heads a man gets: by his number among all the men, so men made one after another differ and a man keeps his head whatever is done to his helmet, and that head's complexion for his hands
-
 ```

@@ -3,7 +3,7 @@
 // new face in this style is docs/faces.md. Every other kind of face that was tried that day was taken out at his word.)
 // Troy brought these in on 24 Dec as a zip of code-built heads ("could you try these faces out first? Just want to see them"). Each is a rigid low-poly head whose features
 // are all shape and none paint: a brow ridge, a dark block for each eye, a wedge of a nose, two lips, on two of them a moustache, and a cap of hair with a few swept locks.
-// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, a width that nothing reads (the real one is W below), jaw, nose, the heights of the
+// Here they are put on our soldiers for him to look at, in the look test only. The numbers below are the studies' own (skin, hair, a width that nothing reads (the real one is W below), a jaw number that nothing reads since 24 Dec (the face's shape is the list `shape` below), nose, the heights of the
 // fringe from left to right, moustache), and so is the way each surface is drawn from rings of points; what is ours is how a head is joined to a man: every surface goes
 // into one mesh with a colour at each point (the studies had sixteen meshes a head), the bust under the neck is left off because our men have shoulders of their own, and
 // under a helmet the swept locks are left off and the cropped hair kept.
@@ -22,12 +22,17 @@ function trialSurface(out, color, rows, M) {   // one closed surface from rings 
 }
 function trialHeadGeo(i, hat) {
   const key = i + (hat ? 'h' : 'b'); if (TRIAL.geo[key]) return TRIAL.geo[key];
-  const [skin, hair, , jaw, nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
-  const W = [80, 88, 83, 78, 85, 83, 79, 82][i], J = jaw * 92;
+  const [skin, hair, , , nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
+  const W = [80, 88, 83, 78, 85, 83, 79, 82][i];
   const ring = (y, w, f, b, indent = 0) => seq(N, k => { const a = k * 2 * pi / N, c = Math.cos(a), s = Math.sin(a), x = w * Math.sign(s) * Math.abs(s) ** 0.88, z = c > 0 ? f * (1 - (1 - c) ** 1.6) - indent * Math.exp(-(((Math.abs(x) - 36) / 22) ** 2)) : b * -c; return [x, y, z]; });
   S(tone(skin, 0.93), [ring(326, 50, 42, -54), ring(267, 62, 51, -67), ring(216, 60, 46, -66)]);   // the neck (the study's bust and shoulders are left off: it goes down into our man's own collar)
-  const chin = [24, 32, 27, 22, 30, 26, 25, 27][i];
-  S(skin, [[294, chin, 66, -4], [282, chin + 5, 91, -29], [262, J * 0.8, 91, -49], [233, (J + W * 0.89) / 2, 94, -71], [204, W * 0.94, 95, -89], [178, W * 0.975, 96, -99], [158, W, 94, -104, 2], [144, W, 94, -106, 8], [136, W, 99, -106, 3], [126, W, 99, -105], [98, W * 0.91, 91, -90], [72, W * 0.65, 68, -65], [65, W * 0.4, 40, -40], [61, 22, 23, -26]].map(row => ring(...row)));   // the face and skull
+  // The shape of each man's face below the cheekbones (24 Dec; Troy, of the eight as approved: "All of the characters have the same jaw / face shape", and to these eight: "Yes").
+  // Until then one jaw number and one chin number moved every face a little along the same line, so all eight ran in to the same chin. Now each has a shape of his own:
+  // [half-width of the flat chin, how much wider one ring up, the jaw's corner low down, the jaw's corner higher up, the cheek as a part of W, a longer (+) or shorter (-) chin, the chin set forward].
+  // 0 long and lean, 1 heavy and square, 2 round and soft, 3 long and narrow, 4 square and short, 5 a full face, 6 short with a small chin, 7 a long block with a strong chin.
+  const shape = [[22, 5, 50, 63, 0.91, 5, 0], [37, 10, 75, 85, 0.975, 0, 2], [28, 16, 66, 80, 1, -8, -2], [22, 6, 54, 66, 0.93, 9, 0], [35, 8, 71, 81, 0.965, -5, 0], [30, 14, 68, 82, 1, -2, 0], [20, 8, 53, 69, 0.94, -5, -1], [31, 6, 67, 78, 0.95, 6, 6]][i];
+  const [chin, chinUp, jawLow, jawHigh, cheek, len, chinOut] = shape;
+  S(skin, [[294 + len, chin, 66 + chinOut, -4], [282 + len, chin + chinUp, 91 + chinOut * 0.6, -29], [262 + len * 0.5, jawLow, 91, -49], [233, jawHigh, 94, -71], [204, W * cheek, 95, -89], [178, W * 0.975, 96, -99], [158, W, 94, -104, 2], [144, W, 94, -106, 8], [136, W, 99, -106, 3], [126, W, 99, -105], [98, W * 0.91, 91, -90], [72, W * 0.65, 68, -65], [65, W * 0.4, 40, -40], [61, 22, 23, -26]].map(row => ring(...row)));   // the face and skull
   const section = (y, w, f, b) => [[-w, y, f], [w, y, f], [w * 1.22, y, b], [-w * 1.22, y, b]], dark = tone(hair, 0.63);
   for (const s of [-1, 1]) {
     S(tone(skin, 0.96), [[193, 4], [184, 10], [159, 14], [142, 10], [137, 5]].map(([y, w]) => ring(y, w, w, -w).map(([x, h, z]) => [x + s * (W - 2 + (164 - y) * 0.12), h, z + 14])));   // an ear

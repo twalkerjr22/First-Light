@@ -54,7 +54,7 @@ The pictures Troy sent as a reference are not in the repository and must not be 
 7. **The mouth is calm and thin**: a thin upper lip a shade darker than the skin, a dark line, a lower lip close to the skin's colour. No pink. No smile, no frown.
 8. **A moustache is one block** above the lip, wider than the mouth, in the hair's colour pulled toward dark brown. Only some men have one (2 of the 8).
 9. **Hair is a faceted cap with a clear hairline.** Bare-headed, three swept locks lie across the brow, and most men have one more lock at the temple. Under a helmet the locks are left off.
-10. **One family of heads.** Broad face, square jaw, flat chin, a nose and mouth of a good size. Men differ inside the family, never by leaving it. Stay inside the ranges in section 4.
+10. **One family of heads, and a face shape for each man.** A broad skull, a flat chin, a nose and mouth of a good size. Below the cheekbones each man has a jaw and face shape of his own (lean, square, round, long, full: section 4). Men differ inside the family, never by leaving it. Stay inside the ranges in section 4.
 
 Three rules come from the period, not from the look:
 
@@ -114,11 +114,11 @@ Every colour is multiplied by `TRIAL.tone` (0.85) before use. The noon sun in th
 Fourteen rings from the chin to the crown. Each ring is 24 points: `ring(y, half-width, depth in front, depth behind, socket)`.
 
 ```js
-S(skin, [[294, chin, 66, -4], [282, chin + 5, 91, -29], [262, J * 0.8, 91, -49], [233, (J + W * 0.89) / 2, 94, -71], [204, W * 0.94, 95, -89], ...
+S(skin, [[294 + len, chin, 66 + chinOut, -4], [282 + len, chin + chinUp, 91 + chinOut * 0.6, -29], [262 + len * 0.5, jawLow, 91, -49], [233, jawHigh, 94, -71], [204, W * cheek, 95, -89], ...
   [158, W, 94, -104, 2], [144, W, 94, -106, 8], [136, W, 99, -106, 3], [126, W, 99, -105], ... [61, 22, 23, -26]].map(row => ring(...row)));
 ```
 
-- `W` is the head's half-width. `chin` is the half-width of the flat chin. `J = jaw * 92` sets how wide the jaw stays on the way down.
+- `W` is the head's half-width at the cheekbones. The five rings below the cheekbones take their numbers from the head's row in the list `shape`: the flat chin, the ring above it, the jaw's corner low and high, and the cheek. That row is the man's face shape (section 4).
 - The fifth number presses the face in round x = ±36 for the **eye sockets**: 2 units at y 158, 8 at y 144, 3 at y 136.
 - The front of the face is nearly flat. That is the `** 1.6` in `ring` (line 27). Do not round it.
 
@@ -221,7 +221,7 @@ A head is one row in `TRIAL_HEADS` plus one entry in each of **seven lists insid
 
 ![One number changed at a time on head 7](faces/ranges.jpg)
 
-Look at that picture before you choose numbers. Inside the ranges, **the shape numbers change a face only a little**. What makes two men look different at a glance is, in this order: skin and hair colour, the moustache, the brows, the locks, then width and jaw. Under a helmet the hair is nearly hidden, so only colouring, moustache, brows and face shape are left.
+Look at that picture before you choose numbers (it was made before each head had a face shape of its own, and shows the other numbers). **Width, nose, brow and mouth change a face only a little; the face shape changes it a good deal.** What makes two men look different at a glance is, in this order: skin and hair colour, the moustache, the brows, the locks, then width and jaw. Under a helmet the hair is nearly hidden, so only colouring, moustache, brows and face shape are left.
 
 ### The row in `TRIAL_HEADS` (lines 10 to 12)
 
@@ -232,7 +232,7 @@ Look at that picture before you choose numbers. Inside the ranges, **the shape n
 | skin | Complexion, as a colour. Also paints his hands (`trialSkin`). | `b48970` (darkest) to `e0bca6` (fairest) | `b48970`, `b88970`: an olive tan in the noon sun | `e0bca6`, `dbc0a9`, `d9baa7`: fair. The sunlit planes are close to white at noon. Do not go fairer. |
 | hair | Colour of the cap and locks. The brows and moustache are made from it. | `261d1b` (black) to `b18e5e` (blond); also `ad704a` ginger, `794439` auburn | black: the brows are very strong | blond: the brows are the weakest of the eight, and still read |
 | width (3rd) | **Nothing. The code does not read it** (line 25 skips it). The width is `W` below. | 0.94 to 1.05 | | Keep it near W / 83 so the row tells no lies. |
-| jaw | How wide the face stays from the cheek down to the chin. | 0.68 to 0.86 | 0.68: the cheeks run in toward the chin, a leaner face | 0.86: square corners to the jaw |
+| jaw (4th) | **Nothing since 24 Dec. The code does not read it.** The face's shape is the list `shape` below. | 0.68 to 0.86 | | |
 | nose | Width of the nose. Not its length. | 0.91 to 1.09 | 0.91: a narrower nose | 1.09: a wider nose |
 | fringe (5) | Height of the hairline at five points across the brow, left to right as you face him. Bigger is higher. | 2.55 to 2.82 | 2.55: the hairline at y 111, low on the forehead | 2.82: at y 81, a high forehead |
 | moustache | `true`, or left out. | 2 of 8 have one | none | one block above the lip |
@@ -246,13 +246,42 @@ Each list has one entry per head, in the same order as `TRIAL_HEADS`.
 | List (search for) | What it does | The eight use | At one end | At the other end |
 |---|---|---|---|---|
 | `const W =` (line 26) | Half-width of the head at the cheekbones. Ears and hair follow it. | 78 to 88 | 78: a narrower face | 88: a broad face |
-| `const chin =` (line 29) | Half-width of the flat chin. | 22 to 32 | 22: a narrower chin (still flat) | 32: a wide, blunt chin |
+| `const shape =` (line 33) | The man's face below the cheekbones: seven numbers, set out under "The face shape" below. | eight different shapes | | |
 | `const thick =` (line 35) | Height of the brow ridge at the nose end. | 9 to 13 | 9: a light brow | 13: a heavy brow, a sterner man |
 | `const mouth =` (line 39) | Width of the mouth (real half-width is this times 0.78). | 32 to 39 | 32: a small mouth | 39: a wide mouth, still narrower than a moustache |
 | `const height =` (line 47) | y of the top of the hair. **Smaller is taller.** | 35 to 43. **Never above 43.** | 35: full hair, 26 units above the skull | 43: flatter hair. From 44 up the skull pokes through at the back (section 11). |
 | the list before `[i] - j * 1.6` (line 53) | Thickness of the first lock. | 13 to 20 | 13: thin, lighter fringe | 20: thick, heavy fringe |
 | `const styles =` (line 51) | The path of the fringe: seven points `[x, y, z]`. | see below | | |
 | `[1, 2, 4]` in `if (![1, 2, 4].includes(i))` (line 54) | Heads listed here have **no** side lock. | 5 of 8 have the side lock | | |
+
+### The face shape
+
+Troy, 24 Dec, looking at the eight as first approved: "All of the characters have the same jaw / face shape." He was right: one jaw number and one chin number moved every face a little along the same line. Shown eight separate shapes beside the old ones, he said "Yes". So each head has a row of seven numbers in `shape`:
+
+`[chin, chinUp, jawLow, jawHigh, cheek, len, chinOut]`
+
+| Number | What it does | The eight use |
+|---|---|---|
+| chin | Half-width of the flat chin (y 294). | 20 to 37 |
+| chinUp | How much wider the next ring up is (y 282). Small: the jaw turns sharply into the chin. Big: a rounded chin. | 5 to 16 |
+| jawLow | Half-width at the jaw's corner low down (y 262). | 50 to 75. Not below 50: the lips stand off a narrower jaw. |
+| jawHigh | Half-width at mouth height (y 233). | 63 to 85. Never wider than W. |
+| cheek | Half-width at the cheek (y 204), as a part of W. | 0.91 (hollow) to 1 (full) |
+| len | The chin set lower (+) or higher (-), in units. | -8 to 9 |
+| chinOut | The chin set forward, in units. | -2 to 6 |
+
+| Head | shape | In words |
+|---|---|---|
+| 0 | 22, 5, 50, 63, 0.91, 5, 0 | long and lean, running in to a narrow chin |
+| 1 | 37, 10, 75, 85, 0.975, 0, 2 | heavy and square: the sides drop straight to a broad jaw |
+| 2 | 28, 16, 66, 80, 1, -8, -2 | round and soft, short in the chin |
+| 3 | 22, 6, 54, 66, 0.93, 9, 0 | long and narrow |
+| 4 | 35, 8, 71, 81, 0.965, -5, 0 | square and short, a wide blunt chin |
+| 5 | 30, 14, 68, 82, 1, -2, 0 | a full face, broad all the way down |
+| 6 | 20, 8, 53, 69, 0.94, -5, -1 | short, running in quickly to a small chin |
+| 7 | 31, 6, 67, 78, 0.95, 6, 6 | a long block with a strong chin |
+
+A new head takes a shape that none of his neighbours has, or a new one inside these ranges. The chin is flat on every man: never a point. Before and after, with the helmet too: [faces/face-shapes.jpg](faces/face-shapes.jpg).
 
 ### The fringe path, point by point
 
@@ -294,7 +323,7 @@ const TRIAL = { s: 0.00115, eye: 0.14, hat: 0.008, tone: 0.85, geo: {}, mat: nul
 
 ### The eight, number by number
 
-| Head | skin | hair | jaw | nose | fringe | moustache | W | chin | thick | mouth | height | lock | side lock | tilt | In words |
+| Head | skin | hair | jaw (not read) | nose | fringe | moustache | W | chin (before 24 Dec; see the face shape) | thick | mouth | height | lock | side lock | tilt | In words |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | `d4b4a2` | `794439` | 0.68 | 1 | 2.55, 2.73, 2.68, 2.64, 2.78 | yes | 80 | 24 | 10 | 36 | 37 | 20 | yes | stern | fair, auburn hair, lean jaw, moustache |
 | 1 | `b48970` | `322522` | 0.84 | 1.08 | 2.68, 2.75, 2.72, 2.75, 2.68 | | 88 | 32 | 13 | 39 | 35 | 17 | no | level | olive tan, black hair, the broadest face, the heaviest brow |
@@ -320,12 +349,12 @@ A man who looks clearly different from each of the eight. Looking at the table a
 | skin | `d6b7a3` | `b48970` to `e0bca6` | fair, not the fairest |
 | hair | `2a211e` | `261d1b` to `b18e5e` | near black |
 | width (not read) | 1.05 | | W / 83 |
-| jaw | 0.85 | 0.68 to 0.86 | square |
+| jaw (not read) | 0.85 | | |
 | nose | 1.07 | 0.91 to 1.09 | wide |
 | fringe | 2.74, 2.8, 2.8, 2.78, 2.7 | 2.55 to 2.82 | a high, even hairline |
 | moustache | none | | most men have none |
 | W | 87 | 78 to 88 | broad |
-| chin | 31 | 22 to 32 | blunt |
+| shape | 34, 9, 70, 83, 0.97, 2, 1 | see "The face shape" | square, a little long |
 | thick | 12 | 9 to 13 | heavy brow |
 | mouth | 38 | 32 to 39 | wide |
 | height | 36 | 35 to 43 | full hair |
@@ -344,10 +373,10 @@ Eight edits, all in `src/js/08-trial-heads.js`: one new row, and one new entry a
 -  …, ['c79f85', '422c23', 1, 0.77, 1, [2.68, 2.55, 2.65, 2.79, 2.62]]];
 +  …, ['c79f85', '422c23', 1, 0.77, 1, [2.68, 2.55, 2.65, 2.79, 2.62]],
 +  ['d6b7a3', '2a211e', 1.05, 0.85, 1.07, [2.74, 2.8, 2.8, 2.78, 2.7]]];
--  const W = [80, 88, 83, 78, 85, 83, 79, 82][i], J = jaw * 92;
-+  const W = [80, 88, 83, 78, 85, 83, 79, 82, 87][i], J = jaw * 92;
--  const chin = [24, 32, 27, 22, 30, 26, 25, 27][i];
-+  const chin = [24, 32, 27, 22, 30, 26, 25, 27, 31][i];
+-  const W = [80, 88, 83, 78, 85, 83, 79, 82][i];
++  const W = [80, 88, 83, 78, 85, 83, 79, 82, 87][i];
+-  const shape = [… , [31, 6, 67, 78, 0.95, 6, 6]][i];
++  const shape = [… , [31, 6, 67, 78, 0.95, 6, 6], [34, 9, 70, 83, 0.97, 2, 1]][i];
 -    const thick = [10, 13, 11, 9, 11, 11, 10, 12][i];
 +    const thick = [10, 13, 11, 9, 11, 11, 10, 12, 12][i];
 -  const mouth = [36, 39, 34, 32, 35, 37, 33, 36][i], …
@@ -437,7 +466,7 @@ Each of these was tried on the way to the standard, and was wrong.
 
 1. **Do not paint a face on a low-poly head.** No lashes, irises, lids, or soft shadow painted over a shape. Troy called painted faces "awful" and "weird and uncanny". Every feature is a shape.
 2. **Do not make eyes wide or round, do not let them droop at the outer corner, and do not put a dark bar over the eye.** All three make a man look sleepy or strange. The eye is one small, level, dark block.
-3. **Do not make men different by exaggerating the shape of the head.** Doubling the differences made two men long, narrow and pointed. Stay in the family and inside the ranges. Colour, brows, hair and moustache do the work.
+3. **Do not make men different by stretching the whole head.** Doubling every difference made two men long, narrow and pointed. The skull, the features and the flat chin stay in the family; what differs is the face below the cheekbones, by the list `shape` and inside its ranges (section 4).
 4. **Do not give a man pale, filled-in glasses**: they read as bulging eyes. If glasses are ever wanted, they are thin frames. **Do not give him a small square moustache under the nose**: it was tried and taken out (commit `f4fcad4`; the reason was not written down). A moustache is as wide as the mouth or wider.
 5. **Do not draw the hair in at the back.** The skull shows through: a bald patch from behind. The cap keeps its full depth. Always look from behind.
 6. **Do not make lips wide, pink or wedge-shaped, and do not make a moustache red-brown.** The first reads as lipstick; the second reads as a second pair of lips. Thin lips near the skin's colour; a moustache pulled toward dark brown.
