@@ -7,7 +7,6 @@ const q = await (await b.newContext({ viewport:{width:900,height:760}, deviceSca
 await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 const info = await q.evaluate((presses) => { const g = __g; document.getElementById('go').onclick(); for (let i = 0; i < 20; i++) g.update(1/30); g.DAY.t = 720; g.daySnap(); for (let i = 0; i < 90; i++) g.update(1/30);
   const btn = [...document.querySelectorAll('#lookbar button')].find(e => e.textContent.startsWith('Helmets')); for (let i = 0; i < presses; i++) btn.click(); const label = btn.textContent;
-  if (new URLSearchParams(location.search).has('gptbody')) [...document.querySelectorAll('#lookbar button')].find(e => e.textContent.startsWith('Body')).click();
   for (const id of ['lookbar', 'hud', 'tip', 'hint', 'toast', 'prompt', 'objective']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } document.body.classList.add('shot');
   const r = g.mates.slice(0, 5); document.querySelectorAll('button').forEach(b => { if (b.textContent.trim().toUpperCase() === 'MENU') b.style.display = 'none'; }); window.__row = r;
   return { label, gptfit: g.stats.gptfit, rebuilt: g.men.filter(m => m.fig2).length, men: g.men.length, tris: Object.fromEntries(Object.entries(g.stats).filter(([k]) => k.startsWith('tris_'))) }; }, presses);

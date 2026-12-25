@@ -102,7 +102,7 @@ function spectacles() {
 }
 function setFace(m, F) {   // paint this man's own skin sheet and hang it on him; called when he is made, and again when a named man is given his name
   const L = m.L, FL = { ...L, ...F.o, face: F.face }; if (F.skin || F.hair) { FL.uni = { ...L.uni }; if (F.skin) m.skin = FL.uni.skin = F.skin; if (F.hair) FL.uni.hair = F.hair; }   /* a named man can have a complexion of his own, whatever kit he was made in */ FL.freckles = false;   /* no freckles on anyone (Troy, 21 Dec) */ m.face0 = F.face; if (m.fig2) FL.fig2 = true; const old = m.skinMat, tex = paintTrooper(FL, 'skin').tex; if (LOW) tex.anisotropy = 4;
-  m.skinMat = trooperMat(tex, null, 1, !!m.fig2 && FIG3); shedSheet(tex); m.mesh.material = [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat]; m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
+  m.skinMat = trooperMat(tex, null, 1, !!m.fig2 && FIG3); shedSheet(tex); m.mesh.material = m.gpt && m.gptSkin ? [GPT_MAT, m.gptSkin] : [SKINS[m.fig2 ? m.key + '+2' : m.key], m.skinMat];   /* (a man in ChatGPT's body keeps its own two materials: it has no painted sheet) */ m.FL = FL; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   m.headF = F.head; if (m.B.Head) m.B.Head.scale.set(F.head[0], F.head[1], F.head[2]); if (F.tall) m.o.scale.setScalar(F.tall);
   const Ff = F.face || {}, sh = { ears: clamp(((Ff.ear ?? 1) - 1) * 3.5, -1, 0.45), eyeGap: clamp(((Ff.eyeGap ?? 27) - 27) / 3, -1, 1), lips: clamp(((Ff.lipT ?? 3.4) - 3.4) / 0.9, -1, 1) + (Ff.lowLip ? 0.3 : 0), ...(F.shape || {}) }; sh.mouthWide = clamp(((Ff.mouth ?? 21) - 21) / 3, -1, 1);   // what the paint says of his ears, eyes and lips, the carving says too
   const inf = m.mesh.morphTargetInfluences; if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = sh[k] || 0; });   // the cut of his face (his hands are left as they are)
@@ -134,14 +134,14 @@ function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], 
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 // ChatGPT's soldier in place of our own low-poly body (the look test's Body button): the field kit, the officer in his cap, the training kit. Our heads either way.
-let GPT_BODY = false, GPT_MAT = null;
+let GPT_BODY = new URLSearchParams(location.search).has('gptbody'), GPT_MAT = null;   // (?gptbody starts with it on, for the tests)
 function gptHead(i, hat) { const o = new THREE.Mesh(trialHeadGeo(i, hat), (trialHead(0, true), TRIAL.mat)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(trooper.gptHeadM); return o; }
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.B.Head.remove(m.head3); m.head3 = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
   m.fig2 = on; m.gpt = gp; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
-  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, side: THREE.DoubleSide }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62, side: THREE.DoubleSide }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
+  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (hd && m.B.Head) { m.head3 = gp ? gptHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)) : trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); m.B.Head.add(m.head3); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
@@ -218,7 +218,10 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
-  else if (md === 'aim') { point(m, B.RightArm, B.RightForeArm, 0.5, -0.62, 0.36, B.RightHand); point(m, B.RightForeArm, B.RightHand, -0.56, 0.3, 0.76); point(m, B.LeftArm, B.LeftForeArm, 0.3, -0.42, 0.86, B.LeftHand); point(m, B.LeftForeArm, B.LeftHand, 0.44, 0.24, 0.86); }
+  else if (md === 'aim') {   // The rifle at the shoulder, and both hands ON it (25 Dec; Troy, told the rifle sat above the hands: "fix the issue with the rifle").
+    // The arms used to be turned to four fixed directions and the rifle hung at a fixed height, so the two never met. Now the rifle rides at his own right shoulder and each
+    // hand is brought to its place on it: the right to the small of the stock, the left under the stock ahead of the trigger guard (as far forward as his arm reaches).
+    if (B.RightArm) { m.gunY = reachV.setFromMatrixPosition(B.RightArm.matrixWorld).y + 0.055; reachAt(m, B.RightArm, B.RightForeArm, B.RightHand, 0.1, m.gunY - 0.05, 0.31, 0.75, -0.65); reachAt(m, B.LeftArm, B.LeftForeArm, B.LeftHand, 0.1, m.gunY - 0.055, 0.45, -0.3, -0.95); } }
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -236,6 +239,11 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
+// Bring a hand to a place in front of him, by the reach() below (r, y, f: the place, to his right, its height in the world, and forward; hr, hu: which way the elbow goes, to his right and up).
+const reachV = new THREE.Vector3(), rS = new THREE.Vector3(), rT = new THREE.Vector3(), rK = new THREE.Vector3();
+function reachAt(m, arm, fore, hand, r, y, f, hr, hu) { if (!arm || !fore || !hand) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y || 1;
+  rT.set(m.x - c * r + s * f, y, m.z + s * r + c * f); rS.setFromMatrixPosition(arm.matrixWorld).sub(rT).normalize(); rT.addScaledVector(rS, 0.07 * sc);   // (the wrist stops a hand's breadth short, so that the palm is on the place)
+  rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rT, rK); }
 function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
   ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
@@ -406,7 +414,7 @@ function updateMen(dt) {
       let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
-    if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42); m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
+    if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, m.gunY || gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (at his own shoulder once he has been posed up close; at the old fixed height far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
   footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
 }
