@@ -341,7 +341,9 @@ let trooperSkin = null, trooperSheet = null, trooper = null;
 // in that manner, none of the pack's: the rebuilt soldier with every round part cut to a few flat sides, each face lit as one plane, a sheet of flat colour, and a bigger head.
 // `?smooth` gives the rebuilt figure as it was first shown (round, with the calm painted sheet).
 const FIG3 = !new URLSearchParams(location.search).has('smooth'), FIG_HEAD = 1.16;
-const FIG2 = (LOOK || TEST) && !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2;   // (`?nofig2` leaves it out: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
+// The game shows the new soldier everywhere from 25 Dec 2026 (Troy, shown ChatGPT's body under our heads in camp: "I think we finally are there"; to switching the game itself over: "Ok").
+// Until then it was built only in the look test and the test page.
+const FIG2 = !new URLSearchParams(location.search).has('nofig2'), FIG2ALL = FIG2;   // (`?nofig2` leaves it out and shows the first figure: the pose and picture checks use that to show today's figure is untouched, because building anything extra moves the game's dice)
 // A man's figure is put together triangle by triangle, three points each, so a point where several triangles meet was stored once for each of them: about 13,000 points
 // for a figure that has under 3,000 different ones. The graphics chip moved every one of them by its bones and by the man's shape sliders, twice a frame (once for the
 // picture, once for his shadow), for every man in view: this is what made a group of men close to you so dear (Troy, 23 Dec: "as soon as I got near the men who are

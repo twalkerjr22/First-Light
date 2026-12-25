@@ -8,7 +8,8 @@ So: the body, uniform, web gear, boots and helmet of a character are drafted by 
 - A picture to attach with it: `docs/faces/approved-eight.jpg`.
 - ChatGPT's soldier is in the game's source as `src/js/08-gpt-soldier.js` (three kits: field, officer in camp, PT). It is brought in by `python3 tools/gpt-import.py <the returned paratrooper.html>`, never edited by hand.
 - The game fits him to its own skeleton in `buildTrooper` (`08-soldier-figure.js`, "ChatGPT's soldier"): each piece is given wholly to its bone; the trunk is hung from the neck and scaled to our height; each limb piece is laid along our bone; his colours are taken to half strength for our noon sun. Our heads are hung on with `gptHead` (`09-men.js`).
-- In the look test the Body button puts every man in ChatGPT's body, or back in ours. The game itself still shows the first figure.
+- From 25 Dec the game itself shows ChatGPT's body under our heads for every man (Troy, to the switch: "Ok"). `?ourbody` starts with our own low-poly body, `?nofig2` with the first figure, and the look test's Body button swaps the two low-poly bodies.
+- His hands close by the game's own grip sliders (fingers bent at two joints in `buildTrooper`); every piece is faced outward and drawn single-sided.
 - Checks run on 25 Dec: every kind of man standing (`FL_Q=gptbody tests/run.sh fig <name> heads kinds`), marching and sitting (`... heads walk`), and `pose nofig2` unchanged.
 
 Lines every character prompt carries:
