@@ -27,3 +27,9 @@ His colours in the game: the cloth takes one drab khaki of ours (`0x74684f`), th
 The cartridge belt (Troy, 25 Dec, of ChatGPT's uniform round: "the pouches go across the entire belt even where the buckle part is. Ours has a buckle"): four pockets across the front, meeting in the middle over a small dark hook with no buckle plate, and two more on each side carried round the waist (Troy: "The front should only have the 4 pouches and the pouches on the sides should start wrapping around the waist"). The small frame buckle belongs to the coat's own cloth belt and shows only on the officer. Claude made this change in the returned file.
 
 Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec), `prompt-03-outfits.txt` (25 Dec; ChatGPT returned the three kits, and Troy approved the collar with its points raised: "I like what you did with the collar. That works"). With it went ChatGPT's soldier with our eight heads already fitted to it by Claude (1 head unit = 0.9 mm, chin at 1527 mm, helmet raised 12 mm), and a Next face button.
+
+## The hands (25 Dec 2026)
+
+Troy, with a 1942 photograph of a rifleman: "Our hands look like a big block". ChatGPT's palm was 60 mm thick with short fingers hung behind it. Claude changed three lines of the soldier's
+file: the palm is 36 mm thick, the fingers are as thick as the palm and flush with its face, and each finger has rings at 733, 746 and 762 mm so that it can bend cleanly. Check every
+return from ChatGPT for these, as for the collar and the belt: it builds on its own copy.

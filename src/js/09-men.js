@@ -232,7 +232,12 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
     gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
-    gripAt(m, 'Left', gp.x + s * 0.22 + c * 0.008, gp.y - 0.024, gp.z + c * 0.22 - s * 0.008, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
+    // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image. Just the front hand placement". The hand had lain
+    // far along the wood, a thick block beside it. It now lies across it from below, a little slantwise: the palm flat under the fore-end, the knuckles at its far edge so that the fingers stand up its far side, the thumb up
+    // the near side. The place worked from is the far lower edge of the wood at the little finger's knuckle.)
+    { const G = trooper.handGrip && trooper.handGrip.Left, sc = m.o.scale.y || 1, kn = G ? (G.knuckle - G.palm) * sc : 0.066, LA = 0.19, LB = 0.0225;   // LA: how far along the rifle the little finger's knuckle is; LB: the wood's half-width less a hair
+      man(hgA, 0.906, 0.26, 0.423).normalize(); hgB.set(0, 1, 0).addScaledVector(hgA, -hgA.y).normalize(); hgZ.crossVectors(hgB, hgA);   // which way the fingers run, the palm faces, and the thumb's side of the hand lies (the hand is tipped a little, heel down, so the palm cups the wood and the wrist is not bent square)
+      gripAt(m, 'Left', gp.x + s * LA - c * LB - hgA.x * kn + hgZ.x * 0.0263 * sc, gp.y - 0.029 - hgA.y * kn + hgZ.y * 0.0263 * sc, gp.z + c * LA + s * LB - hgA.z * kn + hgZ.z * 0.0263 * sc, hgA, hgB, -0.1, -1); } }
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -257,7 +262,7 @@ function reachTo(m, arm, fore, hand, x, y, z, hr, hu) { if (!arm || !fore || !ha
   rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK); }
 // Lay a hand on a place in the world: the middle of the palm AT the place, the fingers running along `f` from the wrist and the palm facing `n` (both in the world). The arm is
 // brought there by reach(), then the hand itself is turned. How the hand lies on its bone comes from the figure (trooper.handGrip); without it only the wrist is brought near.
-const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
+const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgZ = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
 function gripAt(m, side, x, y, z, f, n, hr, hu) { const B = m.B, arm = B[side + 'Arm'], fore = B[side + 'ForeArm'], hand = B[side + 'Hand'], G = trooper.handGrip && trooper.handGrip[side]; if (!arm || !fore || !hand) return;
   if (!G) return reachTo(m, arm, fore, hand, x, y, z, hr, hu);
   const sc = m.o.scale.y || 1, c = Math.cos(m.yaw), s = Math.sin(m.yaw); hgF.copy(f).normalize(); hgN.copy(n).addScaledVector(hgF, -n.dot(hgF)).normalize(); hgT.crossVectors(hgF, hgN);

@@ -747,7 +747,7 @@ function buildTrooper(gltf) {
     // (a rifle's stock) the right way round, not merely to bring the wrist near it. `palm`: from the wrist joint to the middle of the palm; `off`: from the joint's line to the palm's skin.
     handGrip = {}; for (const sd of ['Left', 'Right']) { const g0 = GP[sd + 'Hand'].position, sx = sd === 'Left' ? 1 : -1, hf = T[sd + 'Hand'], w0 = hf(g0.clone()), bInv = sk.boneInverses[bi[sd + 'Hand']];
       const fB = hf(g0.clone().add(new THREE.Vector3(0, -0.1, 0))).sub(w0).transformDirection(bInv), nB = hf(g0.clone().add(new THREE.Vector3(-0.1 * sx, 0, 0))).sub(w0).transformDirection(bInv); nB.addScaledVector(fB, -nB.dot(fB)).normalize();
-      handGrip[sd] = { q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fB, nB, fB.clone().cross(nB))).invert(), palm: 0.05 * kT, off: 0.031 * kT }; }
+      handGrip[sd] = { q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fB, nB, fB.clone().cross(nB))).invert(), palm: 0.05 * kT, off: 0.021 * kT, knuckle: 0.113 * kT }; }   // (knuckle: from the wrist joint to the line the fingers bend on)
     const inv = body.bindMatrix.clone().invert(), a = new THREE.Vector3();
     // His hand is a block of a palm with four fingers hanging from it and a thumb. A finger is told by where it is on his drawing: wholly below the palm's middle and above 0.68 m.
     // To close the hand, each finger is bent at two joints toward the palm (which faces his thigh), far enough to hook round a rifle's stock or a cup.
@@ -755,10 +755,20 @@ function buildTrooper(gltf) {
     const turn = (v, cx, cy, ang) => { const x = v.x - cx, y = v.y - cy, c = Math.cos(ang), sn = Math.sin(ang); v.x = cx + x * c - y * sn; v.y = cy + x * sn + y * c; return v; };
     // (25 Dec; Troy, of the left hand under the rifle: "something weird going on with the fingers". His fingers hang from the BACK of the block that is his palm, so bent where they
     // hung they closed into a knot well below the thing in the hand. As the hand closes they are first brought across to the palm's own face, and bend there, so they lie against it.)
-    const curl = (p, sd) => { const v = p.clone(); v.x -= sd * 0.027 * clamp((0.79 - p.y) / 0.02, 0, 1); if (p.y < 0.74) turn(v, 0.258 * sd, 0.74, -sd * 0.95); if (p.y < 0.77) turn(v, 0.262 * sd, 0.77, -sd * 1.4); return v; };
+    // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image... Our hands look like a big block". His palm was 60 mm
+    // thick, twice a hand's, with stubs of fingers hung behind it. In his drawing the palm is now 36 mm thick and the fingers are as thick as the palm and flush with its face, so
+    // the hand is one slab, and nothing has to be shifted before it bends. The two hands close differently, because they hold different things:
+    // the RIGHT closes to a fist (the small of a rifle's stock, a fork, a cup): 80 degrees at the knuckle, 55 more at the middle joint.
+    // the LEFT closes to a cradle (the wood of a rifle lying across the palm): the fingers stand up from the palm's far edge and lean in a little, as they do up the far side
+    // of the fore-end in that photograph; the thumb comes up the near side, pointing along the wood.)
+    // The left hand lies a little slantwise under the wood (25 degrees, as a hand does), so its fingers do not bend on one line square across the hand but on a line that runs along
+    // the wood: the little finger at its knuckle, each next finger a little further out, so that all four come up the far side at the wood's edge.
+    const LTH = 25 * Math.PI / 180, LU = new THREE.Vector3(0, -Math.sin(LTH), Math.cos(LTH)), LW = new THREE.Vector3(0, Math.cos(LTH), Math.sin(LTH)), LA1 = new THREE.Vector3(0.268, 0.762, 0.002), LA2 = LA1.clone().addScaledVector(LW, -0.03), lv = new THREE.Vector3();
+    const curl = (p, sd) => { const v = p.clone(); if (sd > 0) { const d = lv.copy(p).sub(LA1).dot(LW); if (d < -0.03) v.sub(LA2).applyAxisAngle(LU, -0.22).add(LA2); if (d < 0) v.sub(LA1).applyAxisAngle(LU, -1.31).add(LA1); return v; }
+      if (p.y < 0.733) turn(v, 0.27 * sd, 0.733, -sd * 0.95); if (p.y < 0.762) turn(v, 0.268 * sd, 0.762, -sd * 1.4); return v; };
     // The thumb closes the other way to the fingers' side: it stands up from the edge of the palm, against whatever lies across the palm (it is what makes a hand under a rifle read as
     // holding it and not as held out flat beneath it). The thumb is told from the fingers by reaching higher up the hand.
-    const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbUp = (p, sd) => turn(p.clone(), 0.262 * sd, 0.826, -sd * 1.1);
+    const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-0.267, -0.922, 0.278), new THREE.Vector3(-0.65, -0.662, 0.354).normalize()), thumbAt = new THREE.Vector3(0.283, 0.828, 0.052), thumbUp = (p, sd) => sd > 0 ? p.clone().sub(thumbAt).applyQuaternion(thumbQ).add(thumbAt) : turn(p.clone(), 0.268 * sd, 0.826, -sd * 1.1);
     // His colours in our light (25 Dec). Troy, of his cotton in our sun: "almost golden rather than green", and then a photograph of the 1942 jump suit worn outdoors: "Are we close to this?"
     // The cloth (his cotton, its fold and its seam) takes one drab khaki of ours, dull and a little brown with a faint green in it, and keeps only how light or dark each of his three was.
     // The web gear (belt, pouches, suspenders, canteen cover) is kept lighter than the rest, as the pale green-khaki webbing was against the coat. Everything else is his colour at half strength.
