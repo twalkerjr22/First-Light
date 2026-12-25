@@ -6,7 +6,10 @@ So: the body, uniform, web gear, boots and helmet of a character are drafted by 
 
 - `face-style.md` is what is attached to a prompt so that ChatGPT builds heads our way: the ten rules, the measure, each feature, the eight heads, the do-nots, how to fit a head to its soldier, and the game's own head code. It is made from `docs/faces.md` and `src/js/08-trial-heads.js`; if either changes, change it too.
 - A picture to attach with it: `docs/faces/approved-eight.jpg`.
-- ChatGPT's first soldier and its later versions are not in this repository yet. They go in when the soldier is in the game.
+- ChatGPT's soldier is in the game's source as `src/js/08-gpt-soldier.js` (three kits: field, officer in camp, PT). It is brought in by `python3 tools/gpt-import.py <the returned paratrooper.html>`, never edited by hand.
+- The game fits him to its own skeleton in `buildTrooper` (`08-soldier-figure.js`, "ChatGPT's soldier"): each piece is given wholly to its bone; the trunk is hung from the neck and scaled to our height; each limb piece is laid along our bone; his colours are taken to half strength for our noon sun. Our heads are hung on with `gptHead` (`09-men.js`).
+- In the look test the Body button puts every man in ChatGPT's body, or back in ours. The game itself still shows the first figure.
+- Checks run on 25 Dec: every kind of man standing (`FL_Q=gptbody tests/run.sh fig <name> heads kinds`), marching and sitting (`... heads walk`), and `pose nofig2` unchanged.
 
 Lines every character prompt carries:
 
@@ -16,4 +19,4 @@ Lines every character prompt carries:
 - Use as few colours as possible, and merge everything on one bone into one mesh.
 - The collar is low, flat and closed: a band lying down round the base of the neck, two small points flat on the chest, a small V at the throat with the undershirt in it, no bare skin below the neck. (Troy, 24 Dec, of ChatGPT's first collar: "some weird shapes going on there. The collar area should be like our old ones we made.")
 
-Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec). With it went ChatGPT's soldier with our eight heads already fitted to it by Claude (1 head unit = 0.9 mm, chin at 1527 mm, helmet raised 12 mm), and a Next face button.
+Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec), `prompt-03-outfits.txt` (25 Dec; ChatGPT returned the three kits, and Troy approved the collar with its points raised: "I like what you did with the collar. That works"). With it went ChatGPT's soldier with our eight heads already fitted to it by Claude (1 head unit = 0.9 mm, chin at 1527 mm, helmet raised 12 mm), and a Next face button.

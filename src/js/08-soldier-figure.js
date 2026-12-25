@@ -717,8 +717,45 @@ function buildTrooper(gltf) {
 
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = shapeName; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; holder.add(mesh); mesh.bind(sk, body.bindMatrix); shapes[shapeName] = mesh; stats['tris_' + shapeName] = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
   }
-  for (const o of originals) o.parent.remove(o); for (const k in shapes) holder.remove(shapes[k]);
-  trooper = { src, holder, shapes, headM: eyeM, headFwd: new THREE.Vector3(0, 0, -1).transformDirection(eyeM),   // the way the face looks, in the head bone's space
+  // ---- ChatGPT's soldier (08-gpt-soldier.js), fitted to our skeleton ----
+  // He is drawn standing, arms at his sides, as rigid pieces in groups named for our bones. Each piece is carried into the pose our skeleton was bound in and given
+  // wholly to its bone, so the clips move him as they move our own men. The trunk, neck and head go across as one block, scaled so that the hip line and the base of the
+  // neck land on ours; each arm and leg piece is laid along its own bone, as long as our bone is and as thick as the trunk's scale makes it; the boots stand on the ground.
+  let gptHeadM = null;
+  if (FIG2 && typeof gptSoldier === 'function') {
+    const root = gptSoldier(), GP = {}; root.updateMatrixWorld(true); root.children.forEach(o => { GP[o.name] = o; });
+    const toOurs = v => new THREE.Vector3().addScaledVector(right, -v.x).addScaledVector(up, v.y).addScaledVector(fwd, v.z);   // his left is +x, he faces +z
+    // Our skeleton's legs are longer for its trunk than his, and its ankle stands higher off the ground (0.15 m against his 0.085). So he is scaled to our whole height from the
+    // ground to the base of the neck, and hung from the neck: his hip line then falls a little below our hip joints, under the skirt of the coat, and the shin and the boot take up the rest.
+    const hipMid = J('LeftUpLeg').add(J('RightUpLeg')).multiplyScalar(0.5), neckUp = J('Neck').sub(hipMid).dot(up) / U, GA = J('LeftFoot').sub(J('LeftToeBase')).dot(up) / U + 0.014,   // (GA: how far under the ankle joint a boot's sole is, as on our own boot)
+      legLen = (J('LeftUpLeg').distanceTo(J('LeftLeg')) + J('LeftLeg').distanceTo(J('LeftFoot'))) / U + GA, kT = (neckUp + legLen) / GP.Neck.position.y, P0 = new THREE.Vector3(0, GP.Neck.position.y, 0), anchor = hipMid.clone().addScaledVector(up, neckUp * U);
+    const FOOT_UP = 1.15, footH = GP.LeftFoot.position.y * kT * FOOT_UP, shinMore = GA - footH;   // the boot's foot a little taller; what is still left under the ankle is added to the shin
+    const trunk = a => anchor.clone().addScaledVector(toOurs(a.clone().sub(P0)), U * kT);
+    const along = (name, child, hand, more = 0) => { const gA = GP[name].position, gB = GP[child].position, oA = J(name), oB = J(child), d0 = toOurs(gB.clone().sub(gA)).normalize(), d1 = oB.clone().sub(oA).normalize(),
+      q = new THREE.Quaternion().setFromUnitVectors(d0, d1), ax = (oB.distanceTo(oA) / U + more) / gB.distanceTo(gA);
+      const f = a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(d0, v.dot(d0) * (ax / kT - 1)).multiplyScalar(kT).applyQuaternion(q); return oA.clone().addScaledVector(v, U); };
+      f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
+    const fit = { kT: +kT.toFixed(3), GA: +GA.toFixed(3), shinMore: +shinMore.toFixed(3) };
+    const foot = name => { const gA = GP[name].position, oA = J(name); return a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(up, v.dot(up) * (FOOT_UP - 1)); return oA.clone().addScaledVector(up, -shinMore * U).addScaledVector(v, U * kT); }; };   // level and pointing straight ahead in the bound pose, as our own boot is built
+    const T = { Hips: trunk, Spine: trunk, Spine1: trunk, Spine2: trunk, Neck: trunk, Head: trunk };
+    for (const sd of ['Left', 'Right']) { T[sd + 'Shoulder'] = trunk; T[sd + 'Arm'] = along(sd + 'Arm', sd + 'ForeArm'); const fa = along(sd + 'ForeArm', sd + 'Hand', sd + 'Hand'); T[sd + 'ForeArm'] = fa; T[sd + 'Hand'] = fa.end;
+      T[sd + 'UpLeg'] = along(sd + 'UpLeg', sd + 'Leg'); T[sd + 'Leg'] = along(sd + 'Leg', sd + 'Foot', null, shinMore); T[sd + 'Foot'] = foot(sd + 'Foot'); }
+    stats.gptfit = fit;
+    const inv = body.bindMatrix.clone().invert(), a = new THREE.Vector3();
+    const GPT_TONE = 0.5;   // his colours at half strength: it was drawn for a soft studio light, and our noon sun washed it out
+    for (const [name, kit, hat] of [['gpt', 'field', true], ['gptbare', 'field', false], ['gptcap', 'officer', true], ['gptpt', 'pt', false]]) { const P = [[], []], C = [[], []], I = [[], []];   // the field kit with and without the helmet, the officer in his garrison cap, the training kit   // [the kit, the skin]: the skin is its own group, so that it can take each man's complexion
+      for (const grp of root.children) { const f = T[grp.name], bone = bi[grp.name]; if (!f || bone === undefined) continue;
+        for (const me of grp.children) { const ud = me.userData; if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, c = me.material.color;
+          for (let i = 0; i < q.count; i++) { const p = f(a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld)).applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z); C[sk2].push(c.r * GPT_TONE, c.g * GPT_TONE, c.b * GPT_TONE); I[sk2].push(bone, 0, 0, 0); } } }
+      const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P[0].concat(P[1]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C[0].concat(C[1]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I[0].concat(I[1]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
+      g.computeVertexNormals(); g.addGroup(0, P[0].length / 3, 0); g.addGroup(P[0].length / 3, P[1].length / 3, 1); g.computeBoundingSphere(); shapes[name] = { geometry: g, isGpt: true }; stats['tris_' + name] = n / 3; }
+    // our head on him (08-trial-heads.js): one head unit is 0.9 mm on his drawing, the chin (y 294) at 1527 mm, set 6 mm back. This carries a head's own points into the head bone's space.
+    { const S9 = 0.0009, gH = new THREE.Matrix4().makeTranslation(0, 1.527 - 98 * S9 - P0.y, -0.006)   /* (P0: his neck's height) */.multiply(new THREE.Matrix4().makeScale(S9, S9, S9));   // a head's points, in metres above the base of his neck
+      gptHeadM = new THREE.Matrix4().makeBasis(right.clone().negate(), up, fwd).scale(new THREE.Vector3(U * kT, U * kT, U * kT)).setPosition(anchor).multiply(gH).premultiply(sk.boneInverses[bi.Head]); }
+  }
+  for (const o of originals) o.parent.remove(o); for (const k in shapes) if (shapes[k].isMesh) holder.remove(shapes[k]);
+  trooper = { src, holder, shapes, gptHeadM, headM: eyeM, headFwd: new THREE.Vector3(0, 0, -1).transformDirection(eyeM),   // the way the face looks, in the head bone's space
     clips: Object.fromEntries(gltf.animations.map(c => { c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')); return [c.name, c]; })) };   // the clips never change a bone's size, which leaves each man free to have his own build
   { const mx = new THREE.AnimationMixer(src), bones = {}, flat = {}, pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), oq = new THREE.Quaternion(); src.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const feet = Object.keys(bones).filter(n => /(Left|Right)Foot$/.test(n)), toes = Object.keys(bones).filter(n => /(Left|Right)ToeBase$/.test(n)), C = trooper.clips, idle = mx.clipAction(C.Idle), toe0 = {};
