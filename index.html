@@ -2186,10 +2186,10 @@ function gptSoldier(){
     limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
     limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
     kit=null;
-    limb(hand,skin,[[761,27,41,284,30],[794,32,47,286,32],[838,27,39,288,30],wrist],bevel);
+    limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
     for(let k=0;k<4;k++){
       const z=2+20*k, y=[718,705,700,707][k];
-      limb(hand,skin,[[y,11,8,268,z-6],[y+11,16,10,272,z-4],[746,17,10,288,z],[786,16,11,294,z]]);
+      limb(hand,skin,[[y,8,8,278,z-6],[y+11,11,10,280,z-4],[733,12,10,280.5,z-1],[746,12,10,281,z],[762,12,10.5,282,z],[786,12,11,283,z]]);
     }
     limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
     // A central ridge runs down the front of each trouser leg.
@@ -3217,7 +3217,7 @@ function buildTrooper(gltf) {
     // (a rifle's stock) the right way round, not merely to bring the wrist near it. `palm`: from the wrist joint to the middle of the palm; `off`: from the joint's line to the palm's skin.
     handGrip = {}; for (const sd of ['Left', 'Right']) { const g0 = GP[sd + 'Hand'].position, sx = sd === 'Left' ? 1 : -1, hf = T[sd + 'Hand'], w0 = hf(g0.clone()), bInv = sk.boneInverses[bi[sd + 'Hand']];
       const fB = hf(g0.clone().add(new THREE.Vector3(0, -0.1, 0))).sub(w0).transformDirection(bInv), nB = hf(g0.clone().add(new THREE.Vector3(-0.1 * sx, 0, 0))).sub(w0).transformDirection(bInv); nB.addScaledVector(fB, -nB.dot(fB)).normalize();
-      handGrip[sd] = { q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fB, nB, fB.clone().cross(nB))).invert(), palm: 0.05 * kT, off: 0.031 * kT }; }
+      handGrip[sd] = { q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fB, nB, fB.clone().cross(nB))).invert(), palm: 0.05 * kT, off: 0.021 * kT, knuckle: 0.113 * kT }; }   // (knuckle: from the wrist joint to the line the fingers bend on)
     const inv = body.bindMatrix.clone().invert(), a = new THREE.Vector3();
     // His hand is a block of a palm with four fingers hanging from it and a thumb. A finger is told by where it is on his drawing: wholly below the palm's middle and above 0.68 m.
     // To close the hand, each finger is bent at two joints toward the palm (which faces his thigh), far enough to hook round a rifle's stock or a cup.
@@ -3225,10 +3225,20 @@ function buildTrooper(gltf) {
     const turn = (v, cx, cy, ang) => { const x = v.x - cx, y = v.y - cy, c = Math.cos(ang), sn = Math.sin(ang); v.x = cx + x * c - y * sn; v.y = cy + x * sn + y * c; return v; };
     // (25 Dec; Troy, of the left hand under the rifle: "something weird going on with the fingers". His fingers hang from the BACK of the block that is his palm, so bent where they
     // hung they closed into a knot well below the thing in the hand. As the hand closes they are first brought across to the palm's own face, and bend there, so they lie against it.)
-    const curl = (p, sd) => { const v = p.clone(); v.x -= sd * 0.027 * clamp((0.79 - p.y) / 0.02, 0, 1); if (p.y < 0.74) turn(v, 0.258 * sd, 0.74, -sd * 0.95); if (p.y < 0.77) turn(v, 0.262 * sd, 0.77, -sd * 1.4); return v; };
+    // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image... Our hands look like a big block". His palm was 60 mm
+    // thick, twice a hand's, with stubs of fingers hung behind it. In his drawing the palm is now 36 mm thick and the fingers are as thick as the palm and flush with its face, so
+    // the hand is one slab, and nothing has to be shifted before it bends. The two hands close differently, because they hold different things:
+    // the RIGHT closes to a fist (the small of a rifle's stock, a fork, a cup): 80 degrees at the knuckle, 55 more at the middle joint.
+    // the LEFT closes to a cradle (the wood of a rifle lying across the palm): the fingers stand up from the palm's far edge and lean in a little, as they do up the far side
+    // of the fore-end in that photograph; the thumb comes up the near side, pointing along the wood.)
+    // The left hand lies a little slantwise under the wood (25 degrees, as a hand does), so its fingers do not bend on one line square across the hand but on a line that runs along
+    // the wood: the little finger at its knuckle, each next finger a little further out, so that all four come up the far side at the wood's edge.
+    const LTH = 25 * Math.PI / 180, LU = new THREE.Vector3(0, -Math.sin(LTH), Math.cos(LTH)), LW = new THREE.Vector3(0, Math.cos(LTH), Math.sin(LTH)), LA1 = new THREE.Vector3(0.268, 0.762, 0.002), LA2 = LA1.clone().addScaledVector(LW, -0.03), lv = new THREE.Vector3();
+    const curl = (p, sd) => { const v = p.clone(); if (sd > 0) { const d = lv.copy(p).sub(LA1).dot(LW); if (d < -0.03) v.sub(LA2).applyAxisAngle(LU, -0.22).add(LA2); if (d < 0) v.sub(LA1).applyAxisAngle(LU, -1.31).add(LA1); return v; }
+      if (p.y < 0.733) turn(v, 0.27 * sd, 0.733, -sd * 0.95); if (p.y < 0.762) turn(v, 0.268 * sd, 0.762, -sd * 1.4); return v; };
     // The thumb closes the other way to the fingers' side: it stands up from the edge of the palm, against whatever lies across the palm (it is what makes a hand under a rifle read as
     // holding it and not as held out flat beneath it). The thumb is told from the fingers by reaching higher up the hand.
-    const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbUp = (p, sd) => turn(p.clone(), 0.262 * sd, 0.826, -sd * 1.1);
+    const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-0.267, -0.922, 0.278), new THREE.Vector3(-0.65, -0.662, 0.354).normalize()), thumbAt = new THREE.Vector3(0.283, 0.828, 0.052), thumbUp = (p, sd) => sd > 0 ? p.clone().sub(thumbAt).applyQuaternion(thumbQ).add(thumbAt) : turn(p.clone(), 0.268 * sd, 0.826, -sd * 1.1);
     // His colours in our light (25 Dec). Troy, of his cotton in our sun: "almost golden rather than green", and then a photograph of the 1942 jump suit worn outdoors: "Are we close to this?"
     // The cloth (his cotton, its fold and its seam) takes one drab khaki of ours, dull and a little brown with a faint green in it, and keeps only how light or dark each of his three was.
     // The web gear (belt, pouches, suspenders, canteen cover) is kept lighter than the rest, as the pale green-khaki webbing was against the coat. Everything else is his colour at half strength.
@@ -3630,7 +3640,12 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
     gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
-    gripAt(m, 'Left', gp.x + s * 0.22 + c * 0.008, gp.y - 0.024, gp.z + c * 0.22 - s * 0.008, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
+    // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image. Just the front hand placement". The hand had lain
+    // far along the wood, a thick block beside it. It now lies across it from below, a little slantwise: the palm flat under the fore-end, the knuckles at its far edge so that the fingers stand up its far side, the thumb up
+    // the near side. The place worked from is the far lower edge of the wood at the little finger's knuckle.)
+    { const G = trooper.handGrip && trooper.handGrip.Left, sc = m.o.scale.y || 1, kn = G ? (G.knuckle - G.palm) * sc : 0.066, LA = 0.19, LB = 0.0225;   // LA: how far along the rifle the little finger's knuckle is; LB: the wood's half-width less a hair
+      man(hgA, 0.906, 0.26, 0.423).normalize(); hgB.set(0, 1, 0).addScaledVector(hgA, -hgA.y).normalize(); hgZ.crossVectors(hgB, hgA);   // which way the fingers run, the palm faces, and the thumb's side of the hand lies (the hand is tipped a little, heel down, so the palm cups the wood and the wrist is not bent square)
+      gripAt(m, 'Left', gp.x + s * LA - c * LB - hgA.x * kn + hgZ.x * 0.0263 * sc, gp.y - 0.029 - hgA.y * kn + hgZ.y * 0.0263 * sc, gp.z + c * LA + s * LB - hgA.z * kn + hgZ.z * 0.0263 * sc, hgA, hgB, -0.1, -1); } }
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -3655,7 +3670,7 @@ function reachTo(m, arm, fore, hand, x, y, z, hr, hu) { if (!arm || !fore || !ha
   rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK); }
 // Lay a hand on a place in the world: the middle of the palm AT the place, the fingers running along `f` from the wrist and the palm facing `n` (both in the world). The arm is
 // brought there by reach(), then the hand itself is turned. How the hand lies on its bone comes from the figure (trooper.handGrip); without it only the wrist is brought near.
-const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
+const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgZ = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
 function gripAt(m, side, x, y, z, f, n, hr, hu) { const B = m.B, arm = B[side + 'Arm'], fore = B[side + 'ForeArm'], hand = B[side + 'Hand'], G = trooper.handGrip && trooper.handGrip[side]; if (!arm || !fore || !hand) return;
   if (!G) return reachTo(m, arm, fore, hand, x, y, z, hr, hu);
   const sc = m.o.scale.y || 1, c = Math.cos(m.yaw), s = Math.sin(m.yaw); hgF.copy(f).normalize(); hgN.copy(n).addScaledVector(hgF, -n.dot(hgF)).normalize(); hgT.crossVectors(hgF, hgN);
