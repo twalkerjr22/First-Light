@@ -133,12 +133,12 @@ function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], 
   if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? 0 : sh[k] || 0; }); }
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
-function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0; if (!trooper.shapes.helmet3 || m.shape !== 'helmet' || (!!m.fig2 === on && (m.hd3 | 0) === hd && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
+function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0; if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.B.Head.remove(m.head3); m.head3 = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.mesh.geometry = trooper.shapes[!on ? 'helmet' : hd === 2 ? 'bare3' : 'helmet3'].geometry; m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.mesh.geometry = trooper.shapes[!on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat]; m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
-  if (hd && m.B.Head) { m.head3 = trialHead(pick, hd === 1); m.B.Head.add(m.head3); } }
+  if (hd && m.B.Head) { m.head3 = trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); m.B.Head.add(m.head3); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
