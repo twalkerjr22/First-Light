@@ -218,10 +218,16 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
-  else if (md === 'aim') {   // The rifle at the shoulder, and both hands ON it (25 Dec; Troy, told the rifle sat above the hands: "fix the issue with the rifle").
-    // The arms used to be turned to four fixed directions and the rifle hung at a fixed height, so the two never met. Now the rifle rides at his own right shoulder and each
-    // hand is brought to its place on it: the right to the small of the stock, the left under the stock ahead of the trigger guard (as far forward as his arm reaches).
-    if (B.RightArm) { m.gunY = reachV.setFromMatrixPosition(B.RightArm.matrixWorld).y + 0.055; reachAt(m, B.RightArm, B.RightForeArm, B.RightHand, 0.1, m.gunY - 0.05, 0.31, 0.75, -0.65); reachAt(m, B.LeftArm, B.LeftForeArm, B.LeftHand, 0.1, m.gunY - 0.055, 0.45, -0.3, -0.95); } }
+  else if (md === 'aim' && B.RightArm && B.LeftArm) {   // The rifle at the shoulder, held as a rifleman holds it (25 Dec; Troy, of the men at the range: "fix the issue with the rifle", then "Still messed up").
+    // What was wrong, in order: the rifle hung at a fixed height while the arms pointed four fixed ways, so hands and rifle never met; then, with the hands brought to it, he still
+    // stood square with both fists under his chin and the butt on his breastbone. Now: his trunk is turned so the left shoulder leads, his head stays on the target, the butt sits in
+    // the hollow of his right shoulder, the right hand takes the small of the stock and the left goes forward under the wood as far as his arm reaches.
+    const c = Math.cos(m.yaw), s = Math.sin(m.yaw), tw = 0.2, spine = [B.Spine, B.Spine1, B.Spine2].filter(Boolean); let sg = 1;
+    for (const b of spine) b.rotateY(tw); if (spine[0]) spine[0].updateMatrixWorld(true); rS.setFromMatrixPosition(B.LeftArm.matrixWorld); rT.setFromMatrixPosition(B.RightArm.matrixWorld);
+    if ((rS.x - rT.x) * s + (rS.z - rT.z) * c < 0) { sg = -1; for (const b of spine) b.rotateY(-2 * tw); spine[0].updateMatrixWorld(true); rT.setFromMatrixPosition(B.RightArm.matrixWorld); }   // (whichever way round this skeleton turns: the left shoulder goes forward)
+    if (B.Neck) { B.Neck.rotateY(-sg * tw * 1.5); if (B.Head) B.Head.rotateY(-sg * tw * 1.5); B.Neck.updateMatrixWorld(true); }   // his face stays downrange
+    const gp = m.gunP || (m.gunP = new THREE.Vector3()); gp.set(rT.x + s * 0.47 + c * 0.04, rT.y + 0.075, rT.z + c * 0.47 - s * 0.04);   // the rifle's middle, from where its butt sits: just inside and in front of the shoulder joint
+    reachTo(m, B.RightArm, B.RightForeArm, B.RightHand, gp.x - s * 0.1, gp.y - 0.045, gp.z - c * 0.1, 0.9, -0.35); reachTo(m, B.LeftArm, B.LeftForeArm, B.LeftHand, gp.x + s * 0.16, gp.y - 0.05, gp.z + c * 0.16, -0.2, -1); }
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -239,11 +245,11 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
-// Bring a hand to a place in front of him, by the reach() below (r, y, f: the place, to his right, its height in the world, and forward; hr, hu: which way the elbow goes, to his right and up).
-const reachV = new THREE.Vector3(), rS = new THREE.Vector3(), rT = new THREE.Vector3(), rK = new THREE.Vector3();
-function reachAt(m, arm, fore, hand, r, y, f, hr, hu) { if (!arm || !fore || !hand) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y || 1;
-  rT.set(m.x - c * r + s * f, y, m.z + s * r + c * f); rS.setFromMatrixPosition(arm.matrixWorld).sub(rT).normalize(); rT.addScaledVector(rS, 0.07 * sc);   // (the wrist stops a hand's breadth short, so that the palm is on the place)
-  rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rT, rK); }
+// Bring a hand to a place in the world, by the reach() below (hr, hu: which way the elbow goes, to his right and up).
+const rS = new THREE.Vector3(), rT = new THREE.Vector3(), rK = new THREE.Vector3(), rW = new THREE.Vector3();
+function reachTo(m, arm, fore, hand, x, y, z, hr, hu) { if (!arm || !fore || !hand) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y || 1;
+  rW.set(x, y, z); rK.setFromMatrixPosition(arm.matrixWorld).sub(rW).normalize(); rW.addScaledVector(rK, 0.07 * sc);   // (the wrist stops a hand's breadth short, so that the palm is on the place)
+  rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK); }
 function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
   ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
@@ -414,7 +420,7 @@ function updateMen(dt) {
       let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2));
-    if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; m.gun.position.set(m.x - c * 0.1 + s * 0.42, m.gunY || gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (at his own shoulder once he has been posed up close; at the old fixed height far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
+    if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; if (m.gunP) m.gun.position.copy(m.gunP); else m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (in his shoulder once he has been posed up close; at the old fixed place far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }
   footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
 }
