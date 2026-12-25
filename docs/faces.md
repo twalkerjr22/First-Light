@@ -583,3 +583,18 @@ To make the labelled pictures again: put the raw screenshots in `tests/.out/face
 A man asleep wears the same head with his eyes shut: `trialHeadGeo(i, hat, true)`. In this style a feature is a shape, so a shut eye is one too: the lid, a block of the skin a shade
 darker (0.9) and the size the eye was, and the lashes, one thin dark bar along its lower edge. Nothing else on the head changes. Men in their bunks use it (`sleepHead3` in
 `src/js/07-mess-and-beds.js`); `tests/run.sh sleepers <name>` photographs them close by daylight. A blink is not built: it would swap to this form for a few frames.
+
+## A head for a named man (25 Dec 2026)
+
+Each of the sixteen named men has a head of his own: `MEN_HEADS` in `src/js/08-trial-heads.js`, one row a man, keyed by his name as the game writes it ("Sgt. Whitlock"). A row starts
+from one of the eight (`base`: its fringe and the sweep of its locks) and sets every other number for him, inside the ranges on this page: `skin`, `hair`, `W`, `shape` (the list
+under "The face shape"), `nose`, `thick` and `tilt` for the brow (-1 stern, 0 level, 1 mild), `mouth`, `height` of the hair, `style` (whose locks), `lockR`, `side` (a lock at the
+temple), `stache`. To add a man: add a row. To change one: change his numbers. `trialPick` gives a man his own head when a row carries his name, and otherwise one of the eight.
+
+Three rules that came out of making them:
+- Complexions are the eight's own or between them. Those were judged in the game's noon sun; a new, deeper one has to be judged there too before it goes in.
+- A named man's brows are pulled toward dark brown by how fair his hair is (the code does this), or a fair man's face washes out at noon.
+- Two men must differ at a glance in at least two of: shape, hair colour, complexion, moustache. Hair alone is not enough for two fair men side by side.
+
+`tests/run.sh named <name>` stands the sixteen in a row at noon and photographs them four at a time in helmets and bare-headed, then each man alone, square on.
+The rows are drafts written from the men's page; Troy changes any he likes.

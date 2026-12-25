@@ -362,7 +362,7 @@ function mateCtrl(m, dt) {
 const drill = { x: -18, dir: 1, t: 0 };
 function buildMen() {
   const hi = true;   // the same men in phone quality as on a PC: the phone is only for spot checks, so it shows the whole company, not a thinned one (Troy, 21 Dec)
-  const named = (m, n) => { m.name = n; if (FACES[n]) setFace(m, { tall: m.o.scale.x, ...FACES[n] }); return m; };   // a named man gets the face drawn for him
+  const named = (m, n) => { m.name = n; if (FACES[n]) setFace(m, { tall: m.o.scale.x, ...FACES[n] }); if (m.fig2 && MEN_HEADS[n]) figSet(m, true, true, m.hd3 || 1); return m; };   // (and, on the new soldier, the head made for him: he was built before he had his name)   // a named man gets the face drawn for him
   cadre.rourke = named(makeMan('officer', 3.0, -33.6, 0, 'hips', (s, dt) => { if (!follow(s, capt.path, dt, capt.speed)) return; if (inspFace(s, dt)) return; s.mode = INSP.phase === 'walk' ? 'stand' : 'hips'; s.lift = 0; s.speed = 0; watch(s, dt); }), 'Capt. Rourke');
   cadre.hale = named(makeMan('hale', -3.0, -33.6, 0, 'stand', haleCtrl), 'Sgt. Hale');
   cadre.baines = named(makeMan('baines', 48.6, CZ + 4.6, -Math.PI / 2, 'hips', watch), 'Cpl. Baines');
