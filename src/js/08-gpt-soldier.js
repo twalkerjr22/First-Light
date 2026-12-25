@@ -304,3 +304,4 @@ function gptSoldier(){
   }
   return root;
 }
+gptSoldier.palette = { cotton: 0xc4a572, fold: 0xac8959, seam: 0x90754f, web: 0x8c8856, edge: 0x666440, canvas: 0xa29c66, brass: 0x625536, hardware: 0xb29b64, dark: 0x35342a, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };

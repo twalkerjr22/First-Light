@@ -19,4 +19,8 @@ Lines every character prompt carries:
 - Use as few colours as possible, and merge everything on one bone into one mesh.
 - The collar is low, flat and closed: a band lying down round the base of the neck, two small points flat on the chest, a small V at the throat with the undershirt in it, no bare skin below the neck. (Troy, 24 Dec, of ChatGPT's first collar: "some weird shapes going on there. The collar area should be like our old ones we made.")
 
+His colours in the game: the cloth takes one drab khaki of ours (`0x74684f`), the web gear is kept paler, the rest is at half strength for our noon sun (Troy, 25 Dec: "almost golden rather than green", then a photograph of the suit worn outdoors: "Are we close to this? Uniform wise"). The importer reads his colour names (`cotton`, `fold`, `seam`, `web`, `edge`, `canvas`), so a prompt must ask him to keep those names.
+
+`prompt-04-uniform.txt` (25 Dec) asks for the coat's slanted chest pockets, two snaps on every flap, shoulder straps, bellows thigh pockets and the duller cloth in his own file. Knee patches, helmet net, leg ties and chin cup are left for a later kit: they were added in England before Normandy.
+
 Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec), `prompt-03-outfits.txt` (25 Dec; ChatGPT returned the three kits, and Troy approved the collar with its points raised: "I like what you did with the collar. That works"). With it went ChatGPT's soldier with our eight heads already fitted to it by Claude (1 head unit = 0.9 mm, chin at 1527 mm, helmet raised 12 mm), and a Next face button.

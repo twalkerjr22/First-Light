@@ -1,0 +1,36 @@
+Attached: paratrooper.html (the current soldier, three kits) and a photograph of the 1942 jump uniform worn outdoors.
+
+The photograph is a guide to the CUT and the COLOUR of the coat and trousers only. Do not copy the man, his face, his helmet net, the badge on his sleeve or his rifle.
+
+Keep everything else in the file exactly as it is: the body and its proportions, the pose, the boots, the helmet, the garrison cap, the PT kit, the collar (its low band and its two raised points), our head code, the three kits and the marks on each piece (userData.kit and userData.kits), the buttons on the page, the Mixamo group names, three.js r170, flat shading, no textures. Send back the whole file.
+
+CHANGE 1: THE COAT'S POCKETS (field kit and officer kit).
+- The two chest pockets are the jump coat's own: bellows pockets set on a SLANT, as in the photograph, not square patch pockets. Each has a flap closed by TWO dark snaps, one near each lower corner of the flap.
+- The two lower pockets are big bellows pockets that stand out from the skirt of the coat, each under a flap with two dark snaps.
+- All four keep to the size and place they have now, so that the web gear still sits over them without poking through.
+- Take off the single brass button on each flap. The jump coat closed with dark snaps.
+
+CHANGE 2: SHOULDER STRAPS.
+- A plain cloth strap on each shoulder, lying flat from the sleeve seam to just short of the collar, with one small dark snap at the collar end. In the field kit the suspenders pass over it.
+
+CHANGE 3: THE TROUSER POCKETS.
+- The big pocket on the outside of each thigh is a bellows pocket that stands out from the leg, under a flap with two dark snaps. Keep its size and place.
+
+CHANGE 4: COLOUR.
+The cloth now is too yellow, almost gold. The real cloth is a dull khaki: a little brown, with a faint green in it, as in the photograph.
+- Cloth (cotton): about 0x8c7b5a. Its fold shade: about 0x77684b. Its seam shade: about 0x5f533b.
+- Web gear (belt, pouches, suspenders, canteen cover) is paler and greener than the cloth, so it stands apart from the coat: web about 0x9b9a70, canvas about 0xa7a67c, edge about 0x6e6d4b.
+- Snaps, buckles and hooks: near black, about 0x2b2a24.
+- Keep the names of the colour constants (cotton, fold, seam, web, edge, canvas) and change only their values.
+- Coat and trousers are the same cloth and the same colour.
+
+DO NOT ADD (these belong to a later kit, not to the training camp of 1942):
+- The darker patches on the knees and elbows.
+- The net and scrim on the helmet, or the leather chin cup.
+- The tapes tied round the thigh pockets.
+- Any real unit badge or lettering. A rifle.
+
+BEFORE YOU SEND IT BACK, look at your own result beside the photograph and check:
+- Front, three-quarter and side of the field kit and of the officer kit: slanted chest pockets, two snaps on every flap, shoulder straps, nothing poking through the web gear.
+- The cloth reads as dull khaki, not gold and not green, and the web gear reads paler and greener than the coat.
+- The PT kit, the boots, the helmet, the cap, the collar and the faces are unchanged.

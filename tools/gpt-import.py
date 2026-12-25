@@ -12,6 +12,10 @@ src = open(sys.argv[1], encoding='utf-8').read()
 a = src.index('export function buildSoldier(){'); b = src.index('\n}\n', a) + 3
 body = src[a:b].replace('export function buildSoldier(){', 'function gptSoldier(){', 1)
 assert 'return root;' in body and body.count('function gptSoldier') == 1
+# his named colours, so the game can tell cloth from web gear whatever shades the next draft uses
+names = dict(re.findall(r'\b([a-z]+)=(0x[0-9a-fA-F]{6})\b', body[:body.index('function joint')]))
+for k in ('cotton', 'fold', 'seam', 'web', 'edge', 'canvas'): assert k in names, k
+body += 'gptSoldier.palette = { ' + ', '.join(f'{k}: {v}' for k, v in names.items()) + ' };\n'
 head = '''// ---- ChatGPT's soldier: body, uniform, web gear, boots and helmet ----
 // Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
 // (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
