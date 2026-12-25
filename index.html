@@ -1688,14 +1688,19 @@ function sleepHead(key, hx, hy, hz, e, side) {
   const nose = new THREE.BufferGeometry(), T = [0, 0.03, 0.107], L = [-0.017, -0.024, 0.104], Rr = [0.017, -0.024, 0.104], P = [0, -0.014, 0.137], tT = [0.5, 0.56], tL = [0.455, 0.33], tR = [0.545, 0.33], tP = [0.5, 0.4];   // the nose stands up from the face
   nose.setAttribute('position', new THREE.Float32BufferAttribute([...T, ...L, ...P, ...T, ...P, ...Rr, ...L, ...Rr, ...P], 3)); nose.setAttribute('uv', new THREE.Float32BufferAttribute([...tT, ...tL, ...tP, ...tT, ...tP, ...tR, ...tL, ...tR, ...tP], 2)); nose.computeVertexNormals(); add(nose);
 }
+// A sleeping man's head in the approved style (25 Dec): the same one of the eight heads he wears awake, bare-headed, eyes shut, laid on the pillow as the painted head was.
+const sleepHeads3 = { pos: [], col: [] }, SLEEP_S = 0.00098;   // one of the heads' units, in metres, on a sleeping man
+function sleepHead3(pick, hx, hy, hz, e, side) { const g = trialHeadGeo(pick, false, true).clone().translate(0, -214, 4).scale(SLEEP_S, SLEEP_S, SLEEP_S); if (e < 0) g.rotateY(Math.PI);
+  g.rotateX(e > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(side * 0.5).translate(hx, hy, hz); const P = g.attributes.position.array, C = g.attributes.color.array; for (let k = 0; k < P.length; k++) { sleepHeads3.pos.push(P[k]); sleepHeads3.col.push(C[k]); } g.dispose(); }
 function sleepHeadMeshes(parent) {   // turn the heads collected so far into one object per look, under `parent`
+  if (sleepHeads3.pos.length) { if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(sleepHeads3.pos, 3)); g3.setAttribute('color', new THREE.Float32BufferAttribute(sleepHeads3.col, 3)); const m3 = new THREE.Mesh(g3, TRIAL.mat); m3.castShadow = false; m3.receiveShadow = true; parent.add(m3); sleepHeads3.pos = []; sleepHeads3.col = []; }
   for (const key of Object.keys(sleepHeads)) { const H = sleepHeads[key]; if (!H.pos.length || !SKINS[key]) continue; const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(H.pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(H.nor, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(H.uv, 2)); const m = new THREE.Mesh(g2, SKINS[key]); m.castShadow = false; m.receiveShadow = true; parent.add(m); delete sleepHeads[key]; }
 }
-function sleeper(b, i, key) {   // a man asleep under his blanket: a long shape, and his head on the pillow
+function sleeper(b, i, key, pick) {   // pick: which of the eight heads (the new soldier); without it, the first figure's round painted head   // a man asleep under his blanket: a long shape, and his head on the pillow
   const e = b.e, ry = e > 0 ? 0 : Math.PI, side = (i * 5 + 1) % 3 - 1;
   const R = (z, w, h, dx = 0) => [z, [[dx - w, 0], [dx - w * 0.88, h * 0.6], [dx - w * 0.45, h], [dx + w * 0.45, h], [dx + w * 0.88, h * 0.6], [dx + w, 0]]];
-  put(loft([R(-0.57, 0.19, 0.09), R(-0.48, 0.27, 0.19), R(-0.24, 0.265, 0.21, side * 0.02), R(0.06, 0.23, 0.19, side * 0.05), R(0.38, 0.2, 0.15 + Math.abs(side) * 0.06, side * 0.09), R(0.72, 0.16, 0.12, side * 0.05), R(0.9, 0.13, 0.17), R(0.97, 0.1, 0.05)]), 0x5a5f3c, b.x, b.y + 0.035, b.z, ry, { lo: 0.82, hi: 1.1, jit: 0.14 });
-  sleepHead(key, b.x - e * side * 0.03, b.y + 0.205, b.z - e * 0.71, e, side);
+  put(loft([...(pick !== undefined ? [R(-0.62, 0.16, 0.1), R(-0.585, 0.2, 0.145)] : [R(-0.57, 0.19, 0.09)]), R(-0.48, 0.27, 0.19), R(-0.24, 0.265, 0.21, side * 0.02), R(0.06, 0.23, 0.19, side * 0.05), R(0.38, 0.2, 0.15 + Math.abs(side) * 0.06, side * 0.09), R(0.72, 0.16, 0.12, side * 0.05), R(0.9, 0.13, 0.17), R(0.97, 0.1, 0.05)]), 0x5a5f3c, b.x, b.y + 0.035, b.z, ry, { lo: 0.82, hi: 1.1, jit: 0.14 });
+  if (pick !== undefined) sleepHead3(pick, b.x - e * side * 0.03, b.y + 0.186, b.z - e * 0.675, e, side);   /* (a little lower and nearer the body than the round head was, and the blanket drawn up to the chin: the new head has a neck, and its cut end showed) */ else sleepHead(key, b.x - e * side * 0.03, b.y + 0.205, b.z - e * 0.71, e, side);
 }
 function buildSleepers(nMates) {   // the platoon's own cots fill one by one as the men turn in; the rest of the company is simply asleep at lights out
   // The platoon lives in two huts at the head of the company street: the lieutenant's own (he has the one bunk in it that is not theirs) and the one facing it across the street.
@@ -1703,8 +1708,8 @@ function buildSleepers(nMates) {   // the platoon's own cots fill one by one as 
   const hutBeds = hx => beds.filter(b => b.hut && Math.abs(b.hut.c[0] - hx) < 1 && Math.abs(b.hut.c[1] - BARRACKS.rows[0]) < 1).sort((a, b) => Math.abs(a.x - a.hut.in[0]) - Math.abs(b.x - b.hut.in[0]) || a.z - b.z || a.y - b.y);
   const spread = a => [...a.filter((_, i) => i % 2 === 0), ...a.filter((_, i) => i % 2 === 1)];   // every other bunk first, so the men you know are spread down the whole hut and not bunched at the door
   sleepers.spots = [...spread(hutBeds(BARRACKS.x)), ...spread(hutBeds(-BARRACKS.x))].slice(0, nMates);
-  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
-  let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length]); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
+  sleepers.spots.forEach((b, i) => { b.mate = i; const m = piece(() => sleeper(b, i, mates[i].key, FIG2 ? trialPick(mates[i]) : undefined)); sleepHeadMeshes(m); m.visible = false; m.castShadow = false; scene.add(m); sleepers.mates.push(m); });
+  let i = 0; const pool = OD.filter(k => SKINS[k]); sleepers.all = piece(() => { for (const b of beds) if (b.mate === undefined && hash(++i, 77) > 0.12) sleeper(b, i + 20, pool[(i * 7 + 3) % pool.length], FIG2 ? (i * 5 + 2) % TRIAL_HEADS.length : undefined); }); sleepHeadMeshes(sleepers.all);   // the rest of the company borrow faces already painted for men in the camp sleepers.all.visible = false; sleepers.all.castShadow = false; scene.add(sleepers.all);
 }
 function buildMess() {   // the company mess hall, after the one building of the real camp that still stands: a long boarded hall on block footings, entered by the door in its gable end; tables for a platoon, the serving line across the far end and the cooks' range behind it
   const { z } = MESS, h = MESS.hall;
@@ -3319,8 +3324,8 @@ function trialSurface(out, color, rows, M) {   // one closed surface from rings 
   for (let t = 0; t < idx.length; t += 3) { a.subVectors(P[idx[t]], c); b.subVectors(P[idx[t + 1]], c); d.subVectors(P[idx[t + 2]], c); vol += a.dot(b.cross(d)); }   // which way its faces look: every surface is turned to face outward, so one single-sided material serves them all
   for (let t = 0; t < idx.length; t += 3) for (const q of vol < 0 ? [idx[t], idx[t + 2], idx[t + 1]] : [idx[t], idx[t + 1], idx[t + 2]]) { out.pos.push(P[q].x, P[q].y, P[q].z); out.col.push(color.r, color.g, color.b); }
 }
-function trialHeadGeo(i, hat) {
-  const key = i + (hat ? 'h' : 'b'); if (TRIAL.geo[key]) return TRIAL.geo[key];
+function trialHeadGeo(i, hat, shut) {   // shut: his eyes closed, for a man asleep
+  const key = i + (hat ? 'h' : 'b') + (shut ? 's' : ''); if (TRIAL.geo[key]) return TRIAL.geo[key];
   const [skin, hair, , , nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
   const W = [80, 88, 83, 78, 85, 83, 79, 82][i];
   const ring = (y, w, f, b, indent = 0) => seq(N, k => { const a = k * 2 * pi / N, c = Math.cos(a), s = Math.sin(a), x = w * Math.sign(s) * Math.abs(s) ** 0.88, z = c > 0 ? f * (1 - (1 - c) ** 1.6) - indent * Math.exp(-(((Math.abs(x) - 36) / 22) ** 2)) : b * -c; return [x, y, z]; });
@@ -3335,7 +3340,11 @@ function trialHeadGeo(i, hat) {
   const section = (y, w, f, b) => [[-w, y, f], [w, y, f], [w * 1.22, y, b], [-w * 1.22, y, b]], dark = tone(hair, 0.63);
   for (const s of [-1, 1]) {
     S(tone(skin, 0.96), [[193, 4], [184, 10], [159, 14], [142, 10], [137, 5]].map(([y, w]) => ring(y, w, w, -w).map(([x, h, z]) => [x + s * (W - 2 + (164 - y) * 0.12), h, z + 14])));   // an ear
-    S('28292c', [section(154, 8, 90, 79), section(142, 8, 90, 79)], new THREE.Matrix4().makeTranslation(s * 36, 244, 84).multiply(new THREE.Matrix4().makeRotationY(s * 0.12)).multiply(new THREE.Matrix4().makeTranslation(0, -244, -84)));   // an eye: one dark block, turned a little outward
+    { const EM = new THREE.Matrix4().makeTranslation(s * 36, 244, 84).multiply(new THREE.Matrix4().makeRotationY(s * 0.12)).multiply(new THREE.Matrix4().makeTranslation(0, -244, -84));   // an eye is turned a little outward
+      if (!shut) S('28292c', [section(154, 8, 90, 79), section(142, 8, 90, 79)], EM);   // an eye: one dark block
+      // An eye shut (25 Dec; the heads had no way to close their eyes, and men in their bunks slept on the old round painted heads). In this style a feature is a shape, so a shut
+      // eye is a shape too: the lid, a block of the skin a shade darker and as big as the eye was, and the lashes, one thin dark bar along its lower edge.
+      else { S(tone(skin, 0.9), [section(151.6, 8.6, 90.4, 79), section(142, 8, 90.4, 79)], EM); S(tone(hair, 0.42).lerp(new THREE.Color(0x1a1512), 0.5), [section(154, 9.4, 91, 80), section(151.4, 9, 91, 80)], EM); } }
     const thick = [10, 13, 11, 9, 11, 11, 10, 12][i];
     S(dark, [[16, 135 - thick, 136, 102], [39, 134 - thick, 135, 101], [56, 134 - thick, 134, 97], [68, 131, 139, 89]].map(([x, top, bottom, z]) => { const tilt = (i % 3 - 1) * (x - 34) * 0.042; return [[top, z], [bottom, z], [bottom, z - 17], [top, z - 17]].map(([y, d]) => [s * x, y + tilt, d]); }));   // a brow: a tapered ridge that follows the temple
   }
@@ -4401,15 +4410,22 @@ function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard
     P(zc(0.0092, 0.36), PARK, 0, 0.031, -0.53); P(zc(0.0118, 0.115, 8), PARK, 0, 0.006, -0.652); P(zc(0.0085, 0.09), PARK, 0, 0.008, -0.56);
     P(bx(0.03, 0.046, 0.03), PARK, 0, 0.03, -0.668); P(bx(0.026, 0.05, 0.01), PARK, 0, 0.019, -0.703); P(bx(0.01, 0.012, 0.024), PARK, 0, -0.011, -0.632); P(bx(0.016, 0.014, 0.006), PARK, 0, -0.012, -0.69);
     // receiver, bolt, the operating rod along the right side with its handle, the trigger group and its guard
-    P(loft([[-0.128, 0.0225, 0.01, 0.05, 0.011], [-0.02, 0.0235, 0.01, 0.056, 0.012], [0.05, 0.0235, 0.008, 0.056, 0.012], [0.105, 0.021, 0.0, 0.04, 0.012]]), PARK, 0, 0, 0);
+    P(loft([[-0.128, 0.0225, 0.01, 0.05, 0.011], [-0.02, 0.0235, 0.01, 0.056, 0.012], [0.05, 0.0235, 0.008, 0.056, 0.012], [0.105, 0.021, 0.0, 0.04, 0.012], [0.128, 0.0165, -0.002, 0.027, 0.011], [0.147, 0.012, -0.004, 0.008, 0.006]]), PARK, 0, 0, 0);   // (its heel rounds down to the wood behind the sight: what fills the foot of the picture when you aim)
     P(zc(0.0115, 0.095), BR, 0.004, 0.052, -0.045); P(bx(0.011, 0.011, 0.34), PARK, 0.0265, 0.012, -0.28); P(bx(0.02, 0.013, 0.03), PARK, 0.036, 0.044, -0.068); P(bx(0.008, 0.02, 0.012), PARK, 0.029, 0.03, -0.085);
     P(loft([[-0.075, 0.012, -0.066, -0.046, 0.004], [0.06, 0.012, -0.066, -0.048, 0.004]]), PARK, 0, 0, 0);
     P(bx(0.011, 0.004, 0.062), PARK, 0, -0.084, 0.047); P(bx(0.011, 0.02, 0.004), PARK, 0, -0.075, 0.017); P(bx(0.011, 0.022, 0.004), PARK, 0, -0.074, 0.079, -0.35); P(bx(0.005, 0.02, 0.006), PARK, 0, -0.07, 0.046, 0.3);
-    P(bx(0.042, 0.018, 0.036), PARK, 0, 0.066, 0.078);   // rear aperture sight between its two ears
-    for (const sd of [-1, 1]) { P(bx(0.005, 0.032, 0.03), PARK, sd * 0.021, 0.086, 0.078); P(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8), PARK, sd * 0.031, 0.07, 0.078, 0, Math.PI / 2); }
-    P(new THREE.TorusGeometry(0.0078, 0.003, 5, 12), PARK, 0, SIGHT_Y, 0.078);
-    P(bx(0.0034, 0.024, 0.012), PARK, 0, SIGHT_Y - 0.012, -0.668);   // front sight blade between its wings
-    for (const sd of [-1, 1]) P(bx(0.003, 0.028, 0.014), PARK, sd * 0.0125, SIGHT_Y - 0.014, -0.668, 0, -sd * 0.3);
+    // The rear sight, as you see it from behind when you aim (25 Dec; Troy, approving the rifle, with a picture of an M1's sights from the shooter's eye: "As long as when aiming
+    // when shooting this is how it looks from behind... The same sight etc."). It had been a box, two slabs, two small drums and a thin ring, all one near-black. It is the M1's own
+    // sight: a thick ring on a short stem, standing between two ears with rounded tops; a base across the receiver with the range plate and its marks on the face toward you; and a
+    // big knurled knob on each side (windage on the right, elevation on the left). A lighter steel than the receiver, so that each part reads against the next.
+    { const ST = 0x585a57, ST2 = 0x696b67, ST3 = 0x3f4242, xc = (r, len, n) => new THREE.CylinderGeometry(r, r, len, n), Z = 0.078;
+      P(bx(0.047, 0.017, 0.036), ST, 0, 0.0635, Z);   // the base
+      P(bx(0.036, 0.0075, 0.003), ST3, 0, 0.0595, Z + 0.019); for (let k = -4; k <= 4; k++) P(bx(0.0011, k % 2 ? 0.0028 : 0.0046, 0.0012), 0xbdb9aa, k * 0.0036, 0.0597, Z + 0.0208);   // the range plate and its marks
+      for (const sd of [-1, 1]) { P(bx(0.0052, 0.03, 0.026), ST, sd * 0.021, 0.07, Z); P(xc(0.013, 0.0052, 14), ST, sd * 0.021, 0.085, Z, 0, Math.PI / 2);   // an ear: upright, with a rounded top
+        P(xc(0.0085, 0.006, 10), ST3, sd * 0.0265, 0.069, Z, 0, Math.PI / 2); P(xc(0.0142, 0.0105, 20), ST2, sd * 0.0345, 0.069, Z, 0, Math.PI / 2); P(xc(0.0118, 0.0012, 20), ST3, sd * 0.0403, 0.069, Z, 0, Math.PI / 2); }   // a knob: a knurled drum on a short neck, with a darker face
+      P(bx(0.0075, 0.012, 0.005), ST, 0, 0.0765, Z); P(new THREE.TorusGeometry(0.0069, 0.0025, 6, 18), ST2, 0, SIGHT_Y, Z); }   // the aperture: a ring on its stem
+    P(bx(0.0044, 0.024, 0.012), 0x2b2e30, 0, SIGHT_Y - 0.012, -0.668);   // front sight blade between its wings (the blade and wings are a little stouter than life and darker than the rest, so that they can be made out through the rear ring)
+    for (const sd of [-1, 1]) P(bx(0.0042, 0.03, 0.014), 0x2b2e30, sd * 0.0128, SIGHT_Y - 0.013, -0.668, 0, -sd * 0.32);
     // the leather sling, drawn up close under the wood from the lower band to the butt
     P(bx(0.026, 0.004, 0.365), SLING, 0, -0.049, -0.186, 0.022); P(bx(0.026, 0.004, 0.39), SLING, 0, -0.09, 0.185, 0.19); P(bx(0.012, 0.012, 0.014), PARK, 0, -0.118, 0.372);
   });
@@ -6764,7 +6780,7 @@ function render() {
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
     gunKick.z = lerp(gunKick.z, 0, 0.2); gunKick.rot = lerp(gunKick.rot, 0, 0.18);
-    gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.3, game.ads) + gunKick.z);
+    gun.position.set(lerp(0.17, 0, game.ads) + Math.sin(p.bob) * bobAmp * 0.5 * sway, lerp(-0.165, -SIGHT_Y * 0.9, game.ads) - rl * 0.16 + Math.abs(Math.cos(p.bob)) * bobAmp * 0.5 * sway - (sprinting ? 0.05 : 0), lerp(-0.42, -0.23, game.ads) + gunKick.z);   // (aiming, the rear sight is a hand's breadth from the eye, as it is on the rifle: it was held further off and the sights were small on the screen)
     gun.rotation.set(gunKick.rot + rl * 0.5 - (sprinting ? 0.25 : 0), lerp(0.06, 0, game.ads) + (sprinting ? 0.5 : 0) * (1 - game.ads), rl * 0.5); }
   if (mode === 'scene') sceneCam();
   camera.updateMatrixWorld(); camP.copy(camera.position);
