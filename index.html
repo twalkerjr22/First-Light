@@ -3223,7 +3223,9 @@ function buildTrooper(gltf) {
     // To close the hand, each finger is bent at two joints toward the palm (which faces his thigh), far enough to hook round a rifle's stock or a cup.
     const box3 = new THREE.Box3(), fingerOf = me => { box3.setFromObject(me); return box3.max.y <= 0.795 && box3.min.y >= 0.68 && box3.max.z - box3.min.z < 0.03; };
     const turn = (v, cx, cy, ang) => { const x = v.x - cx, y = v.y - cy, c = Math.cos(ang), sn = Math.sin(ang); v.x = cx + x * c - y * sn; v.y = cy + x * sn + y * c; return v; };
-    const curl = (p, sd) => { const v = p.clone(); if (p.y < 0.742) turn(v, 0.286 * sd, 0.742, -sd * 1.15); if (p.y < 0.772) turn(v, 0.292 * sd, 0.772, -sd * 1.2); return v; };
+    // (25 Dec; Troy, of the left hand under the rifle: "something weird going on with the fingers". His fingers hang from the BACK of the block that is his palm, so bent where they
+    // hung they closed into a knot well below the thing in the hand. As the hand closes they are first brought across to the palm's own face, and bend there, so they lie against it.)
+    const curl = (p, sd) => { const v = p.clone(); v.x -= sd * 0.027 * clamp((0.79 - p.y) / 0.02, 0, 1); if (p.y < 0.74) turn(v, 0.258 * sd, 0.74, -sd * 0.95); if (p.y < 0.77) turn(v, 0.262 * sd, 0.77, -sd * 1.4); return v; };
     // The thumb closes the other way to the fingers' side: it stands up from the edge of the palm, against whatever lies across the palm (it is what makes a hand under a rifle read as
     // holding it and not as held out flat beneath it). The thumb is told from the fingers by reaching higher up the hand.
     const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbUp = (p, sd) => turn(p.clone(), 0.262 * sd, 0.826, -sd * 1.1);
@@ -3628,7 +3630,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
     gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
-    gripAt(m, 'Left', gp.x + s * 0.22, gp.y - 0.022, gp.z + c * 0.22, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
+    gripAt(m, 'Left', gp.x + s * 0.22 + c * 0.008, gp.y - 0.024, gp.z + c * 0.22 - s * 0.008, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -4359,22 +4361,42 @@ function setObjective(k, v) {
 
 // ---------- the M1 rifle: the one in your hands, the one waiting on the sandbags, the ones your men carry ----------
 const SIGHT_Y = 0.088;   // height of the sight line above the rifle's own origin
-function garand() {
+function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard rifle. 43.6 in long with a 24 in barrel; walnut stock and two handguards; the gas cylinder under the muzzle;
+  // a blade front sight between two wings and an aperture rear sight between two knobs; the operating rod's handle on the right. (25 Dec; Troy: "it looks..blocky and chunky. Can you
+  // do research on what guns the paratroopers used in ww2 and improve the way our gun looks". It was a row of plain boxes. The wood is now shaped along its length: a deep butt
+  // rising to a slim wrist, a fore-end that tapers to the lower band, and round-topped handguards. Its middle, its sight line and where the hands take it are where they were.)
   const m = piece(() => {
-    const WAL = 0x4e2f1c, PARK = 0x3d4143, BR = 0x7d8284, P = (g, hex, x, y, z, rx = 0, rz = 0) => put(g, hex, x, y, z, 0, { rx, rz, lo: 0.82, hi: 1.12 }), zc = (r, len, n = 8) => new THREE.CylinderGeometry(r, r, len, n).rotateX(Math.PI / 2);
-    P(bx(0.048, 0.118, 0.3), WAL, 0, -0.05, 0.285, -0.1); P(bx(0.05, 0.122, 0.012), PARK, 0, -0.066, 0.437, -0.1);   // walnut stock: butt, wrist, fore-end, handguards
-    P(bx(0.044, 0.066, 0.15), WAL, 0, -0.026, 0.085, -0.24); P(bx(0.05, 0.062, 0.5), WAL, 0, -0.012, -0.22);
-    P(bx(0.042, 0.03, 0.2), WAL, 0, 0.034, -0.235); P(bx(0.04, 0.034, 0.22), WAL, 0, 0.03, -0.48); P(bx(0.055, 0.072, 0.018), PARK, 0, 0.01, -0.36);
-    P(bx(0.046, 0.05, 0.21), PARK, 0, 0.034, -0.01); P(zc(0.0125, 0.1), BR, 0, 0.05, -0.04);   // receiver, bolt, operating rod, trigger group
-    P(bx(0.024, 0.012, 0.03), PARK, 0.034, 0.042, -0.07); P(bx(0.012, 0.01, 0.36), PARK, 0.027, 0.012, -0.27);
-    P(bx(0.022, 0.01, 0.11), PARK, 0, -0.064, 0.0); P(bx(0.006, 0.026, 0.008), PARK, 0, -0.05, 0.0, 0.3);
+    const WAL = 0x4a3020, WAL2 = 0x54361f, PARK = 0x34383a, BR = 0x6f7476, SLING = 0x6e5a3a, P = (g, hex, x, y, z, rx = 0, rz = 0) => put(g, hex, x, y, z, 0, { rx, rz, lo: 0.82, hi: 1.12 }), zc = (r, len, n = 8) => new THREE.CylinderGeometry(r, r, len, n).rotateX(Math.PI / 2);
+    // a length of wood or steel given by its cross-sections along the rifle: [z, half-width, bottom, top, how much the four corners are cut off]
+    const loft = st => { const pos = [], R = st.map(([z, w, yb, yt, c = 0.007]) => [[w, yb + c, z], [w - c, yb, z], [c - w, yb, z], [-w, yb + c, z], [-w, yt - c, z], [c - w, yt, z], [w - c, yt, z], [w, yt - c, z]]), tri = (a, b, c) => pos.push(...a, ...b, ...c);
+      for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < 8; k++) { const a = R[i][k], b = R[i][(k + 1) % 8], c = R[i + 1][(k + 1) % 8], d = R[i + 1][k]; tri(a, b, c); tri(a, c, d); }
+      for (let k = 1; k < 7; k++) { tri(R[0][0], R[0][k + 1], R[0][k]); const e = R[R.length - 1]; tri(e[0], e[k], e[k + 1]); }
+      let vol = 0; for (let i = 0; i < pos.length; i += 9) vol += pos[i] * (pos[i + 4] * pos[i + 8] - pos[i + 5] * pos[i + 7]) - pos[i + 1] * (pos[i + 3] * pos[i + 8] - pos[i + 5] * pos[i + 6]) + pos[i + 2] * (pos[i + 3] * pos[i + 7] - pos[i + 4] * pos[i + 6]);
+      if (vol < 0) for (let i = 0; i < pos.length; i += 9) for (let k = 0; k < 3; k++) { const t = pos[i + 3 + k]; pos[i + 3 + k] = pos[i + 6 + k]; pos[i + 6 + k] = t; }   // faces outward
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; };
+    // the walnut stock in one piece: fore-end, the swell under the receiver, the slim wrist, the comb and the deep butt
+    P(loft([[-0.365, 0.022, -0.034, 0.014, 0.008], [-0.2, 0.0245, -0.037, 0.014, 0.008], [-0.06, 0.026, -0.043, 0.012, 0.008], [0.03, 0.026, -0.05, 0.01, 0.008], [0.075, 0.0225, -0.052, 0.002, 0.009], [0.115, 0.0205, -0.056, -0.004, 0.009], [0.16, 0.0215, -0.068, -0.002, 0.009], [0.21, 0.023, -0.082, 0.004, 0.008], [0.33, 0.0245, -0.108, -0.004, 0.008], [0.438, 0.025, -0.13, -0.012, 0.008]]), WAL, 0, 0, 0);
+    P(loft([[0.438, 0.0255, -0.132, -0.011, 0.007], [0.446, 0.0255, -0.132, -0.011, 0.009]]), PARK, 0, 0, 0);   // butt plate
+    // the two handguards over the barrel, round on top, and the steel bands that hold them
+    P(loft([[-0.352, 0.0205, 0.014, 0.05, 0.011], [-0.25, 0.0215, 0.014, 0.052, 0.011], [-0.14, 0.0215, 0.014, 0.05, 0.011]]), WAL2, 0, 0, 0);
+    P(loft([[-0.6, 0.017, 0.016, 0.045, 0.01], [-0.5, 0.019, 0.015, 0.048, 0.01], [-0.385, 0.02, 0.014, 0.049, 0.011]]), WAL2, 0, 0, 0);
+    P(loft([[-0.384, 0.0255, -0.037, 0.053, 0.011], [-0.353, 0.0255, -0.037, 0.053, 0.011]]), PARK, 0, 0, 0);   // lower band, with the sling swivel under it
+    P(bx(0.012, 0.012, 0.016), PARK, 0, -0.042, -0.368);
+    // barrel and gas cylinder, the cylinder's lock, the stacking swivel and the bayonet lug
+    P(zc(0.0092, 0.36), PARK, 0, 0.031, -0.53); P(zc(0.0118, 0.115, 8), PARK, 0, 0.006, -0.652); P(zc(0.0085, 0.09), PARK, 0, 0.008, -0.56);
+    P(bx(0.03, 0.046, 0.03), PARK, 0, 0.03, -0.668); P(bx(0.026, 0.05, 0.01), PARK, 0, 0.019, -0.703); P(bx(0.01, 0.012, 0.024), PARK, 0, -0.011, -0.632); P(bx(0.016, 0.014, 0.006), PARK, 0, -0.012, -0.69);
+    // receiver, bolt, the operating rod along the right side with its handle, the trigger group and its guard
+    P(loft([[-0.128, 0.0225, 0.01, 0.05, 0.011], [-0.02, 0.0235, 0.01, 0.056, 0.012], [0.05, 0.0235, 0.008, 0.056, 0.012], [0.105, 0.021, 0.0, 0.04, 0.012]]), PARK, 0, 0, 0);
+    P(zc(0.0115, 0.095), BR, 0.004, 0.052, -0.045); P(bx(0.011, 0.011, 0.34), PARK, 0.0265, 0.012, -0.28); P(bx(0.02, 0.013, 0.03), PARK, 0.036, 0.044, -0.068); P(bx(0.008, 0.02, 0.012), PARK, 0.029, 0.03, -0.085);
+    P(loft([[-0.075, 0.012, -0.066, -0.046, 0.004], [0.06, 0.012, -0.066, -0.048, 0.004]]), PARK, 0, 0, 0);
+    P(bx(0.011, 0.004, 0.062), PARK, 0, -0.084, 0.047); P(bx(0.011, 0.02, 0.004), PARK, 0, -0.075, 0.017); P(bx(0.011, 0.022, 0.004), PARK, 0, -0.074, 0.079, -0.35); P(bx(0.005, 0.02, 0.006), PARK, 0, -0.07, 0.046, 0.3);
     P(bx(0.042, 0.018, 0.036), PARK, 0, 0.066, 0.078);   // rear aperture sight between its two ears
     for (const sd of [-1, 1]) { P(bx(0.005, 0.032, 0.03), PARK, sd * 0.021, 0.086, 0.078); P(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8), PARK, sd * 0.031, 0.07, 0.078, 0, Math.PI / 2); }
     P(new THREE.TorusGeometry(0.0078, 0.003, 5, 12), PARK, 0, SIGHT_Y, 0.078);
-    P(zc(0.0105, 0.24), PARK, 0, 0.03, -0.585); P(zc(0.0118, 0.2), PARK, 0, 0.005, -0.6);   // barrel, gas cylinder, front sight blade between its wings
-    P(bx(0.03, 0.046, 0.03), PARK, 0, 0.03, -0.668); P(bx(0.014, 0.02, 0.03), PARK, 0, -0.018, -0.63);
-    P(bx(0.0034, 0.024, 0.012), PARK, 0, SIGHT_Y - 0.012, -0.668);
+    P(bx(0.0034, 0.024, 0.012), PARK, 0, SIGHT_Y - 0.012, -0.668);   // front sight blade between its wings
     for (const sd of [-1, 1]) P(bx(0.003, 0.028, 0.014), PARK, sd * 0.0125, SIGHT_Y - 0.014, -0.668, 0, -sd * 0.3);
+    // the leather sling, drawn up close under the wood from the lower band to the butt
+    P(bx(0.026, 0.004, 0.365), SLING, 0, -0.049, -0.186, 0.022); P(bx(0.026, 0.004, 0.39), SLING, 0, -0.09, 0.185, 0.19); P(bx(0.012, 0.012, 0.014), PARK, 0, -0.118, 0.372);
   });
   m.castShadow = false; return m;
 }
