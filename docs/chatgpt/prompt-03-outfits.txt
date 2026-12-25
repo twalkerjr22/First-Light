@@ -1,0 +1,23 @@
+Same file, same soldier. Keep everything exactly as it is now, including the collar you just fixed and our head code. Add two more outfits and a "Kit" button that steps through the three. Send back the whole file.
+
+KIT 1: FIELD KIT. What he wears now. No change.
+
+KIT 2: OFFICER IN CAMP.
+- The same coat, trousers and boots. The coat's own cloth belt and buckle stay.
+- No web gear at all: no suspenders, no pistol belt, no pouches, no canteen.
+- No helmet. A garrison cap instead: the soft folding cap, a low wedge with a crease along the top, in the uniform's tan cloth. It sits level on the head, a little to his right, two fingers above the brows. The hair shows below it at the sides and back, and the swept locks are left off under it, as under the helmet.
+- On the cap's left front: two small silver bars side by side (a captain). On its right front: a small round blue patch with a plain white parachute. Our own simple mark. No real unit badge.
+- The helmet switch hides or shows the cap in this kit.
+
+KIT 3: PT KIT (morning run).
+- A plain white short-sleeved undershirt with a round neck. The neckband is a clear raised ring round the base of the neck, so the shirt does not blend into the neck or the shoulders. The sleeves end halfway down the upper arm with a clear edge.
+- Bare arms from the sleeve to the hand. Each arm is one piece with its hand, with no step, ring or cuff at the wrist, and it uses the same skin material as the neck and hands so that it follows the face's complexion.
+- The same trousers and boots. No coat, no web gear, no helmet, no cap. The helmet switch does nothing in this kit.
+- Build the shirt from few, broad faces so it reads smooth.
+
+FOR ALL THREE:
+- One body. The kits share the legs, boots, hands and head, and only swap what differs. Keep the Mixamo group names and put each new piece in the group of the bone it moves with.
+- Mark every piece that belongs to one kit only (for example userData.kit = 'field', 'officer' or 'pt') so a kit can be shown or hidden by that mark.
+- "Next face" works in every kit.
+
+BEFORE YOU SEND IT BACK, look at each kit from the front, the side and the back, with two different faces, and check: nothing from another kit shows, nothing pokes through, the wrist of the bare arm is one clean piece, and the field kit is unchanged.
