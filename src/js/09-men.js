@@ -227,7 +227,12 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     if ((rS.x - rT.x) * s + (rS.z - rT.z) * c < 0) { sg = -1; for (const b of spine) b.rotateY(-2 * tw); spine[0].updateMatrixWorld(true); rT.setFromMatrixPosition(B.RightArm.matrixWorld); }   // (whichever way round this skeleton turns: the left shoulder goes forward)
     if (B.Neck) { B.Neck.rotateY(-sg * tw * 1.5); if (B.Head) B.Head.rotateY(-sg * tw * 1.5); B.Neck.updateMatrixWorld(true); }   // his face stays downrange
     const gp = m.gunP || (m.gunP = new THREE.Vector3()); gp.set(rT.x + s * 0.47 + c * 0.04, rT.y + 0.075, rT.z + c * 0.47 - s * 0.04);   // the rifle's middle, from where its butt sits: just inside and in front of the shoulder joint
-    reachTo(m, B.RightArm, B.RightForeArm, B.RightHand, gp.x - s * 0.1, gp.y - 0.045, gp.z - c * 0.1, 0.9, -0.35); reachTo(m, B.LeftArm, B.LeftForeArm, B.LeftHand, gp.x + s * 0.16, gp.y - 0.05, gp.z + c * 0.16, -0.2, -1); }
+    // The hands are laid ON the rifle the right way round (Troy, with photographs of riflemen and his own screenshot of two fists held beside the rifle: "hands still wrong").
+    // Right: the palm against the right side of the small of the stock, fingers running down and forward to close under it, thumb over the top, elbow out. Left: under the wood, palm up, lying slantwise along it, fingers
+    // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
+    const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
+    gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
+    gripAt(m, 'Left', gp.x + s * 0.22, gp.y - 0.022, gp.z + c * 0.22, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
@@ -250,6 +255,15 @@ const rS = new THREE.Vector3(), rT = new THREE.Vector3(), rK = new THREE.Vector3
 function reachTo(m, arm, fore, hand, x, y, z, hr, hu) { if (!arm || !fore || !hand) return; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), sc = m.o.scale.y || 1;
   rW.set(x, y, z); rK.setFromMatrixPosition(arm.matrixWorld).sub(rW).normalize(); rW.addScaledVector(rK, 0.07 * sc);   // (the wrist stops a hand's breadth short, so that the palm is on the place)
   rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK); }
+// Lay a hand on a place in the world: the middle of the palm AT the place, the fingers running along `f` from the wrist and the palm facing `n` (both in the world). The arm is
+// brought there by reach(), then the hand itself is turned. How the hand lies on its bone comes from the figure (trooper.handGrip); without it only the wrist is brought near.
+const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
+function gripAt(m, side, x, y, z, f, n, hr, hu) { const B = m.B, arm = B[side + 'Arm'], fore = B[side + 'ForeArm'], hand = B[side + 'Hand'], G = trooper.handGrip && trooper.handGrip[side]; if (!arm || !fore || !hand) return;
+  if (!G) return reachTo(m, arm, fore, hand, x, y, z, hr, hu);
+  const sc = m.o.scale.y || 1, c = Math.cos(m.yaw), s = Math.sin(m.yaw); hgF.copy(f).normalize(); hgN.copy(n).addScaledVector(hgF, -n.dot(hgF)).normalize(); hgT.crossVectors(hgF, hgN);
+  hgQ.setFromRotationMatrix(hgM.makeBasis(hgF, hgN, hgT)).multiply(G.q);   // the turn the hand bone must have in the world
+  rW.set(x, y, z).addScaledVector(hgF, -G.palm * sc).addScaledVector(hgN, -G.off * sc); rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK);   // where the wrist must be for the palm to lie on the place
+  worldQ(fore, hgP); hand.quaternion.copy(hgP.invert().multiply(hgQ)); hand.updateMatrixWorld(true); }
 function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
   ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
