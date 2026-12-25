@@ -17,5 +17,5 @@ await q.evaluate(() => { const g = __g, b = document.getElementById('lookbar'); 
 for (let gk = 0; gk < 4; gk++) await shot('bare' + gk, gk * 4 + 1.5, 1.55, 1.72);
 // each man by himself, bare-headed, square on and close: the way you see him when you talk to him
 for (let k = 0; k < who.length; k++) { const h = await q.evaluate(k => { const g = __g, m = window.__row[k], v = new g.THREE.Vector3(); m.B.Head.getWorldPosition(v); return v.y - m.o.position.y + 0.1 + (g.floorAt ? 0 : 0); }, k); await shot('p' + k, k, 0.72, h); }
-for (let gk = 0; gk < 4; gk++) await shot('side' + gk, gk * 4 + 1.5, 1.6, 1.72, 0.7);
+if (process.env.FL_SIDE) for (let gk = 0; gk < 4; gk++) await shot('side' + gk, gk * 4 + 1.5, 1.6, 1.72, 0.7);
 await b.close();
