@@ -232,7 +232,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
     gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
-    gripAt(m, 'Left', gp.x + s * 0.22, gp.y - 0.022, gp.z + c * 0.22, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
+    gripAt(m, 'Left', gp.x + s * 0.22 + c * 0.008, gp.y - 0.024, gp.z + c * 0.22 - s * 0.008, man(hgA, 0.6, 0.1, 0.78), man(hgB, 0.15, 1, 0), -0.25, -1); }   // (the hand lies along and under the wood, slantwise, and the wood is sunk a finger's breadth into the palm: a hand that only touched it from below read as held out under it)
   else if (md === 'crawl') { const sn = Math.sin(m.ph);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
     point(m, B.Neck, B.Head, 0, 0.7, 0.7); }

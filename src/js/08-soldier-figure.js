@@ -753,7 +753,9 @@ function buildTrooper(gltf) {
     // To close the hand, each finger is bent at two joints toward the palm (which faces his thigh), far enough to hook round a rifle's stock or a cup.
     const box3 = new THREE.Box3(), fingerOf = me => { box3.setFromObject(me); return box3.max.y <= 0.795 && box3.min.y >= 0.68 && box3.max.z - box3.min.z < 0.03; };
     const turn = (v, cx, cy, ang) => { const x = v.x - cx, y = v.y - cy, c = Math.cos(ang), sn = Math.sin(ang); v.x = cx + x * c - y * sn; v.y = cy + x * sn + y * c; return v; };
-    const curl = (p, sd) => { const v = p.clone(); if (p.y < 0.742) turn(v, 0.286 * sd, 0.742, -sd * 1.15); if (p.y < 0.772) turn(v, 0.292 * sd, 0.772, -sd * 1.2); return v; };
+    // (25 Dec; Troy, of the left hand under the rifle: "something weird going on with the fingers". His fingers hang from the BACK of the block that is his palm, so bent where they
+    // hung they closed into a knot well below the thing in the hand. As the hand closes they are first brought across to the palm's own face, and bend there, so they lie against it.)
+    const curl = (p, sd) => { const v = p.clone(); v.x -= sd * 0.027 * clamp((0.79 - p.y) / 0.02, 0, 1); if (p.y < 0.74) turn(v, 0.258 * sd, 0.74, -sd * 0.95); if (p.y < 0.77) turn(v, 0.262 * sd, 0.77, -sd * 1.4); return v; };
     // The thumb closes the other way to the fingers' side: it stands up from the edge of the palm, against whatever lies across the palm (it is what makes a hand under a rifle read as
     // holding it and not as held out flat beneath it). The thumb is told from the fingers by reaching higher up the hand.
     const thumbOf = me => { box3.setFromObject(me); return box3.max.y > 0.8 && box3.max.y < 0.85 && box3.min.y > 0.72; }, thumbUp = (p, sd) => turn(p.clone(), 0.262 * sd, 0.826, -sd * 1.1);
