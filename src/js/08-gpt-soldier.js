@@ -5,8 +5,8 @@
 function gptSoldier(){
   const root=new THREE.Group(), materials=new Map();
   root.name='Paratrooper';
-  const cotton=0xc4a572, fold=0xac8959, seam=0x90754f, web=0x8c8856, edge=0x666440,
-    canvas=0xa29c66, brass=0x625536, hardware=0xb29b64, dark=0x35342a, leather=0x733d26,
+  const cotton=0x8c7b5a, fold=0x77684b, seam=0x5f533b, web=0x9b9a70, edge=0x6e6d4b,
+    canvas=0xa7a67c, brass=0x625536, hardware=0x2b2a24, dark=0x2b2a24, leather=0x733d26,
     hide=0x562e20, sole=0x322620, skin=0xce8b62, hair=0x452e22, olive=0x545936;
   // Draft in millimetres about a common datum. Bake each vertex into joint-local metres.
   function joint(name,x,y,z=0){
@@ -100,18 +100,20 @@ function gptSoldier(){
     rod(y<1000?spine:mid,fold,[0,y,z],[0,Y,Z],[23,6],true);
   }
   kit='field';
-  // Belt and centre locking plate
+  // Cartridge belt, closed in front by a small dark hook between the two middle pockets
   form(spine,edge,[[1034,187,130],[1114,187,129]],torso);
   form(spine,web,[[1040,191,134],[1108,191,133]],torso);
+  box(spine,hardware,0,1074,139,7,34,8);
   // Cloth waist belt worn without the field equipment.
   kit='officer';
   form(spine,fold,[[1045,182,129],[1103,182,129]],torso);
   form(spine,cotton,[[1048,185,132],[1100,185,132]],torso);
   for(const s of [-1,1]) box(spine,cotton,95*s,1074,125,19,68,10,s*.1);
+  // The coat's own cloth belt has a small frame buckle. It shows on the officer; in the field kit the cartridge belt covers it.
+  box(spine,hardware,0,1074,136,52,40,10);
+  box(spine,cotton,0,1074,140,38,26,5);
+  box(spine,hardware,0,1074,143,9,30,5);
   kit=coat;
-  box(spine,brass,0,1074,138,71,53,14);
-  box(spine,hardware,0,1074,146,57,37,5);
-  box(spine,brass,0,1074,150,14,32,6);
   // The waist of the same trousers is exposed with the shirt tucked in.
   kit='pt';
   // Continue both pressed creases into the exposed trouser rise.
@@ -141,24 +143,45 @@ function gptSoldier(){
     function mount(x,y,z,a){
       return (u,h,d)=>[x+Math.cos(a)*u+Math.sin(a)*d,y+h,z-Math.sin(a)*u+Math.cos(a)*d];
     }
-    function pocket(g,x,y,z,a,w,h,d,pouch=false){
+    function pouch(g,x,y,z,a,w,h,d){
       const p=mount(x,y,z,a), b=w/2, t=h/2;
       const ring=(level,width,depth)=>bevel.map(([u,f])=>p(width*u,level,(f+1)*depth/2-10));
-      loft(g,pouch?web:cotton,[ring(-t,b-7,d-5),ring(-t+9,b,d),ring(t,b,d)]);
+      loft(g,web,[ring(-t,b-7,d-5),ring(-t+9,b,d),ring(t,b,d)]);
       const front=d-10;
-      if(!pouch) box(g,fold,...p(0,-5,front),w*.23,h*.82,5,a);
       const drop=h*.36;
-      panel(g,pouch?canvas:cotton,[p(-b,t,front-4),p(b,t,front-4),p(b,t-drop+7,front),
+      panel(g,canvas,[p(-b,t,front-4),p(b,t,front-4),p(b,t-drop+7,front),
         p(0,t-drop-4,front),p(-b,t-drop+7,front)],[Math.sin(a)*10,0,Math.cos(a)*10]);
-      box(g,pouch?edge:fold,...p(0,t-1,front/2-2),w,7,front+17,a);
-      rod(g,pouch?dark:brass,p(0,t-drop+10,front+8),p(0,t-drop+10,front+15),pouch?6:7);
+      box(g,edge,...p(0,t-1,front/2-2),w,7,front+17,a);
+      rod(g,dark,p(0,t-drop+10,front+8),p(0,t-drop+10,front+15),6);
+    }
+    // Depth runs outward from the garment. Mirror the slant about the placket.
+    function bellows(g,x,y,z,a,w,h,d,slant=0){
+      const p=mount(x,y,z,a), b=w/2, t=h/2;
+      const at=(u,v,q)=>p(u,v+s*u*slant*(.67+.33*v/t),q);
+      const outline=(inset,q)=>{
+        const r=b-inset, bottom=-t+inset, top=t-5-inset*.3;
+        return [[-r,top],[r,top],[r,bottom+9],[r-9,bottom],
+          [9-r,bottom],[-r,bottom+9]].map(([u,v])=>at(u,v,q));
+      };
+      // Fold the gusset inward between the garment and the pocket face.
+      loft(g,fold,[outline(4,-28),outline(0,d*.28),outline(7,d*.5)]);
+      loft(g,cotton,[outline(7,d*.5),outline(0,d-5),outline(3,d)]);
+      const lip=t-h*.31;
+      const flap=(v,q,r)=>[at(-r,v,q-5),at(r,v,q-5),at(r,v,q),at(-r,v,q)];
+      loft(g,seam,[flap(lip-2,d+5,b-3),flap(lip+3,d+5,b)]);
+      loft(g,cotton,[flap(lip,d+7,b-2),flap(lip+5,d+7,b),flap(t-4,d+4,b),flap(t,d,b)]);
+      loft(g,cotton,[t-6,t].map(v=>[at(-b,v,-19),at(b,v,-19),at(b,v,d),at(-b,v,d)]));
+      for(const u of [16-b,b-16])
+        rod(g,dark,at(u,lip+12,d+5),at(u,lip+12,d+11),6.5);
     }
     kit=coat;
-    pocket(mid,s*87,1268,113,s*.145,111,125,33);
-    pocket(spine,s*96,958,113,s*.15,144,125,40);
+    bellows(mid,s*87,1268,113,s*.145,111,125,25,.31);
+    bellows(spine,s*96,958,113,s*.15,144,125,38);
     kit='field';
-    pocket(spine,s*81,1075,132,s*.12,77,100,52,true);
-    pocket(spine,s*154,1075,97,s*.68,74,100,51,true);
+    // The cartridge belt: its pockets run all the way round the front and meet in the middle, with no buckle plate.
+    pouch(spine,s*34,1075,134,s*.04,60,100,50);
+    pouch(spine,s*98,1075,129,s*.16,60,100,50);
+    pouch(spine,s*157,1075,96,s*.68,70,100,50);
     kit=coat;
     // Small mirrored collar points, cut to lie just above the sloped coat.
     const leaf=[[9,1486,69],[49,1484,66],[64,1451,87],[42,1433,98]]
@@ -167,17 +190,24 @@ function gptSoldier(){
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
     form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156]],bevel);
+    // Cotton shoulder strap from the arm seam to the base of the collar.
+    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    loft(shoulder,cotton,strap.map(([x,y,w])=>
+      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+    rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
     kit='field';
     // Suspender follows the back, shoulder and chest
-    const path=[[46,1099,-132],[65,1230,-130],[102,1320,-138],[129,1390,-127],[140,1418,-112],[141,1461,-73],[143,1474,0],
+    const path=[[46,1099,-132],[65,1230,-130],[102,1320,-138],[129,1390,-127],[140,1418,-112],[141,1461,-73],[143,1478,-26],[144,1478,26],
       [148,1454,78],[159,1390,114],[164,1329,146],[161,1282,145],[158,1207,139],[139,1104,133]];
     loft(chest,web,path.map(([x,y,z],i)=>{
       const [_,y0,z0]=path[Math.max(0,i-1)], [__,y1,z1]=path[Math.min(path.length-1,i+1)];
       const l=Math.hypot(y1-y0,z1-z0);
-      return [[-22,-6],[22,-6],[22,6],[-22,6]].map(([u,d])=>[s*x+u,y+d*(z1-z0)/l,z-d*(y1-y0)/l]);
+      // Follow the shoulder slope across the width of the webbing, over the strap.
+      const slope=y===1478?.25:0;
+      return [[-22,-6],[22,-6],[22,6],[-22,6]].map(([u,d])=>[s*x+u,y-s*u*slope+d*(z1-z0)/l,z-d*(y1-y0)/l]);
     }));
-    for(const y of [1347,1390]) box(chest,brass,s*161,y,130-(y-1347)*.18,55,8,17);
-    for(const u of [-24,24]) box(chest,brass,s*161+u,1368,125,7,49,13,0,-.17);
+    for(const y of [1347,1390]) box(chest,hardware,s*161,y,130-(y-1347)*.18,55,8,17);
+    for(const u of [-24,24]) box(chest,hardware,s*161+u,1368,125,7,49,13,0,-.17);
     box(chest,hardware,s*161,1368,135,48,7,7);
     box(chest,canvas,s*160,1290,153,46,24,11);
     kit=coat;
@@ -189,7 +219,7 @@ function gptSoldier(){
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
     limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
-    rod(lower,brass,[s*330,884,38],[s*339,884,38],7);
+    rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
     kit='pt';
     limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
     limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
@@ -212,7 +242,7 @@ function gptSoldier(){
     limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
-    pocket(thigh,s*177,711,5,s*1.39,150,173,42);
+    bellows(thigh,s*177,711,5,s*1.39,150,173,40);
     // Jump boot, with toe turned slightly away from the centreline
     const boot=mount(s*72,0,-3,s*.16);
     const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
@@ -268,6 +298,7 @@ function gptSoldier(){
   head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
   // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
   kit='officer';
+  const capCloth=0xc4a572, capFold=0xac8959;
   const stations=[ // half width, depth, cuff height, ridge height
     [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
     [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
@@ -277,12 +308,12 @@ function gptSoldier(){
   const cut=(scale,depth,y,shift=-4)=>pattern.map(([x,z,h,t])=>
     [x*scale+shift,typeof y==='function'?y(h,t):y,z*depth]);
   // Folded sides and recessed crease running from front to back.
-  loft(head,cotton,[cut(.99,.99,1716),cut(.97,.98,1746),
+  loft(head,capCloth,[cut(.99,.99,1716),cut(.97,.98,1746),
     cut(.77,.96,(h,t)=>t-16,-7),cut(.34,.93,(h,t)=>t,-12),
     cut(.20,.90,(h,t)=>t-2,-12),cut(.09,.82,(h,t)=>t-12,-12)]);
-  loft(head,cotton,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)]);
+  loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)]);
   // Shallow folded edge, swept down at the temples.
-  loft(head,fold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)]);
+  loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)]);
   const slope=Math.atan2(26,62);
   for(const s of [-1,1]){
     const a=s*slope;
@@ -304,4 +335,4 @@ function gptSoldier(){
   }
   return root;
 }
-gptSoldier.palette = { cotton: 0xc4a572, fold: 0xac8959, seam: 0x90754f, web: 0x8c8856, edge: 0x666440, canvas: 0xa29c66, brass: 0x625536, hardware: 0xb29b64, dark: 0x35342a, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };
+gptSoldier.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };
