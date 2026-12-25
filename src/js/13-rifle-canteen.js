@@ -25,15 +25,22 @@ function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard
     P(zc(0.0092, 0.36), PARK, 0, 0.031, -0.53); P(zc(0.0118, 0.115, 8), PARK, 0, 0.006, -0.652); P(zc(0.0085, 0.09), PARK, 0, 0.008, -0.56);
     P(bx(0.03, 0.046, 0.03), PARK, 0, 0.03, -0.668); P(bx(0.026, 0.05, 0.01), PARK, 0, 0.019, -0.703); P(bx(0.01, 0.012, 0.024), PARK, 0, -0.011, -0.632); P(bx(0.016, 0.014, 0.006), PARK, 0, -0.012, -0.69);
     // receiver, bolt, the operating rod along the right side with its handle, the trigger group and its guard
-    P(loft([[-0.128, 0.0225, 0.01, 0.05, 0.011], [-0.02, 0.0235, 0.01, 0.056, 0.012], [0.05, 0.0235, 0.008, 0.056, 0.012], [0.105, 0.021, 0.0, 0.04, 0.012]]), PARK, 0, 0, 0);
+    P(loft([[-0.128, 0.0225, 0.01, 0.05, 0.011], [-0.02, 0.0235, 0.01, 0.056, 0.012], [0.05, 0.0235, 0.008, 0.056, 0.012], [0.105, 0.021, 0.0, 0.04, 0.012], [0.128, 0.0165, -0.002, 0.027, 0.011], [0.147, 0.012, -0.004, 0.008, 0.006]]), PARK, 0, 0, 0);   // (its heel rounds down to the wood behind the sight: what fills the foot of the picture when you aim)
     P(zc(0.0115, 0.095), BR, 0.004, 0.052, -0.045); P(bx(0.011, 0.011, 0.34), PARK, 0.0265, 0.012, -0.28); P(bx(0.02, 0.013, 0.03), PARK, 0.036, 0.044, -0.068); P(bx(0.008, 0.02, 0.012), PARK, 0.029, 0.03, -0.085);
     P(loft([[-0.075, 0.012, -0.066, -0.046, 0.004], [0.06, 0.012, -0.066, -0.048, 0.004]]), PARK, 0, 0, 0);
     P(bx(0.011, 0.004, 0.062), PARK, 0, -0.084, 0.047); P(bx(0.011, 0.02, 0.004), PARK, 0, -0.075, 0.017); P(bx(0.011, 0.022, 0.004), PARK, 0, -0.074, 0.079, -0.35); P(bx(0.005, 0.02, 0.006), PARK, 0, -0.07, 0.046, 0.3);
-    P(bx(0.042, 0.018, 0.036), PARK, 0, 0.066, 0.078);   // rear aperture sight between its two ears
-    for (const sd of [-1, 1]) { P(bx(0.005, 0.032, 0.03), PARK, sd * 0.021, 0.086, 0.078); P(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8), PARK, sd * 0.031, 0.07, 0.078, 0, Math.PI / 2); }
-    P(new THREE.TorusGeometry(0.0078, 0.003, 5, 12), PARK, 0, SIGHT_Y, 0.078);
-    P(bx(0.0034, 0.024, 0.012), PARK, 0, SIGHT_Y - 0.012, -0.668);   // front sight blade between its wings
-    for (const sd of [-1, 1]) P(bx(0.003, 0.028, 0.014), PARK, sd * 0.0125, SIGHT_Y - 0.014, -0.668, 0, -sd * 0.3);
+    // The rear sight, as you see it from behind when you aim (25 Dec; Troy, approving the rifle, with a picture of an M1's sights from the shooter's eye: "As long as when aiming
+    // when shooting this is how it looks from behind... The same sight etc."). It had been a box, two slabs, two small drums and a thin ring, all one near-black. It is the M1's own
+    // sight: a thick ring on a short stem, standing between two ears with rounded tops; a base across the receiver with the range plate and its marks on the face toward you; and a
+    // big knurled knob on each side (windage on the right, elevation on the left). A lighter steel than the receiver, so that each part reads against the next.
+    { const ST = 0x585a57, ST2 = 0x696b67, ST3 = 0x3f4242, xc = (r, len, n) => new THREE.CylinderGeometry(r, r, len, n), Z = 0.078;
+      P(bx(0.047, 0.017, 0.036), ST, 0, 0.0635, Z);   // the base
+      P(bx(0.036, 0.0075, 0.003), ST3, 0, 0.0595, Z + 0.019); for (let k = -4; k <= 4; k++) P(bx(0.0011, k % 2 ? 0.0028 : 0.0046, 0.0012), 0xbdb9aa, k * 0.0036, 0.0597, Z + 0.0208);   // the range plate and its marks
+      for (const sd of [-1, 1]) { P(bx(0.0052, 0.03, 0.026), ST, sd * 0.021, 0.07, Z); P(xc(0.013, 0.0052, 14), ST, sd * 0.021, 0.085, Z, 0, Math.PI / 2);   // an ear: upright, with a rounded top
+        P(xc(0.0085, 0.006, 10), ST3, sd * 0.0265, 0.069, Z, 0, Math.PI / 2); P(xc(0.0142, 0.0105, 20), ST2, sd * 0.0345, 0.069, Z, 0, Math.PI / 2); P(xc(0.0118, 0.0012, 20), ST3, sd * 0.0403, 0.069, Z, 0, Math.PI / 2); }   // a knob: a knurled drum on a short neck, with a darker face
+      P(bx(0.0075, 0.012, 0.005), ST, 0, 0.0765, Z); P(new THREE.TorusGeometry(0.0069, 0.0025, 6, 18), ST2, 0, SIGHT_Y, Z); }   // the aperture: a ring on its stem
+    P(bx(0.0044, 0.024, 0.012), 0x2b2e30, 0, SIGHT_Y - 0.012, -0.668);   // front sight blade between its wings (the blade and wings are a little stouter than life and darker than the rest, so that they can be made out through the rear ring)
+    for (const sd of [-1, 1]) P(bx(0.0042, 0.03, 0.014), 0x2b2e30, sd * 0.0128, SIGHT_Y - 0.013, -0.668, 0, -sd * 0.32);
     // the leather sling, drawn up close under the wood from the lower band to the butt
     P(bx(0.026, 0.004, 0.365), SLING, 0, -0.049, -0.186, 0.022); P(bx(0.026, 0.004, 0.39), SLING, 0, -0.09, 0.185, 0.19); P(bx(0.012, 0.012, 0.014), PARK, 0, -0.118, 0.372);
   });

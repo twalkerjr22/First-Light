@@ -20,8 +20,8 @@ function trialSurface(out, color, rows, M) {   // one closed surface from rings 
   for (let t = 0; t < idx.length; t += 3) { a.subVectors(P[idx[t]], c); b.subVectors(P[idx[t + 1]], c); d.subVectors(P[idx[t + 2]], c); vol += a.dot(b.cross(d)); }   // which way its faces look: every surface is turned to face outward, so one single-sided material serves them all
   for (let t = 0; t < idx.length; t += 3) for (const q of vol < 0 ? [idx[t], idx[t + 2], idx[t + 1]] : [idx[t], idx[t + 1], idx[t + 2]]) { out.pos.push(P[q].x, P[q].y, P[q].z); out.col.push(color.r, color.g, color.b); }
 }
-function trialHeadGeo(i, hat) {
-  const key = i + (hat ? 'h' : 'b'); if (TRIAL.geo[key]) return TRIAL.geo[key];
+function trialHeadGeo(i, hat, shut) {   // shut: his eyes closed, for a man asleep
+  const key = i + (hat ? 'h' : 'b') + (shut ? 's' : ''); if (TRIAL.geo[key]) return TRIAL.geo[key];
   const [skin, hair, , , nose, fringe, stache] = TRIAL_HEADS[i], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M);
   const W = [80, 88, 83, 78, 85, 83, 79, 82][i];
   const ring = (y, w, f, b, indent = 0) => seq(N, k => { const a = k * 2 * pi / N, c = Math.cos(a), s = Math.sin(a), x = w * Math.sign(s) * Math.abs(s) ** 0.88, z = c > 0 ? f * (1 - (1 - c) ** 1.6) - indent * Math.exp(-(((Math.abs(x) - 36) / 22) ** 2)) : b * -c; return [x, y, z]; });
@@ -36,7 +36,11 @@ function trialHeadGeo(i, hat) {
   const section = (y, w, f, b) => [[-w, y, f], [w, y, f], [w * 1.22, y, b], [-w * 1.22, y, b]], dark = tone(hair, 0.63);
   for (const s of [-1, 1]) {
     S(tone(skin, 0.96), [[193, 4], [184, 10], [159, 14], [142, 10], [137, 5]].map(([y, w]) => ring(y, w, w, -w).map(([x, h, z]) => [x + s * (W - 2 + (164 - y) * 0.12), h, z + 14])));   // an ear
-    S('28292c', [section(154, 8, 90, 79), section(142, 8, 90, 79)], new THREE.Matrix4().makeTranslation(s * 36, 244, 84).multiply(new THREE.Matrix4().makeRotationY(s * 0.12)).multiply(new THREE.Matrix4().makeTranslation(0, -244, -84)));   // an eye: one dark block, turned a little outward
+    { const EM = new THREE.Matrix4().makeTranslation(s * 36, 244, 84).multiply(new THREE.Matrix4().makeRotationY(s * 0.12)).multiply(new THREE.Matrix4().makeTranslation(0, -244, -84));   // an eye is turned a little outward
+      if (!shut) S('28292c', [section(154, 8, 90, 79), section(142, 8, 90, 79)], EM);   // an eye: one dark block
+      // An eye shut (25 Dec; the heads had no way to close their eyes, and men in their bunks slept on the old round painted heads). In this style a feature is a shape, so a shut
+      // eye is a shape too: the lid, a block of the skin a shade darker and as big as the eye was, and the lashes, one thin dark bar along its lower edge.
+      else { S(tone(skin, 0.9), [section(151.6, 8.6, 90.4, 79), section(142, 8, 90.4, 79)], EM); S(tone(hair, 0.42).lerp(new THREE.Color(0x1a1512), 0.5), [section(154, 9.4, 91, 80), section(151.4, 9, 91, 80)], EM); } }
     const thick = [10, 13, 11, 9, 11, 11, 10, 12][i];
     S(dark, [[16, 135 - thick, 136, 102], [39, 134 - thick, 135, 101], [56, 134 - thick, 134, 97], [68, 131, 139, 89]].map(([x, top, bottom, z]) => { const tilt = (i % 3 - 1) * (x - 34) * 0.042; return [[top, z], [bottom, z], [bottom, z - 17], [top, z - 17]].map(([y, d]) => [s * x, y + tilt, d]); }));   // a brow: a tapered ridge that follows the temple
   }
