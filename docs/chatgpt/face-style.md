@@ -75,17 +75,18 @@ Ranges a new head must stay inside: W 78 to 88; jaw 0.68 to 0.86; nose 0.91 to 1
 
 ## Fitting a head to the paratrooper model
 
-- Scale: 1 head unit = 0.9 mm. Put the chin (y = 294) at the height of the current chin (1527 mm), so a point at head-unit y sits at 1527 + (294 − y) × 0.9 mm. x and z scale by 0.9 as well; shift z by −8 mm so the head sits over the neck.
-- The head is one mesh with a colour at each point (vertex colours), flat shaded, a child of the `Head` group.
+This is already done in the attached `paratrooper.html` (`ourHead(soldier, i)`), and it is tested. Use it as it stands, and fit any later character the same way.
+
+- Scale: 1 head unit = 0.9 mm. The chin (y = 294) stands at 1527 mm, so a point at head-unit y sits at 1527 + (294 - y) x 0.9 mm. x and z scale by 0.9 as well, and the head is set 6 mm back (z - 6 mm) so that it sits over the neck.
+- The head is one mesh with a colour at each point (vertex colours), flat shaded, a child of the `Head` group. Two are made for each man: one as worn under the helmet (no locks) and one bare-headed. The helmet switch shows one or the other.
 - Head-unit y runs downward. The reference code turns it upright as it builds (`392 - y` in `trialSurface`) and then turns every face outward by the sign of its volume; keep both steps, or the head is upside down or inside out.
-- Built that way the face looks toward +Z, the way the paratrooper faces. The game's own last step, `makeRotationY(Math.PI)` in `trialHead`, is for the game's skeleton: do not apply it here.
-- `trooper.headM`, `stats` and `TRIAL.eye` belong to the game. Leave them out and place the head by the numbers above.
-- Leave off the neck rings of the reference if the model's own neck already fills the collar; keep the ears.
-- The helmet stays exactly as it is. Its rim should sit just above the brows (head-unit y about 120), and no hair may show through it. Under the helmet build the head without locks.
+- Built that way the face looks toward +Z, the way the paratrooper faces.
+- The soldier's own neck and hands take the head's complexion: the skin colour times 0.85 times 0.96.
+- The helmet keeps its shape, size, colours and markings exactly. It is only raised 12 mm as one piece, so that its front rim sits just above the brows. No hair may show through it.
 
 ## Reference code (three.js, the game's own file)
 
-`trialHeadGeo(i, hat)` builds head `i`; `hat` true means "as under a helmet". `TRIAL.s` is metres to a unit in the game (0.00115) and is not the scale to use on the paratrooper model; use 0.9 mm as said above.
+`trialHeadGeo(i, hat)` builds head `i`; `hat` true means "as under a helmet". `TRIAL.s`, `TRIAL.eye` and `TRIAL.hat` belong to the game's own skeleton and are not used on the paratrooper model; `trialHead`, `trooper.headM` and `stats` are the game's too. On the model use the fit above.
 
 ```js
 // ---- The men's heads: the approved style ----

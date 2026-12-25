@@ -1,0 +1,37 @@
+Attached are three things:
+
+1. paratrooper.html: the soldier you built, with three changes of ours already in it. The laces run up the leg only. The head is now one of our own eight heads (the function ourHead and the code above it). There is a "Next face" button.
+2. first-light-face-style.md: how the faces of our game are made.
+3. A picture of our eight approved heads.
+
+Keep this soldier exactly as he is: body, proportions, pose, uniform, pockets, buttons, web gear, boots, helmet, colours, the page and its buttons, the Mixamo group names, three.js r170, flat shading, no textures. Change only what is listed below and send back the whole file.
+
+CHANGE 1: THE COLLAR. This is the only part to rebuild.
+
+What is wrong now: two big pointed lapels stand off the chest like wings, a dark V runs far down the chest, and a wedge of bare skin shows below the neck. From the front it reads as odd loose triangles.
+
+What we want is the collar of a 1942 jump coat worn closed up, modest and flat:
+
+- A low collar band that lies down round the base of the neck, in the coat's own cloth and colour. About 30 mm high. It leans outward a little as it rises. It is not a funnel up to the jaw and not a box behind the neck. It is open only at the throat.
+- Two small collar points lying FLAT on the chest, one each side of the throat. Each is a simple four-sided leaf about 55 mm long and 40 mm wide. It follows the slope of the chest and stands no more than 4 mm off it. Its tip points down and a little outward. It ends well above the chest pocket and stays inside the suspender.
+- The opening at the throat is a small V, no deeper than 35 mm below the collar band. A sliver of the olive undershirt shows in it and nothing else.
+- No bare skin below the neck. Take out the skin wedge on the chest.
+- Below the V the coat is closed. The front placket runs straight up and meets the point of the V.
+- The collar and its points are the coat's cotton colour. The darker fold colour may show only as a thin edge under a point.
+- Left and right are mirror images.
+- Seen from the side, no part of the collar sticks out beyond the chest by more than a few millimetres.
+
+The lines to replace are the two panels under the comment "Collar leaves and lapels", and the two throat panels that come right after the neck (the one coloured 0x574f35 and the skin one). The collar piece on the neck coloured "fold" may be reshaped into the low band.
+
+CHANGE 2: THE FACES. Do not redesign them.
+
+- The head code in the file is ours and it is fixed. Do not restyle it, simplify it, smooth it or replace it with a head of your own. Do not change how it is fitted (scale, chin height, the 12 mm the helmet is raised).
+- Read first-light-face-style.md so that you know the style: every feature is a shape, one dark block for each eye, a tapered brow ridge low over the eye, a wedge nose with a flat front, thin lips close to the skin's colour, a faceted cap of hair that keeps its full depth at the back, swept locks only when bare-headed. Nothing painted.
+- From now on, any soldier you build for this game gets his head from this code: ourHead(soldier, i), with i from 0 to 7. If we ask for a ninth face, it is a new row of numbers inside the ranges in the guide, added at the end of the list, never a new kind of head.
+
+BEFORE YOU SEND IT BACK, look at your own result and check:
+
+- Front, three-quarter and side close-ups of the collar: flat, small, closed, no wings, no skin on the chest.
+- All eight faces with the helmet on and with it off ("Next face").
+- The helmet's front rim sits just above the brows and no hair shows through it.
+- Nothing else has moved or changed colour.

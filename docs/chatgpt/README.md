@@ -14,3 +14,6 @@ Lines every character prompt carries:
 - Faces follow `face-style.md` exactly. Do not redesign them.
 - Where two body parts meet at a joint, let them overlap generously so no gap opens when the joint bends.
 - Use as few colours as possible, and merge everything on one bone into one mesh.
+- The collar is low, flat and closed: a band lying down round the base of the neck, two small points flat on the chest, a small V at the throat with the undershirt in it, no bare skin below the neck. (Troy, 24 Dec, of ChatGPT's first collar: "some weird shapes going on there. The collar area should be like our old ones we made.")
+
+Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec). With it went ChatGPT's soldier with our eight heads already fitted to it by Claude (1 head unit = 0.9 mm, chin at 1527 mm, helmet raised 12 mm), and a Next face button.
