@@ -577,3 +577,9 @@ All pictures in `docs/faces/` were rendered from this game's own code for this g
 The code that builds the heads did not change between `9d5746f` and `5bcac5c`: only comments, and the removal of the rejected head. I checked that heads 0 to 7 built with the example patch applied are identical, point for point and colour for colour, to the approved heads. So pictures of the eight taken from the example build are true pictures of the approved heads.
 
 To make the labelled pictures again: put the raw screenshots in `tests/.out/facedoc/` under the names `make_pictures.py` reads, then run `python3 docs/faces/tools/make_pictures.py`.
+
+## Eyes shut (25 Dec 2026)
+
+A man asleep wears the same head with his eyes shut: `trialHeadGeo(i, hat, true)`. In this style a feature is a shape, so a shut eye is one too: the lid, a block of the skin a shade
+darker (0.9) and the size the eye was, and the lashes, one thin dark bar along its lower edge. Nothing else on the head changes. Men in their bunks use it (`sleepHead3` in
+`src/js/07-mess-and-beds.js`); `tests/run.sh sleepers <name>` photographs them close by daylight. A blink is not built: it would swap to this form for a few frames.
