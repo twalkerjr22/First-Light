@@ -2056,9 +2056,10 @@ function gptSoldier(){
   }
   kit='field';
   // Cartridge belt, closed in front by a small dark hook between the two middle pockets
-  form(spine,edge,[[1034,187,130],[1114,187,129]],torso);
-  form(spine,web,[[1040,191,134],[1108,191,133]],torso);
-  box(spine,hardware,0,1074,139,7,34,8);
+  // (the belt lies close on the coat and its pockets are slim, so the waist does not read wide)
+  form(spine,edge,[[1036,176,118],[1112,176,117]],torso);
+  form(spine,web,[[1041,179,121],[1107,179,120]],torso);
+  box(spine,hardware,0,1074,125,7,32,7);
   // Cloth waist belt worn without the field equipment.
   kit='officer';
   form(spine,fold,[[1045,182,129],[1103,182,129]],torso);
@@ -2134,10 +2135,10 @@ function gptSoldier(){
     bellows(spine,s*96,958,113,s*.15,144,125,38);
     kit='field';
     // The cartridge belt: four pockets across the front, meeting in the middle with no buckle plate, and the rest carried round the sides of the waist.
-    pouch(spine,s*35,1075,134,s*.04,64,100,50);
-    pouch(spine,s*103,1075,129,s*.14,64,100,50);
-    pouch(spine,s*183,1075,50,s*1.36,62,100,30);
-    pouch(spine,s*187,1075,-20,s*1.68,56,100,28);
+    pouch(spine,s*33,1075,121,s*.04,60,92,36);
+    pouch(spine,s*96,1075,117,s*.14,60,92,36);
+    pouch(spine,s*171,1075,46,s*1.36,58,92,25);
+    pouch(spine,s*175,1075,-18,s*1.68,52,92,23);
     kit=coat;
     // Small mirrored collar points, cut to lie just above the sloped coat.
     const leaf=[[9,1486,69],[49,1484,66],[64,1451,87],[42,1433,98]]
