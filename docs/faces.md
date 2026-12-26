@@ -620,17 +620,22 @@ soldier", for the body and the switch.
 
 ### The smooth head's neck
 
-Troy, 25 Dec, circling four necks in the look test: "something weird going on with the neck. Can we just make the neck connect to the head so it doesn't look like two pieces."
-The neck had been a plain tube pushed up through the underside of the jaw, a shade darker than the face and wider than the jaw on a narrow-faced man. Lit smooth it read as a
-block the head stood on. With `SMOOTH_MEN` on, neck and head are drawn as one shape where they meet: at each height the neck's outline is its own round one and the head's
-outline at that height taken together, so it grows the chin's shape forward under the chin and has become the head's own outline by the corner of the jaw. Rules from making it:
+Troy, 25 Dec, circling necks in the look test: "something weird going on with the neck. Can we just make the neck connect to the head so it doesn't look like two pieces";
+and after a first try that tucked the neck up inside the jaw, "Still there. Should we have ChatGPT fix it in the model?" (No: the heads are ours, and its page has the same
+neck.) The neck had been a tube pushed up through the underside of the jaw. Wherever two surfaces cross there is a line, and lit smooth it was a jagged one from chin to ear.
 
-- the neck is the face's colour, shaded only in the hollow just under the chin;
-- where it follows the head it is kept well inside it (a seventh smaller). Kept a hair inside, the two surfaces wove through each other and the join was a torn edge;
-- a ring every 5 units from the chin to the corner of the jaw, or the join runs in waves;
-- under the jaw it is no wider than the jaw (`jawLow + 4`), whatever the man's `neck`.
+With `SMOOTH_MEN` on, the skin is ONE surface from the collar to the crown (`SKULL` and the block under it in `trialHeadGeo`):
 
-The faceted men keep the plain tube, as approved.
+- Below the fourth of the head's own rings, each ring is the neck's outline and the head's outline at that height taken together (whichever stands further out, looking from
+  the middle of the neck), drawn at the same points round as the head's ring above, so the rings join with no seam. From that ring up nothing is changed.
+- No shelf under the jaw: going down from the jaw the outline may draw in only about as fast as it goes down (faster under the chin, so the chin stands clear of the throat).
+  A shelf's underside is one thin dark line in the sun.
+- The neck is a shade deeper than the face, coming in gradually under the chin. A sudden change of colour anywhere near the jaw reads as a join.
+- For its shadow only, a smooth head is drawn a little smaller (`headShadow`), so the jaw does not throw a stepped line on the neck.
+- Tried and dropped: a separate neck that follows the head from just inside it (the two wove through each other: a torn edge), and one kept well inside it (a clean line,
+  but still a line).
+
+`tests/run.sh neck <name>` photographs three men's jaws close from low down, at 10:11 by default (`FL_T` for another minute of the day). The faceted men keep the tube.
 
 ## Haircuts and more ways to tell men apart (25 Dec 2026)
 

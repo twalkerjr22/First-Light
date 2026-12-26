@@ -135,7 +135,7 @@ function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], 
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 // ChatGPT's soldier in place of our own low-poly body (the look test's Body button): the field kit, the officer in his cap, the training kit. Our heads either way.
 let GPT_BODY = !new URLSearchParams(location.search).has('ourbody'), GPT_MAT = null;   // (on from 25 Dec; `?ourbody` starts with our own low-poly body instead, and the look test's Body button swaps them)
-function gptHead(i, hat) { const o = new THREE.Mesh(trialHeadGeo(i, hat), (trialHead(0, true), TRIAL.mat)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(trooper.gptHeadM); return o; }
+function gptHead(i, hat) { const o = new THREE.Mesh(trialHeadGeo(i, hat), (trialHead(0, true), TRIAL.mat)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(trooper.gptHeadM); return headShadow(o); }
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !gp && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.B.Head.remove(m.head3); m.head3 = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
