@@ -382,6 +382,11 @@ function fbm(x, y, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s 
 // ---------- quality ----------
 const TEST = new URLSearchParams(location.search).has('test');
 const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look');   // the look test: the same camp, opened at a few exhibits to compare (see 19-look-test.js)
+// The smooth soldier (25 Dec 2026; Troy, of ChatGPT's rounded, smooth-lit draft with our own heads on it: "I really LIKE THIS", "I like these eyes", "And I LOVE everything else").
+// The same soldier, uniform and heads, rounded off and lit smooth where the approved one is cut and lit in flat faces. On in the look test, where he judges it beside the faceted
+// men (`?faceted` there, or the Men button, gives those); in the game it is `?smoothmen` until he says the game's men are to be the smooth ones.
+const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
+  return q.has('smoothmen') || (LOOK && !q.has('faceted') && kept !== 'faceted'); })();
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -1689,11 +1694,11 @@ function sleepHead(key, hx, hy, hz, e, side) {
   nose.setAttribute('position', new THREE.Float32BufferAttribute([...T, ...L, ...P, ...T, ...P, ...Rr, ...L, ...Rr, ...P], 3)); nose.setAttribute('uv', new THREE.Float32BufferAttribute([...tT, ...tL, ...tP, ...tT, ...tP, ...tR, ...tL, ...tR, ...tP], 2)); nose.computeVertexNormals(); add(nose);
 }
 // A sleeping man's head in the approved style (25 Dec): the same one of the eight heads he wears awake, bare-headed, eyes shut, laid on the pillow as the painted head was.
-const sleepHeads3 = { pos: [], col: [] }, SLEEP_S = 0.00098;   // one of the heads' units, in metres, on a sleeping man
-function sleepHead3(pick, hx, hy, hz, e, side) { const g = trialHeadGeo(pick, false, true).clone().translate(0, -214, 4).scale(SLEEP_S, SLEEP_S, SLEEP_S); if (e < 0) g.rotateY(Math.PI);
-  g.rotateX(e > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(side * 0.5).translate(hx, hy, hz); const P = g.attributes.position.array, C = g.attributes.color.array; for (let k = 0; k < P.length; k++) { sleepHeads3.pos.push(P[k]); sleepHeads3.col.push(C[k]); } g.dispose(); }
+const sleepHeads3 = { pos: [], col: [], nor: [] }, SLEEP_S = 0.00098;   // one of the heads' units, in metres, on a sleeping man
+function sleepHead3(pick, hx, hy, hz, e, side) { const g0 = trialHeadGeo(pick, false, true), g = (g0.index ? g0.toNonIndexed() : g0.clone()).translate(0, -214, 4).scale(SLEEP_S, SLEEP_S, SLEEP_S); if (e < 0) g.rotateY(Math.PI);
+  g.rotateX(e > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(side * 0.5).translate(hx, hy, hz); const P = g.attributes.position.array, C = g.attributes.color.array; for (let k = 0; k < P.length; k++) { sleepHeads3.pos.push(P[k]); sleepHeads3.col.push(C[k]); } if (g0.index && g.attributes.normal) { const Nn = g.attributes.normal.array; for (let k = 0; k < Nn.length; k++) sleepHeads3.nor.push(Nn[k]); } g.dispose(); }   // (the smooth soldier's head brings the way its surfaces face with it)
 function sleepHeadMeshes(parent) {   // turn the heads collected so far into one object per look, under `parent`
-  if (sleepHeads3.pos.length) { if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(sleepHeads3.pos, 3)); g3.setAttribute('color', new THREE.Float32BufferAttribute(sleepHeads3.col, 3)); const m3 = new THREE.Mesh(g3, TRIAL.mat); m3.castShadow = false; m3.receiveShadow = true; parent.add(m3); sleepHeads3.pos = []; sleepHeads3.col = []; }
+  if (sleepHeads3.pos.length) { if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(sleepHeads3.pos, 3)); g3.setAttribute('color', new THREE.Float32BufferAttribute(sleepHeads3.col, 3)); if (sleepHeads3.nor.length === sleepHeads3.pos.length) g3.setAttribute('normal', new THREE.Float32BufferAttribute(sleepHeads3.nor, 3)); const m3 = new THREE.Mesh(g3, TRIAL.mat); m3.castShadow = false; m3.receiveShadow = true; parent.add(m3); sleepHeads3.pos = []; sleepHeads3.col = []; sleepHeads3.nor = []; }
   for (const key of Object.keys(sleepHeads)) { const H = sleepHeads[key]; if (!H.pos.length || !SKINS[key]) continue; const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(H.pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(H.nor, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(H.uv, 2)); const m = new THREE.Mesh(g2, SKINS[key]); m.castShadow = false; m.receiveShadow = true; parent.add(m); delete sleepHeads[key]; }
 }
 function sleeper(b, i, key, pick) {   // pick: which of the eight heads (the new soldier); without it, the first figure's round painted head   // a man asleep under his blanket: a long shape, and his head on the pillow
@@ -1958,11 +1963,13 @@ function buildCamp() {
   buildTexParts(); touchBuild();
 }
 
+// ---- The faceted soldier, as approved on 25 Dec 2026 before the smooth one: kept so that `?faceted` (and the look test's button) can show him beside it. ----
+// A frozen copy of what tools/gpt-import.py wrote then. It goes when Troy has settled which of the two the men are.
 // ---- ChatGPT's soldier: body, uniform, web gear, boots and helmet ----
 // Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
 // (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
 // It is drawn in millimetres, standing with the arms at the sides, as rigid pieces in groups named for our skeleton's bones. The head is ours and is hung on afterwards.
-function gptSoldier(){
+function gptSoldierFaceted(){
   const root=new THREE.Group(), materials=new Map();
   root.name='Paratrooper';
   const cotton=0x8c7b5a, fold=0x77684b, seam=0x5f533b, web=0x9b9a70, edge=0x6e6d4b,
@@ -2276,6 +2283,409 @@ function gptSoldier(){
   loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)]);
   // Shallow folded edge, swept down at the temples.
   loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)]);
+  const slope=Math.atan2(26,62);
+  for(const s of [-1,1]){
+    const a=s*slope;
+    const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
+    if(s===1){
+      for(const u of [-6,6]){
+        box(head,0x767979,...at(u,0,1),8,24,3,a);
+        box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
+      }
+    }else{
+      add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
+      const silk=0xf8faf7;
+      panel(head,silk,[[-12,1],[-10,7],[-5,10],[0,11],[5,10],[10,7],[12,1]].map(
+        ([u,v])=>at(u,v,3)),[Math.sin(a)*1.5,0,Math.cos(a)*1.5]);
+      for(const u of [-10,0,10]) rod(head,silk,at(u,1,4),at(0,-8,4),.95);
+      box(head,silk,...at(0,-10,4),5,5,2,a);
+    }
+  }
+  return root;
+}
+gptSoldierFaceted.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };
+// ---- ChatGPT's soldier: body, uniform, web gear, boots and helmet ----
+// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
+// (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
+// It is drawn in millimetres, standing with the arms at the sides, as rigid pieces in groups named for our skeleton's bones. The head is ours and is hung on afterwards.
+// (his helpers for rounding a shape, brought in with him and renamed so that they cannot meet a name of ours)
+function gpt_spline(points,steps,loop=false){
+  const out=[], n=points.length;
+  if(n<3 || steps===1) return points;
+  for(let i=0;i<(loop?n:n-1);i++){
+    const a=points[i?i-1:loop?n-1:0], b=points[i], c=points[(i+1)%n],
+      d=points[i+2]||points[loop?(i+2)%n:n-1];
+    for(let k=0;k<steps;k++){
+      const t=k/steps, h=t*t*(3-2*t);
+      out.push(b.map((x,j)=>x+(c[j]-x)*h+.5*t*(1-t)*((1-t)*(c[j]-a[j])-t*(d[j]-x))));
+    }
+  }
+  if(!loop) out.push(points[n-1]);
+  return out;
+}
+// Limit the width of a gpt_fillet so that flat cloth flaps and seams keep their cut.
+function gpt_fillet(p,r,loop=true){
+  const result=[], n=p.length;
+  if(n<3) return p;
+  for(let i=0;i<n;i++){
+    const a=p[(i+n-1)%n], b=p[i], c=p[(i+1)%n];
+    if(!loop&&(i===0||i===n-1)){result.push(b);continue}
+    const toward=v=>Math.min(.43,r/Math.max(.001,Math.hypot(...v.map((x,k)=>x-b[k]))));
+    const l=toward(a), h=toward(c);
+    for(let k=0;k<=1;k++){
+      const t=k;
+      result.push(b.map((x,j)=>x+(1-t)**2*l*(a[j]-x)+t*t*h*(c[j]-x)));
+    }
+  }
+  return result;
+}
+const gpt_transpose=rows=>rows[0].map((_,i)=>rows.map(row=>row[i]));
+function gpt_refine(rows,around,along){
+  let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const p of rows[0])for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}
+  const gpt_BIG=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])>200?2:1;
+  const curve=(pts,n,closed)=>n<0?gpt_fillet(pts,-n,closed):gpt_spline(pts,n>1?gpt_BIG:n,closed);
+  const sections=rows.map(row=>curve(row,around,true));
+  return gpt_transpose(gpt_transpose(sections).map(track=>curve(track,along,false)));
+}
+// Each shell has a welded grid with separate vertices at its end caps.
+// This keeps the surface normal continuous without rounding across a hem.
+function gpt_skinGrid(rows){
+  const n=rows[0].length, end=(rows.length-1)*n, pts=rows.flat(), indices=[];
+  for(let i=0;i<end;i++){
+    const j=i%n===n-1?i+1-n:i+1;
+    indices.push(i,j,j+n,i,j+n,i+n);
+  }
+  for(const start of [0,end]){
+    const offset=pts.length, ring=pts.slice(start,start+n), next=pts.slice(start?start-n:n,(start?start-n:n)+n), mid=r=>r[0].map((_,k)=>r.reduce((s,p)=>s+p[k],0)/n),
+      c=mid(ring), o=mid(next), len=Math.hypot(...c.map((v,k)=>o[k]-v))||1, deep=Math.min(2,len*.3);
+    pts.push(...ring.map(p=>p.map((v,k)=>v+(c[k]-v)*.03+(o[k]-c[k])/len*deep)));
+    for(let i=1;i<n-1;i++) indices.push(offset,offset+i+(start?0:1),offset+i+(start?1:0));
+  }
+  return {pts,indices};
+}
+
+function gptSoldier(){
+  const root=new THREE.Group(), materials=new Map();
+  root.name='Paratrooper';
+  const cotton=0x8c7b5a, fold=0x77684b, seam=0x5f533b, web=0x9b9a70, edge=0x6e6d4b,
+    canvas=0xa7a67c, brass=0x625536, hardware=0x2b2a24, dark=0x2b2a24, leather=0x733d26,
+    hide=0x562e20, sole=0x322620, skin=0xce8b62, hair=0x452e22, olive=0x545936;
+  // Draft in millimetres about a common datum. Bake each vertex into joint-local metres.
+  function joint(name,x,y,z=0){
+    const g=new THREE.Group();
+    g.name=name; g.position.set(x/1000,y/1000,z/1000); root.add(g);
+    return g;
+  }
+  // Untagged pieces are shared by all three outfits. The coat is shared by two.
+  const coat=['field','officer'], white=0xe3e4e1;
+  let kit=null;
+  function add(g,c,geo,x=0,y=0,z=0,rot=null){
+    if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
+      color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
+    }));
+    if(rot) geo.applyQuaternion(rot);
+    geo.scale(.001,.001,.001);
+    geo.translate(x/1000-g.position.x,y/1000-g.position.y,z/1000-g.position.z);
+    if(c===skin) materials.get(c).userData.skin=true;
+    const m=new THREE.Mesh(geo,materials.get(c));
+    if(kit===coat) m.userData.kits=coat;
+    else if(kit) {
+      m.userData.kit=kit;
+      m.visible=kit==='field';
+    }
+    m.castShadow=m.receiveShadow=true;
+    g.add(m); return m;
+  }
+  const v=p=>new THREE.Vector3(...p);
+  function rod(g,c,a,b,r,rect=false){
+    const d=v(b).sub(v(a)), mid=v(a).lerp(v(b),.5);
+    const shape=rect?new THREE.BoxGeometry(...[r[0],d.length(),r[1]]):new THREE.CylinderGeometry(r,r,d.length(),8);
+    return add(g,c,shape,...mid.toArray(),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));
+  }
+  function box(g,c,x,y,z,w,h,d,ay=0,ax=0,az=0){
+    const radius=Math.min(w,h,d)*.19;
+    const shape=new THREE.BoxGeometry(w,h,d,...(Math.max(w,h,d)>45?[2,2,2]:[1,1,1]));
+    const position=shape.attributes.position, normal=shape.attributes.normal;
+    const half=[w,h,d].map(b=>b/2-radius);
+    for(let i=0;i<position.count;i++){
+      const p=new THREE.Vector3().fromBufferAttribute(position,i);
+      const q=new THREE.Vector3(...p.toArray().map((t,k)=>THREE.MathUtils.clamp(t,-half[k],half[k])));
+      const n=p.sub(q).normalize();
+      normal.setXYZ(i,n.x,n.y,n.z);
+      q.addScaledVector(n,radius);
+      position.setXYZ(i,q.x,q.y,q.z);
+    }
+    return add(g,c,shape,x,y,z,new THREE.Quaternion().setFromEuler(new THREE.Euler(ax,ay,az,'YXZ')));
+  }
+  function loft(g,c,rings,around=-3,along=-3){
+    const {pts,indices}=gpt_skinGrid(gpt_refine(rings,around,along));
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return add(g,c,geo);
+  }
+  const circle=(n,shift=0)=>Array.from({length:n},(_,i)=>{
+    const a=(i+shift)*2*Math.PI/n;return [Math.sin(a),Math.cos(a)];
+  });
+  const oval=circle(12), bevel=[[.62,1],[1,.53],[1,-.55],[.64,-1],[-.64,-1],[-1,-.55],[-1,.53],[-.62,1]];
+  // rows: height, half width, half depth, centre X, centre Z
+  const form=(g,c,rows,profile=oval)=>loft(g,c,rows.map(([y,w,d,x=0,z=0])=>profile.map(([u,t])=>[x+w*u,y,z+d*t])),5,-16);
+  function panel(g,c,pts,offset=[0,0,4]){
+    return loft(g,c,[pts,pts.map(p=>p.map((q,i)=>q+offset[i]))],g===head?1:-1.4,1);
+  }
+  const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
+    chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
+  const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
+  form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=coat;
+  form(spine,cotton,[[881,201,132],[914,201,130],[1020,174,108],[1097,163,104]],torso);
+  form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
+  form(chest,cotton,[[1300,210,133],[1386,219,124],[1435,211,99],[1460,163,86],[1486,72,70]],torso);
+  kit=null;
+  form(neck,skin,[[1438,75,65],[1500,57,57,0,-6],[1580,61,62,0,-12]]);
+  kit=coat;
+  // Low, open cotton neckband. Each section crosses the fabric from inside to outside.
+  const band=[];
+  for(let k=0;k<=16;k++){
+    const a=.28+(2*Math.PI-.56)*k/16, u=Math.sin(a), f=Math.cos(a);
+    if(k===0 || k===16){
+      const side=k===0?1:-1;
+      band.push([[5,1482,64],[5,1482,73],[15,1505,71],[15,1505,65]].map(
+        ([x,y,z])=>[x*side,y,z]));
+      continue;
+    }
+    band.push([[63,1480,69],[68,1480,74],[73,1510,78],[68,1510,73]].map(
+      ([w,y,d])=>[w*u,y-5*Math.max(0,f),d*f-4]));
+  }
+  loft(neck,cotton,band,-2,4);
+  // The undershirt follows the neck down to the coat, then the slope of the chest.
+  loft(chest,0x574f35,[[1470,.4,81],[1486,7.1,71],[1505,15.1,67]].map(
+    ([y,w,z])=>[[-w,y,z],[w,y,z],[w,y,z-18],[-w,y,z-18]]));
+  // Continue the existing placket over the break in the chest slope.
+  loft(chest,fold,[[1347,140],[1386,127],[1435,102],[1460,89],[1470,82]].map(
+    ([y,z])=>[[-11.5,y,z],[11.5,y,z],[11.5,y,z-7],[-11.5,y,z-7]]));
+  for(const [y,z,Y,Z] of [[886,134,1040,107],[1110,119,1348,137]]){
+    rod(y<1000?spine:mid,fold,[0,y,z],[0,Y,Z],[23,6],true);
+  }
+  kit='field';
+  // Cartridge belt, closed in front by a small dark hook between the two middle pockets
+  // (the belt lies close on the coat and its pockets are slim, so the waist does not read wide)
+  form(spine,edge,[[1036,176,118],[1112,176,117]],torso);
+  form(spine,web,[[1041,179,121],[1107,179,120]],torso);
+  box(spine,hardware,0,1074,125,7,32,7);
+  // Cloth waist belt worn without the field equipment.
+  kit='officer';
+  form(spine,fold,[[1045,182,129],[1103,182,129]],torso);
+  form(spine,cotton,[[1048,185,132],[1100,185,132]],torso);
+  for(const s of [-1,1]) box(spine,cotton,95*s,1074,125,19,68,10,s*.1);
+  // The coat's own cloth belt has a small frame buckle. It shows on the officer; in the field kit the cartridge belt covers it.
+  box(spine,hardware,0,1074,136,52,40,10);
+  box(spine,cotton,0,1074,140,38,26,5);
+  box(spine,hardware,0,1074,143,9,30,5);
+  kit=coat;
+  // The waist of the same trousers is exposed with the shirt tucked in.
+  kit='pt';
+  // Continue both pressed creases into the exposed trouser rise.
+  const rise=[[0,86],[34,94],[99,124.32],[164,90],[196,27],[190,-60],[151,-104],[47,-104],
+    [0,-86],[-47,-104],[-151,-104],[-190,-60],[-196,27],[-164,90],[-99,124.32],[-34,94]];
+  const waist=[[0,1],[.2,.985],[.54,.96],[.87,.76],[1,.22],[.96,-.53],[.75,-.89],[.25,-1],
+    [0,-1],[-.25,-1],[-.75,-.89],[-.96,-.53],[-1,.22],[-.87,.76],[-.54,.96],[-.2,.985]];
+  loft(hips,cotton,[rise.map(([x,z])=>[x,855,z]),
+    ...[[920,193,119],[976,182,113],[1032,167,102]].map(
+      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f]))]);
+  form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
+  form(spine,white,[[1049,164,103],[1082,175,111],[1135,166,104],[1175,172,107]],torso);
+  form(mid,white,[[1175,172,107],[1310,202,122]],torso);
+  // Drop the front of the neckline to follow the curve of the ribbed trim.
+  loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
+    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])));
+  // Turned crew neck, with an inner wall and a raised top edge.
+  const rim=circle(16).map(([u,f])=>[[89,1452,84],[91,1489,88],[65,1499,66],[62,1466,60]]
+    .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
+  loft(neck,0xd6d8d5,[...rim,rim[0]]);
+  for(const s of [-1,1]){
+    const side=s>0?'Left':'Right', J=(name,x,y,z)=>joint(side+name,s*x,y,z);
+    const shoulder=J('Shoulder',83,1436), arm=J('Arm',224,1410),
+      lower=J('ForeArm',274,1128,-16), hand=J('Hand',288,875,27),
+      thigh=J('UpLeg',96,940), leg=J('Leg',88,503,9), foot=J('Foot',72,85,-3);
+    // Local coordinates on a vertical surface, rotated around Y
+    function mount(x,y,z,a){
+      return (u,h,d)=>[x+Math.cos(a)*u+Math.sin(a)*d,y+h,z-Math.sin(a)*u+Math.cos(a)*d];
+    }
+    function pouch(g,x,y,z,a,w,h,d){
+      const p=mount(x,y,z,a), b=w/2, t=h/2;
+      const ring=(level,width,depth)=>bevel.map(([u,f])=>p(width*u,level,(f+1)*depth/2-10));
+      loft(g,web,[ring(-t,b-7,d-5),ring(-t+9,b,d),ring(t,b,d)]);
+      const front=d-10;
+      const drop=h*.36;
+      panel(g,canvas,[p(-b,t,front-4),p(b,t,front-4),p(b,t-drop+7,front),
+        p(0,t-drop-4,front),p(-b,t-drop+7,front)],[Math.sin(a)*10,0,Math.cos(a)*10]);
+      box(g,edge,...p(0,t-1,front/2-2),w,7,front+17,a);
+      rod(g,dark,p(0,t-drop+10,front+8),p(0,t-drop+10,front+15),6);
+    }
+    // Depth runs outward from the garment. Mirror the slant about the placket.
+    function bellows(g,x,y,z,a,w,h,d,slant=0){
+      const p=mount(x,y,z,a), b=w/2, t=h/2;
+      const at=(u,v,q)=>p(u,v+s*u*slant*(.67+.33*v/t),q);
+      const outline=(inset,q)=>{
+        const r=b-inset, bottom=-t+inset, top=t-5-inset*.3;
+        return [[-r,top],[r,top],[r,bottom+9],[r-9,bottom],
+          [9-r,bottom],[-r,bottom+9]].map(([u,v])=>at(u,v,q));
+      };
+      // Fold the gusset inward between the garment and the pocket face.
+      loft(g,fold,[outline(4,-28),outline(0,d*.28),outline(7,d*.5)]);
+      loft(g,cotton,[outline(7,d*.5),outline(0,d-5),outline(3,d)]);
+      const lip=t-h*.31;
+      const flap=(v,q,r)=>[at(-r,v,q-5),at(r,v,q-5),at(r,v,q),at(-r,v,q)];
+      loft(g,seam,[flap(lip-2,d+5,b-3),flap(lip+3,d+5,b)]);
+      loft(g,cotton,[flap(lip,d+7,b-2),flap(lip+5,d+7,b),flap(t-4,d+4,b),flap(t,d,b)]);
+      loft(g,cotton,[t-6,t].map(v=>[at(-b,v,-19),at(b,v,-19),at(b,v,d),at(-b,v,d)]));
+      for(const u of [16-b,b-16])
+        rod(g,dark,at(u,lip+12,d+5),at(u,lip+12,d+11),6.5);
+    }
+    kit=coat;
+    bellows(mid,s*87,1268,113,s*.145,111,125,25,.31);
+    bellows(spine,s*96,958,113,s*.15,144,125,38);
+    kit='field';
+    // The cartridge belt: four pockets across the front, meeting in the middle with no buckle plate, and the rest carried round the sides of the waist.
+    pouch(spine,s*33,1075,121,s*.04,60,92,36);
+    pouch(spine,s*96,1075,117,s*.14,60,92,36);
+    pouch(spine,s*171,1075,46,s*1.36,58,92,25);
+    pouch(spine,s*175,1075,-18,s*1.68,52,92,23);
+    kit=coat;
+    // Small mirrored collar points, cut to lie just above the sloped coat.
+    const leaf=[[9,1486,69],[49,1484,66],[64,1451,87],[42,1433,98]]
+      .map(([x,y,z])=>[s*x,y,z]);
+    // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
+    panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
+    panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156]],oval);
+    // Cotton shoulder strap from the arm seam to the base of the collar.
+    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    loft(shoulder,cotton,strap.map(([x,y,w])=>
+      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+    rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
+    kit='field';
+    // Suspender follows the back, shoulder and chest
+    const path=[[46,1099,-132],[65,1230,-130],[102,1320,-138],[129,1390,-127],[140,1418,-112],[141,1461,-73],[143,1478,-26],[144,1478,26],
+      [148,1454,78],[159,1390,114],[164,1329,146],[161,1282,145],[158,1207,139],[139,1104,133]];
+    loft(chest,web,path.map(([x,y,z],i)=>{
+      const [_,y0,z0]=path[Math.max(0,i-1)], [__,y1,z1]=path[Math.min(path.length-1,i+1)];
+      const l=Math.hypot(y1-y0,z1-z0);
+      // Follow the shoulder slope across the width of the webbing, over the strap.
+      const slope=y===1478?.25:0;
+      return [[-22,-6],[22,-6],[22,6],[-22,6]].map(([u,d])=>[s*x+u,y-s*u*slope+d*(z1-z0)/l,z-d*(y1-y0)/l]);
+    }));
+    for(const y of [1347,1390]) box(chest,hardware,s*161,y,130-(y-1347)*.18,55,8,17);
+    for(const u of [-24,24]) box(chest,hardware,s*161+u,1368,125,7,49,13,0,-.17);
+    box(chest,hardware,s*161,1368,135,48,7,7);
+    box(chest,canvas,s*160,1290,153,46,24,11);
+    kit=coat;
+    // Sleeves, cuff and continuous wrist
+    const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
+    limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
+      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0]]);
+    limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
+      [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
+    limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
+    limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
+    rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
+    kit='pt';
+    limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
+    limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
+    limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
+    // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
+    const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
+    limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
+    limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
+    kit=null;
+    limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
+    for(let k=0;k<4;k++){
+      const z=2+20*k, y=[718,705,700,707][k];
+      limb(hand,skin,[[y,8,8,278,z-6],[y+11,11,10,280,z-4],[733,12,10,280.5,z-1],[746,12,10,281,z],[762,12,10.5,282,z],[786,12,11,283,z]]);
+    }
+    limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
+    // A central ridge runs down the front of each trouser leg.
+    const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
+    limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
+      [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
+    limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
+      [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
+      [490,71,75,88,8],[523,75,80,88,9]],crease);
+    bellows(thigh,s*177,711,5,s*1.39,150,173,40);
+    // Jump boot, with toe turned slightly away from the centreline
+    const boot=mount(s*72,0,-3,s*.16);
+    const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
+    function shoe(c,rows,pr=tread){
+      loft(foot,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))),5,-9);
+    }
+    shoe(sole,[[0,48,-66,17],[18,51,-68,20]],bevel);
+    shoe(sole,[[0,60,59,187],[15,62,43,191]]);
+    shoe(sole,[[12,60,-68,190],[28,62,-69,192]]);
+    shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
+    shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
+    shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
+    shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval);
+    shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval);
+    const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot
+    for(let i=1;i<laces.length;i++){
+      const [y,z]=laces[i-1],[Y,Z]=laces[i];
+      panel(foot,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
+      for(const u of [-1,1]){
+        rod(foot,0xc19459,boot(19*u,y+3,z+5),boot(-19*u,Y+3,Z+5),2.5);
+        rod(foot,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
+      }
+    }
+  }
+  kit='field';
+  // Covered canteen behind the right hip
+  form(spine,brass,[[1044,24,23,-202,-82],[1081,22,22,-202,-82]]);
+  form(spine,edge,[[1067,26,25,-202,-82],[1085,26,25,-202,-82]]);
+  form(spine,web,[[898,39,51,-201,-82],[915,52,72,-201,-82],[1017,51,70,-201,-82],[1056,33,42,-202,-82]],bevel);
+  for(const f of [-1,1]){
+    rod(spine,canvas,[-253,990,-82+f*26],[-233,1048,-82+f*20],[10,32],true);
+    rod(spine,dark,[-252,997,-82+f*26],[-262,997,-82+f*26],6);
+  }
+  // Both portrait variants and the eight original heads attach to the same Head pivot.
+
+  // M1 dome and rolled brim. Sweep the rear down and extend the front peak.
+  const start=head.children.length, shell=circle(32);
+  function dome(w,d,h,drop,peak=0){
+    return shell.map(([u,f])=>[u*w,h+drop*f,-10+f*d+peak*Math.max(f,0)**4]);
+  }
+  loft(head,olive,[dome(115,135,1657,24),dome(112,132,1712,10),dome(99,116,1753,4),
+    dome(76,88,1781,2),dome(43,52,1796,0),dome(21,25,1800,0)],1,6);
+  loft(head,0x44492e,[dome(114,134,1651,24),dome(124,144,1650,24,23),dome(125,145,1658,24,23),dome(114,134,1664,24)],1,-2);
+  for(const s of [-1,1]){
+    const mark=(points)=>panel(head,0xfaf8e9,points.map(([u,y])=>[s*((112.5-(y-1712)*(y>1712?.22:.10))*Math.sqrt(1-(u/131)**2)),y,u-9]),[s*.6,0,0]);
+    for(const k of [-1,1]){
+      mark([[0,1734],[k*19,1712],[0,1712]]);
+      mark([[0,1712],[k*19,1712],[k*24,1701],[k*20,1693],[k*12,1690],[0,1695]]);
+    }
+    mark([[-3,1697],[3,1697],[9,1682],[-9,1682]]);
+    mark([[-14,1676],[14,1676],[14,1670],[-14,1670]]);
+  }
+  head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
+  // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
+  kit='officer';
+  const capCloth=0xc4a572, capFold=0xac8959;
+  const stations=[ // half width, depth, cuff height, ridge height
+    [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
+    [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
+    [37,-107,1750,1776],[0,-119,1752,1774]
+  ];
+  const pattern=[...stations,...stations.slice(1,-1).reverse().map(([x,...rest])=>[-x,...rest])];
+  const cut=(scale,depth,y,shift=-4)=>pattern.map(([x,z,h,t])=>
+    [x*scale+shift,typeof y==='function'?y(h,t):y,z*depth]);
+  // Folded sides and recessed crease running from front to back.
+  loft(head,capCloth,[cut(.99,.99,1716),cut(.97,.98,1746),
+    cut(.77,.96,(h,t)=>t-16,-7),cut(.34,.93,(h,t)=>t,-12),
+    cut(.20,.90,(h,t)=>t-2,-12),cut(.09,.82,(h,t)=>t-12,-12)],-17,-10);
+  loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)],-17,-2);
+  // Shallow folded edge, swept down at the temples.
+  loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)],-17,-1);
   const slope=Math.atan2(26,62);
   for(const s of [-1,1]){
     const a=s*slope;
@@ -2828,11 +3238,10 @@ const SOUP = TEST && new URLSearchParams(location.search).has('soup');
 function weldFigure(g) {
   const names = Object.keys(g.attributes), A = names.map(k => g.attributes[k]), M = g.morphAttributes.position || [], n = A[0].count;
   const bits = a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.byteLength >> 2), words = a => a.array instanceof Float32Array ? bits(a) : a.array;
-  const cols = [...A, ...M].map(a => [words(a), a.itemSize]), seen = new Map(), index = new Uint16Array(n), keep = [];
+  const cols = [...A, ...M].map(a => [words(a), a.itemSize]), seen = new Map(), index = new Uint32Array(n), keep = [];
   for (let i = 0; i < n; i++) { let k = ''; for (const [w, sz] of cols) for (let c = 0; c < sz; c++) k += w[i * sz + c] + ','; let j = seen.get(k); if (j === undefined) { j = keep.length; seen.set(k, j); keep.push(i); } index[i] = j; }
-  if (keep.length > 65535) return;   // (never: a figure has under 3,000)
   const pick = a => { const out = new a.array.constructor(keep.length * a.itemSize); keep.forEach((i, j) => { for (let c = 0; c < a.itemSize; c++) out[j * a.itemSize + c] = a.array[i * a.itemSize + c]; }); const b = new THREE.BufferAttribute(out, a.itemSize, a.normalized); return b; };
-  names.forEach((k, q) => g.setAttribute(k, pick(A[q]))); if (M.length) g.morphAttributes.position = M.map(pick); g.setIndex(new THREE.BufferAttribute(index, 1)); stats.trooperPoints = keep.length;
+  names.forEach((k, q) => g.setAttribute(k, pick(A[q]))); if (M.length) g.morphAttributes.position = M.map(pick); g.setIndex(new THREE.BufferAttribute(keep.length > 65535 ? index : new Uint16Array(index), 1)); stats.trooperPoints = keep.length;
 }
 // Cloth that catches the light (Troy, 22 Dec: "detailed and sharp"; the cloth had no folds that catch light). The uniform's painted folds, seams, pocket edges and weave are
 // turned into relief: wherever the paint is lighter or darker than the cloth around it, the surface stands up or sinks a little, so the sun picks out the same folds the brush drew.
@@ -3200,7 +3609,7 @@ function buildTrooper(gltf) {
   // neck land on ours; each arm and leg piece is laid along its own bone, as long as our bone is and as thick as the trunk's scale makes it; the boots stand on the ground.
   let gptHeadM = null, handGrip = null;
   if (FIG2 && typeof gptSoldier === 'function') {
-    const root = gptSoldier(), GP = {}; root.updateMatrixWorld(true); root.children.forEach(o => { GP[o.name] = o; });
+    const gptDraft = SMOOTH_MEN || typeof gptSoldierFaceted !== 'function' ? gptSoldier : gptSoldierFaceted, root = gptDraft(), GP = {}, nA = new THREE.Vector3(); root.updateMatrixWorld(true); root.children.forEach(o => { GP[o.name] = o; });
     const toOurs = v => new THREE.Vector3().addScaledVector(right, -v.x).addScaledVector(up, v.y).addScaledVector(fwd, v.z);   // his left is +x, he faces +z
     // Our skeleton's legs are longer for its trunk than his, and its ankle stands higher off the ground (0.15 m against his 0.085). So he is scaled to our whole height from the
     // ground to the base of the neck, and hung from the neck: his hip line then falls a little below our hip joints, under the skirt of the coat, and the shin and the boot take up the rest.
@@ -3247,18 +3656,27 @@ function buildTrooper(gltf) {
     // His colours in our light (25 Dec). Troy, of his cotton in our sun: "almost golden rather than green", and then a photograph of the 1942 jump suit worn outdoors: "Are we close to this?"
     // The cloth (his cotton, its fold and its seam) takes one drab khaki of ours, dull and a little brown with a faint green in it, and keeps only how light or dark each of his three was.
     // The web gear (belt, pouches, suspenders, canteen cover) is kept lighter than the rest, as the pale green-khaki webbing was against the coat. Everything else is his colour at half strength.
-    const PAL = gptSoldier.palette, CLOTH = [PAL.cotton, PAL.fold, PAL.seam], WEBS = [PAL.web, PAL.canvas, PAL.edge], COTTON = new THREE.Color(PAL.cotton), OURS = new THREE.Color(0x74684f), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const PAL = gptDraft.palette, CLOTH = [PAL.cotton, PAL.fold, PAL.seam], WEBS = [PAL.web, PAL.canvas, PAL.edge], COTTON = new THREE.Color(PAL.cotton), OURS = new THREE.Color(0x74684f), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
     const GPT_TONE = 0.5;   // his colours at half strength: it was drawn for a soft studio light, and our noon sun washed it out
-    for (const [name, kit, hat] of [['gpt', 'field', true], ['gptbare', 'field', false], ['gptcap', 'officer', true], ['gptpt', 'pt', false]]) { const P = [[], []], C = [[], []], I = [[], []], DL = [[], []], DR = [[], []];   // the field kit with and without the helmet, the officer in his garrison cap, the training kit   (DL, DR: how far each point moves when the left or the right hand closes)   // [the kit, the skin]: the skin is its own group, so that it can take each man's complexion
+    for (const [name, kit, hat] of [['gpt', 'field', true], ['gptbare', 'field', false], ['gptcap', 'officer', true], ['gptpt', 'pt', false]]) { const P = [[], []], C = [[], []], I = [[], []], DL = [[], []], DR = [[], []], NR = [[], []];   // the field kit with and without the helmet, the officer in his garrison cap, the training kit   (DL, DR: how far each point moves when the left or the right hand closes)   // [the kit, the skin]: the skin is its own group, so that it can take each man's complexion
       for (const grp of root.children) { const f = T[grp.name], bone = bi[grp.name]; if (!f || bone === undefined) continue;
-        for (const me of grp.children) { const ud = me.userData; if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, sd = grp.name.startsWith('Left') ? 1 : -1, finger = grp.name.endsWith('Hand') && fingerOf(me), thumb = grp.name.endsWith('Hand') && !finger && thumbOf(me), D = sd > 0 ? DL : DR, D0 = sd > 0 ? DR : DL, c = me.material.color, hx = c.getHex(), cl = CLOTH.includes(hx) ? lum(c) / lum(COTTON) * 1.15 : 0, tn = WEBS.includes(hx) ? 0.74 : GPT_TONE, cr = cl ? OURS.r * cl : c.r * tn, cg = cl ? OURS.g * cl : c.g * tn * (tn > GPT_TONE ? 1.03 : 1), cb = cl ? OURS.b * cl : c.b * tn;
+        for (const me of grp.children) { const ud = me.userData; if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, nq = g0.attributes.normal, sd = grp.name.startsWith('Left') ? 1 : -1, finger = grp.name.endsWith('Hand') && fingerOf(me), thumb = grp.name.endsWith('Hand') && !finger && thumbOf(me), D = sd > 0 ? DL : DR, D0 = sd > 0 ? DR : DL, c = me.material.color, hx = c.getHex(), cl = CLOTH.includes(hx) ? lum(c) / lum(COTTON) * 1.15 : 0, tn = WEBS.includes(hx) ? 0.74 : GPT_TONE, cr = cl ? OURS.r * cl : c.r * tn, cg = cl ? OURS.g * cl : c.g * tn * (tn > GPT_TONE ? 1.03 : 1), cb = cl ? OURS.b * cl : c.b * tn;
           let vol = 0; { const c0 = box3.setFromObject(me).getCenter(new THREE.Vector3()), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(); for (let i = 0; i < q.count; i += 3) { va.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld).sub(c0); vb.fromBufferAttribute(q, i + 1).applyMatrix4(me.matrixWorld).sub(c0); vc.fromBufferAttribute(q, i + 2).applyMatrix4(me.matrixWorld).sub(c0); vol += va.dot(vb.cross(vc)); } }   // which way this piece's faces look: each is a closed solid, and is turned to face outward so one single-sided material serves them all
-          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const p = f(a).applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z); C[sk2].push(cr, cg, cb); I[sk2].push(bone, 0, 0, 0); D0[sk2].push(0, 0, 0);
+          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const p = f(a).applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
+            if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); const p2 = f(nA.multiplyScalar(0.004).add(a)).applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
+            C[sk2].push(cr, cg, cb); I[sk2].push(bone, 0, 0, 0); D0[sk2].push(0, 0, 0);
             if (finger || thumb) { const c = f(finger ? curl(a, sd) : thumbUp(a, sd)).applyMatrix4(inv); D[sk2].push(c.x - p.x, c.y - p.y, c.z - p.z); } else D[sk2].push(0, 0, 0); } } }
       const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
       g.setAttribute('position', new THREE.Float32BufferAttribute(P[0].concat(P[1]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C[0].concat(C[1]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I[0].concat(I[1]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
       g.morphAttributes.position = MORPHS.map((k, qn) => new THREE.Float32BufferAttribute(qn === GRIP_L ? DL[0].concat(DL[1]) : qn === GRIP_R ? DR[0].concat(DR[1]) : new Float32Array(n * 3), 3)); g.morphTargetsRelative = true;   // his hands close as ours do: by the same two sliders, so nothing else in the game needs to know whose hand it is
-      g.addGroup(0, P[0].length / 3, 0); g.addGroup(P[0].length / 3, P[1].length / 3, 1); { const keep = stats.trooperPoints; weldFigure(g); stats['points_' + name] = stats.trooperPoints; stats.trooperPoints = keep; } g.computeVertexNormals(); g.computeBoundingSphere(); shapes[name] = { geometry: g, isGpt: true }; stats['tris_' + name] = n / 3; }
+      const drawn = NR[0].length + NR[1].length === n * 3;
+      // Where two of his pieces meet in one ring (the trunk is four pieces, one to a bone of the spine) each piece knew only its own slope there, and the light showed the join as
+      // a hard band across the shirt. Points that stand in the same place and face within 70 degrees of each other are given one facing between them, so the cloth runs on
+      // across the join; a cap, or the square edge of a flap, faces too far away to be drawn in and stays crisp.
+      if (drawn) { const Pn = P[0].concat(P[1]), Nn = NR[0].concat(NR[1]), at = new Map(), out = new Float32Array(Nn.length); for (let i = 0; i < n; i++) { const k = Math.round(Pn[i * 3] * 2e4) + ',' + Math.round(Pn[i * 3 + 1] * 2e4) + ',' + Math.round(Pn[i * 3 + 2] * 2e4); let L = at.get(k); if (!L) at.set(k, L = []); L.push(i); }
+        for (const L of at.values()) for (const i of L) { let x = 0, y = 0, z = 0; for (const j of L) if (Nn[i * 3] * Nn[j * 3] + Nn[i * 3 + 1] * Nn[j * 3 + 1] + Nn[i * 3 + 2] * Nn[j * 3 + 2] > 0.34) { x += Nn[j * 3]; y += Nn[j * 3 + 1]; z += Nn[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(out, 3)); }
+      g.addGroup(0, P[0].length / 3, 0); g.addGroup(P[0].length / 3, P[1].length / 3, 1); { const keep = stats.trooperPoints; weldFigure(g); stats['points_' + name] = stats.trooperPoints; stats.trooperPoints = keep; } if (!drawn) g.computeVertexNormals(); g.computeBoundingSphere(); shapes[name] = { geometry: g, isGpt: true }; stats['tris_' + name] = n / 3; }
     // our head on him (08-trial-heads.js): one head unit is 0.9 mm on his drawing, the chin (y 294) at 1527 mm, set 6 mm back. This carries a head's own points into the head bone's space.
     { const S9 = 0.0009, gH = new THREE.Matrix4().makeTranslation(0, 1.527 - 98 * S9 - P0.y, -0.006)   /* (P0: his neck's height) */.multiply(new THREE.Matrix4().makeScale(S9, S9, S9));   // a head's points, in metres above the base of his neck
       gptHeadM = new THREE.Matrix4().makeBasis(right.clone().negate(), up, fwd).scale(new THREE.Vector3(U * kT, U * kT, U * kT)).setPosition(anchor).multiply(gH).premultiply(sk.boneInverses[bi.Head]); }
@@ -3363,6 +3781,13 @@ function dealtHead(id) { if (DEALT[id]) return DEALT[id]; const i = +id.slice(1)
   return DEALT[id] = best; }
 const TRIAL = { s: 0.00115, eye: 0.14, hat: 0.008, tone: 0.85, geo: {}, mat: null };   // one of the studies' units in metres on our head; how high its eyes stand on our head; how much higher the helmet rides on it than on our own head; how much deeper its colours are taken
 function trialSurface(out, color, rows, M) {   // one closed surface from rings of points (the studies' own way: each ring joined to the next, the first and last capped), added to the head's one mesh
+  // The smooth soldier's head (25 Dec; Troy, of one of the eight on ChatGPT's smooth draft: "I like these eyes"): the same rings, with a ring or two drawn in between each pair and
+  // the corners of the four-sided pieces (brows, eyes, lips) taken off, joined so that neighbouring faces share their points. The light then rounds each surface, and each surface's
+  // two ends keep points of their own, so a brow still ends square. It is ChatGPT's way of doing it on that draft, at about a third of its fineness.
+  if (SMOOTH_MEN && typeof gpt_refine === 'function') { const n0 = rows[0].length, G = gpt_skinGrid(gpt_refine(rows, n0 === 4 ? -0.85 : n0 === 6 ? 4 : 1, 4)), base = out.pos.length / 3, p = new THREE.Vector3(), c = typeof color === 'function' ? color(0, 0, 99, 99) : color, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (const [x, y, z] of G.pts) { p.set(x, 392 - y, z); if (M) p.applyMatrix4(M); out.pos.push(p.x, p.y, p.z); out.col.push(c.r, c.g, c.b); }
+    let vol = 0; for (let t = 0; t < G.indices.length; t += 3) vol += A.fromArray(out.pos, (base + G.indices[t]) * 3).dot(B.fromArray(out.pos, (base + G.indices[t + 1]) * 3).cross(C.fromArray(out.pos, (base + G.indices[t + 2]) * 3)));
+    out.idx = out.idx || []; for (let t = 0; t < G.indices.length; t += 3) out.idx.push(base + G.indices[t], base + G.indices[t + (vol < 0 ? 2 : 1)], base + G.indices[t + (vol < 0 ? 1 : 2)]); return; }
   const n = rows[0].length, last = (rows.length - 1) * n, P = rows.flat().map(([x, y, z]) => new THREE.Vector3(x, 392 - y, z)), idx = [];
   for (let k = 0; k < last; k++) { const j = k + 1 - (k % n === n - 1 ? n : 0); idx.push(k, j, k + n, j, j + n, k + n); }
   for (let k = 1; k < n - 1; k++) idx.push(0, k + 1, k, last, last + k, last + k + 1);
@@ -3448,11 +3873,11 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
     for (let j = 0; j < 3; j++) lock(styles[of('style', [0, 1, 2, 3, 4, 5, 6, 7])].map(([x, y, z], k) => [fx * x * (1 - j * 0.075), y - j * 10 + Math.sin(k + j + i) * 4 + (k === 6 ? j * 9 : 0) + drop * (1 - j * 0.3), z - j * 15, [0.04, 0.83, 1, 1, 1, 0.85, 0.05][k]]), of('lockR', [20, 17, 18, 16, 13, 17, 17, 20]) + thicker - j * 1.6, tone(hair, 1 - j * 0.07));
     if (R && R.side !== undefined ? R.side : ![1, 2, 4].includes(i)) lock([[52, 57, 65, 0.25], [66, 72, 73, 1], [76, 91, 59, 1], [81, 135, 42, 0.1]].map(([x, y, z, q]) => [fx * x, y, z, q]), 15, tone(hair, 0.83));
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); g.computeBoundingSphere(); stats['tris_trial' + key] = out.pos.length / 9;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); if (out.idx) { g.setIndex(out.idx); g.computeVertexNormals(); } g.computeBoundingSphere(); stats['tris_trial' + key] = out.idx ? out.idx.length / 3 : out.pos.length / 9;
   return TRIAL.geo[key] = g;
 }
 function trialHead(i, hat) {   // one of the eight, ready to hang on a man's head bone: its eyes at the height of our own head's eyes, looking the way our head looks
-  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
+  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }
@@ -3640,7 +4065,7 @@ function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.B.Head.remove(m.head3); m.head3 = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
   m.fig2 = on; m.gpt = gp; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
-  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
+  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (hd && m.B.Head) { m.head3 = gp ? gptHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)) : trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); m.B.Head.add(m.head3); } }
 function makeMan(look, x, z, yaw, mode, ctrl) {
@@ -6483,6 +6908,7 @@ function lookGo(where) { let [x, z, yaw, pitch, text] = LOOK_SPOTS[where](); con
 // stand side by side in the same light; a second press puts every helmeted man in camp in it; a third puts everyone back. Nothing else changes.
 const LOOK_FIG = ['Helmets: on', 'Helmets: off'];   // every man in a helmet is the low-poly soldier with one of the approved heads; this takes the helmets off to see the faces and hair whole
 function lookFigApply() { for (const m of men) figSet(m, true, false, LT.fig ? 2 : 1); }
+function lookMen() { try { sessionStorage.setItem('fl_men', SMOOTH_MEN ? 'faceted' : 'smooth'); } catch (e) { toast('This browser will not let the page keep the choice.'); return; } toast(SMOOTH_MEN ? 'Loading the faceted men…' : 'Loading the smooth men…'); setTimeout(() => location.reload(), 350); }   // smooth men or faceted men: every man is built one way or the other at load, so the page loads again
 function lookBody(b) { GPT_BODY = !GPT_BODY; b.textContent = GPT_BODY ? "Body: ChatGPT's" : 'Body: ours'; lookFigApply(); toast(GPT_BODY ? "Every man wears ChatGPT's body." : 'Our own body.'); }   // the body, uniform and helmet ChatGPT drafted, on our skeleton and under our heads, to judge beside our own
 function lookFig(b) { LT.fig = LT.fig ? 0 : 1; b.textContent = LOOK_FIG[LT.fig]; lookFigApply(); toast(LT.fig ? 'Helmets off.' : 'Helmets on.'); }
 function lookFaces() {   // five of the platoon come and stand in a row to be looked at; press again for the next five. They go back to their day when you leave
@@ -6568,7 +6994,7 @@ function lookInspect() {   // the hut inspection without waiting for an inspecti
 }
 function lookStart() {   // straight into camp at mid-morning, the clock running, nothing saved
   save = fixSave(blank()); DAY.rate = DAY_RATE; LT.fast = 0; if (LT.bar) LT.bar.children[1].textContent = 'Clock: normal'; DAY.t = 600; beginRoam(); start(); daySnap(); LT.row = null; LT.rowN = 0; lookFaces();
-  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Helmets: on', lookFig], [GPT_BODY ? "Body: ChatGPT's" : 'Body: ours', lookBody], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
+  if (!LT.bar) { const bar = LT.bar = document.createElement('div'); bar.id = 'lookbar'; for (const [label, fn] of [['+1 hour', lookHour], ['Clock: normal', lookFast], ['Mess', () => lookGo('mess')], ['Range', () => lookGo('range')], ['Bunk', () => lookGo('bunk')], ['Faces', lookFaces], ['Helmets: on', lookFig], [GPT_BODY ? "Body: ChatGPT's" : 'Body: ours', lookBody], [SMOOTH_MEN ? 'Men: smooth' : 'Men: faceted', lookMen], ['Smoke', lookSmoke], ['Notices', lookNotice], ['Order', lookOrder], ['Talk', lookTalk], ['Speed', lookSpeed], ['Sharp: 100%', lookSharp], ['Rate: full', lookRate], ['Inspect', lookInspect], ['Scene 1', sceneOpening], ['Scene 2', () => sceneAddress()]]) { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; bar.append(b); } const f = LT.fps = document.createElement('span'); f.id = 'lookfps'; f.textContent = '-- fps'; bar.append(f);   /* how many pictures a second this device is drawing, and in which quality (Troy, 22 Dec: is the shimmer on the phone the frame rate?) */ document.body.append(bar); }
   lookBarPos();
 }
 addEventListener('keydown', e => { if (!LOOK || mode !== 'play') return; if (e.code === 'Digit1') lookHour(); if (e.code === 'Digit2') lookFast(LT.bar.children[1]); if (e.code === 'Digit3') lookGo('mess'); if (e.code === 'Digit4') lookGo('bunk'); if (e.code === 'Digit5') lookFaces(); if (e.code === 'Digit6') lookNotice(); if (e.code === 'Digit7') lookOrder(); if (e.code === 'Digit8') lookInspect(); });
