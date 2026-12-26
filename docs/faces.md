@@ -607,5 +607,20 @@ The rows are drafts written from the men's page; Troy changes any he likes.
 
 A man with no row of his own is dealt one: `dealtHead` in `src/js/08-trial-heads.js`. From his number among all the men it picks one of the eight to start from, moves its shape
 a little, and deals him a complexion and a hair colour from two short lists (`DEAL_SKIN`, `DEAL_HAIR`), eyes, brow, nose, mouth and ears; one man in four is cropped, about one in
-eight has a moustache, one in twenty wears spectacles. The same number always gives the same man, and nothing is thrown on the game's dice. Every value is held inside the ranges on
+eight has a moustache. The same number always gives the same man, and nothing is thrown on the game's dice. Every value is held inside the ranges on
 this page. To change who turns up, change the lists or the odds; to fix one man, give him a row in `MEN_HEADS`. `FL_OTHERS=1 tests/run.sh named <name>` photographs sixteen of them.
+
+### No unnamed man wears a named man's face
+
+Troy, 25 Dec 2026, on seeing the first sixteen: "none of the unnamed NPCs should have the faces of our characters who are named... We don't want them to have the original face
+from any of our named soldiers." Two rules follow, both in `dealtHead`:
+
+- **What marks a named man out is kept for the named.** Spectacles, a scar, red hair, grey hair, big ears and eyes far from the ordinary are never dealt. `DEAL_HAIR` holds blacks,
+  browns, sandy and dark fair, all a little dull: a warm mid brown reads as ginger in sunlight, and red is Brennan's.
+- **Each dealt head is measured against all sixteen named heads** (`headApart`: hair colour, complexion, moustache, the shape of the face, and a little for the cut of the hair)
+  and dealt again until it stands at least `DEAL_CLEAR` (0.75) from every one of them. For scale, the two named men nearest each other, in the set Troy approved, stand 0.63 apart.
+
+`node tools/heads-check.mjs` deals the first 200 men and prints how near the nearest comes to a named man. Run it after adding or changing a row in `MEN_HEADS`: a new named man
+pushes the unnamed men away from him by himself, and the men who were near him get a different head.
+
+The other companies' sleeping men take two dozen dealt heads between them (`07-mess-and-beds.js`), not the eight standard heads.
