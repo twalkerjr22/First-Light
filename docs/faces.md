@@ -632,7 +632,20 @@ one sat inside the other, so every check of a man facing front passed; when a ma
 Lessons: check a man with his head TURNED, not only facing front (`tests/run.sh neck` holds the camera to one side long enough for him to turn); and when a fix does not
 change what he sees, stop polishing it and look for a second copy of the thing. This applies to faceted men too.
 
-What follows is the earlier work on the head's own neck, which is still in place.
+**The fold of the jaw runs along the rings (26 Dec, later).** With one neck, Troy circled two jaws: "Better but there's this like jagged part". Where the face comes out
+of the neck there is a fold, and it runs from under the ear down to the chin. The skin's rings were level, so the fold crossed them corner to corner and the light showed
+each step. Now (`trialHeadGeo`, the smooth men's block):
+
+- each of the twenty-four lines up the neck finds how high the face comes out of the neck along it (`crease`), and the rings pass through those heights: four of neck
+  below the fold, one along it, three of face above, with the chin's bevel and the jaw's corner each on a ring too;
+- the rule that widened the neck up into the jaw is gone (it made a second fold); under the chin the throat is carried out to meet the chin instead;
+- each four-sided face of the skin is cut corner to corner the way that bends it least (`flattest` in `trialSurface`), so the two sides of a face are cut as mirrors;
+- the neck's deeper shade starts at the fold.
+
+Rule: on a smooth figure a fold must run along the rings of the mesh, never across them. Check a jaw from low in front with the light from above
+(the bench: `&tilt=-0.3&sun=-0.6,1.5,0.25`). The skin is also lighter for it: about 2,460 triangles a head, from about 3,500.
+
+What follows is the earlier work on the head's own neck. Its level rings and its slope rule have been replaced as above.
 
 Troy, 25 Dec, circling necks in the look test: "something weird going on with the neck. Can we just make the neck connect to the head so it doesn't look like two pieces";
 and after a first try that tucked the neck up inside the jaw, "Still there. Should we have ChatGPT fix it in the model?" (No: the heads are ours, and its page has the same
