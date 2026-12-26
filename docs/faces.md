@@ -610,6 +610,48 @@ a little, and deals him a complexion and a hair colour from two short lists (`DE
 eight has a moustache. The same number always gives the same man, and nothing is thrown on the game's dice. Every value is held inside the ranges on
 this page. To change who turns up, change the lists or the odds; to fix one man, give him a row in `MEN_HEADS`. `FL_OTHERS=1 tests/run.sh named <name>` photographs sixteen of them.
 
+## Haircuts and more ways to tell men apart (25 Dec 2026)
+
+Troy: "all the men kind of have the same haircuts... give some of them kind of like the fringe cut... the fade on the side", and of the faces, "I want the player to be able to
+get to know the faces... let's just do one more round of just uniqueness." He asked for period photographs and the series to be used as examples. They are taken as a manner
+only: what cuts men wore and how far faces differ. No real man's face, and no actor's, is copied; our men are our own.
+
+**What the period gives.** The Army's rule in the war was short hair. Most men wore a medium-short tapered cut: the sides and back clipped close, the top short, or longer and
+combed neatly across or back. New men got a crew cut. So there is a real range, and it is a narrow one: no long hair, no beards.
+
+**A row in `MEN_HEADS` can now also set** (all optional; a man without them is as he was):
+
+| field | what it does | range |
+|---|---|---|
+| `sides` | 0 one length all round; 1 a taper (short back and sides); 2 high and tight | 0, 1, 2 |
+| `top` | `'swept'` locks across the forehead; `'curly'` the same in thick waves; `'crew'` short all over, no locks; `'flat'` a flat top; `'back'` combed back with height in front; `'wavy'` thick hair up and back in waves | one of six |
+| `flip` | the hair combed the other way | true |
+| `part` | a parting, a line of scalp, on the side it is combed from (swept or curly only) | true |
+| `drop` | the locks worn lower on the forehead: a fringe | 0 to 9 |
+| `pomp`, `wave` | how much height in front; how much wave | 0 to 12; 2 to 5 |
+| `bridge` | a bump (+) or a dip (-) half way down the nose | -1.5 to 2.5 |
+| `tip` | a longer nose (+) or a short turned-up one (-) | -2.5 to 3 |
+| `bend` | a nose once broken, set to one side | 0 to 3 |
+| `browIn` | where the brows start: 12 nearly meeting, 19 wide apart (the eight: 16) | 12 to 19 |
+| `neck` | a thicker or thinner neck (the eight: 1) | 0.92 to 1.08 |
+| `lines` | an older man's lines from the nose past the mouth. In the code, on no man: tried on Hale and Tolliver, it read as whiskers | - |
+| `cleft` | a cleft chin | true |
+| `stache` | `true` the moustache the eight have; `'pencil'` a thin trimmed one; `'heavy'` a full one. All are wider than the mouth | - |
+| `mole` | a mole: [how far from the middle, how far down] | on the cheek |
+
+**Rules.**
+- Clipped hair is the hair's colour taken part of the way to the skin's, in flat bands, never a painted gradient. The line between long and clipped follows the rings the hair
+  is drawn from, so it sits above the ear and drops toward the nape.
+- The sides show under a helmet and a cap. The top's shape, the locks and the parting do not: under either, the top is the plain cap of hair, which is what fits inside them.
+- The hair still stands off the skull everywhere. Nothing here moves it nearer.
+- A back-combed man needs his own `fringe` with the middle lower than the temples, or his hairline is a straight bowl edge.
+- Unnamed men get the plain cuts only (swept either way, crew, combed back; a taper or none) and small noses' differences. Kept for the named: high and tight, the flat top,
+  waves and curls, a parting, a fringe, a broken nose, a cleft, a mole.
+- A mark is drawn bold or not at all: the first cleft was two dots.
+
+`/home/claude/bench2` in the workspace draws all sixteen (or sixteen unnamed men) from the front, side and back in a few seconds, in a plain light; the game's own light is
+`tests/run.sh named <name>`.
+
 ### No unnamed man wears a named man's face
 
 Troy, 25 Dec 2026, on seeing the first sixteen: "none of the unnamed NPCs should have the faces of our characters who are named... We don't want them to have the original face
