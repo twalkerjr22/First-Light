@@ -616,6 +616,8 @@ Troy: "all the men kind of have the same haircuts... give some of them kind of l
 get to know the faces... let's just do one more round of just uniqueness." He asked for period photographs and the series to be used as examples. They are taken as a manner
 only: what cuts men wore and how far faces differ. No real man's face, and no actor's, is copied; our men are our own.
 
+**Clipped sides were turned down (Troy, 25 Dec, 22:16, on seeing them: "it looks kinda weird so I think just do without the haircuts? Maybe just different hairstyles instead").** No man has `sides` now; the hair is one colour all over, as on the approved eight, and men differ by the shape of the top. Do not bring the bands back unless he asks.
+
 **What the period gives.** The Army's rule in the war was short hair. Most men wore a medium-short tapered cut: the sides and back clipped close, the top short, or longer and
 combed neatly across or back. New men got a crew cut. So there is a real range, and it is a narrow one: no long hair, no beards.
 
@@ -623,7 +625,7 @@ combed neatly across or back. New men got a crew cut. So there is a real range, 
 
 | field | what it does | range |
 |---|---|---|
-| `sides` | 0 one length all round; 1 a taper (short back and sides); 2 high and tight | 0, 1, 2 |
+| `sides` | clipped sides. Turned down: in the code, on no man | - |
 | `top` | `'swept'` locks across the forehead; `'curly'` the same in thick waves; `'crew'` short all over, no locks; `'flat'` a flat top; `'back'` combed back with height in front; `'wavy'` thick hair up and back in waves | one of six |
 | `flip` | the hair combed the other way | true |
 | `part` | a parting, a line of scalp, on the side it is combed from (swept or curly only) | true |
@@ -645,7 +647,7 @@ combed neatly across or back. New men got a crew cut. So there is a real range, 
 - The sides show under a helmet and a cap. The top's shape, the locks and the parting do not: under either, the top is the plain cap of hair, which is what fits inside them.
 - The hair still stands off the skull everywhere. Nothing here moves it nearer.
 - A back-combed man needs his own `fringe` with the middle lower than the temples, or his hairline is a straight bowl edge.
-- Unnamed men get the plain cuts only (swept either way, crew, combed back; a taper or none) and small noses' differences. Kept for the named: high and tight, the flat top,
+- Unnamed men get the plain cuts only (swept either way, crew, combed back) and small noses' differences. Kept for the named: the flat top,
   waves and curls, a parting, a fringe, a broken nose, a cleft, a mole.
 - A mark is drawn bold or not at all: the first cleft was two dots.
 
