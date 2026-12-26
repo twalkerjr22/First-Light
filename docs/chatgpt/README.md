@@ -36,6 +36,10 @@ return from ChatGPT for these, as for the collar and the belt: it builds on its 
 
 ## The smooth soldier (25 Dec 2026, late)
 
+**The game's men are the smooth ones since 26 Dec** (Troy, asked whether to switch the game: "Yes. I think it looks much better. Even the uniforms. All of it looks much better.
+It also matches the overall aesthetic of the game better too"). `SMOOTH_MEN` in `src/js/01-quality.js` is on everywhere; `?faceted` gives the faceted men, and the look test's Men
+button still flips between the two. The faceted soldier's frozen file stays until he says to drop it. What follows was written while the smooth men were in the look test only.
+
 Troy brought back a draft from ChatGPT in which the same soldier is rounded off and lit smooth, with our own heads on it: "I really LIKE THIS"; of one of our eight heads on
 it, "I like these eyes"; "And I LOVE everything else". He did not want that draft's one new face with real eyes.
 

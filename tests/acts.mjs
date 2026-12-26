@@ -2,7 +2,7 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:1280,height:720} })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | ')));
-await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test'); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
 const run = (js) => q.evaluate(js => { const g = __g, p = g.player; return eval(js); }, js);
 const pic = async n => { await q.waitForTimeout(250); await q.screenshot({path:`acts_${n}.jpg`,type:'jpeg',quality:88,timeout:180000}); };
 await run("document.getElementById('roam').onclick(); for (let i = 0; i < 10; i++) g.update(1/30); document.querySelectorAll('#tut,#tip').forEach(e => e.style.display = 'none'); 0");
