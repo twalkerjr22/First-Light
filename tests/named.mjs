@@ -4,10 +4,11 @@ const tag = process.argv[2] || 'a';
 const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
 const q = await (await b.newContext({ viewport:{width:1200,height:640}, deviceScaleFactor:1 })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
 await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test&look' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+if (process.env.FL_OTHERS) await q.evaluate(() => { window.__others = true; });   // FL_OTHERS=1: sixteen men who are not among the named, to see the dealt heads
 const who = await q.evaluate(() => { const g = __g; document.getElementById('go').onclick(); for (let i = 0; i < 20; i++) g.update(1/30); g.DAY.t = 720; g.daySnap(); for (let i = 0; i < 60; i++) g.update(1/30);
   for (const id of ['lookbar', 'hud', 'tip', 'hint', 'toast', 'prompt', 'objective']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } document.body.classList.add('shot'); document.querySelectorAll('button').forEach(b => { if (b.textContent.trim().toUpperCase() === 'MENU') b.style.display = 'none'; });
   const order = ['Capt. Rourke', 'Sgt. Hale', 'S/Sgt. Tolliver', 'Cpl. Baines', 'Sgt. Whitlock', 'Cpl. Dunne', 'Pfc. Marchetti', 'Pvt. Hollis', 'Pvt. Brennan', 'Pvt. Oyler', 'Pvt. Lindqvist', 'Pvt. Castellano', 'Pvt. Rudd', 'Pfc. Novak', 'Pvt. Avery', 'T/5 Pruitt'];
-  const row = order.map(n => g.men.find(m => m.name === n)).filter(Boolean); g.men.forEach((m, k) => { if (!row.includes(m)) m.ctrl = s => { s.x = 20 + k * 0.8; s.z = 95; s.mode = 'stand'; s.speed = 0; }; });
+  const row = window.__others ? g.men.filter(m => !order.includes(m.name) && m.shape === 'helmet').slice(0, 16) : order.map(n => g.men.find(m => m.name === n)).filter(Boolean); g.men.forEach((m, k) => { if (!row.includes(m)) m.ctrl = s => { s.x = 20 + k * 0.8; s.z = 95; s.mode = 'stand'; s.speed = 0; }; });
   row.forEach((m, k) => { m.ctrl = s => { s.x = 58 + k * 0.62; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.speed = 0; s.lift = 0; s.aim = false; if (s.gun) s.gun.visible = false; }; m.ctrl(m); });
   for (let i = 0; i < 60; i++) g.update(1/30); window.__row = row; return row.map(m => m.name + ':' + m.shape + ':' + (typeof (m.head3 && 1)) ); });
 console.log(tag, who.length, who.join(' | '));
