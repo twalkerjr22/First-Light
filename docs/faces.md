@@ -618,7 +618,25 @@ ring between each two of a surface's own, takes the corners off the four-sided p
 each surface; each surface's two ends keep points of their own, so a brow still ends square. The eye is still one dark block. See `docs/chatgpt/README.md`, "The smooth
 soldier", for the body and the switch.
 
-### The smooth head's neck
+### The smooth men's mouth, and the default expression
+
+Troy, 26 Dec, with a screenshot of one of these heads as ChatGPT's page shows it: "Why don't the lips match what came from ChatGPT?", and a minute later: **"This is the
+default expression the soldiers should have. These are soldiers."** The mouth in that picture is shut and level: a thin darker upper lip, a straight dark line, a lower lip.
+
+They were the same lips (ChatGPT's page runs this file's own code). The difference was light. Its page lights a face softly from the front. Our sun is high, and at noon it
+only grazes an upright face, so any slope that faces up is about twice as bright as the face and any that faces down is dark. Lit smooth, each lip's ridge went bright above
+and dark below: the upper lip and the line were lost, and what was left was a pale shape with a curved lower edge, which reads as a faint smile on every man.
+
+For the smooth men (`if (SMOOTH_MEN)` at the lips in `trialHeadGeo`; the faceted men keep the lips they were approved with):
+
+- each lip is a flat plate standing upright on the face, so it is lit as the face is lit and its colour shows; the upper lip leans a hair forward at the top;
+- colours are the man's own skin deepened and reddened: the upper lip plainly (`up`), the lower a little (`low`); the line is nearly black and a little wider than the lips;
+- the line is drawn bolder than life (2.8 units), because at the size a face is on screen a true one is half a dot high;
+- small four-sided pieces are rounded along their length as on ChatGPT's page (`trialSurface`).
+
+Rules: **a soldier's mouth is shut and level; nothing about a face may read as a smile by default.** No slope on a lip may face up or down. Judge a mouth in the game at
+noon (`tests/run.sh fig <name> bare faces`), never on the bench alone: the bench's light is kind.
+
 
 **Read this first: the real cause was two necks (26 Dec).** Troy had to say it three times before it was found: "It's when the character turn their heads. I want the head
 and neck to be one connected part." ChatGPT's soldier has a neck of its own, fixed to the neck bone, and our head brought a second, fixed to the head bone. Standing straight
