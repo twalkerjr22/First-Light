@@ -59,6 +59,13 @@ function dealtHead(id) { if (DEALT[id]) return DEALT[id]; const i = +id.slice(1)
   return DEALT[id] = best; }
 const TRIAL = { s: 0.00115, eye: 0.14, hat: 0.008, tone: 0.85, geo: {}, mat: null };   // one of the studies' units in metres on our head; how high its eyes stand on our head; how much higher the helmet rides on it than on our own head; how much deeper its colours are taken
 function trialSurface(out, color, rows, M) {   // one closed surface from rings of points (the studies' own way: each ring joined to the next, the first and last capped), added to the head's one mesh
+  // The smooth soldier's head (25 Dec; Troy, of one of the eight on ChatGPT's smooth draft: "I like these eyes"): the same rings, with a ring or two drawn in between each pair and
+  // the corners of the four-sided pieces (brows, eyes, lips) taken off, joined so that neighbouring faces share their points. The light then rounds each surface, and each surface's
+  // two ends keep points of their own, so a brow still ends square. It is ChatGPT's way of doing it on that draft, at about a third of its fineness.
+  if (SMOOTH_MEN && typeof gpt_refine === 'function') { const n0 = rows[0].length, G = gpt_skinGrid(gpt_refine(rows, n0 === 4 ? -0.85 : n0 === 6 ? 4 : 1, 4)), base = out.pos.length / 3, p = new THREE.Vector3(), c = typeof color === 'function' ? color(0, 0, 99, 99) : color, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (const [x, y, z] of G.pts) { p.set(x, 392 - y, z); if (M) p.applyMatrix4(M); out.pos.push(p.x, p.y, p.z); out.col.push(c.r, c.g, c.b); }
+    let vol = 0; for (let t = 0; t < G.indices.length; t += 3) vol += A.fromArray(out.pos, (base + G.indices[t]) * 3).dot(B.fromArray(out.pos, (base + G.indices[t + 1]) * 3).cross(C.fromArray(out.pos, (base + G.indices[t + 2]) * 3)));
+    out.idx = out.idx || []; for (let t = 0; t < G.indices.length; t += 3) out.idx.push(base + G.indices[t], base + G.indices[t + (vol < 0 ? 2 : 1)], base + G.indices[t + (vol < 0 ? 1 : 2)]); return; }
   const n = rows[0].length, last = (rows.length - 1) * n, P = rows.flat().map(([x, y, z]) => new THREE.Vector3(x, 392 - y, z)), idx = [];
   for (let k = 0; k < last; k++) { const j = k + 1 - (k % n === n - 1 ? n : 0); idx.push(k, j, k + n, j, j + n, k + n); }
   for (let k = 1; k < n - 1; k++) idx.push(0, k + 1, k, last, last + k, last + k + 1);
@@ -144,11 +151,11 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
     for (let j = 0; j < 3; j++) lock(styles[of('style', [0, 1, 2, 3, 4, 5, 6, 7])].map(([x, y, z], k) => [fx * x * (1 - j * 0.075), y - j * 10 + Math.sin(k + j + i) * 4 + (k === 6 ? j * 9 : 0) + drop * (1 - j * 0.3), z - j * 15, [0.04, 0.83, 1, 1, 1, 0.85, 0.05][k]]), of('lockR', [20, 17, 18, 16, 13, 17, 17, 20]) + thicker - j * 1.6, tone(hair, 1 - j * 0.07));
     if (R && R.side !== undefined ? R.side : ![1, 2, 4].includes(i)) lock([[52, 57, 65, 0.25], [66, 72, 73, 1], [76, 91, 59, 1], [81, 135, 42, 0.1]].map(([x, y, z, q]) => [fx * x, y, z, q]), 15, tone(hair, 0.83));
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); g.computeBoundingSphere(); stats['tris_trial' + key] = out.pos.length / 9;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); if (out.idx) { g.setIndex(out.idx); g.computeVertexNormals(); } g.computeBoundingSphere(); stats['tris_trial' + key] = out.idx ? out.idx.length / 3 : out.pos.length / 9;
   return TRIAL.geo[key] = g;
 }
 function trialHead(i, hat) {   // one of the eight, ready to hang on a man's head bone: its eyes at the height of our own head's eyes, looking the way our head looks
-  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
+  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return o;
 }

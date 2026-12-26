@@ -33,3 +33,34 @@ Prompts sent so far: `prompt-02-collar-and-faces.txt` (24 Dec), `prompt-03-outfi
 Troy, with a 1942 photograph of a rifleman: "Our hands look like a big block". ChatGPT's palm was 60 mm thick with short fingers hung behind it. Claude changed three lines of the soldier's
 file: the palm is 36 mm thick, the fingers are as thick as the palm and flush with its face, and each finger has rings at 733, 746 and 762 mm so that it can bend cleanly. Check every
 return from ChatGPT for these, as for the collar and the belt: it builds on its own copy.
+
+## The smooth soldier (25 Dec 2026, late)
+
+Troy brought back a draft from ChatGPT in which the same soldier is rounded off and lit smooth, with our own heads on it: "I really LIKE THIS"; of one of our eight heads on
+it, "I like these eyes"; "And I LOVE everything else". He did not want that draft's one new face with real eyes.
+
+What the draft is. The same `buildSoldier()` and the same numbers, plus a few helpers in the page before it (`spline`, `fillet`, `refine`, `skinGrid`): every `loft` now draws
+extra points between his own and takes the corners off, boxes are rounded, and the pieces are lit smooth. Our heads are rounded the same way in the page's own copy of
+`trialSurface`.
+
+What was wrong with it, and what is done about each:
+
+- **It was made from an older copy.** It had the big belt buckle and two pouches a side, and the thick hands. The approved cartridge belt (four slim pockets, no plate), the
+  coat's small frame buckle and the slim hands were put back by hand. The merged page is the soldier's file now: `/home/claude/gptview/out/paratrooper.html` in the workspace
+  (the faceted one is kept beside it as `paratrooper-faceted-25dec.html`). Rule as before: every return is compared with the file it should have been built on.
+- **It is far too heavy.** One soldier on that page is about 263,000 triangles (his new face alone about 158,000), against about 9,600 for our faceted man with helmet.
+  `tools/gpt-import.py` brings the helpers in with the soldier and turns the rounding down, each by a replacement that must match exactly once, so a draft that words them
+  differently stops the import. As brought in: a rounded corner is 2 points; only a piece over 200 mm across (the trunk) gets a point drawn in between each two of his; rods
+  have 8 sides; small boxes are not sliced. Field kit with helmet: **18,440 triangles** (`tests/run.sh counts`; `FL_Q=faceted` for the faceted man). A smooth head is about
+  3,500 against about 2,200.
+- **Caps.** Each piece is closed at both ends by a cap lying in the ring where the next piece starts. The importer sets each cap 2 mm inside its piece and 3% smaller.
+- **Joins.** Where two pieces meet in one ring each knew only its own slope there. In `buildTrooper` points that stand in one place and face within 70 degrees of each other
+  share one facing, so cloth runs on across a join and a flap's square edge stays crisp.
+
+How it is switched. `SMOOTH_MEN` in `src/js/01-quality.js`: on in the look test (its Men button flips to the faceted men and loads the page again; `?faceted` does the same),
+off in the game unless `?smoothmen`, until Troy says the game's men are the smooth ones. The faceted soldier is a frozen copy, `src/js/08-gpt-soldier-faceted.js`; it goes when
+he has settled it. Tests open the look test, so they photograph smooth men unless `FL_Q=faceted`.
+
+Known and not mended: a thin lit line across the upper back where the chest piece is wider than the piece under it; hard-edged shadow bands across the white PT shirt at noon
+(the chest overhangs the belly and the shadow picture is coarse); the hands still close by the faceted soldier's rules and were checked on the rifle only.
+

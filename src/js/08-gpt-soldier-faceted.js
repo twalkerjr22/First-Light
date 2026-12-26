@@ -1,0 +1,342 @@
+// ---- The faceted soldier, as approved on 25 Dec 2026 before the smooth one: kept so that `?faceted` (and the look test's button) can show him beside it. ----
+// A frozen copy of what tools/gpt-import.py wrote then. It goes when Troy has settled which of the two the men are.
+// ---- ChatGPT's soldier: body, uniform, web gear, boots and helmet ----
+// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
+// (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
+// It is drawn in millimetres, standing with the arms at the sides, as rigid pieces in groups named for our skeleton's bones. The head is ours and is hung on afterwards.
+function gptSoldierFaceted(){
+  const root=new THREE.Group(), materials=new Map();
+  root.name='Paratrooper';
+  const cotton=0x8c7b5a, fold=0x77684b, seam=0x5f533b, web=0x9b9a70, edge=0x6e6d4b,
+    canvas=0xa7a67c, brass=0x625536, hardware=0x2b2a24, dark=0x2b2a24, leather=0x733d26,
+    hide=0x562e20, sole=0x322620, skin=0xce8b62, hair=0x452e22, olive=0x545936;
+  // Draft in millimetres about a common datum. Bake each vertex into joint-local metres.
+  function joint(name,x,y,z=0){
+    const g=new THREE.Group();
+    g.name=name; g.position.set(x/1000,y/1000,z/1000); root.add(g);
+    return g;
+  }
+  // Untagged pieces are shared by all three outfits. The coat is shared by two.
+  const coat=['field','officer'], white=0xe3e4e1;
+  let kit=null;
+  function add(g,c,geo,x=0,y=0,z=0,rot=null){
+    if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
+      color:c,flatShading:true,roughness:.86,side:THREE.DoubleSide
+    }));
+    if(rot) geo.applyQuaternion(rot);
+    geo.scale(.001,.001,.001);
+    geo.translate(x/1000-g.position.x,y/1000-g.position.y,z/1000-g.position.z);
+    if(c===skin) materials.get(c).userData.skin=true;
+    const m=new THREE.Mesh(geo,materials.get(c));
+    if(kit===coat) m.userData.kits=coat;
+    else if(kit) {
+      m.userData.kit=kit;
+      m.visible=kit==='field';
+    }
+    m.castShadow=m.receiveShadow=true;
+    g.add(m); return m;
+  }
+  const v=p=>new THREE.Vector3(...p);
+  function rod(g,c,a,b,r,rect=false){
+    const d=v(b).sub(v(a)), mid=v(a).lerp(v(b),.5);
+    const shape=rect?new THREE.BoxGeometry(...[r[0],d.length(),r[1]]):new THREE.CylinderGeometry(r,r,d.length(),8);
+    return add(g,c,shape,...mid.toArray(),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));
+  }
+  function box(g,c,x,y,z,w,h,d,ay=0,ax=0,az=0){
+    return add(g,c,new THREE.BoxGeometry(w,h,d),x,y,z,new THREE.Quaternion().setFromEuler(new THREE.Euler(ax,ay,az,'YXZ')));
+  }
+  // Join successive convex contours, keeping the broad planes of the pattern.
+  function loft(g,c,rings){
+    const n=rings[0].length, idx=[], last=(rings.length-1)*n;
+    for(let i=0;i<last;i++){
+      const j=i%n===n-1?i+1-n:i+1;
+      idx.push(i,j,j+n,i,j+n,i+n);
+    }
+    for(let i=1;i<n-1;i++) idx.push(0,i+1,i,last,last+i,last+i+1);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(rings.flat(2),3));
+    geo.setIndex(idx);
+    return add(g,c,geo);
+  }
+  const circle=(n,shift=0)=>Array.from({length:n},(_,i)=>{
+    const a=(i+shift)*2*Math.PI/n;return [Math.sin(a),Math.cos(a)];
+  });
+  const oval=circle(12), bevel=[[.62,1],[1,.53],[1,-.55],[.64,-1],[-.64,-1],[-1,-.55],[-1,.53],[-.62,1]];
+  // rows: height, half width, half depth, centre X, centre Z
+  const form=(g,c,rows,profile=oval)=>loft(g,c,rows.map(([y,w,d,x=0,z=0])=>profile.map(([u,t])=>[x+w*u,y,z+d*t])));
+  function panel(g,c,pts,offset=[0,0,4]){
+    return loft(g,c,[pts,pts.map(p=>p.map((q,i)=>q+offset[i]))]);
+  }
+  const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
+    chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
+  const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
+  form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=coat;
+  form(spine,cotton,[[881,201,132],[914,201,130],[1020,174,108],[1097,163,104]],torso);
+  form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
+  form(chest,cotton,[[1300,210,133],[1386,219,124],[1435,211,99],[1460,163,86],[1486,72,70]],torso);
+  kit=null;
+  form(neck,skin,[[1438,75,65],[1500,57,57,0,-6],[1580,61,62,0,-12]]);
+  kit=coat;
+  // Low, open cotton neckband. Each section crosses the fabric from inside to outside.
+  const band=[];
+  for(let k=0;k<=16;k++){
+    const a=.28+(2*Math.PI-.56)*k/16, u=Math.sin(a), f=Math.cos(a);
+    if(k===0 || k===16){
+      const side=k===0?1:-1;
+      band.push([[5,1482,64],[5,1482,73],[15,1505,71],[15,1505,65]].map(
+        ([x,y,z])=>[x*side,y,z]));
+      continue;
+    }
+    band.push([[63,1480,69],[68,1480,74],[73,1510,78],[68,1510,73]].map(
+      ([w,y,d])=>[w*u,y-5*Math.max(0,f),d*f-4]));
+  }
+  loft(neck,cotton,band);
+  // The undershirt follows the neck down to the coat, then the slope of the chest.
+  loft(chest,0x574f35,[[1470,.4,81],[1486,7.1,71],[1505,15.1,67]].map(
+    ([y,w,z])=>[[-w,y,z],[w,y,z],[w,y,z-18],[-w,y,z-18]]));
+  // Continue the existing placket over the break in the chest slope.
+  loft(chest,fold,[[1347,140],[1386,127],[1435,102],[1460,89],[1470,82]].map(
+    ([y,z])=>[[-11.5,y,z],[11.5,y,z],[11.5,y,z-7],[-11.5,y,z-7]]));
+  for(const [y,z,Y,Z] of [[886,134,1040,107],[1110,119,1348,137]]){
+    rod(y<1000?spine:mid,fold,[0,y,z],[0,Y,Z],[23,6],true);
+  }
+  kit='field';
+  // Cartridge belt, closed in front by a small dark hook between the two middle pockets
+  // (the belt lies close on the coat and its pockets are slim, so the waist does not read wide)
+  form(spine,edge,[[1036,176,118],[1112,176,117]],torso);
+  form(spine,web,[[1041,179,121],[1107,179,120]],torso);
+  box(spine,hardware,0,1074,125,7,32,7);
+  // Cloth waist belt worn without the field equipment.
+  kit='officer';
+  form(spine,fold,[[1045,182,129],[1103,182,129]],torso);
+  form(spine,cotton,[[1048,185,132],[1100,185,132]],torso);
+  for(const s of [-1,1]) box(spine,cotton,95*s,1074,125,19,68,10,s*.1);
+  // The coat's own cloth belt has a small frame buckle. It shows on the officer; in the field kit the cartridge belt covers it.
+  box(spine,hardware,0,1074,136,52,40,10);
+  box(spine,cotton,0,1074,140,38,26,5);
+  box(spine,hardware,0,1074,143,9,30,5);
+  kit=coat;
+  // The waist of the same trousers is exposed with the shirt tucked in.
+  kit='pt';
+  // Continue both pressed creases into the exposed trouser rise.
+  const rise=[[0,86],[34,94],[99,124.32],[164,90],[196,27],[190,-60],[151,-104],[47,-104],
+    [0,-86],[-47,-104],[-151,-104],[-190,-60],[-196,27],[-164,90],[-99,124.32],[-34,94]];
+  const waist=[[0,1],[.2,.985],[.54,.96],[.87,.76],[1,.22],[.96,-.53],[.75,-.89],[.25,-1],
+    [0,-1],[-.25,-1],[-.75,-.89],[-.96,-.53],[-1,.22],[-.87,.76],[-.54,.96],[-.2,.985]];
+  loft(hips,cotton,[rise.map(([x,z])=>[x,855,z]),
+    ...[[920,193,119],[976,182,113],[1032,167,102]].map(
+      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f]))]);
+  form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
+  form(spine,white,[[1049,164,103],[1082,175,111],[1135,166,104],[1175,172,107]],torso);
+  form(mid,white,[[1175,172,107],[1310,202,122]],torso);
+  // Drop the front of the neckline to follow the curve of the ribbed trim.
+  loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
+    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])));
+  // Turned crew neck, with an inner wall and a raised top edge.
+  const rim=circle(16).map(([u,f])=>[[89,1452,84],[91,1489,88],[65,1499,66],[62,1466,60]]
+    .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
+  loft(neck,0xd6d8d5,[...rim,rim[0]]);
+  for(const s of [-1,1]){
+    const side=s>0?'Left':'Right', J=(name,x,y,z)=>joint(side+name,s*x,y,z);
+    const shoulder=J('Shoulder',83,1436), arm=J('Arm',224,1410),
+      lower=J('ForeArm',274,1128,-16), hand=J('Hand',288,875,27),
+      thigh=J('UpLeg',96,940), leg=J('Leg',88,503,9), foot=J('Foot',72,85,-3);
+    // Local coordinates on a vertical surface, rotated around Y
+    function mount(x,y,z,a){
+      return (u,h,d)=>[x+Math.cos(a)*u+Math.sin(a)*d,y+h,z-Math.sin(a)*u+Math.cos(a)*d];
+    }
+    function pouch(g,x,y,z,a,w,h,d){
+      const p=mount(x,y,z,a), b=w/2, t=h/2;
+      const ring=(level,width,depth)=>bevel.map(([u,f])=>p(width*u,level,(f+1)*depth/2-10));
+      loft(g,web,[ring(-t,b-7,d-5),ring(-t+9,b,d),ring(t,b,d)]);
+      const front=d-10;
+      const drop=h*.36;
+      panel(g,canvas,[p(-b,t,front-4),p(b,t,front-4),p(b,t-drop+7,front),
+        p(0,t-drop-4,front),p(-b,t-drop+7,front)],[Math.sin(a)*10,0,Math.cos(a)*10]);
+      box(g,edge,...p(0,t-1,front/2-2),w,7,front+17,a);
+      rod(g,dark,p(0,t-drop+10,front+8),p(0,t-drop+10,front+15),6);
+    }
+    // Depth runs outward from the garment. Mirror the slant about the placket.
+    function bellows(g,x,y,z,a,w,h,d,slant=0){
+      const p=mount(x,y,z,a), b=w/2, t=h/2;
+      const at=(u,v,q)=>p(u,v+s*u*slant*(.67+.33*v/t),q);
+      const outline=(inset,q)=>{
+        const r=b-inset, bottom=-t+inset, top=t-5-inset*.3;
+        return [[-r,top],[r,top],[r,bottom+9],[r-9,bottom],
+          [9-r,bottom],[-r,bottom+9]].map(([u,v])=>at(u,v,q));
+      };
+      // Fold the gusset inward between the garment and the pocket face.
+      loft(g,fold,[outline(4,-28),outline(0,d*.28),outline(7,d*.5)]);
+      loft(g,cotton,[outline(7,d*.5),outline(0,d-5),outline(3,d)]);
+      const lip=t-h*.31;
+      const flap=(v,q,r)=>[at(-r,v,q-5),at(r,v,q-5),at(r,v,q),at(-r,v,q)];
+      loft(g,seam,[flap(lip-2,d+5,b-3),flap(lip+3,d+5,b)]);
+      loft(g,cotton,[flap(lip,d+7,b-2),flap(lip+5,d+7,b),flap(t-4,d+4,b),flap(t,d,b)]);
+      loft(g,cotton,[t-6,t].map(v=>[at(-b,v,-19),at(b,v,-19),at(b,v,d),at(-b,v,d)]));
+      for(const u of [16-b,b-16])
+        rod(g,dark,at(u,lip+12,d+5),at(u,lip+12,d+11),6.5);
+    }
+    kit=coat;
+    bellows(mid,s*87,1268,113,s*.145,111,125,25,.31);
+    bellows(spine,s*96,958,113,s*.15,144,125,38);
+    kit='field';
+    // The cartridge belt: four pockets across the front, meeting in the middle with no buckle plate, and the rest carried round the sides of the waist.
+    pouch(spine,s*33,1075,121,s*.04,60,92,36);
+    pouch(spine,s*96,1075,117,s*.14,60,92,36);
+    pouch(spine,s*171,1075,46,s*1.36,58,92,25);
+    pouch(spine,s*175,1075,-18,s*1.68,52,92,23);
+    kit=coat;
+    // Small mirrored collar points, cut to lie just above the sloped coat.
+    const leaf=[[9,1486,69],[49,1484,66],[64,1451,87],[42,1433,98]]
+      .map(([x,y,z])=>[s*x,y,z]);
+    // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
+    panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
+    panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156]],bevel);
+    // Cotton shoulder strap from the arm seam to the base of the collar.
+    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    loft(shoulder,cotton,strap.map(([x,y,w])=>
+      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+    rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
+    kit='field';
+    // Suspender follows the back, shoulder and chest
+    const path=[[46,1099,-132],[65,1230,-130],[102,1320,-138],[129,1390,-127],[140,1418,-112],[141,1461,-73],[143,1478,-26],[144,1478,26],
+      [148,1454,78],[159,1390,114],[164,1329,146],[161,1282,145],[158,1207,139],[139,1104,133]];
+    loft(chest,web,path.map(([x,y,z],i)=>{
+      const [_,y0,z0]=path[Math.max(0,i-1)], [__,y1,z1]=path[Math.min(path.length-1,i+1)];
+      const l=Math.hypot(y1-y0,z1-z0);
+      // Follow the shoulder slope across the width of the webbing, over the strap.
+      const slope=y===1478?.25:0;
+      return [[-22,-6],[22,-6],[22,6],[-22,6]].map(([u,d])=>[s*x+u,y-s*u*slope+d*(z1-z0)/l,z-d*(y1-y0)/l]);
+    }));
+    for(const y of [1347,1390]) box(chest,hardware,s*161,y,130-(y-1347)*.18,55,8,17);
+    for(const u of [-24,24]) box(chest,hardware,s*161+u,1368,125,7,49,13,0,-.17);
+    box(chest,hardware,s*161,1368,135,48,7,7);
+    box(chest,canvas,s*160,1290,153,46,24,11);
+    kit=coat;
+    // Sleeves, cuff and continuous wrist
+    const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
+    limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
+      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0]]);
+    limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
+      [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
+    limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
+    limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
+    rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
+    kit='pt';
+    limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
+    limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
+    limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
+    // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
+    const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
+    limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
+    limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
+    kit=null;
+    limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
+    for(let k=0;k<4;k++){
+      const z=2+20*k, y=[718,705,700,707][k];
+      limb(hand,skin,[[y,8,8,278,z-6],[y+11,11,10,280,z-4],[733,12,10,280.5,z-1],[746,12,10,281,z],[762,12,10.5,282,z],[786,12,11,283,z]]);
+    }
+    limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
+    // A central ridge runs down the front of each trouser leg.
+    const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
+    limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
+      [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
+    limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
+      [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
+      [490,71,75,88,8],[523,75,80,88,9]],crease);
+    bellows(thigh,s*177,711,5,s*1.39,150,173,40);
+    // Jump boot, with toe turned slightly away from the centreline
+    const boot=mount(s*72,0,-3,s*.16);
+    const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
+    function shoe(c,rows,pr=tread){
+      loft(foot,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))));
+    }
+    shoe(sole,[[0,48,-66,17],[18,51,-68,20]],bevel);
+    shoe(sole,[[0,60,59,187],[15,62,43,191]]);
+    shoe(sole,[[12,60,-68,190],[28,62,-69,192]]);
+    shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
+    shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
+    shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
+    shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval);
+    shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval);
+    const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot
+    for(let i=1;i<laces.length;i++){
+      const [y,z]=laces[i-1],[Y,Z]=laces[i];
+      panel(foot,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
+      for(const u of [-1,1]){
+        rod(foot,0xc19459,boot(19*u,y+3,z+5),boot(-19*u,Y+3,Z+5),2.5);
+        rod(foot,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
+      }
+    }
+  }
+  kit='field';
+  // Covered canteen behind the right hip
+  form(spine,brass,[[1044,24,23,-202,-82],[1081,22,22,-202,-82]]);
+  form(spine,edge,[[1067,26,25,-202,-82],[1085,26,25,-202,-82]]);
+  form(spine,web,[[898,39,51,-201,-82],[915,52,72,-201,-82],[1017,51,70,-201,-82],[1056,33,42,-202,-82]],bevel);
+  for(const f of [-1,1]){
+    rod(spine,canvas,[-253,990,-82+f*26],[-233,1048,-82+f*20],[10,32],true);
+    rod(spine,dark,[-252,997,-82+f*26],[-262,997,-82+f*26],6);
+  }
+  // The head is not built here. It is one of First Light's eight approved heads: see ourHead() below.
+
+  // M1 dome and rolled brim. Sweep the rear down and extend the front peak.
+  const start=head.children.length, shell=circle(16,.5);
+  function dome(w,d,h,drop,peak=0){
+    return shell.map(([u,f])=>[u*w,h+drop*f,-10+f*d+peak*Math.max(f,0)**4]);
+  }
+  loft(head,olive,[dome(115,135,1657,24),dome(112,132,1712,10),dome(99,116,1753,4),
+    dome(76,88,1781,2),dome(43,52,1796,0),dome(21,25,1800,0)]);
+  loft(head,0x44492e,[dome(114,134,1651,24),dome(124,144,1650,24,23),dome(125,145,1658,24,23),dome(114,134,1664,24)]);
+  for(const s of [-1,1]){
+    const mark=(points)=>panel(head,0xfaf8e9,points.map(([u,y])=>[s*(110.3-(y-1712)*(y>1712?.30:.054)),y,u-9]),[s*.6,0,0]);
+    for(const k of [-1,1]){
+      mark([[0,1734],[k*19,1712],[0,1712]]);
+      mark([[0,1712],[k*19,1712],[k*24,1701],[k*20,1693],[k*12,1690],[0,1695]]);
+    }
+    mark([[-3,1697],[3,1697],[9,1682],[-9,1682]]);
+    mark([[-14,1676],[14,1676],[14,1670],[-14,1670]]);
+  }
+  head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
+  // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
+  kit='officer';
+  const capCloth=0xc4a572, capFold=0xac8959;
+  const stations=[ // half width, depth, cuff height, ridge height
+    [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
+    [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
+    [37,-107,1750,1776],[0,-119,1752,1774]
+  ];
+  const pattern=[...stations,...stations.slice(1,-1).reverse().map(([x,...rest])=>[-x,...rest])];
+  const cut=(scale,depth,y,shift=-4)=>pattern.map(([x,z,h,t])=>
+    [x*scale+shift,typeof y==='function'?y(h,t):y,z*depth]);
+  // Folded sides and recessed crease running from front to back.
+  loft(head,capCloth,[cut(.99,.99,1716),cut(.97,.98,1746),
+    cut(.77,.96,(h,t)=>t-16,-7),cut(.34,.93,(h,t)=>t,-12),
+    cut(.20,.90,(h,t)=>t-2,-12),cut(.09,.82,(h,t)=>t-12,-12)]);
+  loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)]);
+  // Shallow folded edge, swept down at the temples.
+  loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)]);
+  const slope=Math.atan2(26,62);
+  for(const s of [-1,1]){
+    const a=s*slope;
+    const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
+    if(s===1){
+      for(const u of [-6,6]){
+        box(head,0x767979,...at(u,0,1),8,24,3,a);
+        box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
+      }
+    }else{
+      add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
+      const silk=0xf8faf7;
+      panel(head,silk,[[-12,1],[-10,7],[-5,10],[0,11],[5,10],[10,7],[12,1]].map(
+        ([u,v])=>at(u,v,3)),[Math.sin(a)*1.5,0,Math.cos(a)*1.5]);
+      for(const u of [-10,0,10]) rod(head,silk,at(u,1,4),at(0,-8,4),.95);
+      box(head,silk,...at(0,-10,4),5,5,2,a);
+    }
+  }
+  return root;
+}
+gptSoldierFaceted.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };

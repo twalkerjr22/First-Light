@@ -610,6 +610,14 @@ a little, and deals him a complexion and a hair colour from two short lists (`DE
 eight has a moustache. The same number always gives the same man, and nothing is thrown on the game's dice. Every value is held inside the ranges on
 this page. To change who turns up, change the lists or the odds; to fix one man, give him a row in `MEN_HEADS`. `FL_OTHERS=1 tests/run.sh named <name>` photographs sixteen of them.
 
+## The same heads, lit smooth (25 Dec 2026, late)
+
+Troy, of one of the eight on ChatGPT's smooth soldier: "I like these eyes", and of the rest of that look, "I LOVE everything else". He did not want that draft's own new face
+(real eyes with a white, an iris and lids). So the heads are these heads, every number on this page unchanged, drawn rounder: with `SMOOTH_MEN` on, `trialSurface` draws a
+ring between each two of a surface's own, takes the corners off the four-sided pieces (brows, eyes, lips), and joins neighbouring faces at shared points so the light rounds
+each surface; each surface's two ends keep points of their own, so a brow still ends square. The eye is still one dark block. See `docs/chatgpt/README.md`, "The smooth
+soldier", for the body and the switch.
+
 ## Haircuts and more ways to tell men apart (25 Dec 2026)
 
 Troy: "all the men kind of have the same haircuts... give some of them kind of like the fringe cut... the fade on the side", and of the faces, "I want the player to be able to

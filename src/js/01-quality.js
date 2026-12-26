@@ -1,6 +1,11 @@
 // ---------- quality ----------
 const TEST = new URLSearchParams(location.search).has('test');
 const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look');   // the look test: the same camp, opened at a few exhibits to compare (see 19-look-test.js)
+// The smooth soldier (25 Dec 2026; Troy, of ChatGPT's rounded, smooth-lit draft with our own heads on it: "I really LIKE THIS", "I like these eyes", "And I LOVE everything else").
+// The same soldier, uniform and heads, rounded off and lit smooth where the approved one is cut and lit in flat faces. On in the look test, where he judges it beside the faceted
+// men (`?faceted` there, or the Men button, gives those); in the game it is `?smoothmen` until he says the game's men are to be the smooth ones.
+const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
+  return q.has('smoothmen') || (LOOK && !q.has('faceted') && kept !== 'faceted'); })();
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the

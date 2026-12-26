@@ -28,6 +28,7 @@ if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; ex
 if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi
 if [ "$1" = studio ]; then node "$ROOT/tests/studio.mjs" "$2"; exit; fi
 if [ "$1" = sit ]; then node "$ROOT/tests/sit.mjs"; exit; fi
+if [ "$1" = counts ]; then node "$ROOT/tests/counts.mjs"; exit; fi
 if [ "$1" = aim ]; then node "$ROOT/tests/aim.mjs" "$2"; exit; fi
 if [ "$1" = sleepers ]; then node "$ROOT/tests/sleepers.mjs" "$2"; exit; fi
 if [ "$1" = named ]; then node "$ROOT/tests/named.mjs" "$2"; exit; fi

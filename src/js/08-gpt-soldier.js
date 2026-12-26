@@ -2,6 +2,62 @@
 // Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
 // (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
 // It is drawn in millimetres, standing with the arms at the sides, as rigid pieces in groups named for our skeleton's bones. The head is ours and is hung on afterwards.
+// (his helpers for rounding a shape, brought in with him and renamed so that they cannot meet a name of ours)
+function gpt_spline(points,steps,loop=false){
+  const out=[], n=points.length;
+  if(n<3 || steps===1) return points;
+  for(let i=0;i<(loop?n:n-1);i++){
+    const a=points[i?i-1:loop?n-1:0], b=points[i], c=points[(i+1)%n],
+      d=points[i+2]||points[loop?(i+2)%n:n-1];
+    for(let k=0;k<steps;k++){
+      const t=k/steps, h=t*t*(3-2*t);
+      out.push(b.map((x,j)=>x+(c[j]-x)*h+.5*t*(1-t)*((1-t)*(c[j]-a[j])-t*(d[j]-x))));
+    }
+  }
+  if(!loop) out.push(points[n-1]);
+  return out;
+}
+// Limit the width of a gpt_fillet so that flat cloth flaps and seams keep their cut.
+function gpt_fillet(p,r,loop=true){
+  const result=[], n=p.length;
+  if(n<3) return p;
+  for(let i=0;i<n;i++){
+    const a=p[(i+n-1)%n], b=p[i], c=p[(i+1)%n];
+    if(!loop&&(i===0||i===n-1)){result.push(b);continue}
+    const toward=v=>Math.min(.43,r/Math.max(.001,Math.hypot(...v.map((x,k)=>x-b[k]))));
+    const l=toward(a), h=toward(c);
+    for(let k=0;k<=1;k++){
+      const t=k;
+      result.push(b.map((x,j)=>x+(1-t)**2*l*(a[j]-x)+t*t*h*(c[j]-x)));
+    }
+  }
+  return result;
+}
+const gpt_transpose=rows=>rows[0].map((_,i)=>rows.map(row=>row[i]));
+function gpt_refine(rows,around,along){
+  let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const p of rows[0])for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}
+  const gpt_BIG=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])>200?2:1;
+  const curve=(pts,n,closed)=>n<0?gpt_fillet(pts,-n,closed):gpt_spline(pts,n>1?gpt_BIG:n,closed);
+  const sections=rows.map(row=>curve(row,around,true));
+  return gpt_transpose(gpt_transpose(sections).map(track=>curve(track,along,false)));
+}
+// Each shell has a welded grid with separate vertices at its end caps.
+// This keeps the surface normal continuous without rounding across a hem.
+function gpt_skinGrid(rows){
+  const n=rows[0].length, end=(rows.length-1)*n, pts=rows.flat(), indices=[];
+  for(let i=0;i<end;i++){
+    const j=i%n===n-1?i+1-n:i+1;
+    indices.push(i,j,j+n,i,j+n,i+n);
+  }
+  for(const start of [0,end]){
+    const offset=pts.length, ring=pts.slice(start,start+n), next=pts.slice(start?start-n:n,(start?start-n:n)+n), mid=r=>r[0].map((_,k)=>r.reduce((s,p)=>s+p[k],0)/n),
+      c=mid(ring), o=mid(next), len=Math.hypot(...c.map((v,k)=>o[k]-v))||1, deep=Math.min(2,len*.3);
+    pts.push(...ring.map(p=>p.map((v,k)=>v+(c[k]-v)*.03+(o[k]-c[k])/len*deep)));
+    for(let i=1;i<n-1;i++) indices.push(offset,offset+i+(start?0:1),offset+i+(start?1:0));
+  }
+  return {pts,indices};
+}
+
 function gptSoldier(){
   const root=new THREE.Group(), materials=new Map();
   root.name='Paratrooper';
@@ -19,7 +75,7 @@ function gptSoldier(){
   let kit=null;
   function add(g,c,geo,x=0,y=0,z=0,rot=null){
     if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
-      color:c,flatShading:true,roughness:.86,side:THREE.DoubleSide
+      color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
     }));
     if(rot) geo.applyQuaternion(rot);
     geo.scale(.001,.001,.001);
@@ -41,19 +97,26 @@ function gptSoldier(){
     return add(g,c,shape,...mid.toArray(),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));
   }
   function box(g,c,x,y,z,w,h,d,ay=0,ax=0,az=0){
-    return add(g,c,new THREE.BoxGeometry(w,h,d),x,y,z,new THREE.Quaternion().setFromEuler(new THREE.Euler(ax,ay,az,'YXZ')));
-  }
-  // Join successive convex contours, keeping the broad planes of the pattern.
-  function loft(g,c,rings){
-    const n=rings[0].length, idx=[], last=(rings.length-1)*n;
-    for(let i=0;i<last;i++){
-      const j=i%n===n-1?i+1-n:i+1;
-      idx.push(i,j,j+n,i,j+n,i+n);
+    const radius=Math.min(w,h,d)*.19;
+    const shape=new THREE.BoxGeometry(w,h,d,...(Math.max(w,h,d)>45?[2,2,2]:[1,1,1]));
+    const position=shape.attributes.position, normal=shape.attributes.normal;
+    const half=[w,h,d].map(b=>b/2-radius);
+    for(let i=0;i<position.count;i++){
+      const p=new THREE.Vector3().fromBufferAttribute(position,i);
+      const q=new THREE.Vector3(...p.toArray().map((t,k)=>THREE.MathUtils.clamp(t,-half[k],half[k])));
+      const n=p.sub(q).normalize();
+      normal.setXYZ(i,n.x,n.y,n.z);
+      q.addScaledVector(n,radius);
+      position.setXYZ(i,q.x,q.y,q.z);
     }
-    for(let i=1;i<n-1;i++) idx.push(0,i+1,i,last,last+i,last+i+1);
+    return add(g,c,shape,x,y,z,new THREE.Quaternion().setFromEuler(new THREE.Euler(ax,ay,az,'YXZ')));
+  }
+  function loft(g,c,rings,around=-3,along=-3){
+    const {pts,indices}=gpt_skinGrid(gpt_refine(rings,around,along));
     const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(rings.flat(2),3));
-    geo.setIndex(idx);
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
     return add(g,c,geo);
   }
   const circle=(n,shift=0)=>Array.from({length:n},(_,i)=>{
@@ -61,9 +124,9 @@ function gptSoldier(){
   });
   const oval=circle(12), bevel=[[.62,1],[1,.53],[1,-.55],[.64,-1],[-.64,-1],[-1,-.55],[-1,.53],[-.62,1]];
   // rows: height, half width, half depth, centre X, centre Z
-  const form=(g,c,rows,profile=oval)=>loft(g,c,rows.map(([y,w,d,x=0,z=0])=>profile.map(([u,t])=>[x+w*u,y,z+d*t])));
+  const form=(g,c,rows,profile=oval)=>loft(g,c,rows.map(([y,w,d,x=0,z=0])=>profile.map(([u,t])=>[x+w*u,y,z+d*t])),5,-16);
   function panel(g,c,pts,offset=[0,0,4]){
-    return loft(g,c,[pts,pts.map(p=>p.map((q,i)=>q+offset[i]))]);
+    return loft(g,c,[pts,pts.map(p=>p.map((q,i)=>q+offset[i]))],g===head?1:-1.4,1);
   }
   const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
     chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
@@ -89,7 +152,7 @@ function gptSoldier(){
     band.push([[63,1480,69],[68,1480,74],[73,1510,78],[68,1510,73]].map(
       ([w,y,d])=>[w*u,y-5*Math.max(0,f),d*f-4]));
   }
-  loft(neck,cotton,band);
+  loft(neck,cotton,band,-2,4);
   // The undershirt follows the neck down to the coat, then the slope of the chest.
   loft(chest,0x574f35,[[1470,.4,81],[1486,7.1,71],[1505,15.1,67]].map(
     ([y,w,z])=>[[-w,y,z],[w,y,z],[w,y,z-18],[-w,y,z-18]]));
@@ -191,7 +254,7 @@ function gptSoldier(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
-    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156]],bevel);
+    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156]],oval);
     // Cotton shoulder strap from the arm seam to the base of the collar.
     const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
     loft(shoulder,cotton,strap.map(([x,y,w])=>
@@ -249,7 +312,7 @@ function gptSoldier(){
     const boot=mount(s*72,0,-3,s*.16);
     const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
     function shoe(c,rows,pr=tread){
-      loft(foot,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))));
+      loft(foot,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))),5,-9);
     }
     shoe(sole,[[0,48,-66,17],[18,51,-68,20]],bevel);
     shoe(sole,[[0,60,59,187],[15,62,43,191]]);
@@ -278,18 +341,18 @@ function gptSoldier(){
     rod(spine,canvas,[-253,990,-82+f*26],[-233,1048,-82+f*20],[10,32],true);
     rod(spine,dark,[-252,997,-82+f*26],[-262,997,-82+f*26],6);
   }
-  // The head is not built here. It is one of First Light's eight approved heads: see ourHead() below.
+  // Both portrait variants and the eight original heads attach to the same Head pivot.
 
   // M1 dome and rolled brim. Sweep the rear down and extend the front peak.
-  const start=head.children.length, shell=circle(16,.5);
+  const start=head.children.length, shell=circle(32);
   function dome(w,d,h,drop,peak=0){
     return shell.map(([u,f])=>[u*w,h+drop*f,-10+f*d+peak*Math.max(f,0)**4]);
   }
   loft(head,olive,[dome(115,135,1657,24),dome(112,132,1712,10),dome(99,116,1753,4),
-    dome(76,88,1781,2),dome(43,52,1796,0),dome(21,25,1800,0)]);
-  loft(head,0x44492e,[dome(114,134,1651,24),dome(124,144,1650,24,23),dome(125,145,1658,24,23),dome(114,134,1664,24)]);
+    dome(76,88,1781,2),dome(43,52,1796,0),dome(21,25,1800,0)],1,6);
+  loft(head,0x44492e,[dome(114,134,1651,24),dome(124,144,1650,24,23),dome(125,145,1658,24,23),dome(114,134,1664,24)],1,-2);
   for(const s of [-1,1]){
-    const mark=(points)=>panel(head,0xfaf8e9,points.map(([u,y])=>[s*(110.3-(y-1712)*(y>1712?.30:.054)),y,u-9]),[s*.6,0,0]);
+    const mark=(points)=>panel(head,0xfaf8e9,points.map(([u,y])=>[s*((112.5-(y-1712)*(y>1712?.22:.10))*Math.sqrt(1-(u/131)**2)),y,u-9]),[s*.6,0,0]);
     for(const k of [-1,1]){
       mark([[0,1734],[k*19,1712],[0,1712]]);
       mark([[0,1712],[k*19,1712],[k*24,1701],[k*20,1693],[k*12,1690],[0,1695]]);
@@ -312,10 +375,10 @@ function gptSoldier(){
   // Folded sides and recessed crease running from front to back.
   loft(head,capCloth,[cut(.99,.99,1716),cut(.97,.98,1746),
     cut(.77,.96,(h,t)=>t-16,-7),cut(.34,.93,(h,t)=>t,-12),
-    cut(.20,.90,(h,t)=>t-2,-12),cut(.09,.82,(h,t)=>t-12,-12)]);
-  loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)]);
+    cut(.20,.90,(h,t)=>t-2,-12),cut(.09,.82,(h,t)=>t-12,-12)],-17,-10);
+  loft(head,capCloth,[cut(1.015,1.015,1712),cut(1.025,1.025,h=>h),cut(.95,.96,h=>h)],-17,-2);
   // Shallow folded edge, swept down at the temples.
-  loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)]);
+  loft(head,capFold,[cut(1.029,1.029,h=>h-3),cut(1.029,1.029,h=>h),cut(.96,.965,h=>h)],-17,-1);
   const slope=Math.atan2(26,62);
   for(const s of [-1,1]){
     const a=s*slope;
