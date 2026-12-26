@@ -387,7 +387,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // men (`?faceted` there, or the Men button, gives those); in the game it is `?smoothmen` until he says the game's men are to be the smooth ones.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return q.has('smoothmen') || (LOOK && !q.has('faceted') && kept !== 'faceted'); })();
-const BUILT = '26 Dec 00:58' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '26 Dec 01:22' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -3786,7 +3786,7 @@ function trialSurface(out, color, rows, M, flattest) {   // one closed surface f
   // The smooth soldier's head (25 Dec; Troy, of one of the eight on ChatGPT's smooth draft: "I like these eyes"): the same rings, with a ring or two drawn in between each pair and
   // the corners of the four-sided pieces (brows, eyes, lips) taken off, joined so that neighbouring faces share their points. The light then rounds each surface, and each surface's
   // two ends keep points of their own, so a brow still ends square. It is ChatGPT's way of doing it on that draft, at about a third of its fineness.
-  if (SMOOTH_MEN && typeof gpt_refine === 'function') { const n0 = rows[0].length, G = gpt_skinGrid(gpt_refine(rows, n0 === 4 ? -0.85 : n0 === 6 ? 4 : 1, 4)), base = out.pos.length / 3, p = new THREE.Vector3(), cf = typeof color === 'function' ? color : null, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  if (SMOOTH_MEN && typeof gpt_refine === 'function') { const n0 = rows[0].length, G = gpt_skinGrid(n0 === 4 && !window.FL_LIPFLAT ? gpt_transpose(gpt_transpose(rows.map(r => gpt_fillet(r, 0.85, true))).map(t => gpt_spline(t, 4, false))) : gpt_refine(rows, n0 === 4 ? -0.85 : n0 === 6 ? 4 : 1, 4)), base = out.pos.length / 3, p = new THREE.Vector3(), cf = typeof color === 'function' ? color : null, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
     // (flattest, asked for the skin: each four-sided face is cut corner to corner the way that bends it least, so a fold runs along the cut and never across it, and the left
     // side of a face is cut as the mirror of the right. Cut all one way, the chin showed a pale three-cornered patch on one side only.)
     if (flattest) { const n = rows[0].length, V = k => new THREE.Vector3(...G.pts[k]), nrm = (a, b, c) => b.clone().sub(a).cross(c.clone().sub(a)).normalize();
@@ -3874,7 +3874,16 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
   // head that was itself turned down (option B), on these heads. A thin upper lip a shade darker than the skin, a dark line for the mouth, and a lower lip that is nearly the skin's own
   // colour; about four fifths of the width the studies gave it. The studies' lips were two wide wedges of pink.
   { const sk = tone(skin, 1), lipUp = sk.clone().lerp(new THREE.Color(0.36, 0.15, 0.13), 0.46), lipLow = sk.clone().lerp(new THREE.Color(0.6, 0.29, 0.26), 0.3), mw = mouth * 0.78, lp = (y, w, z) => section(y, w, z, 86);
-    S(lipUp, [lp(226.7, mw * 0.54, 95.2), lp(229.1, mw * 0.86, 96.2), lp(231.1, mw, 95.4)]); S(tone(skin, 0.3), [lp(230.9, mw * 1.02, 96), lp(232.4, mw * 1.02, 96)]); S(lipLow, [lp(232.2, mw * 0.96, 95.8), lp(236.1, mw * 0.8, 96.6), lp(239.5, mw * 0.54, 95)]); }
+    // The smooth men's mouth (26 Dec; Troy, with one of these heads as ChatGPT's page shows it: "Why don't the lips match what came from ChatGPT?", and "This is the default
+    // expression the soldiers should have. These are soldiers"). They are the same lips; ChatGPT's page lights them softly from the front. Under our high sun, lit smooth, each
+    // lip's ridge went bright above and dark below, so the darker upper lip and the line of the mouth were lost and what was left was a pale shape with a curved lower edge: a
+    // faint smile on every man. So for the smooth men each lip is a flat plate standing upright on the face, lit as the face is lit, and colour does the work: a clearly
+    // darker upper lip (leaning a hair forward at the top, so the sun never brightens it), a straight dark line a little wider than the lips, and a lower lip a shade deeper
+    // than the skin. No slope on a lip may face up or down: at noon an up-facing slope is twice as bright as the face, and a down-facing one is a dark curve under the mouth.
+    // A soldier's mouth is shut and level.
+    if (SMOOTH_MEN) { const up = sk.clone().multiply(new THREE.Color(0.5, 0.37, 0.37)), low = sk.clone().multiply(new THREE.Color(0.94, 0.77, 0.77));   // (each man's own skin, deepened and reddened: the upper lip plainly, the lower a little)
+      S(up, [lp(226.2, mw * 0.62, 95.6), lp(228.6, mw * 0.9, 95.4), lp(230.6, mw, 95.2)]); S(tone(skin, 0.16), [lp(230.2, mw * 1.05, 96), lp(233, mw * 1.05, 96)]); S(low, [lp(232.6, mw * 0.95, 95.4), lp(236.2, mw * 0.86, 95.4), lp(239.4, mw * 0.68, 95.2)]); }   // (the line is drawn bolder than life: at the size a face is on screen a true one is half a dot high)
+    else { S(lipUp, [lp(226.7, mw * 0.54, 95.2), lp(229.1, mw * 0.86, 96.2), lp(231.1, mw, 95.4)]); S(tone(skin, 0.3), [lp(230.9, mw * 1.02, 96), lp(232.4, mw * 1.02, 96)]); S(lipLow, [lp(232.2, mw * 0.96, 95.8), lp(236.1, mw * 0.8, 96.6), lp(239.5, mw * 0.54, 95)]); } }
   if (R && R.lines) for (const s of [-1, 1]) S(tone(skin, 0.76), [[19, 213], [24, 224], [27, 236], [27, 245]].map(([x, y]) => [[s * (x - 1.5), y, zAt(x) + 0.9], [s * (x + 1.5), y, zAt(x) + 0.9], [s * (x + 1.5), y, zAt(x) - 4], [s * (x - 1.5), y, zAt(x) - 4]]));   // an older man's lines from the nose down past the corners of the mouth: one dark ridge each side (no man has them: on Hale and Tolliver they read as whiskers at the corners of the mouth)
   if (R && R.mole) { const [mx, my] = R.mole; S(tone(skin, 0.42), [my - 2.4, my + 2.4].map(y => [[mx - 2.4, y, zAt(mx) + 1], [mx + 2.4, y, zAt(mx) + 1], [mx + 2.4, y, zAt(mx) - 3], [mx - 2.4, y, zAt(mx) - 3]])); }   // a mole: one small dark square [how far from the middle, how far down]
   if (R && R.cleft) S(tone(skin, 0.7), [[270 + len, 93.5 + chinOut * 0.4], [277 + len, 93.5 + chinOut * 0.6], [283 + len, 89 + chinOut * 0.7]].map(([y, z]) => [[-2.4, y, z + 1.4], [2.4, y, z + 1.4], [2.4, y, z - 7], [-2.4, y, z - 7]]));   // a cleft in the chin: one short dark notch
