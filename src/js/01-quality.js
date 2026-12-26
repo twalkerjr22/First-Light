@@ -6,6 +6,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // men (`?faceted` there, or the Men button, gives those); in the game it is `?smoothmen` until he says the game's men are to be the smooth ones.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return q.has('smoothmen') || (LOOK && !q.has('faceted') && kept !== 'faceted'); })();
+const BUILT = /*{{BUILT}}*/ + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the

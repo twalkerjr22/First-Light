@@ -620,6 +620,20 @@ soldier", for the body and the switch.
 
 ### The smooth head's neck
 
+**Read this first: the real cause was two necks (26 Dec).** Troy had to say it three times before it was found: "It's when the character turn their heads. I want the head
+and neck to be one connected part." ChatGPT's soldier has a neck of its own, fixed to the neck bone, and our head brought a second, fixed to the head bone. Standing straight
+one sat inside the other, so every check of a man facing front passed; when a man turned his head to look at the player the two parted. Now:
+
+- the body's own neck is left out (`buildTrooper`, the line that skips skin in the `Neck` group);
+- a head on ChatGPT's soldier is bound to the skeleton (`gptHead` in `09-men.js`), not hung on the head bone: from the chin up it goes wholly with the head, below the chin
+  partly with the head and partly with the neck bone, and from `NECK_STILL` down wholly with the neck, so the neck turns with the head and stays in the collar;
+- the head's neck runs right down into the collar at the width the body's neck had there (`NECK` in `trialHeadGeo`); a man asleep keeps the short neck.
+
+Lessons: check a man with his head TURNED, not only facing front (`tests/run.sh neck` holds the camera to one side long enough for him to turn); and when a fix does not
+change what he sees, stop polishing it and look for a second copy of the thing. This applies to faceted men too.
+
+What follows is the earlier work on the head's own neck, which is still in place.
+
 Troy, 25 Dec, circling necks in the look test: "something weird going on with the neck. Can we just make the neck connect to the head so it doesn't look like two pieces";
 and after a first try that tucked the neck up inside the jaw, "Still there. Should we have ChatGPT fix it in the model?" (No: the heads are ours, and its page has the same
 neck.) The neck had been a tube pushed up through the underside of the jaw. Wherever two surfaces cross there is a line, and lit smooth it was a jagged one from chin to ear.

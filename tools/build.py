@@ -45,6 +45,9 @@ def once(text, a, b):
 def game():
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', 'js', '*.js')))
     js = ''.join(open(p, encoding='utf-8').read() for p in parts)
+    # when this build was made, by Troy's clock: the look test shows it, so that a picture he sends says which build it is of
+    import datetime, zoneinfo
+    js = once(js, '/*{{BUILT}}*/', repr(datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York')).strftime('%-d %b %H:%M')) if '--test' not in sys.argv else "'test'")
     clips = os.path.join(ROOT, 'assets', 'clips.json')   # the recorded movement: packed into the game when the file is here, left out when it is not (it is not in the repository)
     if os.path.exists(clips):
         js = once(js, '/*{{CLIPS}}*/null', open(clips, encoding='utf-8').read())

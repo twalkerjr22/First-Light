@@ -61,6 +61,9 @@ How it is switched. `SMOOTH_MEN` in `src/js/01-quality.js`: on in the look test 
 off in the game unless `?smoothmen`, until Troy says the game's men are the smooth ones. The faceted soldier is a frozen copy, `src/js/08-gpt-soldier-faceted.js`; it goes when
 he has settled it. Tests open the look test, so they photograph smooth men unless `FL_Q=faceted`.
 
+**His neck is left out.** `buildSoldier()` draws a neck in skin on the `Neck` joint. Our head brings the one neck a man has (docs/faces.md, "The smooth head's neck"), so the
+game skips his. A prompt for a new kit need not mention it; a return that moves the collar or the T-shirt's neckband must still be checked against our neck at the collar.
+
 Known and not mended: a thin lit line across the upper back where the chest piece is wider than the piece under it; hard-edged shadow bands across the white PT shirt at noon
 (the chest overhangs the belly and the shadow picture is coarse); the hands still close by the faceted soldier's rules and were checked on the rifle only.
 
