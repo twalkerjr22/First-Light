@@ -618,6 +618,20 @@ ring between each two of a surface's own, takes the corners off the four-sided p
 each surface; each surface's two ends keep points of their own, so a brow still ends square. The eye is still one dark block. See `docs/chatgpt/README.md`, "The smooth
 soldier", for the body and the switch.
 
+### The smooth head's neck
+
+Troy, 25 Dec, circling four necks in the look test: "something weird going on with the neck. Can we just make the neck connect to the head so it doesn't look like two pieces."
+The neck had been a plain tube pushed up through the underside of the jaw, a shade darker than the face and wider than the jaw on a narrow-faced man. Lit smooth it read as a
+block the head stood on. With `SMOOTH_MEN` on, neck and head are drawn as one shape where they meet: at each height the neck's outline is its own round one and the head's
+outline at that height taken together, so it grows the chin's shape forward under the chin and has become the head's own outline by the corner of the jaw. Rules from making it:
+
+- the neck is the face's colour, shaded only in the hollow just under the chin;
+- where it follows the head it is kept well inside it (a seventh smaller). Kept a hair inside, the two surfaces wove through each other and the join was a torn edge;
+- a ring every 5 units from the chin to the corner of the jaw, or the join runs in waves;
+- under the jaw it is no wider than the jaw (`jawLow + 4`), whatever the man's `neck`.
+
+The faceted men keep the plain tube, as approved.
+
 ## Haircuts and more ways to tell men apart (25 Dec 2026)
 
 Troy: "all the men kind of have the same haircuts... give some of them kind of like the fringe cut... the fade on the side", and of the faces, "I want the player to be able to
