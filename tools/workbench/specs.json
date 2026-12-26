@@ -49,5 +49,15 @@
   "name": "salute",
   "file": "salute",
   "face": 1
+ },
+ {
+  "name": "shift",
+  "file": "weight_shift",
+  "face": 1
+ },
+ {
+  "name": "talk",
+  "file": "talking",
+  "face": 1
  }
 ]
