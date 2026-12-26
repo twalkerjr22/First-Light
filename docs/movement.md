@@ -10,6 +10,34 @@ there. That's exactly what we are aiming for." Order agreed that day: the men fi
   `assets/clips.json`). That file and the downloaded `.fbx` files are NOT in the public repository; without the file the game still builds and men move the old way.
 - His own manner on top (`MANNERS`, `atEase` in `src/js/09-men.js`): how he holds his arms, his lean, where he looks, a habit.
 
+## Where a movement comes from
+
+Troy, 26 Dec: "Any animations we need period always look on Mixamo first period for the future. If they don't have it then we create it." And: "Don't use zombies stuff."
+So for any movement the game needs: look on Mixamo first; build it by hand only if they have nothing that fits; nothing from the zombie sets.
+
+Downloaded 26 Dec with his yes, from mixamo.com on his account, FBX without skin (kept out of the repository, like the first twelve): Low Crawl, Prone Forward, Run To Dive,
+Fall Flat, Getting Up (from stomach), Start Walking, Stop Walking, Left Turn 90, Right Turn 90, Dying (shot to the chest), Death (from standing), and the Pro Rifle Pack and the
+Rifle 8-Way Locomotion Pack. The two packs turned out to hold the same 49 recordings (rifle idle, walk, run and sprint in eight directions, crouched walk, turns, jumps, six
+deaths) and NOT kneeling or lying with a rifle: those are single recordings on the site (Rifle Kneel Idle, Rifle Stand To Kneel, Prone Idle, Prone Firing Rifle and so on) and are
+still to fetch.
+
+## The crawl
+
+Troy, 26 Dec, of men under the wire: "they look like they are swimming. And they are also just gliding on the ground and not even touching the ground they are in the air."
+Measured that day (`tests/run.sh crawl`): trunk 14 cm clear of the ground, legs 17, arms 30; arms waving out to the side on a clock of their own; 2.7 m a second, a jog.
+
+Now (`src/js/09-crawl.js`) the crawl is Mixamo's "Prone Forward" refitted to our soldier (`crawl` in the recordings): flat on his stomach, elbows on the ground, a knee drawn up.
+His place in the recording is how far he has come, never the clock, and he is moved on in the surges the recording has, so his arms and legs and his travel are one thing and a
+man who stops is still. Which way the recording's surges run on our man was found by measuring (`FL_ONLY=signs tests/run.sh crawl`). The man recorded creeps at a quarter of a
+metre a second; ours goes at 0.6 (`CRAWL.recPace`), which plays it 2.4 times as fast.
+
+Without the recordings file the game falls back to a crawl built by hand in the same file: laid on the ground, one hand put down ahead and left where it was put while the body
+comes up to it, the opposite foot the same, then the other hand takes over. Measured: the foot that is down does not move; the hand that is down 0.06 m a second on average.
+
+`crawlLow` (Mixamo's "Low Crawl") is also in the file and not used: its body is held up off the ground on hands and toes, which is not a soldier under wire.
+
+Not done: getting down into the crawl and up out of it (he is upright one moment and flat the next; "Run To Dive" and "Getting Up" are downloaded for this); the lieutenant's own crawl.
+
 ## Recordings in the game
 
 | name | what | where it is used |
@@ -18,6 +46,7 @@ there. That's exactly what we are aiming for." Order agreed that day: the men fi
 | smoke, salute | upper body only | `09-smoke-salute.js` |
 | shift | ten seconds of a man standing: weight to one leg, a wait, over to the other | every man standing easy (`standRec` in `08-recorded.js`) |
 | talk | a man talking with his hands, upper body | two men standing near each other (`talkStep`) |
+| crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
 

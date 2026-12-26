@@ -264,9 +264,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     { const G = trooper.handGrip && trooper.handGrip.Left, sc = m.o.scale.y || 1, kn = G ? (G.knuckle - G.palm) * sc : 0.066, LA = 0.19, LB = 0.0225;   // LA: how far along the rifle the little finger's knuckle is; LB: the wood's half-width less a hair
       man(hgA, 0.906, 0.26, 0.423).normalize(); hgB.set(0, 1, 0).addScaledVector(hgA, -hgA.y).normalize(); hgZ.crossVectors(hgB, hgA);   // which way the fingers run, the palm faces, and the thumb's side of the hand lies (the hand is tipped a little, heel down, so the palm cups the wood and the wrist is not bent square)
       gripAt(m, 'Left', gp.x + s * LA - c * LB - hgA.x * kn + hgZ.x * 0.0263 * sc, gp.y - 0.029 - hgA.y * kn + hgZ.y * 0.0263 * sc, gp.z + c * LA + s * LB - hgA.z * kn + hgZ.z * 0.0263 * sc, hgA, hgB, -0.1, -1); } }
-  else if (md === 'crawl') { const sn = Math.sin(m.ph);
-    for (const [S, s] of [['Left', -1], ['Right', 1]]) { const w = Math.max(0, s * sn), w2 = Math.max(0, -s * sn); point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * 0.62, 0.04, 0.55 + w * 0.3, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -s * 0.3, 0.1, 0.95); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * (0.16 + w2 * 0.5), 0.02, -1, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.08, 0.06 + w2 * 0.5, -1); }
-    point(m, B.Neck, B.Head, 0, 0.7, 0.7); }
+  else if (md === 'crawl') crawlPose(m);   /* (09-crawl.js) */
   else if (md === 'sit' && REC && m.rs) recSit(m);
   else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
     const T = m.ph / 2.2, u = (T / (4.2 + (m.seed % 1) * 1.8) + m.seed) % 1, v = (T / (17 + (m.seed * 3 % 1) * 9) + m.seed * 0.37) % 1;
@@ -336,7 +334,7 @@ function courseStep(o, x, z) {
   const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
   if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
   o.lift = y; o.mode = x > 87.2 && x < 102.3 ? 'crawl' : 'run';
-  return o.mode === 'crawl' ? 2.7 : onLog ? 3.4 : 6.4;
+  return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? 3.4 : 6.4;
 }
 const inLane = s => s.x > 50 && s.x < 147.2 && Math.abs(s.z - CZ) < 3.4;
 const turn = (s, yaw, dt) => { let d = yaw - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); s.yaw += d * Math.min(1, dt * 4); };
@@ -443,7 +441,8 @@ function updateMen(dt) {
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
     const md = m.mode, o = m.o; shownStep(m, dt, md); const X = m.xs, Z = m.zs, YW = m.ys, gy = Math.max(heightAt(X, Z), lowFloor(X, Z));   /* (where he is shown and which way he is shown facing: a moment behind where the camp has put him, see shownStep) on a hut's floor or its step when he is in one */
-    if (md === 'crawl') { o.rotation.set(-1.38, YW + Math.PI, 0); o.position.set(X - Math.sin(YW) * 0.92, gy + 0.2, Z - Math.cos(YW) * 0.92); }
+    if (md !== 'crawl' && m.cr) { m.cr = null; o.rotation.z = 0; }
+    if (md === 'crawl') crawlPlace(m, X, Z, YW, gy);
     else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0, rec = REC && k > 0 ? recStep(m, dt) : (m.rs = null); let ox = 0, oz = 0;
       if (k > 0 && k < 1 && m.sfx != null) { const a = 1 - smooth(0, m.over ? 0.5 : 0.6, k), f = m.over ? 0.2 * (smooth(0.1, 0.5, k) - smooth(0.55, 1, k)) * (rec ? 0 : 1) : 0; ox = m.sfx * a + Math.sin(m.yaw) * f; oz = m.sfz * a + Math.cos(m.yaw) * f; }   /* from behind the bench, over it to stand at the table, then back and down on to the seat */
       if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
@@ -454,7 +453,7 @@ function updateMen(dt) {
       const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(X, gy + 0.03, Z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     const hgt = o.scale.y, still = md === 'stand' || md === 'hips';   /* His legs keep the pace of the ground he is really covering: a foot on the ground goes back under him at 1.573 m a second in the walk and 4.18 in the run, for a man of standard height (measured with a man walking on the spot, tests/run.sh walk; the rates had been set by eye at 1.5 and 3.9). And a man told to stand while he is still coming to rest walks the last of it. */
-    if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
+    if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips' || md === 'crawl') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
@@ -463,7 +462,7 @@ function updateMen(dt) {
       overlay(m); }
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
-      let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.3; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
+      let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.08; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2)); else if (m.lid && m.lid.visible) m.lid.visible = false;   /* (no lid is left shut on a man who has gone out of range in the middle of a blink) */
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; if (m.gunP) m.gun.position.copy(m.gunP); else m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (in his shoulder once he has been posed up close; at the old fixed place far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }

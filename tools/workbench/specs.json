@@ -59,5 +59,13 @@
   "name": "talk",
   "file": "talking",
   "face": 1
+ },
+ {
+  "name": "crawl",
+  "file": "prone_forward"
+ },
+ {
+  "name": "crawlLow",
+  "file": "low_crawl"
  }
 ]

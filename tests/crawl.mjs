@@ -1,0 +1,44 @@
+// A man crawling under the wire: is he on the ground, and does a hand, elbow or knee that is on the ground stay where it was put while he moves?   tests/run.sh crawl <name>
+// Pictures: crawl_<name>_side<k>.jpg (six moments of one man from the side, low), crawl_<name>_front.jpg, crawl_<name>_strip.jpg is made by the caller if wanted.
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const tag = process.argv[2] || 'a', V = +(process.env.FL_V || 0) || null;
+const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
+const q = await (await b.newContext({ viewport:{width:1280,height:720} })).newPage(); q.on('pageerror',e=>console.log('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | ')));
+await q.goto('http://localhost:'+(process.env.FL_PORT||8767)+'/test.html?test' + (process.env.FL_Q ? '&' + process.env.FL_Q : '')); await q.waitForFunction(()=>window.__g,null,{timeout:150000});
+const run = (js) => q.evaluate(js => { const g = __g, p = g.player; return eval(js); }, js);
+const pic = async n => { await q.waitForTimeout(200); await q.screenshot({path:`crawl_${tag}_${n}.jpg`,type:'jpeg',quality:90,timeout:180000}); };
+await run("document.getElementById('roam').onclick(); for (let i = 0; i < 10; i++) g.update(1/30); document.querySelectorAll('#tut,#tip').forEach(e => e.style.display = 'none'); 0");
+// one man is put under the wire and made to crawl east along the lane at the pace the camp gives a crawling man
+console.log(await run(`(() => { const m = g.men.find(m => m.mate && m.name === 'Pvt. Hollis') || g.men.find(m => m.mate); window.__m = m; const o = {}; const pace = g.courseStep ? g.courseStep(o, 95, -16) : 2.7; window.__v = ${V || 'pace'}; window.__x = 90.5;
+  m.ctrl = (s, dt) => { window.__x += window.__v * dt; s.x = window.__x; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = 'crawl'; s.speed = window.__v; s.lift = 0; s.aim = false; s.sitK = 0; };
+  window.__cam = (dx, dz, pitch, fov) => { Object.assign(p, { x: m.x + dx, z: m.z + dz, crouch: true }); p.y = g.heightAt(p.x, p.z); p.yaw = Math.atan2(-(m.x - p.x), -(m.z - p.z)); p.pitch = pitch; g.render(); g.camera.fov = fov; g.camera.updateProjectionMatrix(); g.render(); };
+  window.__meas = () => { const V3 = g.camera.position.constructor, v = new V3(), out = {}, gy = g.heightAt(m.o.position.x, m.o.position.z); m.o.updateMatrixWorld(true);
+    const lows = { arms: 9, legs: 9, trunk: 9 }, mesh = m.mesh, pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, bones = mesh.skeleton.bones;
+    for (let i = 0; i < pos.count; i += 2) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } const n = bones[best].name, grp = /Arm|Hand|Shoulder/.test(n) ? 'arms' : /Leg|Foot|Toe/.test(n) ? 'legs' : /Hips|Spine/.test(n) ? 'trunk' : null; if (!grp) continue;
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); const h = v.y - g.heightAt(v.x, v.z); if (h < lows[grp]) lows[grp] = h; }
+    for (const k in lows) out['lowest_' + k] = +lows[k].toFixed(3);
+    for (const bn of ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'Hips', 'Head']) { v.setFromMatrixPosition(m.B[bn].matrixWorld); out[bn] = [+v.x.toFixed(3), +(v.y - gy).toFixed(3), +v.z.toFixed(3)]; }
+    out.P = m.cr ? m.cr.P : 0; return out; };
+  for (let i = 0; i < 6; i++) g.update(1/30); window.__cam(0, 2.3, -0.2, 44); for (let i = 0; i < 20; i++) g.update(1/60);
+  return JSON.stringify({ man: m.name, height: +m.o.scale.y.toFixed(3), pace_the_camp_gives: pace, pace_used: window.__v }); })()`));
+if (process.env.FL_ONLY === 'signs') { for (const [sx, sz] of [[-1, 1], [-1, -1], [-1, 0], [1, 1], [0, 0]]) { const rows = JSON.parse(await run(`(() => { g.CRAWL.recSx = ${sx}; g.CRAWL.recSz = ${sz}; const rows = []; for (let i = 0; i < 20; i++) g.update(1/120); for (let i = 0; i < 560; i++) { g.update(1/120); if (i % 60 === 0) window.__cam(0, 2.3, -0.2, 44); rows.push(window.__meas()); } return JSON.stringify(rows); })()`));
+    let line = [], tot = 0; for (const bn of ['LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg']) { const lo = Math.min(...rows.map(r => r[bn][1])); let s = 0, n = 0; for (let i = 1; i < rows.length; i++) if (rows[i][bn][1] < lo + 0.02 && rows[i - 1][bn][1] < lo + 0.02) { s += Math.hypot(rows[i][bn][0] - rows[i - 1][bn][0], rows[i][bn][2] - rows[i - 1][bn][2]) * 120; n++; } line.push(bn + ' ' + (s / n).toFixed(2)); if (/ForeArm/.test(bn)) tot += s / n; }
+    console.log('sideways', sx, 'forward', sz, ' elbows together', tot.toFixed(2), ' |', line.join('  ')); } await b.close(); process.exit(0); }
+// 1. is he on the ground: the lowest point of his trunk, his legs and his arms above the ground, over two seconds of crawling
+const rows = JSON.parse(await run(`(() => { const rows = []; for (let i = 0; i < 240; i++) { g.update(1/120); if (i % 40 === 0) window.__cam(0, 2.3, -0.2, 44); const r = window.__meas(); r.x = window.__m.o.position.x; rows.push(r); } return JSON.stringify(rows); })()`));
+const span = k => { const a = rows.map(r => r[k]); return [Math.min(...a).toFixed(3), Math.max(...a).toFixed(3)].join(' to '); };
+console.log('above the ground, metres (lowest to highest over two seconds):  trunk', span('lowest_trunk'), ' legs', span('lowest_legs'), ' arms', span('lowest_arms'));
+console.log('joint heights:', ['LeftArm', 'LeftForeArm', 'LeftHand', 'Hips', 'LeftLeg', 'LeftFoot', 'Head'].map(k => k + ' ' + Math.min(...rows.map(r => r[k][1])).toFixed(2) + '-' + Math.max(...rows.map(r => r[k][1])).toFixed(2)).join('  '));
+// 2. does what is on the ground stay put: how fast each elbow, hand and knee travels along the ground while it is down (within 2.5 cm of the lowest it gets), and how far he went
+const dist = rows[rows.length - 1].x - rows[0].x; let line = [];
+for (const bn of ['LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot']) { const lo = Math.min(...rows.map(r => r[bn][1])); let s = 0, n = 0; for (let i = 1; i < rows.length; i++) if (rows[i][bn][1] < lo + 0.025 && rows[i - 1][bn][1] < lo + 0.025) { s += Math.hypot(rows[i][bn][0] - rows[i - 1][bn][0], rows[i][bn][2] - rows[i - 1][bn][2]) * 120; n++; } line.push(bn + ' ' + (n ? (s / n).toFixed(2) : '-') + ' (' + n + ')'); }
+console.log('he went', dist.toFixed(2), 'm in 2 s. Speed along the ground of each part while it is down, m/s (frames down of 240):\n  ' + line.join('  '));
+{ let hs = 0, hn = 0, fs = 0, fn = 0, flips = 0, hmax = 0, fmax = 0; for (let i = 1; i < rows.length; i++) { const P = rows[i].P; if (!P) continue; if (P !== rows[i - 1].P) { flips++; continue; } const H = (P > 0 ? 'Right' : 'Left') + 'Hand', F = (P > 0 ? 'Left' : 'Right') + 'Foot', dh = Math.hypot(rows[i][H][0] - rows[i - 1][H][0], rows[i][H][2] - rows[i - 1][H][2]) * 120, df = Math.hypot(rows[i][F][0] - rows[i - 1][F][0], rows[i][F][2] - rows[i - 1][F][2]) * 120; hs += dh; hn++; fs += df; fn++; hmax = Math.max(hmax, dh); fmax = Math.max(fmax, df); }
+  if (hn) console.log('THE HAND THAT IS DOWN moves along the ground at', (hs / hn).toFixed(3), 'm/s on average (most', hmax.toFixed(2) + '); THE FOOT THAT IS DOWN at', (fs / fn).toFixed(3), '(most', fmax.toFixed(2) + '). Hands put down in 2 s:', flips); }
+// 3. pictures: six moments from the side, low; one from ahead and above; one from behind as you would follow him
+if (process.env.FL_ONLY !== 'numbers') {
+  for (let k = 0; k < 6; k++) { await run(`(() => { for (let i = 0; i < ${process.env.FL_GAP || 14}; i++) g.update(1/120); window.__cam(0.2, 2.3, -0.2, 44); return 0; })()`); await pic('side' + k); }
+  await run("window.__cam(2.6, 1.6, -0.3, 34); 0"); await pic('front');
+  await run("window.__cam(-3.2, 1.2, -0.28, 34); 0"); await pic('behind');
+  await run("window.__cam(0.3, 7.5, -0.1, 42); 0"); await pic('far'); }
+await b.close();
