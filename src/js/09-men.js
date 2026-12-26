@@ -209,6 +209,19 @@ const STANCE_POSE = {   // where the upper arm and the forearm point, for the le
   belt: s => [[s * 0.42, -0.88, 0.02], [-s * 0.5, -0.42, 0.72]],
   behind: s => [[s * 0.3, -0.9, -0.3], [-s * 0.62, -0.5, -0.56]],
 };
+// Where a man is shown, and which way he is shown facing (26 Dec, movement: walking and running). The camp moves its men like pieces on a board: a man told to go is at full
+// speed that instant and stock still the instant he arrives, he faces a new way between one picture and the next (measured: turned at up to 40 radians a second, which is a
+// quarter turn in a single picture), and a man catching up his place in a column is put into it from half a metre off. None of that is how a body moves. So the picture of him
+// follows where the camp has put him a moment behind: he gathers speed and loses it over about a fifth of a second, he comes round to a new heading at a rate a man can turn
+// at, and a small put-in-place is a quick step, not a jump. The camp's own reckoning (m.x, m.z, m.yaw) is untouched; a man sitting, or moved far in one go, is shown where he is.
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+function shownStep(m, dt, md) {
+  const dx = m.x - (m.xs ?? m.x), dz = m.z - (m.zs ?? m.z), d = Math.hypot(dx, dz), moving = md === 'walk' || md === 'run' || md === 'march';
+  const lift = m.lift === SIT_DROP ? 0 : m.lift;   // (how far off the ground the camp has him, on the obstacle course: shown the same moment behind, so he still rises where the wall is)
+  if (m.xs === undefined || m.sitK > 0 || d > 1.6 || md === 'crawl' || md === 'sit' || dt <= 0) { m.xs = m.x; m.zs = m.z; m.ys = m.yaw; m.ls = lift; m.vs = moving ? m.speed : 0; return; }
+  const k = 1 - Math.exp(-dt * 10); m.xs += dx * k; m.zs += dz * k; m.ls += (lift - m.ls) * k; m.vs = d * k / dt;
+  const max = (md === 'run' ? 10 : moving ? 6.5 : 4.5) * dt; m.ys += clamp(wrapA(m.yaw - m.ys), -max, max);
+}
 function atEase(m, dt) {   // standing about off duty: his own way of standing eased on, his weight on one leg, a look about him, and now and then a small habit
   const G = mannerOf(m), B = m.B; m.stK = Math.min(1, (m.stK || 0) + dt * 1.8); const w = smooth(0, 1, m.stK);
   const rec = !!(REC && REC.c.shift); if (rec) standRec(m, dt, w); const tk = rec && REC.c.talk ? talkStep(m, dt, w) : 0;   // his legs and trunk from a real man standing, and a word with the man beside him (08-recorded.js)
@@ -429,18 +442,19 @@ function updateMen(dt) {
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
-    const gy = Math.max(heightAt(m.x, m.z), lowFloor(m.x, m.z)), md = m.mode, o = m.o;   /* on a hut's floor or its step when he is in one */
-    if (md === 'crawl') { o.rotation.set(-1.38, m.yaw + Math.PI, 0); o.position.set(m.x - Math.sin(m.yaw) * 0.92, gy + 0.2, m.z - Math.cos(m.yaw) * 0.92); }
+    const md = m.mode, o = m.o; shownStep(m, dt, md); const X = m.xs, Z = m.zs, YW = m.ys, gy = Math.max(heightAt(X, Z), lowFloor(X, Z));   /* (where he is shown and which way he is shown facing: a moment behind where the camp has put him, see shownStep) on a hut's floor or its step when he is in one */
+    if (md === 'crawl') { o.rotation.set(-1.38, YW + Math.PI, 0); o.position.set(X - Math.sin(YW) * 0.92, gy + 0.2, Z - Math.cos(YW) * 0.92); }
     else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0, rec = REC && k > 0 ? recStep(m, dt) : (m.rs = null); let ox = 0, oz = 0;
       if (k > 0 && k < 1 && m.sfx != null) { const a = 1 - smooth(0, m.over ? 0.5 : 0.6, k), f = m.over ? 0.2 * (smooth(0.1, 0.5, k) - smooth(0.55, 1, k)) * (rec ? 0 : 1) : 0; ox = m.sfx * a + Math.sin(m.yaw) * f; oz = m.sfz * a + Math.cos(m.yaw) * f; }   /* from behind the bench, over it to stand at the table, then back and down on to the seat */
       if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
         o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x + ox + Math.sin(m.yaw) * fw, gy + (m.lift === SIT_DROP ? 0 : m.lift) + (rec.hy - REC.stand) * sc - 0.01, m.z + oz + Math.cos(m.yaw) * fw); }
-      else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), m.yaw + Math.PI, 0); o.position.set(m.x + ox, gy + (m.lift === SIT_DROP ? 0 : m.lift) + SIT_DROP * sk - 0.01, m.z + oz); } }   /* he leans forward as he goes down or comes up */
+      else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), YW + Math.PI, 0); o.position.set(X + ox, gy + m.ls + SIT_DROP * sk - 0.01, Z + oz); } }   /* he leans forward as he goes down or comes up */
     m.mesh.castShadow = d2 < 60 * 60 && !SPEEDOFF.menShadow;
     { let seen = d2 < 14 * 14 || mode === 'menu' || mode === 'scene'; if (!seen) { menSph.center.set(m.x, gy + 1, m.z); menSph.radius = 3; seen = menFr.intersectsSphere(menSph); if (!seen && m.mesh.castShadow && shSet) { menSph.center.set(m.x + shX * shLen * 0.5, gy + 0.5, m.z + shZ * shLen * 0.5); menSph.radius = shLen * 0.5 + 3; seen = menFr.intersectsSphere(menSph); } }
       const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }
-    if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(m.x, gy + 0.03, m.z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
-    if (md === 'run') setAnim(m, 'Run', clamp(m.speed / 3.9, 0.8, 1.7)); else if (md === 'walk' || md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
+    if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(X, gy + 0.03, Z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
+    const hgt = o.scale.y, still = md === 'stand' || md === 'hips';   /* His legs keep the pace of the ground he is really covering: a foot on the ground goes back under him at 1.573 m a second in the walk and 4.18 in the run, for a man of standard height (measured with a man walking on the spot, tests/run.sh walk; the rates had been set by eye at 1.5 and 3.9). And a man told to stand while he is still coming to rest walks the last of it. */
+    if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;

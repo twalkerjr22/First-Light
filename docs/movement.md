@@ -30,6 +30,26 @@ Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the ha
 - A small mesh hung on a man (a lid, a cigarette) must take shadow like the rest of him, or it shines on a shaded face.
 - Whatever a man does stops when the lieutenant walks up and he turns to him.
 
+## Walking and running
+
+The camp moves its men like pieces on a board: full speed the instant a man is told to go, stock still the instant he arrives, a new heading between one picture
+and the next, and a man catching up his place in a column put into it from half a metre off. Measured on 26 Dec (`tests/run.sh walk`): turned at up to 40 radians
+a second, and speed changed at 100 to 400 metres a second squared.
+
+`shownStep` in `src/js/09-men.js` shows each man a moment behind where the camp has put him: he gathers and loses speed over about a fifth of a second, comes
+round to a new heading at a rate a man can turn (4.5 radians a second standing, 6.5 walking, 10 running), and a small put-in-place is a quick step. The camp's own
+reckoning (`m.x`, `m.z`, `m.yaw`) is untouched. A man sitting, crawling or moved more than 1.6 m in one go is shown where he is. His height off the ground on the
+obstacle course is shown the same moment behind, so he still rises where the wall is.
+
+His legs keep the pace of the ground he is really covering (`m.vs`, the speed he is shown moving at): a foot on the ground goes back under him at 1.573 m a second
+in the walk and 4.18 in the run for a man of standard height (measured with a man walking on the spot: `FL_ONLY=cal tests/run.sh walk`). A man told to stand
+while he is still coming to rest walks the last of it.
+
+After: turns at 4 radians a second or less, speed changes of 30 to 40, a foot on the ground sliding about 0.2 m a second (which is what the measure reads for a
+foot that is merely landing or leaving, so it is near the floor of what this check can see).
+
+Not done: more than one walk (one recording for every man, varied only by his arm swing and carriage); turning on the spot with steps; marching is as it was.
+
 ## A blink
 
 The approved heads blink (`trialLids` in `08-trial-heads.js`, `lidShow` in `09-eyes.js`): for an eighth of a second every few seconds a lid of his skin, a shade
