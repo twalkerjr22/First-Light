@@ -1,0 +1,12 @@
+// The men's builds side by side: node tests/builds.mjs <name> [field]. Each man's height is measured from the ground to the top of his head.
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; const out = process.argv[2] || 'b', field = process.argv[3] === 'field';
+const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
+const q = await (await b.newContext({ viewport:{ width: 1400, height: 520 } })).newPage(); q.on('pageerror', e => console.log('PAGEERR ' + e.message));
+await q.goto('http://localhost:8767/test.html?test&look'); await q.waitForFunction(() => window.__g, null, { timeout: 150000 });
+const run = js => q.evaluate(js => { const g = __g, p = g.player; return eval(js); }, js);
+await run(`document.getElementById('go').onclick(); for (let i = 0; i < 6; i++) g.update(1/30); g.sceneAddress(); g.VO.buf = new Proxy({}, { get: () => undefined }); for (let i = 0; i < 280; i++) g.update(1/30); document.getElementById('scene').style.display = 'none'; ${field ? 'g.DAY.t = 610; g.daySnap(); ' : ''}0`);
+const ROWS = [['Sgt. Whitlock','Cpl. Dunne','Pfc. Marchetti','Pvt. Hollis','Pvt. Brennan','Pvt. Oyler','Pvt. Lindqvist','Pvt. Castellano'], ['Pvt. Rudd','Pfc. Novak','Pvt. Avery','T/5 Pruitt','Sgt. Hale','S/Sgt. Tolliver','Cpl. Baines','Capt. Rourke'], ['T/5 Garrity','Pvt. Weiss','Pvt. Tate','Sgt. Kessler','Pfc. Halloran','Pvt. Bowers','Pvt. Kowalczyk','Pvt. Sutter']];
+for (let r = 0; r < ROWS.length; r++) for (const [vw, yaw] of [['front', 0], ['side', 1.1]]) { if (vw === 'side' && r === 2) continue;
+  await run(`(() => { const N = ${JSON.stringify(ROWS[r])}, row = N.map(n => g.men.find(m => m.name === n)); window.__row = row; g.capt && (g.capt.path = []); g.SC.watch = () => null; g.SC.rkYaw = null; g.SC.t = 20; g.SC.shots = [{ t: 0, from: [2.6, 1.15, 0], look: [2.6, .93, -14], fov: 24, lit: [.8, 1.5] }]; row.forEach((m, k) => { m.ctrl = s => { s.x = k * .78 - .13; s.z = -8.4; s.yaw = ${yaw}; s.mode = 'stand'; s.easy = false; s.speed = 0; s.lift = 0; s.aim = false; s.sal = null; s.salCd = 999; s.path = []; s.vs = 0; if (s.gun) s.gun.visible = false; }; }); for (let i = 0; i < 40; i++) { g.update(1/30); for (const m of g.men) if (!row.includes(m)) m.o.visible = false; } g.render(); return 0; })()`);
+  await q.waitForTimeout(500); await q.screenshot({ path: `tests/.out/builds_${out}_${r}_${vw}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 }); }
+await b.close();

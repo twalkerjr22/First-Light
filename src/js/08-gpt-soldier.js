@@ -204,8 +204,8 @@ function gptSoldier(){
   // Drop the front of the neckline to follow the curve of the ribbed trim.
   loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
     ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])),5,-16);
-  // Turned crew neck, with an inner wall and a raised top edge.
-  const rim=circle(16).map(([u,f])=>[[89,1452,84],[91,1489,88],[65,1499,66],[62,1466,60]]
+  // Turned crew neck, with an inner wall. (27 Dec: it lay two and a half centimetres proud of the neck and its back read as a lump; it lies flat now.)
+  const rim=circle(16).map(([u,f])=>[[86,1467,79],[81,1482,74],[73,1490,68],[66,1480,61]]
     .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
   loft(neck,0xd6d8d5,[...rim,rim[0]]);
   for(const s of [-1,1]){
@@ -288,16 +288,18 @@ function gptSoldier(){
     kit=coat;
     // Sleeves, cuff and continuous wrist
     const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
+    flex='elbow';
     limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
       [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0]]);
     limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
+    flex=null;
     limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
     kit=tee;
-    limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
-    limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
+    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0]],oval);
+    limb(arm,white,[[1268,65,75,251,-4],[1330,71,80,238,-2],[1378,73,80,226,0],[1412,66,72,217,0],[1436,48,54,209,0],[1448,24,30,203,0]]);
     limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
     // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
     const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
@@ -315,11 +317,13 @@ function gptSoldier(){
     // A central ridge runs down the front of each trouser leg.
     kit=long;
     const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
+    flex='knee';   // (27 Dec: the knee and the elbow of the uniform bend as one cloth as well; as stiff pieces they gaped a little at a sharp bend)
     limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
       [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
     limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
+    flex=null;
     bellows(thigh,s*177,711,5,s*1.39,150,173,40);
     kit='gym'; flex='thigh';
     // Trunks to the upper thigh, a bare leg with the calf at the back of it, a white sock turned down over the shoe.

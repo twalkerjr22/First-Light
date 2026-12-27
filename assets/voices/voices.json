@@ -10,10 +10,177 @@
   "rourke-speech": {
    "who": "Capt. Rourke",
    "file": "voice-rourke-speech.mp3",
-   "dur": 151.4,
+   "dur": 167.9,
    "model": "eleven_v4",
    "take": "TDI0bfUl2RGCtdA6QQRR, with MAiTDfX2nB2RPRiizL1R (the men who will not live) joined in after \"come home\"",
    "lines": [
+    [
+     0.0,
+     4.29,
+     "Good morning, Dog Company. I’m Captain Rourke, and I command this company."
+    ],
+    [
+     5.27,
+     7.73,
+     "Now, every one of you volunteered for this."
+    ],
+    [
+     8.31,
+     12.7,
+     "Nobody sent you here, and I want you to remember that when it gets hard, because it will."
+    ],
+    [
+     13.59,
+     20.05,
+     "You came here to jump out of airplanes, and you will, but before any of you gets near one you’re going to have to get past me."
+    ],
+    [
+     21.17,
+     24.93,
+     "So I’m going to tell you what I expect, and I’m only going to tell you once."
+    ],
+    [
+     25.72,
+     29.5,
+     "You’ll be on time, and on time means you’re standing there before I am."
+    ],
+    [
+     30.22,
+     36.66,
+     "Your rifle will be clean, your boots will be shined and your bunk will be made, every morning, and I’ll look at it myself."
+    ],
+    [
+     37.62,
+     42.97,
+     "There’s no liquor in my barracks, there’s no food in your footlocker, and there’s no civilian clothes."
+    ],
+    [
+     43.51,
+     47.82,
+     "That’s contraband, and if you’ve got any, get rid of it today, because I’ll find it."
+    ],
+    [
+     48.52,
+     51.03,
+     "And when you’re given an order you follow it the first time."
+    ],
+    [
+     51.59,
+     54.65,
+     "You don’t ask me why, and you don’t come and tell me why you couldn’t."
+    ],
+    [
+     55.39,
+     57.19,
+     "If you get it wrong you’ll pay for it."
+    ],
+    [
+     57.74,
+     65.67,
+     "You’ll lose your evening, or you’ll run, or you’ll do both, and the men in your barracks will do it with you, because in a fight your mistake doesn’t stop with you."
+    ],
+    [
+     66.97,
+     75.38,
+     "This is not a democracy, gentlemen. This is a dictatorship. Nobody here gets a vote. In this company, I am the law."
+    ],
+    [
+     77.41,
+     80.33,
+     "Now, about half the men standing here won’t make it."
+    ],
+    [
+     80.93,
+     86.15,
+     "They’ll be gone inside a month, and they’ll go out that gate on a truck to some outfit that walks to war."
+    ],
+    [
+     86.89,
+     92.7,
+     "The rest of you I’m going to make into the best soldiers in this army, and some of you will hate me for it, and that’s all right."
+    ],
+    [
+     93.3,
+     95.16,
+     "I’d rather you hate me and come home."
+    ],
+    [
+     96.41,
+     97.8,
+     "And I’m not going to lie to you."
+    ],
+    [
+     99.16,
+     102.28,
+     "Some of the men standing here won’t live to see the end of this war."
+    ],
+    [
+     103.46,
+     106.02,
+     "It might be the man next to you, and it might be you."
+    ],
+    [
+     107.14,
+     110.09,
+     "It might be every one of us, and that goes for me too."
+    ],
+    [
+     111.61,
+     112.83,
+     "I can’t change that."
+    ],
+    [
+     113.65,
+     117.69,
+     "What I can do is make you hard to kill, and that’s what I’m here for."
+    ],
+    [
+     119.22,
+     121.98,
+     "Now look at that mountain behind me. That’s Currahee."
+    ],
+    [
+     122.72,
+     126.39,
+     "It’s a Cherokee word, and they tell me it means “stands alone.”"
+    ],
+    [
+     127.45,
+     134.41,
+     "I want you to think about that, because when you jump into this war you’ll come down in the dark, behind the enemy, with whatever you carried."
+    ],
+    [
+     135.05,
+     140.72,
+     "There’s no tank coming, and there’s no road back, and you might not see another man from this company till morning."
+    ],
+    [
+     141.8,
+     148.39,
+     "So I need to know what you do when you’re worn out and you’re hurting and nobody’s coming to help you, and you need to know it too."
+    ],
+    [
+     149.13,
+     150.44,
+     "That’s what the mountain’s for."
+    ],
+    [
+     151.63,
+     157.23,
+     "It’s three miles to the top and three miles back. You’ll run it in the heat, you’ll run it in the rain,"
+    ],
+    [
+     157.75,
+     162.77,
+     "and you’ll run it when you’ve made a mistake, and you’ll keep running it until there’s no quit left in you."
+    ],
+    [
+     164.25,
+     167.9,
+     "All right, we start now. Lieutenant Mercer, take your platoon up."
+    ]
+   ],
+   "lines0": [
     [
      0.0,
      4.12,
@@ -179,7 +346,9 @@
      151.39,
      "All right, we start now. Lieutenant Mercer, take your platoon up."
     ]
-   ]
+   ],
+   "dur0": 151.4,
+   "tempo": 0.96
   }
  }
 }

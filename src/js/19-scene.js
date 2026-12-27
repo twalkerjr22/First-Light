@@ -112,7 +112,7 @@ function sceneAddress(first) {   // first: the real thing on a new game's first 
   // while he tells them what he expects, and stops to look at a man on "I'll look at it myself"; goes down the line on the contraband and stops in front of Novak on "I'll find
   // it"; walks back on orders; stands dead still for the law and for what he will not lie about; turns his back on them to look at the mountain; and comes a step closer to say
   // why it is there. at(k, d): d seconds into his k-th line. The cuts follow the words (Troy: "use good camera work to match the words"; the men's faces when he says who won't make it).
-  const at = (k, d = -0.2) => T0 + say.lines[k][0] + d, LEFT = 3.125, NOVAK = 10.025, NEAR = rz + 1.2, FACE = zf - 1.45, V = 'Capt. Rourke';   // (cx, LEFT and NOVAK are each opposite a man of the front rank, so a camera 0.57 to one side of him looks out between two men)
+  const at = (k, d = -0.2) => T0 + say.lines[k][0] + (d > 0 ? d / (say.tempo || 1) : d), LEFT = 3.125, NOVAK = 10.025, NEAR = rz + 1.2, FACE = zf - 1.45, V = 'Capt. Rourke';   // (cx, LEFT and NOVAK are each opposite a man of the front rank, so a camera 0.57 to one side of him looks out between two men)
   const go = (x, sp, z = rz) => () => { capt.go([...(Array.isArray(x) ? x : [[x, z]])], sp); }, face0 = y => () => { SC.rkYaw = y; };
   const on = { who: R, rel: () => r.x - cx, lit: [0.48, 1.3] }, him = { ...on, from: [cx - 0.6, 1.63, zf + 0.42], to: [cx - 0.54, 1.64, zf + 0.12], up: 1.5, fov: 34 }, himNear = { ...on, from: [cx + 0.6, 1.6, zf + 0.3], to: [cx + 0.54, 1.62, zf + 0.04], up: 1.55, fov: 26 }, himClose = { ...on, from: [cx + 0.58, 1.62, zf + 0.1], to: [cx + 0.5, 1.63, zf - 0.35], up: 1.63, fov: 15, lit: [0.42, 1.3] };
   const walk = d => ({ ...on, from: [cx + d * 2.3, 1.58, zf - 0.95], to: [cx + d * 1.9, 1.6, zf - 1.05], up: 1.42, fov: 40 });   // going along with him as he walks, just ahead of him, between him and the men (d: which way he is going)
@@ -122,48 +122,33 @@ function sceneAddress(first) {   // first: the real thing on a new game's first 
   const hear = m => m.name === V ? (SC.rkYaw === Math.PI ? [cx, 60, -240] : SC.t > at(32, 1.2) ? [cx + 0.4, 1.6, zf - 0.9] : SC.t > at(8, -0.4) && SC.t < at(9) ? [novak.x, 1.6, novak.z] : SC.t > at(6, 3) && SC.t < at(7) ? [hollis.x, 1.6, hollis.z] : [r.x + 2.2 * Math.sin(SC.t * 0.33), 1.5, zf + 1.4]) : m.mate ? [r.x, 1.66, r.z] : null;   // he looks along his men as he talks, at a man when he means one, and at the last to Lt. Mercer; they look at him
   const G = mannerOf(r), hands = s => () => { G.stance = s; };   // how he holds his hands: behind his back as a rule; on his hips when he is telling them what it will cost them, and what the mountain is for. Changed only while he walks or is out of the picture, so nobody sees them jump
   sceneStart({ dur: T0 + say.dur + 0.4, voice: { track: 'rourke-speech', at: T0, far: () => Math.hypot(SC.a.x - r.x, SC.a.z - r.z) }, watch: hear,
+    // (27 Dec, evening; Troy: "when the camera jumps a bit too might be slightly over doing it". There were forty-one pictures in two and a half minutes, and many went from him to him again, closer, from the
+    // same side, which jumps. Now twenty-five, held about seven seconds each: where it stays on him it is one slow move in, and it cuts only to show something else.)
     shots: [{ t: 0, from: [cx + 17, 8.5, zb + 19], to: [cx + 12, 6.2, zb + 13], look: [cx - 2, 1.4, zf - 8], fov: 46 },   // wide, from behind the ranks
       { t: 4.2, from: [x0 - 2.6, 1.56, zf - 1.5], to: [x0 - 1.7, 1.6, zf - 1.75], look: [x1, 1.5, zf - 0.5], fov: 38 },   // low along the front rank's faces as he comes past
-      { t: 8.6, ...him },   // who he is
-      { t: at(2), ...face('Pvt. Avery', 1) },   // "when it gets hard": the kid
-      { t: at(3), from: [cx + 1.5, 1.82, rz - 2.3], to: [cx + 1.2, 1.78, rz - 1.9], look: [cx - 0.4, 1.4, zf + 2.5], fov: 44 },   // from behind him, all of them
-      { t: at(3, 4.1), ...himClose },   // "... past me"
+      { t: 8.6, ...him, to: [cx - 0.5, 1.64, zf - 0.5] },   // who he is; every one of you volunteered; when it gets hard
+      { t: at(3), from: [cx + 1.5, 1.82, rz - 2.3], to: [cx + 1.0, 1.76, rz - 1.7], look: [cx - 0.4, 1.4, zf + 2.5], fov: 44 },   // airplanes, and past me: from behind him, all of them
       { t: at(4), ...walk(-1) },   // what he expects: he walks down the line
-      { t: at(6), from: [x1 + 0.4, 0.5, zf - 1.7], to: [x1 - 1.8, 0.48, zf - 1.7], look: [cx - 1.5, 0.34, zf + 0.2], fov: 32 },   // rifles, boots: along the front rank's boots
-      { t: at(6, 3.5), from: [LEFT + 2.3, 1.64, zf - 1.25], to: [LEFT + 2.1, 1.64, zf - 1.25], look: [LEFT, 1.5, zf - 0.72], fov: 33, lit: [0.75, 1.5] },   // "... I'll look at it myself": the two of them face to face
-      { t: at(7), ...face('Pfc. Novak', -1, 1.2, 28) },   // liquor: the man who will have a bottle
-      { t: at(7, 2.4), ...walk(1) },   // food in your footlocker: he comes on down the line
-      { t: at(8), from: [NOVAK + 2.3, 1.64, zf - 1.25], to: [NOVAK + 2.1, 1.64, zf - 1.25], look: [NOVAK, 1.5, zf - 0.72], fov: 33, lit: [0.75, 1.5] },   // contraband: in front of Novak
-      { t: at(8, 2.4), ...himClose, from: [cx + 0.62, 1.66, zf + 0.75], to: [cx + 0.58, 1.66, zf + 0.6], fov: 22 },   // "... I'll find it": over Novak's shoulder
-      { t: at(9), ...on, from: [cx - 1.6, 1.8, rz - 2.3], to: [cx - 1.4, 1.77, rz - 1.9], who: null, look: [cx + 0.6, 1.4, zf + 2.5], fov: 46, lit: null },   // orders: over his shoulder as he goes back
-      { t: at(11), ...himNear },   // getting it wrong
-      { t: at(12, 2.7), from: [x1 + 1.9, 1.6, zf - 1.1], to: [x1 + 1.2, 1.62, zf - 1.3], look: [x0, 1.52, zf - 0.3], fov: 30, lit: [1, 1.5] },   // "the men in your barracks will do it with you": shoulder to shoulder
-      { t: at(13), ...himClose },   // the law
+      { t: at(6, 1.0), from: [LEFT + 2.5, 1.64, zf - 1.25], to: [LEFT + 2.0, 1.64, zf - 1.25], look: [LEFT, 1.5, zf - 0.72], fov: 33, lit: [0.75, 1.5] },   // rifle, boots, bunk, "I'll look at it myself": the two of them face to face
+      { t: at(7), ...walk(1) },   // liquor, food: he comes on down the line
+      { t: at(8), from: [NOVAK + 2.4, 1.64, zf - 1.25], to: [NOVAK + 2.0, 1.64, zf - 1.25], look: [NOVAK, 1.5, zf - 0.72], fov: 33, lit: [0.75, 1.5] },   // contraband, "I'll find it": in front of Novak
+      { t: at(9), ...on, from: [cx - 1.6, 1.8, rz - 2.3], to: [cx - 1.2, 1.74, rz - 1.7], who: null, look: [cx + 0.6, 1.4, zf + 2.5], fov: 46, lit: null },   // orders: over his shoulder as he goes back
+      { t: at(11), ...himNear, to: [cx + 0.5, 1.63, zf - 0.5] },   // getting it wrong, and the men in your barracks: a slow move in ...
+      { t: at(13), ...on, from: [cx - 1.55, 1.18, zf - 0.75], to: [cx - 1.2, 1.24, zf - 1.15], up: 1.52, fov: 27 },   // ... and the law, from low down on his other side
       { t: at(14), from: [x1 + 1.0, 1.6, zf - 1.35], to: [x0 + 2.2, 1.6, zf - 1.35], look: [cx - 10, 1.5, zf + 2.2], fov: 32, lit: [1, 1.6] },   // half won't make it: along their faces ...
-      { t: at(15), ...face('Pvt. Brennan', -1) },   // ... then one man, and another, and another
-      { t: at(15, 1.6), ...face('Pvt. Lindqvist', 1) },
-      { t: at(15, 3.0), ...face('T/5 Pruitt', -1) },
-      { t: at(16), ...him },   // the rest of you
-      { t: at(16, 3.0), ...face('Pvt. Rudd', 1) },   // "some of you will hate me"
-      { t: at(17), ...himNear },   // "... and come home"
-      // the men who will not live to see the end of it (Troy, 27 Dec, his thought)
-      { t: at(18), ...himClose },   // "I'm not going to lie to you"
-      { t: at(19), from: [x0 + 1.0, 1.66, zf - 1.9], to: [x0 + 3.6, 1.66, zf - 1.9], look: [cx - 2.4, 1.62, zf + 14], fov: 28, lit: [1, 2.1] },   // slowly along their faces
-      { t: at(20), ...(f => ({ ...f, from: [f.from[0] + 0.15, f.from[1], f.from[2] - 0.75], to: [f.to[0] + 0.3, f.to[1], f.to[2] - 0.7], look: [f.look[0] + 0.58, f.look[1], f.look[2]] }))(face('Cpl. Dunne', 1)) },   // the man next to you: two of them, shoulder to shoulder
-      { t: at(20, 1.6), ...face('Pvt. Hollis', -1) },   // "... it might be you"
-      { t: at(21), from: [cx + 5, 3.4, rz - 3.4], to: [cx + 4, 3.1, rz - 2.6], look: [cx - 0.6, 1.1, zf + 2.2], fov: 50 },   // every one of us: him and all of them in one picture
-      { t: at(21, 1.6), ...himClose },   // "... me too"
-      { t: at(22), ...himNear },   // "I can't change that"
-      { t: at(23), ...him },   // hard to kill
+      { t: at(15, 2.4), ...face('Pvt. Avery', -1) },   // ... and one of them: the kid
+      { t: at(16), ...him, to: [cx - 0.5, 1.64, zf - 0.6] },   // the rest of you; hate me and come home; I'm not going to lie to you
+      { t: at(19), from: [x0 + 1.0, 1.66, zf - 1.9], to: [x0 + 3.6, 1.66, zf - 1.9], look: [cx - 2.4, 1.62, zf + 14], fov: 28, lit: [1, 2.1] },   // some won't live to see the end of it: slowly along their faces
+      { t: at(20), ...(f => ({ ...f, from: [f.from[0] + 0.15, f.from[1], f.from[2] - 0.75], to: [f.to[0] + 0.3, f.to[1], f.to[2] - 0.7], look: [f.look[0] + 0.58, f.look[1], f.look[2]] }))(face('Cpl. Dunne', 1)) },   // the man next to you, and you: two of them, shoulder to shoulder
+      { t: at(21), from: [cx + 5, 3.4, rz - 3.4], to: [cx + 3.6, 2.9, rz - 2.2], look: [cx - 0.6, 1.1, zf + 2.2], fov: 50 },   // every one of us, and me too: him and all of them in one picture
+      { t: at(22), ...himNear, to: [cx + 0.5, 1.63, zf - 0.4] },   // "I can't change that"; hard to kill
       { t: at(24), from: [cx - 10, 7, zb + 34], to: [cx - 7, 7.6, zb + 30], look: [cx, 44, -140], fov: 54 },   // Currahee: the company small on the parade ground and the mountain over it, standing by itself
       { t: at(25, 1.4), from: [cx - 0.9, 1.5, rz + 2.0], to: [cx - 0.75, 1.52, rz + 1.8], look: [cx + 0.35, 2.75, rz - 6], fov: 50 },   // "stands alone": him, his back to them, looking up at it
       { t: at(26), ...himNear },   // down in the dark
-      { t: at(27), ...face('Pvt. Castellano', 1) },   // no tank, no road back ...
-      { t: at(27, 2.7), from: [cx + 9, 5.4, zb + 9], to: [cx + 10.5, 6.6, zb + 11.5], look: [cx, 1.2, zf - 3], fov: 40 },   // "... not see another man from this company": all of them, from behind and above
-      { t: at(28), ...himClose, fov: 19 },   // what he needs to know
+      { t: at(27), from: [cx + 9, 5.4, zb + 9], to: [cx + 10.5, 6.6, zb + 11.5], look: [cx, 1.2, zf - 3], fov: 40 },   // no tank, no road back, not another man from this company: all of them, from behind and above
+      { t: at(28), ...himClose, fov: 19 },   // what he needs to know; that's what the mountain's for
       { t: at(30), from: [cx + 8, 15, zb + 40], to: [cx + 6, 21, zb + 36], look: [cx, 42, -140], fov: 48 },   // three miles to the top
-      { t: at(31), ...him, fov: 40 },
-      { t: at(32), ...himNear, fov: 30 }],
+      { t: at(31), ...him, to: [cx - 0.5, 1.64, zf - 0.3], fov: 38 }],   // ... until there's no quit in you; we start now
     cues: [[0, () => { r.x = x0 - 4; r.z = rz; r.yaw = Math.PI / 2; SC.rkMode = 'hips'; G.stance = 'behind'; r.fid = 0; r.fidT = 400; r.sal = null; r.salCd = Math.max(r.salCd || 0, 400);   /* (no rubbing his jaw in the middle of it) */ capt.go([[cx + 0.3, rz]], 1.7); }], [8.3, face0(0)],   // he comes along the front from the left, stops in the middle and turns to them
       [at(4), go([[LEFT - 0.3, rz]], 0.95)], [at(6, 1.4), go([[LEFT, FACE + 0.3]], 1.1)], [at(7), go([[LEFT + 1.2, rz + 0.9], [NOVAK - 1.2, rz + 0.9], [NOVAK, FACE + 0.3]], 1.6)], [at(9), go([[NOVAK - 1, rz + 0.5], [cx - 0.3, rz]], 1.15)], [at(9, 1), hands('hips')], [at(14, 0.4), hands('behind')], [at(24, 0.7), face0(Math.PI)], [at(26, -1.0), face0(0)], [at(27, 0.3), hands('hips')], [at(27, 2.7), go([[cx, NEAR + 0.3]], 0.8)], [at(30, 0.6), hands('behind')]],
     cards: [[0.8, 4.0, 'Dog Company', 'The first morning. 0540.']],

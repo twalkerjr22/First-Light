@@ -130,7 +130,7 @@ function makeSkin(key) { const L = LOOKS[key]; let tex = trooperSkin, sheet = tr
 // the bone has the same scale on every man: the helmet hangs on it, and the Army's helmet came in one size.
 function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], inf = m.mesh.morphTargetInfluences, sh = m.sh || {};
   if (m.B.Head) { if (low) m.B.Head.scale.setScalar(m.gpt ? 1 : FIG_HEAD);   /* (the same for every man: the helmet hangs on this bone, and the Army's helmet came in one size. A man's own width of face is in his head's shape, not in this) */ else m.B.Head.scale.set(h[0], h[1], h[2]); }
-  if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? 0 : sh[k] || 0; }); }
+  if (inf) MORPHS.forEach((k, n) => { if (n !== GRIP_L && n !== GRIP_R && n !== FLAT_R) inf[n] = low ? 0 : sh[k] || 0; }); setBuild(m); }
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 // ChatGPT's soldier in place of our own low-poly body (the look test's Body button): the field kit, the officer in his cap, the training kit. Our heads either way.
