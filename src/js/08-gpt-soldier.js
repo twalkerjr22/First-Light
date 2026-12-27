@@ -311,8 +311,11 @@ function gptSoldier(){
     // Jump boot, with toe turned slightly away from the centreline
     const boot=mount(s*72,0,-3,s*.16);
     const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
-    function shoe(c,rows,pr=tread){
-      loft(foot,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))),5,-9);
+    // The boot is two stiff pieces, as a boot is: the FOOT of it goes with the foot, and the LEG of it (the laced part round the shin, its cuff and its laces) goes with the
+    // shin. They overlap at the ankle, which is where a boot creases. Until 27 Dec the whole boot went with the foot, so any bend of the ankle swung the leg of the boot off
+    // the shin and out of the trouser cuff (Troy, of a crawling man: "the boot is disconnected from the leg or something", and "It's still happening").
+    function shoe(c,rows,pr=tread,part=foot){
+      loft(part,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))),5,-9);
     }
     shoe(sole,[[0,48,-66,17],[18,51,-68,20]],bevel);
     shoe(sole,[[0,60,59,187],[15,62,43,191]]);
@@ -320,15 +323,15 @@ function gptSoldier(){
     shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
     shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
     shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
-    shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval);
-    shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval);
+    shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval,leg);
+    shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval,leg);
     const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot
     for(let i=1;i<laces.length;i++){
       const [y,z]=laces[i-1],[Y,Z]=laces[i];
-      panel(foot,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
+      panel(leg,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
       for(const u of [-1,1]){
-        rod(foot,0xc19459,boot(19*u,y+3,z+5),boot(-19*u,Y+3,Z+5),2.5);
-        rod(foot,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
+        rod(leg,0xc19459,boot(19*u,y+3,z+5),boot(-19*u,Y+3,Z+5),2.5);
+        rod(leg,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
       }
     }
   }

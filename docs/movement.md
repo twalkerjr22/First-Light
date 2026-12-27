@@ -82,6 +82,13 @@ than our walk and run; and my first way of keeping crawling boots down (turning 
 he is doing, is more than 0.4 of a radian (23 degrees) from how it sits when he stands (`ankleClamp`, run for every man after his pose). Measured: the angle between shin and
 foot now stays between 37 and 83 degrees through the crawl and the jump. Rule: a stiff thing fastened to one bone sets a limit on the joint beside it.
 
+That was not enough, and he said so twenty minutes later with a picture from behind a crawling man: "It's still happening." The leg of the boot is a quarter of a metre
+long, so even 23 degrees at the ankle carried its top ten centimetres off the shin and out of the trouser cuff. The limit treated the sign and not the cause. The cause was
+the boot itself: now it is two stiff pieces (`08-gpt-soldier.js`), the foot of it on the foot bone and the leg of it (laced part, cuff, laces) on the shin, overlapping at
+the ankle where a boot creases. The leg of the boot can no longer leave the shin at any angle. The ankle limit stays, at 0.5 of a radian, so the foot of the boot does not
+poke through the leg of it. The faceted soldier's frozen file still has the one-piece boot. Rule: when a limit is needed to hide a fault, look for what is fastened to the
+wrong thing.
+
 Also downloaded and not used: "Unarmed Jump Running" (slower, with a full landing) and "Standing Jump Running" (the take-off only: it ends in mid-air).
 
 ## Recordings in the game

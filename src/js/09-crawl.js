@@ -124,7 +124,7 @@ function jumpPose(m) { const a = jumpAt(m), B = m.B; recPose(m, RJUMP.clip, a.ta
 // of the boot swings away from the shin it is laced round and the boot looks broken off the leg. Troy, 27 Dec, of a crawling man and of a man pushing off into a jump:
 // "The issue is the boot is disconnected from the leg or something". Recorded movement bends ankles much further than our walk and run do (a foot pointed back in a crawl, a
 // toe pushed off in a leap). So no ankle of any man may be more than ANKLE_MAX from the way it sits when he stands: anything past that is given up, and the boot stays on the leg.
-const ANKLE_MAX = 0.4, ankM = new THREE.Matrix4(), ankQ = new THREE.Quaternion(), ankP = new THREE.Vector3(), ankS = new THREE.Vector3();
+const ANKLE_MAX = 0.5, ankM = new THREE.Matrix4(), ankQ = new THREE.Quaternion(), ankP = new THREE.Vector3(), ankS = new THREE.Vector3();
 function ankleRest(m) { const sk = m.mesh && m.mesh.skeleton, out = {}; if (!sk) return null;   // how each foot sits on its shin in the figure as it was made
   for (const S of ['Left', 'Right']) { const f = m.B[S + 'Foot'], i = f ? sk.bones.indexOf(f) : -1, p = f ? sk.bones.indexOf(f.parent) : -1; if (i < 0 || p < 0) return null; ankM.copy(sk.boneInverses[i]).invert().premultiply(sk.boneInverses[p]); const q = new THREE.Quaternion(); ankM.decompose(ankP, q, ankS); out[S] = q; } return out; }
 function ankleClamp(m) { const R = m.ankR === undefined ? (m.ankR = ankleRest(m)) : m.ankR; if (!R) return;
