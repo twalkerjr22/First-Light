@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Cut the made sounds (ElevenLabs, assets/sfx-src/) into what the game plays: assets/sfx.json and assets/keys.json.
+
+    python3 tools/sfx.py
+
+  shot    one M1 shot and its roll off the woods, faded before the clip's ping (the ping is a sound of its own)
+  tramp   eight single steps of a platoon in step, cut on the beat, so the game can sound one each time the drill's foot lands
+  order   a short burst of typing, for an order slip
+  keys    single typewriter strikes, for text that types itself out
+WAV as base64: no encoder delay, so a sound falls exactly when it is asked for.
+"""
+import base64, io, json, os, subprocess, wave
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'assets', 'sfx-src')
+
+
+def load(name, rate):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SRC, name + '.mp3'), '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'], check=True, capture_output=True).stdout
+    return np.frombuffer(raw, np.int16) / 32768
+
+
+def pack(a, rate, peak, fin=0.002, fout=0.05):
+    a = a * (peak / np.abs(a).max()); n, i, o = len(a), int(fin * rate), int(fout * rate)
+    a[:i] *= np.linspace(0, 1, i); a[n - o:] *= np.cos(np.linspace(0, np.pi / 2, o)) ** 2
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((a * 32767).astype(np.int16).tobytes())
+    return base64.b64encode(b.getvalue()).decode()
+
+
+def loud(a, rate, hop=200):
+    h = rate // hop; return np.array([np.sqrt((a[i:i + h] ** 2).mean()) for i in range(0, len(a) - h, h)])
+
+
+R = 32000; a = load('m1-shot', R); out = {'shot': [pack(a[:int(1.5 * R)].copy(), R, 0.95, 0.0005, 0.5)]}
+
+R = 22050; a = load('march', R); e = loud(a, R); best = (0, 0, 0)   # the beat: the period and phase at which the rise in loudness piles up most
+d = np.maximum(0, np.diff(e, prepend=0)); d = np.convolve(d, np.hanning(9), 'same'); lo, hi = 760, 2480
+for p in np.arange(100, 122, 0.1):
+    for f in np.arange(0, p, 1):
+        k = (lo + f + p * np.arange(0, int((hi - lo - f) / p))).astype(int); s = d[k].mean()
+        if s > best[0]: best = (s, p, f)
+_, p, f = best; period = p / 200; print('march: a step every %.3f s, first at %.2f' % (period, (lo + f) / 200))
+steps = [(lo + f + p * i) / 200 for i in range(int((hi - lo - f) / p))]; lv = [np.sqrt((a[int(t * R):int((t + period) * R)] ** 2).mean()) for t in steps]
+steps = [steps[i] for i in sorted(np.argsort(np.abs(np.array(lv) - np.median(lv)))[:8])]; print('  steps taken at', [round(t, 2) for t in steps])   # the eight most even ones
+out['tramp'] = [pack(a[int((t - 0.09) * R):int((t + period - 0.02) * R)].copy(), R, 0.8, 0.04, 0.12) for t in steps]
+
+R = 24000; a = load('typewriter', R); e = loud(a, R); on = [0.52, 1.03, 1.21, 1.57, 1.82, 2.18, 2.61, 2.99, 3.42]
+at = []
+for t in on:
+    i = int((t - 0.06) * 200) + int(np.argmax(e[int((t - 0.06) * 200):int((t + 0.08) * 200)])); at.append(i / 200)
+keys = [pack(a[int((t - 0.012) * R):int((t + 0.15) * R)].copy(), R, 0.8, 0.003, 0.05) for t in at]
+json.dump(keys, open(os.path.join(ROOT, 'assets', 'keys.json'), 'w'))
+burst = np.zeros(int(0.95 * R))   # typed faster than it was recorded: the same strikes, closer together, the last one let ring
+for k, (t, w) in enumerate(zip(at[:7] , [0, .11, .2, .33, .42, .55, .68])):
+    s = a[int((t - 0.012) * R):int((t + (0.26 if k == 6 else 0.15)) * R)]; s = s * np.minimum(1, np.linspace(6, 0, len(s))); j = int(w * R); burst[j:j + len(s)] += s[:len(burst) - j]
+out['order'] = [pack(burst, R, 0.8, 0.002, 0.08)]
+json.dump(out, open(os.path.join(ROOT, 'assets', 'sfx.json'), 'w'))
+print({k: (len(v), sum(map(len, v)) // 1000) for k, v in out.items()}, 'keys', len(keys), 'KB', sum(map(len, keys)) // 1000)

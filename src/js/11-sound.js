@@ -9,7 +9,7 @@ function audioInit() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     ambInit();   // the low wind in the trees, and the rest of the sound of the place
-    stepsInit(); keysInit();   // the recorded boots and typewriter keys, when the build packed them in
+    stepsInit(); keysInit(); sfxInit();   // the recorded boots and typewriter keys, when the build packed them in
   } catch (e) { ac = null; }
 }
 function burst(freq, q, dur, vol, type = 'bandpass', delay = 0, dest = null) {
@@ -25,7 +25,7 @@ function tone(freq, dur, vol, type = 'sine', delay = 0, slideTo = 0, dest = null
   o.connect(g).connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
 }
 const sfx = {
-  shot() { burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
+  shot() { if (sfxRec('shot', SFXV.shot)) return; burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
   ping() { tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
   step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
@@ -39,10 +39,10 @@ const sfx = {
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
   key() { if (keyRec()) return; burst(2600, 1.6, 0.022, 0.13, 'bandpass'); burst(900, 1.2, 0.03, 0.07, 'bandpass'); },   // a typewriter key under text as it types out: a recording when the build has one (see keyRec), until then a dry tick of noise with no note in it
   voice(who) { let h = 0; for (const c of String(who)) h = (h * 31 + c.charCodeAt(0)) % 997; const f = 132 + (h % 11) * 13; tone(f, 0.07, 0.055, 'triangle'); tone(f * 1.13, 0.08, 0.05, 'triangle', 0.08); tone(f * 0.93, 0.11, 0.045, 'triangle', 0.17); },   // a spoken line: three short notes, no words, pitched by who is speaking so one man does not sound like another (Troy, 22 Dec: text only, with a short sound as each line appears)
-  order() { for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes. Nothing else in the game sounds like it
+  order() { if (sfxRec('order', SFXV.order)) return; for (const d of [0, 0.11, 0.22]) { burst(1900, 0.8, 0.045, 0.34, 'bandpass', d); burst(210, 1.1, 0.07, 0.22, 'lowpass', d); } tone(294, 0.3, 0.09, 'triangle', 0.38); tone(392, 0.5, 0.09, 'triangle', 0.52); },   // an order: three raps on a table, then two rising notes, until the recorded sounds are in; with them, a burst of typing (Troy, 27 Dec: "Sound affects sounds good!")
   orderOk() { burst(3400, 0.7, 0.07, 0.16, 'highpass'); burst(520, 1.2, 0.05, 0.2, 'bandpass', 0.05); },   // the slip put away
   bird() { const b = 2400 + Math.random() * 1600; for (let i = 0; i < 3; i++) tone(b + i * 220, 0.09, 0.035, 'sine', i * 0.12, b * 1.25); },
-  far() { burst(900, 0.5, 0.3, 0.2, 'lowpass'); burst(300, 0.4, 0.5, 0.07, 'lowpass', 0.05); },
+  far(m) { if (m) { const e = camera.matrixWorld.elements, dx = m.x - player.x, dz = m.z - player.z, d = Math.hypot(dx, dz) || 1; if (sfxRec('shot', SFXV.shot / (1 + d / 7), { rate: 0.94 + Math.random() * 0.1, low: 9000 / (1 + d / 22), pan: clamp((dx * e[0] + dz * e[2]) / d, -1, 1) * 0.6 })) return; } burst(900, 0.5, 0.3, 0.2, 'lowpass'); burst(300, 0.4, 0.5, 0.07, 'lowpass', 0.05); },
   gulp() { for (let i = 0; i < 3; i++) tone(210 - i * 18, 0.13, 0.13, 'sine', i * 0.34, 430); },
   door() { burst(300, 1.5, 0.16, 0.25, 'bandpass'); tone(150, 0.12, 0.1, 'triangle', 0.02, 90); },
 };
@@ -61,7 +61,7 @@ const STEP = {
   runRate: 0.92,   // ... and played this much slower
   vary: 0.07,      // each step is shifted in pitch by up to this much either way
   men: 0.5,        // another man's boots right beside you, against your own
-  key: 0.3,        // a typewriter key under typed text
+  key: 0.16,       // a typewriter key under typed text (it comes many times a second, so under your own step)
   hear: 11,        // metres: beyond this another man's boots are not heard
   gap: 0.07,       // seconds: at most one other man's step this often, so a platoon on the march is a tramp and not a roar
 };
@@ -89,11 +89,27 @@ const KEYDATA = /*{{KEYS}}*/null; const keyBuf = []; let keyLast = -1;
 function keysInit() { if (!KEYDATA || !ac) return; for (const b64 of KEYDATA) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer, b => keyBuf.push(b), () => {}); } catch (e) {} } }
 function keyRec(vol = 1) { if (!ac || !keyBuf.length) return false; let i = Math.floor(Math.random() * keyBuf.length); if (keyBuf.length > 1 && i === keyLast) i = (i + 1) % keyBuf.length; keyLast = i;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = keyBuf[i]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = STEP.key * vol; s.connect(g).connect(master); s.start(); return true; }
+// ---------- made sounds ----------
+// 27 Dec; Troy: "if we can make SFX with elven labs that's awesome!", and of the first three (typing, a platoon marching, an M1): "Sound affects sounds good!". He hears each one in the
+// chat before it goes in. tools/sfx.py cuts them from assets/sfx-src. Without the file the code-made sounds play.
+const SFXDATA = /*{{SFX}}*/null, sfxBuf = {}, sfxLast = {}, SFXV = { shot: 0.8, order: 0.3, tramp: 0.34, trampFar: 55 };   // how loud each is; and metres: beyond this a marching platoon is not heard
+function sfxInit() { if (!SFXDATA || !ac) return; for (const n in SFXDATA) { sfxBuf[n] = []; for (const b64 of SFXDATA[n]) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer, b => sfxBuf[n].push(b), () => {}); } catch (e) {} } } }
+function sfxRec(name, vol, o = {}) {   // true when it was played. o: rate, low (a lowpass, for far off), pan
+  const set = sfxBuf[name]; if (!ac || !set || !set.length) return false; let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === sfxLast[name]) i = (i + 1) % set.length; sfxLast[name] = i;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = o.rate || 1; g.gain.value = vol; let n = s;
+  if (o.low) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.low; n.connect(f); n = f; } n.connect(g); n = g; if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(master); s.start(); return true; }
+// A platoon on the march is one tramp, sounded as the drill's foot comes down, so what is heard is what is seen: a step of the recording for each step of theirs, as loud as they are near.
+const TRAMP = { k: 0, on: false, at: 0.13 };   // at: where in the drill's walk to start the sound: the foot lands at about 0.2, and the sound gathers for a moment first
+function trampStep() {
+  TRAMP.on = false; if (!sfxBuf.tramp || !sfxBuf.tramp.length || ac.state !== 'running') return; const w = trooper.clips.Walk.duration, k = Math.floor((drill.t * 1.03 / w - TRAMP.at) * 2), beat = k !== TRAMP.k; TRAMP.k = k;
+  let n = 0, bd = SFXV.trampFar ** 2, b = null; for (const m of men) { if (m.mode !== 'march' || !(m.speed > 0.4) || !m.o.visible) continue; const d2 = (m.x - player.x) ** 2 + (m.z - player.z) ** 2; if (d2 > SFXV.trampFar ** 2) continue; n++; if (d2 < bd) { bd = d2; b = m; } }
+  if (n < 6) return; TRAMP.on = true; if (!beat) return; const d = Math.sqrt(bd), e = camera.matrixWorld.elements, q = 1 - d / SFXV.trampFar;
+  sfxRec('tramp', SFXV.tramp * q * q * Math.min(1, n / 14) * (floorAt(player.x, player.z) > -1e8 ? 0.4 : 1), { rate: 0.97 + Math.random() * 0.06, low: 900 + 9000 * q * q, pan: d > 1 ? clamp(((b.x - player.x) * e[0] + (b.z - player.z) * e[2]) / d, -1, 1) * 0.6 : 0 }); }
 function groundKind(x, z) { return floorAt(x, z) > -1e8 ? 'wood' : clayAt(x, z) > 0.45 ? 'earth' : 'grass'; }
 function menSteps(dt) {   // the boots of the men near you, each heard as his own foot comes down
-  menStepT -= dt; if (!STEPDATA || !ac || ac.state !== 'running') return;
+  if (ac) trampStep(); menStepT -= dt; if (!STEPDATA || !ac || ac.state !== 'running') return;
   const p = player, R = STEP.hear, e = camera.matrixWorld.elements;   // e[0], e[2]: which way is to your right
-  for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible) { if (m.ft) m.ft = null; continue; }
+  for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible || (TRAMP.on && md === 'march')) { if (m.ft) m.ft = null; continue; }   /* (a platoon marching is heard as one: trampStep) */
     const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) { if (m.ft) m.ft = null; continue; }
     const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue; L.updateWorldMatrix(true, false); Rt.updateWorldMatrix(true, false);   // where his feet are this frame (the legs only)
     const base = m.o.position.y, y0 = L.matrixWorld.elements[13] - base, y1 = Rt.matrixWorld.elements[13] - base; if (Math.min(y0, y1) < -0.3 || Math.min(y0, y1) > 1) continue;   // a man only just shown has not been placed yet
