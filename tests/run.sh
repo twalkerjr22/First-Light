@@ -27,6 +27,8 @@ if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
 if [ "$1" = probe-look ]; then node "$ROOT/tests/probe_look.mjs" "$2"; exit; fi
 if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
 if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; exit; fi
+if [ "$1" = feet ]; then FL_ONLY=feet node "$ROOT/tests/crawl.mjs" "${2:-t}"; exit; fi
+if [ "$1" = start ]; then FL_ONLY=start node "$ROOT/tests/crawl.mjs" "${2:-t}"; exit; fi
 if [ "$1" = turn ]; then FL_ONLY=turn node "$ROOT/tests/crawl.mjs" "${2:-t}"; exit; fi
 if [ "$1" = crawl ]; then node "$ROOT/tests/crawl.mjs" "${2:-c}"; exit; fi
 if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi

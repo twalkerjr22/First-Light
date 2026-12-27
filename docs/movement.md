@@ -99,7 +99,16 @@ turns him in his own hips, so the way he is shown facing is held where it was wh
 the two cancel. A turn that is not a quarter turn has the difference spread evenly through it; more than about 140 degrees is two turns. Measured (`tests/run.sh turn`): the way
 his chest faces goes steadily from the old heading to the new, with no swing the wrong way, for a quarter turn each way and an about-face. Not for men in ranks (they face
 about by the drill, which is not built) and not for far men, who still pivot. The look test's Crawl button reaches it on a third press ("Turns").
-Downloaded and fitted, not yet used: `startWalk` and `stopWalk` (three seconds each, two metres and one and a quarter).
+A man coming to rest from a walk keeps facing the way he came until he has stopped, and only then steps round; he used to be spun as he slowed.
+
+## Starting to walk
+
+A standing man told to walk was at full pace within a fifth of a second, legs already mid-stride. Now he steps off (`startStep`, `startPose`, `SW` in `09-crawl.js`): Mixamo's
+"Start Walking", from the first foot leaving the ground until the second step is on its way (three quarters of a second as played). While it plays he is shown going forward
+exactly as far as the recording's hips go. His orders get about half a metre ahead of him meanwhile, and he makes it up at a slightly brisker walk. It is handed to the walk in
+step, with the same foot forward (measured: `tests/run.sh feet`). The man recorded stood leaning back six degrees; that is taken out. Not for the march, a run, or a man more
+than 40 m off. Check: `tests/run.sh start` (how far a foot travels while it is down; `FL_PICS=1` for pictures). The look test's Crawl button reaches it on a fourth press ("Walks").
+Fitted, not yet used: `stopWalk`.
 
 ## Recordings in the game
 

@@ -137,11 +137,38 @@ function ankleClamp(m) { const R = m.ankR === undefined ? (m.ankR = ankleRest(m)
 // Only for a man standing easy and near enough to be posed: men in ranks face about together by the drill, which this is not (to do), and a far man still pivots.
 const TURN = { min: 0.7, two: 2.4, rec: Math.PI / 2, rate: 1.2, in: 0.1, out: 0.16, sign: 1 };   // sign: which of the two recordings turns our man which way (found by measuring: tests/run.sh turn)
 const canTurn = () => REC && REC.c.turnL && REC.c.turnR;
-function turnStep(m, dt, md, moving) {   // called from shownStep: true while a turn is in hand, and then it has set which way he is shown facing
-  let T = m.tn; const still = (md === 'stand' || md === 'hips') && !moving && !m.aim && !(m.sitK > 0) && !m.jp;
-  if (T && (!still || !m.ovOn)) { m.ys = T.from + T.d * clamp(T.t / T.dur, 0, 1); m.tn = T = null; }   // he was sent off, sat down, or went out of sight: let it go where it had got to
-  if (!T) { if (!still || !m.ovOn || !m.ovEase || m.sal || !canTurn() || !(m.vs < 0.3)) return false;   /* (a man at the salute finishes it first: he pivots, as before) */ const need = wrapA(m.yaw - m.ys); if (Math.abs(need) < TURN.min) return false;
+function turnStep(m, dt, md, moving) {   // called from shownStep: true while a turn is in hand or waiting, and then it has set which way he is shown facing
+  let T = m.tn; const easy = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && !(m.sitK > 0), ok = easy && !moving && m.nr && !m.jp && canTurn();
+  if (T && !ok) { m.ys = T.from + T.d * clamp(T.t / T.dur, 0, 1); m.tn = T = null; }   // he was sent off, sat down, or went out of sight: let it go where it had got to
+  if (!T) { if (!ok || m.sal) return false;   /* (a man at the salute finishes it first: he pivots, as before) */ const need = wrapA(m.yaw - m.ys); if (Math.abs(need) < TURN.min) return false;
+    if (!(m.vs < 0.3)) return true;   // still coming to rest from a walk: he keeps facing the way he came until he has stopped, and then steps round (he used to be spun as he slowed)
     const d = Math.abs(need) > TURN.two ? need / 2 : need, clip = (d > 0) === (TURN.sign > 0) ? 'turnL' : 'turnR'; T = m.tn = { t: 0, from: m.ys, d, clip, dur: REC.c[clip].dur, rec: Math.sign(d) * TURN.rec }; }
   T.t += dt * TURN.rate; if (T.t >= T.dur) { m.ys = T.from + T.d; m.tn = null; return true; }
   m.ys = T.from + (T.d - T.rec) * (T.t / T.dur) + T.rec * smooth(T.dur - TURN.out, T.dur, T.t); return true; }
 function turnPose(m) { const T = m.tn; recPose(m, T.clip, T.t, smooth(0, TURN.in, T.t) * (1 - smooth(T.dur - TURN.out, T.dur, T.t)), false); }
+
+// --- starting to walk. A standing man told to walk was at full walking pace within a fifth of a second, legs already mid-stride. Now he steps off: Mixamo's "Start Walking",
+// from the moment the first foot (the right) comes off the ground to the moment the second step is on its way: his weight goes over, he takes one step, and by the next he is walking.
+// For that long (three quarters of a second) he is SHOWN going forward exactly as far as the recording's hips go, so his feet do not slide; the place his orders have him at gets
+// about half a metre ahead of him meanwhile, and he makes it up over the next few seconds at a slightly brisker walk (SW.catch). The recording is handed to the walk in step: the
+// walk is set to the moment in its cycle with the same foot forward (measured: tests/run.sh feet). He starts from whatever way he was standing: his last pose is eased into the recording.
+// Only for a man near enough to matter (SW.near) who goes from standing to a walk: not the march (ranks step off together, by the drill), not a run.
+const SW = { back: 0.095, t0: 0.5, t1: 1.45, fade: 0.3, rate: 1.25, in: 0.22, walkAt: 0.77, catch: 1.3, more: 0.5, near: 40 }, swQ = new THREE.Quaternion();
+function startStep(m, dt, md, lift) {   // called from shownStep: true while he is stepping off or making up the ground, and then it has put him where he is shown
+  let S = m.sw; if (S && (md !== 'walk' || m.sitK > 0 || m.jp || m.dv || m.gu)) m.sw = S = null;
+  if (!S && !m.cu) { if (!(md === 'walk' && (m.pmd === 'stand' || m.pmd === 'hips') && m.nr && REC && REC.c.startWalk && m.vs < 0.4 && !m.aim && !m.tn && !m.sal)) return false;
+    const bl = m.rb || (m.rb = REC.bones.map(n => m.B[n])); S = m.sw = { t: SW.t0, k: 0, q: bl.map(b => b ? b.quaternion.clone() : null), hx: m.B.Hips.position.x, hz: m.B.Hips.position.z, set: false }; }
+  const ease = 1 - Math.exp(-dt * 10), turn = 6.5 * dt; m.ys += clamp(wrapA(m.yaw - m.ys), -turn, turn); m.ls += (lift - m.ls) * ease;
+  if (S) { const c = REC.c.startWalk, sc = m.o.scale.y || 1, was = S.t; S.t = Math.min(SW.t1, S.t + dt * SW.rate); S.k += dt;
+    const dd = Math.abs(recHat(c, S.t, 2) - recHat(c, was, 2)) * sc; m.xs += Math.sin(m.ys) * dd; m.zs += Math.cos(m.ys) * dd; m.vs = dd / dt;
+    if (!S.set && S.t >= SW.t1 - SW.fade) { S.set = true; m.acts.Walk.time = SW.walkAt; }   // the walk picks up with the same foot forward
+    if (S.t >= SW.t1) { m.sw = null; m.cu = { v: m.vs = Math.abs(recHat(c, SW.t1, 2) - recHat(c, SW.t1 - 0.1, 2)) * 10 * sc * SW.rate }; } return true; }   /* (the pace he had reached, not the part-frame the recording ended on) */
+  const C = m.cu; if (md !== 'walk') { m.cu = null; return false; }
+  const dx = m.x - m.xs, dz = m.z - m.zs, d = Math.hypot(dx, dz); if (d <= m.speed * 0.1 + 0.02) { m.cu = null; return false; }   // he is as close behind his orders as a walking man always is: done
+  C.v += (Math.min(m.speed * SW.catch, m.speed + SW.more) - C.v) * (1 - Math.exp(-dt * 3)); const st = Math.min(d, C.v * dt); m.xs += dx / d * st; m.zs += dz / d * st; m.vs = C.v; return true; }
+function startPose(m) { const S = m.sw, B = m.B, c = REC.c.startWalk, o = m.o, sc = o.scale.y || 1, w = 1 - smooth(SW.t1 - SW.fade, SW.t1, S.t);
+  recPose(m, 'startWalk', S.t, w, false);
+  { const up = SW.back * (1 - smooth(SW.t0, 1.0, S.t)) * w; if (B.Spine) B.Spine.rotateX(up * 0.5); if (B.Spine1) B.Spine1.rotateX(up * 0.5); }   // the man recorded stood leaning back six degrees, a slouch ours do not have: taken out while it lasts (measured: FL_LEAN=1 tests/run.sh feet)
+  if (S.k < SW.in) { const k = smooth(0, SW.in, S.k), bl = m.rb; for (let j = 0; j < bl.length; j++) if (bl[j] && S.q[j]) bl[j].quaternion.copy(swQ.copy(S.q[j]).slerp(bl[j].quaternion, k)); }   // from the way he was standing
+  B.Hips.position.x = lerp(B.Hips.position.x, S.hx, w); B.Hips.position.z = lerp(B.Hips.position.z, S.hz, w);   // the walk underneath sways and bobs to its own step, not this one: his hips go as recorded
+  o.position.y += (recHat(c, S.t, 1) * sc - (B.Hips.matrixWorld.elements[13] - o.position.y)) * w; }

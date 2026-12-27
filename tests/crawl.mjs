@@ -35,6 +35,37 @@ if (process.env.FL_ONLY === 'dive') {   // a man running at the wire dives into 
     const on = log.filter(r => r.on); console.log(' frames in it', on.length, ' lowest any part goes', Math.min(...on.map(r => r.low)).toFixed(2), ' head lowest', Math.min(...on.map(r => r.head)).toFixed(2));
     console.log(log.filter((r, i) => i % 3 === 0).map(r => r.st + ' x' + r.x + ' hips' + r.hips.toFixed(2) + ' head' + r.head.toFixed(2) + ' low' + r.low.toFixed(2)).join('\n')); }
   await b.close(); process.exit(0); }
+if (process.env.FL_ONLY === 'start') {   // a standing man is told to walk: how far he is shown to have gone, where each foot is, and how far a foot travels while it is down (it should not)
+  await run(`(() => { const m = window.__m; m.dv = m.gu = m.jp = m.tn = null; m.cr = null; m.cw = false; m.x = 64; m.z = 27.9; m.xs = undefined; window.__go = -1;
+    m.ctrl = s => { const t = window.__go; s.x = 64; s.z = 27.9 + (t > 0 ? t * 1.4 : 0); s.yaw = s.home = 0; s.mode = t >= 0 ? 'walk' : 'stand'; s.easy = true; s.speed = t >= 0 ? 1.4 : 0; s.lift = 0; s.aim = false; s.sitK = 0; s.salCd = 99; s.sal = null; if (s.gun) s.gun.visible = false; };
+    window.__cam2 = () => { Object.assign(p, { x: 68.6, z: 28.5, crouch: false }); p.y = g.heightAt(p.x, p.z); p.yaw = Math.atan2(-(64 - p.x), -(28.5 - p.z)); p.pitch = -0.1; g.render(); g.camera.fov = 44; g.camera.updateProjectionMatrix(); g.render(); };
+    for (let i = 0; i < 90; i++) { g.update(1/60); if (i % 10 === 0) window.__cam2(); } return 0; })()`);
+  const walk = (n, picAt) => `(() => { const m = window.__m, rows = [], slide = { L: 0, R: 0 }, later = { L: 0, R: 0 }; let last = null;
+    for (let i = 0; i < ${n}; i++) { window.__go = i / 60; g.update(1/60); const r = window.__meas(), L = r.LeftFoot, R = r.RightFoot;
+      if (last) { const S = i < 80 ? slide : later; if (L[1] < 0.15 && last.L[1] < 0.15) S.L += Math.abs(L[2] - last.L[2]); if (R[1] < 0.15 && last.R[1] < 0.15) S.R += Math.abs(R[2] - last.R[2]); } last = { L, R };
+      if (i % 6 === 0) rows.push((i / 60).toFixed(1) + 's ' + (m.sw ? m.sw.t.toFixed(2) : m.cu ? 'makes up' : 'walk') + ' gone ' + (m.zs - 27.9).toFixed(2) + ' (orders ' + (m.z - 27.9).toFixed(2) + ') v ' + m.vs.toFixed(1) + ' hips ' + r.Hips[1].toFixed(2) + ' L ' + (L[2] - 27.9).toFixed(2) + '/' + L[1].toFixed(2) + ' R ' + (R[2] - 27.9).toFixed(2) + '/' + R[1].toFixed(2)); }
+    return rows.join('\\n') + '\\na foot travelled while down (ankle below 0.15 m): in the first 1.3 s L ' + slide.L.toFixed(2) + ' R ' + slide.R.toFixed(2) + ' m; in the 2 s of plain walking after, L ' + later.L.toFixed(2) + ' R ' + later.R.toFixed(2) + ' m'; })()`;
+  if (!process.env.FL_PICS) console.log(await run(walk(200)));
+  else { await run(`window.__go = -1; for (let i = 0; i < 40; i++) g.update(1/60); 0`); let k = 0;
+    for (let i = 0; i < 64; i++) { await run(`window.__go = ${i} / 60; g.update(1/60); 0`); if (i % 8 === 0) { await run('window.__cam2(); 0'); await pic('start' + (k++)); } } }
+  await b.close(); process.exit(0); }
+if (process.env.FL_ONLY === 'feet') {   // which foot is forward, and by how much, all through a recording and through the walk: so a recording can be handed to the walk (or taken from it) in step
+  await run(`(() => { const m = window.__m; m.dv = m.gu = m.jp = m.tn = null; m.cr = null; m.cw = false; m.x = 64; m.z = 27.9; m.xs = undefined;
+    m.ctrl = s => { s.x = 64; s.z = 27.9; s.yaw = s.home = 0; s.mode = 'stand'; s.easy = false; s.speed = 0; s.lift = 0; s.aim = false; s.sitK = 0; s.salCd = 99; s.sal = null; };
+    for (let i = 0; i < 30; i++) g.update(1/60); return 0; })()`);
+  const sep = `(() => { const r = window.__meas(); return [r.LeftFoot[2] - r.RightFoot[2], r.LeftFoot[1], r.RightFoot[1]].map(v => +v.toFixed(3)); })()`;
+  if (process.env.FL_LEAN) { const lean = `(() => { const r = window.__meas(); return (Math.atan2(r.Head[2] - r.Hips[2], r.Head[1] - r.Hips[1]) * 57.3).toFixed(1); })()`, out = [];   // how far his head is forward of his hips, as an angle: minus is leaning back
+    out.push('standing ' + await run(`(() => { g.update(0); return ${lean}; })()`));
+    for (let t = 0.3; t <= 1.5; t += 0.1) out.push(t.toFixed(1) + ': ' + await run(`(() => { const m = window.__m; g.update(0); g.recPose(m, 'startWalk', ${t}, 1, false); return ${lean}; })()`));
+    for (const t of [0, 0.26, 0.52, 0.77]) out.push('walk ' + t + ': ' + await run(`(() => { const m = window.__m; for (const k in m.acts) { m.acts[k].stopFading().setEffectiveWeight(k === 'Walk' ? 1 : 0); } m.acts.Walk.play(); m.acts.Walk.time = ${t}; m.mx.update(0); return ${lean}; })()`));
+    console.log('lean (degrees forward): ' + out.join('  ')); await b.close(); process.exit(0); }
+  for (const [name, t0, t1] of [['startWalk', 0.3, 2.95], ['stopWalk', 0, 2.2]]) { const out = [];
+    for (let t = t0; t <= t1 + 1e-6; t += 0.05) out.push(t.toFixed(2) + ':' + JSON.parse(await run(`(() => { const m = window.__m; g.update(0); g.recPose(m, '${name}', ${t}, 1, false); return JSON.stringify(${sep}); })()`)).join('/'));
+    console.log(name + ' (time: left foot ahead of right / left height / right height): ' + out.join('  ')); }
+  const dur = JSON.parse(await run(`window.__m.acts.Walk.getClip().duration`)), out = [];
+  for (let k = 0; k < 24; k++) { const t = dur * k / 24; out.push(t.toFixed(2) + ':' + JSON.parse(await run(`(() => { const m = window.__m; for (const k in m.acts) { m.acts[k].stopFading().setEffectiveWeight(k === 'Walk' ? 1 : 0); } m.acts.Walk.play(); m.acts.Walk.time = ${t}; m.mx.update(0); return JSON.stringify(${sep}); })()`)).join('/')); }
+  console.log('Walk, one cycle of ' + dur.toFixed(3) + ' s: ' + out.join('  '));
+  await b.close(); process.exit(0); }
 if (process.env.FL_ONLY === 'turn') {   // a man standing easy is told to face another way: which way he faces all the way through (it must go steadily from the old to the new), how far his feet travel, pictures
   const face = `(() => { const r = window.__meas(), dx = r.LeftArm[0] - r.RightArm[0], dz = r.LeftArm[2] - r.RightArm[2]; return Math.atan2(dz, -dx) * 57.3; })()`;   // the way his chest faces, from the line of his shoulders
   await run(`(() => { const m = window.__m; m.dv = m.gu = m.jp = m.tn = null; m.cr = null; m.cw = false; window.__yaw = 0; m.x = 64; m.z = 27.9; m.xs = undefined;
