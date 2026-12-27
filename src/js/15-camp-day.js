@@ -86,7 +86,7 @@ function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are
 function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
   if (player.seat) mealRise();
   DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
-  for (const m of men) { hatStep(m, true); if (m.amb) m.away = DAY.night; }
+  for (const m of men) { kitStep(m, true); if (m.amb) m.away = DAY.night; }
   beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud(); dayTint();
 }

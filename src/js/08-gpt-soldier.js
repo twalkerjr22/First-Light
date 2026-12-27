@@ -71,8 +71,10 @@ function gptSoldier(){
     return g;
   }
   // Untagged pieces are shared by all three outfits. The coat is shared by two.
-  const coat=['field','officer'], white=0xe3e4e1;
-  let kit=null;
+  // (27 Dec: a fourth outfit, 'gym', what the regiment ran the mountain in: white undershirt, the blue trunks Col. Sink gave them, white socks and ankle-high Army shoes, bare
+  // legs and bare heads. From Guarnere's own account ("our little blue shorts and white socks and boots") and Mark Bando's page of surviving Toccoa trunks: docs/uniforms-1942.md.)
+  const coat=['field','officer'], tee=['pt','gym'], long=['field','officer','pt'], white=0xe3e4e1, blue=0x3a63b4, blueDark=0x2c4d92;
+  let kit=null, flex=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back': see 08-soldier-figure.js)
   function add(g,c,geo,x=0,y=0,z=0,rot=null){
     if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
       color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
@@ -82,7 +84,8 @@ function gptSoldier(){
     geo.translate(x/1000-g.position.x,y/1000-g.position.y,z/1000-g.position.z);
     if(c===skin) materials.get(c).userData.skin=true;
     const m=new THREE.Mesh(geo,materials.get(c));
-    if(kit===coat) m.userData.kits=coat;
+    if(flex) m.userData.flex=flex;
+    if(Array.isArray(kit)) m.userData.kits=kit;
     else if(kit) {
       m.userData.kit=kit;
       m.visible=kit==='field';
@@ -131,7 +134,7 @@ function gptSoldier(){
   const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
     chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
   const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
-  form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=long; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);   // (not under the trunks: it showed through as they moved)
   kit=coat;
   form(spine,cotton,[[881,201,132],[914,201,130],[1020,174,108],[1097,163,104]],torso);
   form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
@@ -189,11 +192,18 @@ function gptSoldier(){
     ...[[920,193,119],[976,182,113],[1032,167,102]].map(
       ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f]))]);
   form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
+  // The trunks: the same seat and waist as the trousers, in blue, with an elastic waistband.
+  kit='gym'; flex='seat';
+  loft(hips,blue,[[800,120,62],[826,168,92],[855,192,111],[888,196,118],[920,193,119],[950,188,116],[976,182,113],[1032,168,104]].map(
+      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f])));
+  flex=null;
+  form(spine,blueDark,[[1024,172,110],[1058,170,109]],torso);
+  kit=tee;
   form(spine,white,[[1049,164,103],[1082,175,111],[1135,166,104],[1175,172,107]],torso);
-  form(mid,white,[[1175,172,107],[1310,202,122]],torso);
+  flex='back'; form(mid,white,[[1175,172,107],[1220,182,112],[1265,192,117],[1310,202,122]],torso); flex=null;
   // Drop the front of the neckline to follow the curve of the ribbed trim.
   loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
-    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])));
+    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])),5,-16);
   // Turned crew neck, with an inner wall and a raised top edge.
   const rim=circle(16).map(([u,f])=>[[89,1452,84],[91,1489,88],[65,1499,66],[62,1466,60]]
     .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
@@ -285,14 +295,16 @@ function gptSoldier(){
     limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
-    kit='pt';
+    kit=tee;
     limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
     limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
     limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
     // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
     const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
+    flex='elbow';
     limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
     limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
+    flex=null;
     kit=null;
     limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
     for(let k=0;k<4;k++){
@@ -301,6 +313,7 @@ function gptSoldier(){
     }
     limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
     // A central ridge runs down the front of each trouser leg.
+    kit=long;
     const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
     limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
       [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
@@ -308,6 +321,18 @@ function gptSoldier(){
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
     bellows(thigh,s*177,711,5,s*1.39,150,173,40);
+    kit='gym'; flex='thigh';
+    // Trunks to the upper thigh, a bare leg with the calf at the back of it, a white sock turned down over the shoe.
+    limb(thigh,blue,[[752,97,112,100,2],[800,98,113,100,1],[840,98,113,99,0],[880,97,112,99,0],[915,95,108,97,0],[950,88,98,95,0]],oval);
+    limb(thigh,blueDark,[[746,98,113,100,2],[758,98.5,113.5,100,2]],oval);
+    flex='knee';
+    const knee=[503,50,56,88,9];
+    limb(thigh,skin,[[470,46,52,87,8],knee,[545,56,62,89,8],[640,67,76,93,4],[740,80,92,98,2],[772,82,94,99,1]],oval);
+    limb(leg,skin,[[150,34,41,73,-6],[215,38,47,75,-10],[290,50,61,79,-18],[365,57,68,82,-20],[430,52,62,85,-8],[472,48,55,87,4],knee,[530,50,56,88,9]],oval);
+    flex=null;
+    limb(leg,white,[[96,37,45,73,-4],[150,38,46,73,-6],[196,40,49,74,-9],[214,43,53,75,-10]],oval);
+    limb(leg,0xd6d8d5,[[188,43,53,74.5,-9],[200,46,56,75,-9.5],[222,45,55,75,-11]],oval);
+    kit=null;
     // Jump boot, with toe turned slightly away from the centreline
     const boot=mount(s*72,0,-3,s*.16);
     const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
@@ -323,10 +348,14 @@ function gptSoldier(){
     shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
     shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
     shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
+    kit='gym';
+    shoe(leather,[[81,46,-57,69],[124,45,-55,53],[148,47,-56,54],[156,46,-55,53]],oval,leg);   // the service shoe stops at the ankle
+    kit=long;
     shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval,leg);
     shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval,leg);
     const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot
     for(let i=1;i<laces.length;i++){
+      kit=i===1?null:long;   // (the lowest crossing is on the shoe as well)
       const [y,z]=laces[i-1],[Y,Z]=laces[i];
       panel(leg,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
       for(const u of [-1,1]){
@@ -334,6 +363,7 @@ function gptSoldier(){
         rod(leg,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
       }
     }
+    kit=null;
   }
   kit='field';
   // Covered canteen behind the right hip
@@ -366,7 +396,7 @@ function gptSoldier(){
   head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
   // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
   kit='officer';
-  const capCloth=0xc4a572, capFold=0xac8959, capFrom=head.children.length;
+  const capCloth=0xc4a572, capFold=0xac8959;
   const stations=[ // half width, depth, cuff height, ridge height
     [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
     [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
@@ -386,12 +416,11 @@ function gptSoldier(){
   for(const s of [-1,1]){
     const a=s*slope;
     const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
-    if(s===1){ const barFrom=head.children.length;
+    if(s===1){
       for(const u of [-6,6]){
         box(head,0x767979,...at(u,0,1),8,24,3,a);
         box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
       }
-      head.children.slice(barFrom).forEach(m=>{m.userData.bars=true});   // his rank: left off the men's caps
     }else{
       add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
@@ -402,7 +431,6 @@ function gptSoldier(){
       box(head,silk,...at(0,-10,4),5,5,2,a);
     }
   }
-  head.children.slice(capFrom).forEach(m=>{m.userData.cap=true});   // (the men wear the same cap at roll call: 'gptsoft' in 08-soldier-figure.js)
   return root;
 }
 gptSoldier.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };

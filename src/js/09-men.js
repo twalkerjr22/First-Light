@@ -134,6 +134,9 @@ function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], 
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 // ChatGPT's soldier in place of our own low-poly body (the look test's Body button): the field kit, the officer in his cap, the training kit. Our heads either way.
+// The men's cloth. The blue of the running trunks takes no shine: with the sun low behind a runner, cotton glared white along the seat and read as bare skin (27 Dec).
+const gptCloth = () => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (vColor.b > vColor.r * 2.0) { material.specularColor *= 0.15; material.specularF90 *= 0.06; }'); }; return mat; };
 let GPT_BODY = !new URLSearchParams(location.search).has('ourbody'), GPT_MAT = null;   // (on from 25 Dec; `?ourbody` starts with our own low-poly body instead, and the look test's Body button swaps them)
 // A head on ChatGPT's soldier. It is bound to the skeleton, not hung on the head bone (26 Dec; Troy, of the neck, three times: "something weird going on with the neck... make
 // the neck connect to the head so it doesn't look like two pieces"; "Still there"; "It's when the character turn their heads. I want the head and neck to be one connected part").
@@ -151,17 +154,18 @@ function gptHead(m, i, hat) { trialHead(0, true); const key = i + (hat ? 'h' : '
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !gp && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.head3.parent && m.head3.parent.remove(m.head3); m.head3 = null; } if (m.lid) { m.lid.parent && m.lid.parent.remove(m.lid); m.lid = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.gpt = gp; m.soft = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.gpt = gp; m.gym = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptgym' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
-  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
+  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || gptCloth(); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (hd && m.B.Head) { m.head3 = gp ? gptHead(m, pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)) : trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); (gp ? m.mesh.parent : m.B.Head).add(m.head3); } }
-// Helmets off, soft caps on, at roll call (27 Dec; Troy, of the first speech: "All of the faces look the same... Where are all the unique faces we made for all the named
-// characters? Those should be front and center"). They were all there, each man in his own; but what tells one from another is mostly his hair, and a helmet hides it. So the
-// company falls in for reveille in the garrison cap, as men did who were not going out to train. The change is made while a man is out of sight, or at a jump in time.
-const softNow = () => typeof DAY !== 'undefined' && inCamp() && DAY.block === 'reveille';
-function hatStep(m, now) { const want = softNow(); if (!!m.soft === want || m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1 || !trooper.shapes.gptsoft || (!now && m.seen)) return; if (want && !m.mate && m.gun && m.gun.visible) return;   /* (a sentry keeps his helmet) */
-  m.soft = want; m.mesh.geometry = trooper.shapes[want ? 'gptsoft' : 'gpt'].geometry; }
+// What a man has on goes with the hour (27 Dec; Troy, of the first speech: "All of the faces look the same", then "Should the men have on their PT kit? This is basically the
+// beginning of camp. Please RESEARCH these details"). At roll call, at morning exercise and on the mountain he is in the kit the regiment ran in: white undershirt, blue trunks,
+// white socks, ankle-high shoes, nothing on his head, so his hair and his whole face show (docs/uniforms-1942.md says where that comes from). For the rest of the day he is in
+// what he wore before. The change is made while he is out of sight, or at a jump in time. A man standing guard with his rifle keeps his helmet.
+const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
+function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = gymNow() && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
+  m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -440,7 +444,7 @@ function updateMen(dt) {
   // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
   // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
   menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
-  for (const m of men) { hatStep(m, false);
+  for (const m of men) { kitStep(m, false);
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
     else if (m.ctrl) m.ctrl(m, dt);
