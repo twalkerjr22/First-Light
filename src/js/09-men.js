@@ -461,7 +461,7 @@ function updateMen(dt) {
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */

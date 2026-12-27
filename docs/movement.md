@@ -59,10 +59,22 @@ So nothing in `09-crawl.js` knows about the obstacle course except one line that
 came at a run and gets up out of it when he stops crawling. Any running man can jump: whatever needs him to clear something calls `manJump(m, up)` when he is `jumpLead(m)`
 metres short of it, which puts the top of his jump over it. The lieutenant's own body, when he has one on screen, is to use the same moves.
 
-The jump is Mixamo's "Running Jump" (`jump`): under a second, landing back in the run, and tied to the ground he covers like the crawl, so it fits any pace. Over the course's
-logs (0.74 m high) he goes 1.9 times as high as the man recorded: at the recorded height his trailing foot passed 0.43 m up, through the log; now 0.83. Before this a man was
-simply lifted into the air over a hurdle while his legs ran on. `jumpHigh` (Mixamo's "Jump", twice the height) is in the file and not used. Checks: `FL_ONLY=jump tests/run.sh crawl`
-(three hurdles, how far clear he passes, pictures) and `FL_ONLY=jumps` (both recordings at several heights). The look test has Crawl and Hurdles buttons.
+The jump is Mixamo's "Running Jump" (`jump`): he leaves the ground off one foot, goes over with one leg ahead and one behind, and lands on the other foot into the run.
+
+The first version (commit 20b7bcf) was wrong in two ways and Troy saw both at once: "the legs keep moving but shouldn't jumping be leaping off one foot? Then land on the
+opposite while continue to run? ... it's not obeying the laws of physics it almost looks like they are sorta floating when jumping".
+1. THE RECORDING WAS NEVER ON HIM. `overlay()`, which lays a pose over the walk and run, is only called for certain ways of standing and moving, and running was not one of
+   them. So he was the ordinary run, legs cycling, carried up and down. The check passed because it only measured how far clear of the log he went. Rule learned: a check of a
+   move must look at the move itself (here: which ankle is down at take-off and at landing), and a new pose is not in the game until a picture or a number shows the pose.
+2. It did not obey gravity: 1.9 times the recorded height in the recorded time, played a third too fast.
+Now (`RJUMP`): a jump is so high, and from that alone comes how long he is in the air (0.70 s for 0.6 m) and the arc his hips follow, which is the arc of a thrown thing. The
+recording's own time in the air is laid on to that. He is brought into the take-off over a tenth of a second before he leaves the ground. Measured on the course: he leaves
+off his right foot, both ankles are about half a metre under his hips at the top, he lands on his left, and the lowest part of him passes 0.81 m up over a log 0.74 high.
+`jumpHigh` (Mixamo's "Jump", twice the height) is in the file and not used. Checks: `FL_ONLY=jump tests/run.sh crawl` (three hurdles: each ankle's height all the way through,
+how far clear he passes, pictures). The look test's Crawl button offers the hurdles on a second press.
+
+Crawling feet (Troy the same night, of boots up in the air behind a crawling man: "What's going on with the legs?"): the man recorded lifts his shins as he draws a knee up.
+Ours keeps an ankle within 14 cm of the ground (`crawlFeetDown`): past that the shin is laid down along the way it points and the boot turned to lie back along the ground.
 
 Also downloaded and not used: "Unarmed Jump Running" (slower, with a full landing) and "Standing Jump Running" (the take-off only: it ends in mid-air).
 

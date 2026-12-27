@@ -35,24 +35,34 @@ if (process.env.FL_ONLY === 'dive') {   // a man running at the wire dives into 
     const on = log.filter(r => r.on); console.log(' frames in it', on.length, ' lowest any part goes', Math.min(...on.map(r => r.low)).toFixed(2), ' head lowest', Math.min(...on.map(r => r.head)).toFixed(2));
     console.log(log.filter((r, i) => i % 3 === 0).map(r => r.st + ' x' + r.x + ' hips' + r.hips.toFixed(2) + ' head' + r.head.toFixed(2) + ' low' + r.low.toFixed(2)).join('\n')); }
   await b.close(); process.exit(0); }
+if (process.env.FL_ONLY === 'jumpprobe') {   // each jump recording on our man, moment by moment: how high his hips and each ankle are (which foot he leaves the ground from, when, and which he lands on)
+  for (const clip of ['jump', 'jumpHigh']) { const rows = JSON.parse(await run(`(() => { const m = window.__m, rows = []; g.RJUMP.clip = '${clip}'; g.RJUMP.up = 1; m.x = 40; m.z = -15.2; m.cr = null; m.dv = m.gu = null; m.cw = false;
+      m.ctrl = (s, dt) => { s.x = 40; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = 'run'; s.speed = 0; s.lift = 0; s.aim = false; s.sitK = 0; };
+      const c = (g.REC && g.REC.c['${clip}']) || null; const dur = c ? c.dur : 0.9;
+      for (let k = 0; k * (1/30) <= dur; k++) { m.jp = { t: k / 30, x: 40, z: -15.2, up: 1 }; g.update(1e-4); m.jp = { t: k / 30, x: 40, z: -15.2, up: 1 }; window.__cam(0, 3.2, -0.1, 50); const r = window.__meas(); rows.push([+(k / 30).toFixed(2), r.Hips[1], r.LeftFoot[1], r.RightFoot[1], +(r.LeftFoot[0] - 40).toFixed(2), +(r.RightFoot[0] - 40).toFixed(2)]); }
+      return JSON.stringify(rows); })()`));
+    console.log(clip + ': time  hips  left ankle up  right ankle up  (left, right ankle ahead of him)'); for (const r of rows) console.log('  ' + r[0].toFixed(2) + '  ' + r[1].toFixed(2) + '  ' + r[2].toFixed(2) + (r[2] < 0.16 ? '*' : ' ') + '  ' + r[3].toFixed(2) + (r[3] < 0.16 ? '*' : ' ') + '   ' + r[4] + ' ' + r[5]); }
+  await b.close(); process.exit(0); }
 if (process.env.FL_ONLY === 'jumps') {   // which recording, and how much of its height, takes a man clear of the log
-  for (const [clip, up] of [['jump', 1], ['jump', 1.5], ['jump', 1.9], ['jumpHigh', 0.6], ['jumpHigh', 0.8], ['jumpHigh', 1]]) {
-    await run(`(() => { const m = window.__m; g.RJUMP.clip = '${clip}'; g.RJUMP.up = ${up}; m.dv = m.gu = m.jp = null; m.cr = null; m.cw = false; m.x = 55; m.z = -15.2;
+  for (const [clip, up] of [['jump', 0.5]]) { await run('g.RJUMP.dbg = []; 0');
+    await run(`(() => { const m = window.__m; g.RJUMP.rise = ${up}; m.dv = m.gu = m.jp = null; m.cr = null; m.cw = false; m.x = 55; m.z = -15.2;
       m.ctrl = (s, dt) => { const o = {}; const pace = g.courseStep(o, s.x, -15.2); s.x += pace * dt; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = o.mode; s.speed = pace; s.lift = o.lift; s.aim = false; s.sitK = 0; };
       for (let i = 0; i < 12; i++) { g.update(1/60); if (i % 6 === 0) window.__cam(1.5, 3.4, -0.2, 62); } return 0; })()`);
     const o = { low: 9, hips: 0 }; let shot = false; for (let i = 0; i < 90; i++) { const r = JSON.parse(await run(`(() => { const m = window.__m; g.update(1/60); const r = window.__meas(); return JSON.stringify({ x: m.x, hips: r.Hips[1], low: Math.min(r.lowest_legs, r.lowest_trunk) }); })()`));
       if (Math.abs(r.x - 61) < 0.3) { o.low = Math.min(o.low, r.low); o.hips = Math.max(o.hips, r.hips); } if (!shot && r.x > 61.05) { shot = true; await run("window.__cam(0.3, 3.4, -0.16, 50); 0"); await pic('jumps_' + clip + '_' + up); } if (r.x > 64) break; }
-    console.log(clip, 'height x' + up, ': lowest part of him over the log', o.low.toFixed(2), '(log 0.74); hips highest', o.hips.toFixed(2)); }
+    console.log(await run('JSON.stringify(g.RJUMP.dbg.filter((r, i) => i % 3 === 0))')); console.log(clip, 'rise ' + up, ': lowest part of him over the log', o.low.toFixed(2), '(log 0.74); hips highest', o.hips.toFixed(2)); }
   await b.close(); process.exit(0); }
 if (process.env.FL_ONLY === 'jump') {   // a man runs the three log hurdles: how far clear of the log's top (0.74 m) is the lowest part of him as he passes over each, and pictures
   console.log(await run(`(() => { const m = window.__m; m.dv = m.gu = m.jp = null; m.cr = null; m.cw = false; m.x = 54; m.z = -15.2;
     m.ctrl = (s, dt) => { const o = {}; const pace = g.courseStep(o, s.x, -15.2); s.x += pace * dt; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = o.mode; s.speed = pace; s.lift = o.lift; s.aim = false; s.sitK = 0; };
     for (let i = 0; i < 20; i++) { g.update(1/60); if (i % 10 === 0) window.__cam(1.5, 3.4, -0.2, 62); } return m.x.toFixed(2) + ' ' + m.mode; })()`));
-  const over = {}; let k = 0, last = -1;
-  for (let i = 0; i < 260; i++) { const r = JSON.parse(await run(`(() => { const m = window.__m; g.update(1/60); const r = window.__meas(); return JSON.stringify({ x: m.x, jp: m.jp ? +m.jp.t.toFixed(2) : -1, hips: r.Hips[1], low: Math.min(r.lowest_legs, r.lowest_trunk), foot: Math.min(r.LeftFoot[1], r.RightFoot[1]) }); })()`));
+  const over = {}, trace = []; let k = 0, last = -1;
+  for (let i = 0; i < 260; i++) { const r = JSON.parse(await run(`(() => { const m = window.__m; g.update(1/60); const r = window.__meas(); return JSON.stringify({ x: m.x, jp: m.jp ? +m.jp.t.toFixed(2) : -1, hips: r.Hips[1], low: Math.min(r.lowest_legs, r.lowest_trunk), foot: Math.min(r.LeftFoot[1], r.RightFoot[1]), lf: r.LeftFoot[1], rf: r.RightFoot[1] }); })()`));
     for (const h of [61, 69, 77]) if (Math.abs(r.x - h) < 0.3) { const o = over[h] || (over[h] = { low: 9, hips: 0 }); o.low = Math.min(o.low, r.low); o.hips = Math.max(o.hips, r.hips); }
-    if (r.jp >= 0 && r.x < 64 && i % 5 === 0 && k < 9) { await run("window.__cam(0.4, 2.3, 0.04, 74); 0"); await pic('jump' + (k++)); }
+    if (r.jp >= 0 && r.x < 64.5 && i % 5 === 0 && k < 12) { await run("window.__cam(0.4, 2.3, 0.04, 74); 0"); await pic('jump' + (k++)); }
+    if (r.x > 57.5 && r.x < 64.5 && i % 2 === 0) trace.push(r.x.toFixed(1) + (r.jp >= 0 ? ' t' + r.jp.toFixed(2) : '      ') + ' hips ' + r.hips.toFixed(2) + ' L ' + r.lf.toFixed(2) + ' R ' + r.rf.toFixed(2));
     if (r.x > 80) break; }
+  console.log(trace.join('\n'));
   for (const h in over) console.log('hurdle at', h, ': lowest part of him', over[h].low.toFixed(2), 'm up (the log tops out at 0.74); hips highest', over[h].hips.toFixed(2));
   await b.close(); process.exit(0); }
 // 1. is he on the ground: the lowest point of his trunk, his legs and his arms above the ground, over two seconds of crawling
