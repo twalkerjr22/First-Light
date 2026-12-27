@@ -389,7 +389,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // better. It also matches the overall aesthetic of the game better too").** `?faceted` gives the faceted men anywhere; their code and their frozen soldier stay until he says to drop them.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
-const BUILT = '27 Dec 14:47' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '27 Dec 15:27' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -2381,8 +2381,10 @@ function gptSoldier(){
     return g;
   }
   // Untagged pieces are shared by all three outfits. The coat is shared by two.
-  const coat=['field','officer'], white=0xe3e4e1;
-  let kit=null;
+  // (27 Dec: a fourth outfit, 'gym', what the regiment ran the mountain in: white undershirt, the blue trunks Col. Sink gave them, white socks and ankle-high Army shoes, bare
+  // legs and bare heads. From Guarnere's own account ("our little blue shorts and white socks and boots") and Mark Bando's page of surviving Toccoa trunks: docs/uniforms-1942.md.)
+  const coat=['field','officer'], tee=['pt','gym'], long=['field','officer','pt'], white=0xe3e4e1, blue=0x3a63b4, blueDark=0x2c4d92;
+  let kit=null, flex=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back': see 08-soldier-figure.js)
   function add(g,c,geo,x=0,y=0,z=0,rot=null){
     if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
       color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
@@ -2392,7 +2394,8 @@ function gptSoldier(){
     geo.translate(x/1000-g.position.x,y/1000-g.position.y,z/1000-g.position.z);
     if(c===skin) materials.get(c).userData.skin=true;
     const m=new THREE.Mesh(geo,materials.get(c));
-    if(kit===coat) m.userData.kits=coat;
+    if(flex) m.userData.flex=flex;
+    if(Array.isArray(kit)) m.userData.kits=kit;
     else if(kit) {
       m.userData.kit=kit;
       m.visible=kit==='field';
@@ -2441,7 +2444,7 @@ function gptSoldier(){
   const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
     chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
   const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
-  form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=long; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);   // (not under the trunks: it showed through as they moved)
   kit=coat;
   form(spine,cotton,[[881,201,132],[914,201,130],[1020,174,108],[1097,163,104]],torso);
   form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
@@ -2499,11 +2502,18 @@ function gptSoldier(){
     ...[[920,193,119],[976,182,113],[1032,167,102]].map(
       ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f]))]);
   form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
+  // The trunks: the same seat and waist as the trousers, in blue, with an elastic waistband.
+  kit='gym'; flex='seat';
+  loft(hips,blue,[[800,120,62],[826,168,92],[855,192,111],[888,196,118],[920,193,119],[950,188,116],[976,182,113],[1032,168,104]].map(
+      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f])));
+  flex=null;
+  form(spine,blueDark,[[1024,172,110],[1058,170,109]],torso);
+  kit=tee;
   form(spine,white,[[1049,164,103],[1082,175,111],[1135,166,104],[1175,172,107]],torso);
-  form(mid,white,[[1175,172,107],[1310,202,122]],torso);
+  flex='back'; form(mid,white,[[1175,172,107],[1220,182,112],[1265,192,117],[1310,202,122]],torso); flex=null;
   // Drop the front of the neckline to follow the curve of the ribbed trim.
   loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
-    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])));
+    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])),5,-16);
   // Turned crew neck, with an inner wall and a raised top edge.
   const rim=circle(16).map(([u,f])=>[[89,1452,84],[91,1489,88],[65,1499,66],[62,1466,60]]
     .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
@@ -2595,14 +2605,16 @@ function gptSoldier(){
     limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
-    kit='pt';
+    kit=tee;
     limb(shoulder,white,[[1390,87,78,167,0],[1441,65,64,166,0],[1457,37,48,145,0]],bevel);
     limb(arm,white,[[1268,65,75,251,-4],[1378,74,83,227,0],[1428,61,69,215,0],[1450,32,44,200,0]]);
     limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
     // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
     const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
+    flex='elbow';
     limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
     limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
+    flex=null;
     kit=null;
     limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
     for(let k=0;k<4;k++){
@@ -2611,6 +2623,7 @@ function gptSoldier(){
     }
     limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
     // A central ridge runs down the front of each trouser leg.
+    kit=long;
     const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
     limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
       [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
@@ -2618,6 +2631,18 @@ function gptSoldier(){
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
     bellows(thigh,s*177,711,5,s*1.39,150,173,40);
+    kit='gym'; flex='thigh';
+    // Trunks to the upper thigh, a bare leg with the calf at the back of it, a white sock turned down over the shoe.
+    limb(thigh,blue,[[752,97,112,100,2],[800,98,113,100,1],[840,98,113,99,0],[880,97,112,99,0],[915,95,108,97,0],[950,88,98,95,0]],oval);
+    limb(thigh,blueDark,[[746,98,113,100,2],[758,98.5,113.5,100,2]],oval);
+    flex='knee';
+    const knee=[503,50,56,88,9];
+    limb(thigh,skin,[[470,46,52,87,8],knee,[545,56,62,89,8],[640,67,76,93,4],[740,80,92,98,2],[772,82,94,99,1]],oval);
+    limb(leg,skin,[[150,34,41,73,-6],[215,38,47,75,-10],[290,50,61,79,-18],[365,57,68,82,-20],[430,52,62,85,-8],[472,48,55,87,4],knee,[530,50,56,88,9]],oval);
+    flex=null;
+    limb(leg,white,[[96,37,45,73,-4],[150,38,46,73,-6],[196,40,49,74,-9],[214,43,53,75,-10]],oval);
+    limb(leg,0xd6d8d5,[[188,43,53,74.5,-9],[200,46,56,75,-9.5],[222,45,55,75,-11]],oval);
+    kit=null;
     // Jump boot, with toe turned slightly away from the centreline
     const boot=mount(s*72,0,-3,s*.16);
     const tread=[[-.53,1],[.43,1],[.87,.88],[1,.55],[.84,-.44],[.88,-.8],[.57,-1],[-.57,-1],[-.88,-.8],[-.84,-.44],[-1,.55],[-.87,.88]];
@@ -2633,10 +2658,14 @@ function gptSoldier(){
     shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
     shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
     shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
+    kit='gym';
+    shoe(leather,[[81,46,-57,69],[124,45,-55,53],[148,47,-56,54],[156,46,-55,53]],oval,leg);   // the service shoe stops at the ankle
+    kit=long;
     shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval,leg);
     shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval,leg);
     const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot
     for(let i=1;i<laces.length;i++){
+      kit=i===1?null:long;   // (the lowest crossing is on the shoe as well)
       const [y,z]=laces[i-1],[Y,Z]=laces[i];
       panel(leg,hide,[boot(-23,y,z),boot(23,y,z),boot(23,Y,Z),boot(-23,Y,Z)],[0,1,2]);
       for(const u of [-1,1]){
@@ -2644,6 +2673,7 @@ function gptSoldier(){
         rod(leg,brass,boot(19*u,y-4,z-10),boot(19*u,y+4,z+6),4.8);
       }
     }
+    kit=null;
   }
   kit='field';
   // Covered canteen behind the right hip
@@ -2676,7 +2706,7 @@ function gptSoldier(){
   head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
   // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
   kit='officer';
-  const capCloth=0xc4a572, capFold=0xac8959, capFrom=head.children.length;
+  const capCloth=0xc4a572, capFold=0xac8959;
   const stations=[ // half width, depth, cuff height, ridge height
     [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
     [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
@@ -2696,12 +2726,11 @@ function gptSoldier(){
   for(const s of [-1,1]){
     const a=s*slope;
     const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
-    if(s===1){ const barFrom=head.children.length;
+    if(s===1){
       for(const u of [-6,6]){
         box(head,0x767979,...at(u,0,1),8,24,3,a);
         box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
       }
-      head.children.slice(barFrom).forEach(m=>{m.userData.bars=true});   // his rank: left off the men's caps
     }else{
       add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
@@ -2712,7 +2741,6 @@ function gptSoldier(){
       box(head,silk,...at(0,-10,4),5,5,2,a);
     }
   }
-  head.children.slice(capFrom).forEach(m=>{m.userData.cap=true});   // (the men wear the same cap at roll call: 'gptsoft' in 08-soldier-figure.js)
   return root;
 }
 gptSoldier.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };
@@ -3695,16 +3723,24 @@ function buildTrooper(gltf) {
     // The cloth (his cotton, its fold and its seam) takes one drab khaki of ours, dull and a little brown with a faint green in it, and keeps only how light or dark each of his three was.
     // The web gear (belt, pouches, suspenders, canteen cover) is kept lighter than the rest, as the pale green-khaki webbing was against the coat. Everything else is his colour at half strength.
     const PAL = gptDraft.palette, CLOTH = [PAL.cotton, PAL.fold, PAL.seam], WEBS = [PAL.web, PAL.canvas, PAL.edge], COTTON = new THREE.Color(PAL.cotton), OURS = new THREE.Color(0x74684f), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    // Shorts and a bare knee cannot be stiff pieces: a leg swinging back left a hole under the seat of the trunks. These pieces are shared between two bones, by height on the drawing
+    // (metres): the trunks pass from the hips (0.985) to the thigh (0.83), and at the waist from the hips to the spine that carries the waistband; the knee passes from thigh to shin.
+    const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, flexAt = (kind, v, bone) => { const s = bone.startsWith('Left') ? 'Left' : bone.startsWith('Right') ? 'Right' : v.x > 0 ? 'Left' : 'Right';
+      if (kind === 'knee') { const k = ease((0.55 - v.y) / 0.094); return [s + 'UpLeg', s + 'Leg', k]; }
+      if (kind === 'elbow') return [s + 'Arm', s + 'ForeArm', ease((1.17 - v.y) / 0.084)];   // the same for a bare arm, and for the back of an undershirt, which was three stiff pieces
+      if (kind === 'back') return ['Spine', 'Spine2', ease((v.y - 1.175) / 0.135)];
+      const k = ease((0.985 - v.y) / 0.155); if (kind === 'thigh') return ['Hips', s + 'UpLeg', k];
+      return v.y > 0.985 ? ['Hips', 'Spine', ease((v.y - 0.985) / 0.045)] : ['Hips', s + 'UpLeg', k * ease(Math.abs(v.x) / 0.06)]; };
     const GPT_TONE = 0.5;   // his colours at half strength: it was drawn for a soft studio light, and our noon sun washed it out
-    for (const [name, kit, hat] of [['gpt', 'field', true], ['gptbare', 'field', false], ['gptcap', 'officer', true], ['gptpt', 'pt', false], ['gptsoft', 'field', 'soft']]) { const soft = hat === 'soft';   /* gptsoft: the field kit with the soft garrison cap in place of the helmet, so his hair and his whole face show */ const P = [[], []], C = [[], []], I = [[], []], DL = [[], []], DR = [[], []], NR = [[], []];   // the field kit with and without the helmet, the officer in his garrison cap, the training kit   (DL, DR: how far each point moves when the left or the right hand closes)   // [the kit, the skin]: the skin is its own group, so that it can take each man's complexion
+    for (const [name, kit, hat] of [['gpt', 'field', true], ['gptbare', 'field', false], ['gptcap', 'officer', true], ['gptgym', 'gym', false]]) { const P = [[], []], C = [[], []], I = [[], []], WT = [[], []], DL = [[], []], DR = [[], []], NR = [[], []];   // the field kit with and without the helmet, the officer in his garrison cap, the training kit   (DL, DR: how far each point moves when the left or the right hand closes)   // [the kit, the skin]: the skin is its own group, so that it can take each man's complexion
       for (const grp of root.children) { const f = T[grp.name], bone = bi[grp.name]; if (!f || bone === undefined) continue;
-        for (const me of grp.children) { const ud = me.userData; if (grp.name === 'Neck' && me.material && me.material.userData.skin) continue;   /* (his own neck is left out: see gptHead in 09-men.js. The head brings the one neck there is) */ if (soft && ud.cap) { if (ud.bars) continue; } else if (soft && grp.name === 'Head' && ud.helmet) continue; else if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, nq = g0.attributes.normal, sd = grp.name.startsWith('Left') ? 1 : -1, finger = grp.name.endsWith('Hand') && fingerOf(me), thumb = grp.name.endsWith('Hand') && !finger && thumbOf(me), D = sd > 0 ? DL : DR, D0 = sd > 0 ? DR : DL, c = me.material.color, hx = c.getHex(), cl = CLOTH.includes(hx) ? lum(c) / lum(COTTON) * 1.15 : 0, tn = WEBS.includes(hx) ? 0.74 : GPT_TONE, cr = cl ? OURS.r * cl : c.r * tn, cg = cl ? OURS.g * cl : c.g * tn * (tn > GPT_TONE ? 1.03 : 1), cb = cl ? OURS.b * cl : c.b * tn;
+        for (const me of grp.children) { const ud = me.userData; if (grp.name === 'Neck' && me.material && me.material.userData.skin) continue;   /* (his own neck is left out: see gptHead in 09-men.js. The head brings the one neck there is) */ if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, nq = g0.attributes.normal, sd = grp.name.startsWith('Left') ? 1 : -1, finger = grp.name.endsWith('Hand') && fingerOf(me), thumb = grp.name.endsWith('Hand') && !finger && thumbOf(me), D = sd > 0 ? DL : DR, D0 = sd > 0 ? DR : DL, c = me.material.color, hx = c.getHex(), cl = CLOTH.includes(hx) ? lum(c) / lum(COTTON) * 1.15 : 0, tn = WEBS.includes(hx) ? 0.74 : GPT_TONE, cr = cl ? OURS.r * cl : c.r * tn, cg = cl ? OURS.g * cl : c.g * tn * (tn > GPT_TONE ? 1.03 : 1), cb = cl ? OURS.b * cl : c.b * tn;
           let vol = 0; { const c0 = box3.setFromObject(me).getCenter(new THREE.Vector3()), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(); for (let i = 0; i < q.count; i += 3) { va.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld).sub(c0); vb.fromBufferAttribute(q, i + 1).applyMatrix4(me.matrixWorld).sub(c0); vc.fromBufferAttribute(q, i + 2).applyMatrix4(me.matrixWorld).sub(c0); vol += va.dot(vb.cross(vc)); } }   // which way this piece's faces look: each is a closed solid, and is turned to face outward so one single-sided material serves them all
-          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const p = f(a).applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
-            if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); const p2 = f(nA.multiplyScalar(0.004).add(a)).applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
-            C[sk2].push(cr, cg, cb); I[sk2].push(bone, 0, 0, 0); D0[sk2].push(0, 0, 0);
+          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const fx = ud.flex && flexAt(ud.flex, a, grp.name), p = fx ? T[fx[0]](a).lerp(T[fx[1]](a), fx[2]) : f(a); p.applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
+            if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); nA.multiplyScalar(0.004).add(a); const p2 = fx ? T[fx[0]](nA).lerp(T[fx[1]](nA), fx[2]) : f(nA); p2.applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
+            C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx[0]], bi[fx[1]], 0, 0); WT[sk2].push(1 - fx[2], fx[2], 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
             if (finger || thumb) { const c = f(finger ? curl(a, sd) : thumbUp(a, sd)).applyMatrix4(inv); D[sk2].push(c.x - p.x, c.y - p.y, c.z - p.z); } else D[sk2].push(0, 0, 0); } } }
-      const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
+      const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = Float32Array.from(WT[0].concat(WT[1]));
       g.setAttribute('position', new THREE.Float32BufferAttribute(P[0].concat(P[1]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C[0].concat(C[1]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I[0].concat(I[1]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
       g.morphAttributes.position = MORPHS.map((k, qn) => new THREE.Float32BufferAttribute(qn === GRIP_L ? DL[0].concat(DL[1]) : qn === GRIP_R ? DR[0].concat(DR[1]) : new Float32Array(n * 3), 3)); g.morphTargetsRelative = true;   // his hands close as ours do: by the same two sliders, so nothing else in the game needs to know whose hand it is
       const drawn = NR[0].length + NR[1].length === n * 3;
@@ -4350,6 +4386,9 @@ function faceShape(m) { const low = !!m.fig2 && FIG3, h = m.headF || [1, 1, 1], 
 // Put a man in the rebuilt figure, or back in the first one. His skeleton, face and everything he is doing stay as they are: only the shape he is drawn with and the sheet
 // painted for it change. Only men in helmet and web gear have a rebuilt figure so far.
 // ChatGPT's soldier in place of our own low-poly body (the look test's Body button): the field kit, the officer in his cap, the training kit. Our heads either way.
+// The men's cloth. The blue of the running trunks takes no shine: with the sun low behind a runner, cotton glared white along the seat and read as bare skin (27 Dec).
+const gptCloth = () => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (vColor.b > vColor.r * 2.0) { material.specularColor *= 0.15; material.specularF90 *= 0.06; }'); }; return mat; };
 let GPT_BODY = !new URLSearchParams(location.search).has('ourbody'), GPT_MAT = null;   // (on from 25 Dec; `?ourbody` starts with our own low-poly body instead, and the look test's Body button swaps them)
 // A head on ChatGPT's soldier. It is bound to the skeleton, not hung on the head bone (26 Dec; Troy, of the neck, three times: "something weird going on with the neck... make
 // the neck connect to the head so it doesn't look like two pieces"; "Still there"; "It's when the character turn their heads. I want the head and neck to be one connected part").
@@ -4367,17 +4406,18 @@ function gptHead(m, i, hat) { trialHead(0, true); const key = i + (hat ? 'h' : '
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !gp && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.head3.parent && m.head3.parent.remove(m.head3); m.head3 = null; } if (m.lid) { m.lid.parent && m.lid.parent.remove(m.lid); m.lid = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.gpt = gp; m.soft = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.gpt = gp; m.gym = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptgym' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
-  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
+  if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || gptCloth(); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (hd && m.B.Head) { m.head3 = gp ? gptHead(m, pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)) : trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); (gp ? m.mesh.parent : m.B.Head).add(m.head3); } }
-// Helmets off, soft caps on, at roll call (27 Dec; Troy, of the first speech: "All of the faces look the same... Where are all the unique faces we made for all the named
-// characters? Those should be front and center"). They were all there, each man in his own; but what tells one from another is mostly his hair, and a helmet hides it. So the
-// company falls in for reveille in the garrison cap, as men did who were not going out to train. The change is made while a man is out of sight, or at a jump in time.
-const softNow = () => typeof DAY !== 'undefined' && inCamp() && DAY.block === 'reveille';
-function hatStep(m, now) { const want = softNow(); if (!!m.soft === want || m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1 || !trooper.shapes.gptsoft || (!now && m.seen)) return; if (want && !m.mate && m.gun && m.gun.visible) return;   /* (a sentry keeps his helmet) */
-  m.soft = want; m.mesh.geometry = trooper.shapes[want ? 'gptsoft' : 'gpt'].geometry; }
+// What a man has on goes with the hour (27 Dec; Troy, of the first speech: "All of the faces look the same", then "Should the men have on their PT kit? This is basically the
+// beginning of camp. Please RESEARCH these details"). At roll call, at morning exercise and on the mountain he is in the kit the regiment ran in: white undershirt, blue trunks,
+// white socks, ankle-high shoes, nothing on his head, so his hair and his whole face show (docs/uniforms-1942.md says where that comes from). For the rest of the day he is in
+// what he wore before. The change is made while he is out of sight, or at a jump in time. A man standing guard with his rifle keeps his helmet.
+const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
+function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = gymNow() && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
+  m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -4656,7 +4696,7 @@ function updateMen(dt) {
   // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
   // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
   menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
-  for (const m of men) { hatStep(m, false);
+  for (const m of men) { kitStep(m, false);
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
     else if (m.ctrl) m.ctrl(m, dt);
@@ -5601,7 +5641,7 @@ function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are
 function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
   if (player.seat) mealRise();
   DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
-  for (const m of men) { hatStep(m, true); if (m.amb) m.away = DAY.night; }
+  for (const m of men) { kitStep(m, true); if (m.amb) m.away = DAY.night; }
   beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud(); dayTint();
 }
