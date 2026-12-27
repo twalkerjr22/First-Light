@@ -145,16 +145,23 @@ function gptHead(m, i, hat) { trialHead(0, true); const key = i + (hat ? 'h' : '
   if (!g) { const g0 = trialHeadGeo(i, hat), chin = g0.userData.chinY + 2, P0 = g0.attributes.position, n = P0.count, SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4), B = trooper.gptBones;
     for (let v = 0; v < n; v++) { const y = 392 - P0.getY(v), w = y <= chin ? 1 : clamp((NECK_STILL - y) / (NECK_STILL - chin), 0, 1); SI[v * 4] = B.Head; SI[v * 4 + 1] = B.Neck; SW[v * 4] = w; SW[v * 4 + 1] = 1 - w; }
     g = g0.clone(); g.applyMatrix4(trooper.gptHeadBind); if (trooper.gptHeadBind.determinant() < 0) { const I = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, k) => k); for (let t = 0; t < I.length; t += 3) { const s = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = s; } g.setIndex(I); }   // (his left is our right: carried across, every face is turned over, and is turned back)
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.computeBoundingSphere(); GPT_HEADS[key] = g; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.computeBoundingSphere(); GPT_HEADS[key] = g;
+    if (g0.morphAttributes.position) { const M3 = new THREE.Matrix3().setFromMatrix4(trooper.gptHeadBind), v = new THREE.Vector3(); g.morphAttributes.position = g0.morphAttributes.position.map(a => { const A = new Float32Array(a.count * 3); for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k); if (v.x || v.y || v.z) v.applyMatrix3(M3).toArray(A, k * 3); } return new THREE.Float32BufferAttribute(A, 3); }); g.morphTargetsRelative = true; } }
   const o = new THREE.SkinnedMesh(g, TRIAL.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.bind(m.mesh.skeleton, m.mesh.bindMatrix); return headShadow(o, new THREE.Vector3().setFromMatrixColumn(trooper.gptHeadBind, 0).length()); }
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !gp && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.head3.parent && m.head3.parent.remove(m.head3); m.head3 = null; } if (m.lid) { m.lid.parent && m.lid.parent.remove(m.lid); m.lid = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.gpt = gp; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.gpt = gp; m.soft = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptpt' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
   if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
   if (hd && m.B.Head) { m.head3 = gp ? gptHead(m, pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)) : trialHead(pick, m.shape === 'cap' || (m.shape === 'helmet' && hd === 1)); (gp ? m.mesh.parent : m.B.Head).add(m.head3); } }
+// Helmets off, soft caps on, at roll call (27 Dec; Troy, of the first speech: "All of the faces look the same... Where are all the unique faces we made for all the named
+// characters? Those should be front and center"). They were all there, each man in his own; but what tells one from another is mostly his hair, and a helmet hides it. So the
+// company falls in for reveille in the garrison cap, as men did who were not going out to train. The change is made while a man is out of sight, or at a jump in time.
+const softNow = () => typeof DAY !== 'undefined' && inCamp() && DAY.block === 'reveille';
+function hatStep(m, now) { const want = softNow(); if (!!m.soft === want || m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1 || !trooper.shapes.gptsoft || (!now && m.seen)) return; if (want && !m.mate && m.gun && m.gun.visible) return;   /* (a sentry keeps his helmet) */
+  m.soft = want; m.mesh.geometry = trooper.shapes[want ? 'gptsoft' : 'gpt'].geometry; }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
@@ -245,7 +252,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
   if (m.jp && md === 'run') jumpPose(m);
   if (m.sw && md === 'walk') startPose(m);
-  if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (m.tn) turnPose(m); }   /* (a man stepping round to a new heading: 09-crawl.js) */
+  if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (m.tn) turnPose(m); if (m.gest && m.gest.w > 0.01 && REC && REC.c.talk) recPose(m, 'talk', m.gest.t % REC.c.talk.dur, m.gest.w, true, REC_UPPER); }   /* (a man stepping round to a new heading: 09-crawl.js) */
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
   else if (md === 'aim' && B.RightArm && B.LeftArm) {   // The rifle at the shoulder, held as a rifleman holds it (25 Dec; Troy, of the men at the range: "fix the issue with the rifle", then "Still messed up").
@@ -425,13 +432,15 @@ function onStage(stage) {
 }
 const camP = new THREE.Vector3(), tmpV = new THREE.Vector3();
 const menFr = new THREE.Frustum(), menPm = new THREE.Matrix4(), menSph = new THREE.Sphere();
+// A man's mouth follows his recording (09-men.js draws it; 11-voice.js listens to it). See `talk` in 08-trial-heads.js.
+function mouthStep(m, dt) { const inf = m.head3 && m.head3.morphTargetInfluences; if (!inf || !inf.length) return; const want = voiceMouth(m.name); if (!want && !inf[0]) return; inf[0] += (want - inf[0]) * (1 - Math.exp(-dt * (want > inf[0] ? 38 : 26))); if (!want && inf[0] < 0.004) inf[0] = 0; }
 function updateMen(dt) {
   frameNo++; drill.t += dt; drill.x += drill.dir * 1.55 * dt; if (drill.x > 22) drill.dir = -1; if (drill.x < -22) drill.dir = 1;
   let nf = 0;
   // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
   // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
   menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
-  for (const m of men) {
+  for (const m of men) { hatStep(m, false);
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
     else if (m.ctrl) m.ctrl(m, dt);
@@ -471,6 +480,7 @@ function updateMen(dt) {
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
       let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.08; else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
+    if (d2 < 30 * 30) mouthStep(m, dt);
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2)); else if (m.lid && m.lid.visible) m.lid.visible = false;   /* (no lid is left shut on a man who has gone out of range in the middle of a blink) */
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; if (m.gunP) m.gun.position.copy(m.gunP); else m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (in his shoulder once he has been posed up close; at the old fixed place far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
   }

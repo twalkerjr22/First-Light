@@ -31,7 +31,7 @@ function eyeMan(m, dt, d) {   // one man's face for this frame; called for men c
   if (EYE.n >= EYE.max || !trooper.headM) return; const B = m.B, still = m.mode === 'stand' || m.mode === 'hips' || m.mode === 'sit';
   const at = SC.on && SC.watch ? SC.watch(m) : null; if (at) faceP.set(at[0], at[1], at[2]); else faceP.copy(camP);
   let rel = Math.atan2(faceP.x - m.x, faceP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-  m.track = lerp(m.track || 0, still && (at || d < 5.5) && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
+  m.track = lerp(m.track || 0, (at || (still && d < 5.5)) && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
   B.Head.updateWorldMatrix(true, false);   /* only the bones from his hips up to his head are worked out again here, which is all a turned head and a blink read (it was the whole man: 68 parts for every man near you, every frame) */
   if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
   m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.hd3) { lidShow(m, m.blink <= 0); return; } if (m.blink > 0) return;   /* (a trial head's eyes are blocks of their own, with no painted eye for a lid to close over) */   // between blinks there is nothing to draw

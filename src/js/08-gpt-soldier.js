@@ -366,7 +366,7 @@ function gptSoldier(){
   head.children.slice(start).forEach(m=>{m.userData.helmet=true;m.position.y+=.012});   // raised 12 mm as one piece: its front rim sits just above the brows of our heads
   // Garrison cap. Positive X is the wearer's left. The centre fold falls to his right.
   kit='officer';
-  const capCloth=0xc4a572, capFold=0xac8959;
+  const capCloth=0xc4a572, capFold=0xac8959, capFrom=head.children.length;
   const stations=[ // half width, depth, cuff height, ridge height
     [0,113,1761,1799],[62,87,1757,1796],[85,51,1749,1792],
     [93,0,1741,1787],[89,-50,1739,1782],[67,-87,1745,1779],
@@ -386,11 +386,12 @@ function gptSoldier(){
   for(const s of [-1,1]){
     const a=s*slope;
     const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
-    if(s===1){
+    if(s===1){ const barFrom=head.children.length;
       for(const u of [-6,6]){
         box(head,0x767979,...at(u,0,1),8,24,3,a);
         box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
       }
+      head.children.slice(barFrom).forEach(m=>{m.userData.bars=true});   // his rank: left off the men's caps
     }else{
       add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
@@ -401,6 +402,7 @@ function gptSoldier(){
       box(head,silk,...at(0,-10,4),5,5,2,a);
     }
   }
+  head.children.slice(capFrom).forEach(m=>{m.userData.cap=true});   // (the men wear the same cap at roll call: 'gptsoft' in 08-soldier-figure.js)
   return root;
 }
 gptSoldier.palette = { cotton: 0x8c7b5a, fold: 0x77684b, seam: 0x5f533b, web: 0x9b9a70, edge: 0x6e6d4b, canvas: 0xa7a67c, brass: 0x625536, hardware: 0x2b2a24, dark: 0x2b2a24, leather: 0x733d26, hide: 0x562e20, sole: 0x322620, skin: 0xce8b62, hair: 0x452e22, olive: 0x545936 };

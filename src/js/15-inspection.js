@@ -128,7 +128,7 @@ function inspUse(s) {
   if (s.k === 0 && !INSP.ready) { INSP.ready = true; convo('Sgt. Whitlock', ['I\u2019ll let the captain know, sir.'], { man: s }); return true; }
   return false;
 }
-function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   /* in a planned scene he faces where the scene has him face */
+function inspFace(s, dt) { if (SC.on && SC.rkYaw != null) { turn(s, SC.rkYaw, dt); s.mode = SC.rkMode || 'stand'; s.speed = 0; s.lift = 0; return true; }   /* in a planned scene he faces where the scene has him face */
   if (INSP.phase !== 'walk' || INSP.face == null) return false; turn(s, INSP.face, dt); s.mode = 'stand'; s.speed = 0; s.lift = 0; return true; }   // the captain looks at what he has stopped for, not at you
 function inspVerdict() {
   const n = INSP.found + (INSP.absent ? 1 : 0), T = rpgDay(), r = cadre.rourke, h = myHut(), slack = (save.rk || 0) > 0 ? 2 : (save.rk || 0) < 0 ? 0 : 1; INSP.face = null; INSP.phase = 'done';   // slack: how many faults he lets go. One as a rule; two if he thinks well of you; none if he does not

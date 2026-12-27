@@ -112,7 +112,7 @@ function truckParts(covered, wheels = true) {   // a two-and-a-half-ton cargo tr
   }
   P(cbox(2.06, 0.1, 1.44, 0.04), V.odD, 0, 0.99, 0.86); P(cbox(2.14, 0.92, 0.08, 0.03), V.od, 0, 1.44, 0.16); P(cbox(2.14, 0.5, 0.08, 0.03), V.od, 0, 1.24, 1.56, { lo: 0.86, hi: 1.05 });   // cab floor, back wall, scuttle
   P(cbox(1.86, 0.34, 0.5, 0.1), V.seat, 0, 1.42, 0.5); P(cbox(1.86, 0.5, 0.14, 0.06), V.seat, 0, 1.78, 0.28); put(new THREE.TorusGeometry(0.19, 0.022, 4, 10), V.steel, 0.48, 1.92, 1.12, 0, { rx: -0.9, lo: 1, hi: 1 }); P(cyl(0.02, 0.02, 0.5, 5), V.steel, 0.48, 1.74, 1.3, { rx: 0.7 });
-  P(cbox(2.14, 0.62, 0.05, 0.02), V.od, 0, 2.2, 0.16); P(bx(2.14, 0.07, 0.07), V.od, 0, 2.6, 1.6); P(bx(0.06, 0.66, 0.06), V.od, 0, 2.27, 1.6); for (const sd of [-1, 1]) P(bx(0.9, 0.6, 0.02), C.glass, sd * 0.5, 2.27, 1.6, flat(1.15));   // windscreen in two panes
+  P(cbox(2.14, 0.62, 0.05, 0.02), V.od, 0, 2.2, 0.16); P(bx(2.14, 0.07, 0.07), V.od, 0, 2.6, 1.6); P(bx(0.06, 0.66, 0.06), V.od, 0, 2.27, 1.6); for (const sd of [-1, 1]) P(bx(0.9, 0.6, 0.02), 0x303133, sd * 0.5, 2.27, 1.6, flat(1.15));   // windscreen in two panes
   P(loft([[0.1, [[-1.1, 2.6], [1.1, 2.6], [1.1, 2.68], [0.7, 2.76], [-0.7, 2.76], [-1.1, 2.68]]], [0.9, [[-1.1, 2.62], [1.1, 2.62], [1.1, 2.7], [0.7, 2.74], [-0.7, 2.74], [-1.1, 2.7]]], [1.68, [[-1.1, 2.6], [1.1, 2.6], [1.1, 2.68], [0.7, 2.75], [-0.7, 2.75], [-1.1, 2.68]]]]), V.canvas, 0, 0, 0, { lo: 0.86, hi: 1.08 });   // canvas cab top
   moved(() => wheel(0, 0, 0, 0.5, 0.3, 0.6), (x, y, z) => [-0.5 + z, y + 1.6, -0.09 + x]);   // the spare, carried upright behind the cab
   // cargo body: steel floor and sides, slatted wooden racks, a tailgate

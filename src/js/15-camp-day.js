@@ -86,7 +86,7 @@ function dayAnnounce() {   // the bugle, the sergeant's voice, and where you are
 function daySnap() {   // drop everyone into the day as it stands (walking into camp, waking up, coming off the mission)
   if (player.seat) mealRise();
   DAY.idx = callIndex(DAY.t); DAY.block = CALLS[DAY.idx].id; dayState(); dayWake(true); DAY.live = DAY.since < 15; DAY.was = DAY.block; DAY.present = false;
-  for (const m of men) if (m.amb) m.away = DAY.night;
+  for (const m of men) { hatStep(m, true); if (m.amb) m.away = DAY.night; }
   beacon.visible = false; if (DAY.block === 'reveille') placeBeacon(POST); else if (DAY.block === 'taps' && home.bed) placeBeacon(home.bed);
   DAY.lastMin = -1; dayHud(); dayTint();
 }
@@ -123,7 +123,7 @@ function stepTo(m, x, z, dt, tol, base = 0) {
 }
 function dayMate(m, dt) {
   m.easy = DAY.block === 'free' || (DAY.block === 'range' && m.k >= KNOWN);   // off duty, and waiting his turn on the range, a man stands as he likes; in ranks he stands as he is told
-  const k = m.k, b = DAY.block, n = mates.length, cols = n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast
+  const k = m.k, b = DAY.block, n = mates.length, cols = b === 'reveille' && n > 24 ? 12 : n > 12 ? 9 : n > 8 ? 6 : 4, col = k % cols - (cols - 1) / 2, row = k / cols | 0; m.aim = false;   // a full platoon falls in nine abreast; at roll call in three ranks of twelve, a squad to a rank as the Army did it, with the twelve named men in front (Troy, 27 Dec: "Our named characters should be front")
   if (m.asleep) { m.speed = 0; m.lift = 0; return; }
   if (inspHolds(b)) return inspMate(m, dt);   // the huts are being readied or inspected, or the platoon is kept in for the evening
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;

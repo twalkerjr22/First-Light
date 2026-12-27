@@ -12,14 +12,18 @@ Troy, 27 Dec 2026: the men get recorded voices, made with ElevenLabs, set up at 
 
 A scene with a voice keeps time by the voice, so the cuts and the words fall where he says them even when the picture drops frames. The camera cuts to what is being talked about.
 
+## Mouths
+
+Each named man's head has a second shape beside its own, with the mouth well open (`talk` at the end of `trialHeadGeo` in `08-trial-heads.js`): the jaw comes down, the line of the mouth opens, the edge of the upper teeth shows. When a recording loads, `voiceEnv` in `11-voice.js` listens to it fifty times a second: loud opens the mouth, a hiss or a gap shuts it. `mouthStep` sets the man whose recording is playing. Nothing is done by hand, so it works for any line. A man who is to be seen speaking wants a moustache no wider than his mouth (`stache: 'trim'`, Rourke's).
+
 ## Cost
 
 About half a credit a character on the Creator plan, notes on delivery included: Rourke's speech (2 min 12 s) was 1,326 credits a take, the part added to it 204. The plan has about 121,000 a month.
 
 ## Done
 
-Capt. Rourke's first speech (`sceneAddress` in `19-scene.js`): take two, with the part about the men who will not live to see the end of the war joined in after "come home". Check: `node tests/speech.mjs <name>` with a server on 8767 (a still from every shot; `FL_SHOTS=3,9` for some; `FL_STILLS=0` plays it in real time).
+Capt. Rourke's first speech (`sceneAddress` in `19-scene.js`; he stands, walks the front rank, stops in front of Hollis and Novak, turns to look at the mountain, all on the words): take two, with the part about the men who will not live to see the end of the war joined in after "come home". Check: `node tests/speech.mjs <name>` with a server on 8767 (a still from every shot; `FL_SHOTS=3,9` for some; `FL_STILLS=0` plays it in real time).
 
 ## To do
 
-Mouths that move with the voice; the camp's orders and the rest of the men; the lines said in play (`say`, `order`), which do not look for a recording yet.
+The camp's orders and the rest of the men; the lines said in play (`say`, `order`), which do not look for a recording yet.
