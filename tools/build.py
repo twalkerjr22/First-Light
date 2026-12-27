@@ -10,7 +10,7 @@ The game is one page. src/page.html is the page itself (markup and the import re
 and src/js/*.js the game, joined in file-name order into a single module script. Nothing is transformed: what is
 in src/ is what ships.
 """
-import re, glob, hashlib, os, shutil, subprocess, sys, tempfile
+import re, glob, hashlib, json, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json']
@@ -24,6 +24,13 @@ APP_HEAD = '''<title>First Light</title>
 <meta name="theme-color" content="#0b0c0a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>'''
 TITLE = '<title>First Light \u00b7 New look</title>'
+
+
+def assets_to(d):
+    for f in ASSETS:
+        shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(d, f))
+    for f in glob.glob(os.path.join(ROOT, 'assets', 'voices', '*.mp3')):
+        shutil.copy(f, d)
 
 
 def read(*p):
@@ -57,6 +64,7 @@ def game():
     keys = os.path.join(ROOT, 'assets', 'keys.json')   # the recorded typewriter keys, the same way
     if os.path.exists(keys):
         js = once(js, '/*{{KEYS}}*/null', open(keys, encoding='utf-8').read())
+    js = once(js, '/*{{VOICES}}*/null', json.dumps({'tracks': json.load(open(os.path.join(ROOT, 'assets', 'voices', 'voices.json'), encoding='utf-8'))['tracks']}, ensure_ascii=False))   # the men's voices: the words and their times go in the page, the sound lies beside it
     return js, len(parts)
 
 
@@ -88,22 +96,22 @@ def main():
     for f in ICONS + ['manifest.json']:
         shutil.copy(os.path.join(ROOT, 'app', f), os.path.join(app, f))
     for out in ('claude', 'app'):
-        for f in ASSETS:
-            shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, out, f))
+        assets_to(os.path.join(dist, out))
     version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'])).hexdigest()[:10]
     write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
     # the look test: the same game with the flag set, under its own title
     look = once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>')
     look = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="The look test for First Light, an original WWII soldier game in a painted low-poly style. Free roam of a 3D army training camp in 1942 with a running day and night cycle, a clock, and buttons to move time on or jump to the mess and the barracks. Nothing is saved.">', look, count=1)
     write(os.path.join(dist, 'look', 'index.html'), look)
-    for f in ASSETS:
-        shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(dist, 'look', f))
+    assets_to(os.path.join(dist, 'look'))
     if '--test' in sys.argv:
         d = sys.argv[sys.argv.index('--test') + 1]
         t = page
         for a, b in CDN:
             t = once(t, a, b)
         write(os.path.join(d, 'test.html'), t)
+        for f in glob.glob(os.path.join(ROOT, 'assets', 'voices', '*.mp3')):
+            shutil.copy(f, d)
     print(f'built {n} parts, {len(page):,} characters, {status}; web app cache {version}')
 
 

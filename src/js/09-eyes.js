@@ -22,14 +22,16 @@ const hP = new THREE.Vector3(), hF = new THREE.Vector3(), hT = new THREE.Vector3
 // for a bone, its parent's is already current, and doing it a second time was half the cost of posing a man (23 Dec, when Troy found the game slowest among the men).
 const wqP = new THREE.Vector3(), wqS = new THREE.Vector3();
 function worldQ(o, q) { o.matrixWorld.decompose(wqP, q, wqS); return q; }
+const faceP = new THREE.Vector3();   // what the man in hand is looking at: the camera as a rule; in a scene, whoever the scene says (SC.watch), so men listen to the man who is speaking and not to the lens
 function faceBone(bone, head, k, limit) {   // swing a bone so the face comes round toward the camera: a share k of the way, never past `limit` radians
-  hP.setFromMatrixPosition(head.matrixWorld); hF.copy(trooper.headFwd).transformDirection(head.matrixWorld); hT.copy(camP).sub(hP).normalize(); const ang = hF.angleTo(hT); if (ang < 1e-3) return;
+  hP.setFromMatrixPosition(head.matrixWorld); hF.copy(trooper.headFwd).transformDirection(head.matrixWorld); hT.copy(faceP).sub(hP).normalize(); const ang = hF.angleTo(hT); if (ang < 1e-3) return;
   hQ.setFromAxisAngle(hA.crossVectors(hF, hT).normalize(), Math.min(ang, limit) * k); bone.getWorldQuaternion(hW); worldQ(bone.parent, hPq); bone.quaternion.copy(hPq.invert()).multiply(hQ).multiply(hW); bone.updateMatrixWorld(true);
 }
 function eyeMan(m, dt, d) {   // one man's face for this frame; called for men close enough for it to show
   if (EYE.n >= EYE.max || !trooper.headM) return; const B = m.B, still = m.mode === 'stand' || m.mode === 'hips' || m.mode === 'sit';
-  let rel = Math.atan2(camP.x - m.x, camP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-  m.track = lerp(m.track || 0, still && d < 5.5 && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
+  const at = SC.on && SC.watch ? SC.watch(m) : null; if (at) faceP.set(at[0], at[1], at[2]); else faceP.copy(camP);
+  let rel = Math.atan2(faceP.x - m.x, faceP.z - m.z) - m.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  m.track = lerp(m.track || 0, still && (at || d < 5.5) && Math.abs(rel) < 1.6 && mode !== 'menu' ? 1 : 0, 1 - Math.exp(-dt * 3.5));
   B.Head.updateWorldMatrix(true, false);   /* only the bones from his hips up to his head are worked out again here, which is all a turned head and a blink read (it was the whole man: 68 parts for every man near you, every frame) */
   if (m.track > 0.01) { faceBone(B.Neck, B.Head, 0.35 * m.track, 0.4); faceBone(B.Head, B.Head, m.track, 0.85); }
   m.blink = (m.blink ?? 1 + Math.random() * 3) - dt; if (m.blink < -0.16) m.blink = 1.6 + Math.random() * 4.4; if (m.hd3) { lidShow(m, m.blink <= 0); return; } if (m.blink > 0) return;   /* (a trial head's eyes are blocks of their own, with no painted eye for a lid to close over) */   // between blinks there is nothing to draw

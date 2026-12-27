@@ -4,6 +4,7 @@ function audioInit() {
   if (ac) { ac.resume?.(); return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (window.FL_LOOK && navigator.audioSession) navigator.audioSession.type = 'playback';   // the look test is heard on an iPhone with its ringer switched off; the game itself keeps to the switch, as games do
     master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
