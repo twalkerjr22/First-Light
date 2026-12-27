@@ -6,16 +6,48 @@
 // other leg stays put the same way and that leg straightens behind him. When the hand is back under his shoulder the other hand, which has been carried forward meanwhile, goes down
 // and takes over. So how fast his arms and legs go is how fast he is covering ground, and stopped, he is still. Nothing here runs on a clock.
 const CRAWL = { pace: 1.0,   /* metres a second: a man hurrying on his belly, a hand put down five times in two seconds */ ahead: 0.38, back: -0.02,   /* how far ahead of his shoulder a hand goes down, and where it is when it comes up (for a man of standard height) */
-  out: 0.19, lift: 0.08, footOut: 0.17, y: 0.15, tilt: 0.02, arch: 0.42, sway: 0.035, wrist: 0.035, ankle: 0.07, recPace: 0.6,   /* metres a second with the recording: the man recorded went a quarter of a metre a second, a creep; ours hurries at 2.4 times that */ recUp: 0, recSx: -1, recSz: 1 };   // recSx, recSz: which way the recording's sideways and forward run on our man (measured 26 Dec, FL_ONLY=signs tests/run.sh crawl: his elbows travel least with these)
+  out: 0.19, lift: 0.08, footOut: 0.17, y: 0.15, tilt: 0.02, arch: 0.42, sway: 0.035, wrist: 0.035, ankle: 0.07, recPace: 0.85,   /* metres a second with the recording: the man recorded went a quarter of a metre a second, a creep; ours hurries at well over three times that (0.6 at first; Troy, 26 Dec: "we can make them crawl a bit faster though. It's pretty slow right now") */ from: 87.2,   /* where along the course a man gets down: the wire's near end, or a dive's length short of it when he dives */ recUp: 0, recSx: -1, recSz: 1 };   // recSx, recSz: which way the recording's sideways and forward run on our man (measured 26 Dec, FL_ONLY=signs tests/run.sh crawl: his elbows travel least with these)
 const crS = new THREE.Vector3(), crT = new THREE.Vector3(), crK = new THREE.Vector3(), crD = new THREE.Vector3();
 // With the recordings in (assets/clips.json), the crawl is a real man's: Mixamo's "Prone Forward", flat on his stomach, elbows on the ground, a knee drawn up, pulling himself along
 // (Troy, 26 Dec: "Maybe you can find a crawl animation on Mixamo", and "We also need a low one without a rifle on his stomach"). His place in the recording is how far he has come,
 // never the clock: the man recorded went CRAWL_REC.far metres in one turn of it, so ours is that far through it for every such stretch he covers, and he is moved on in the surges
 // the recording has (a pull, a pause) so that an elbow that is down stays where it is. The hand-built crawl below is what a copy of the game without the recordings falls back to.
 const crawlRec = () => REC && REC.c.crawl;
+// Getting down and getting up (Troy, 26 Dec: "when the character goes from standing to crawling it looks bad since it just goes from standing and appears in the crawl position
+// without any transition. Really the transition should be a dive into the crawling position since this is what soldiers do like a lunge forward and dive into the crawl").
+// A man who comes to the wire at a run dives: Mixamo's "Run To Dive" (three strides, a leap, the body going over flat), taken as far as the moment his hips reach the ground. The
+// man recorded goes on down into water; ours lands, turning into the crawl's own pose as he comes down, and slides to a stop on his belly. At the far end he scrambles up:
+// "Getting Up" from the stomach, played at more than twice its pace, and only then runs on.
+// Both are worked into where the camp HAS him (crawlGate, straight after his orders each frame): through the dive he is carried forward as the recording goes, and while he gets
+// up he is kept on the spot; the camp's reckoning goes on from wherever that leaves him. A man who comes to the wire at a walk still simply lies down (to do: kneel, then down).
+const DIVE = { slide: 0.3, in: 0.12, blend: 0.22 }, GETUP = { t0: 2.15, t1: 6.25, rate: 2.3, in: 0.25 };
+const crawlMoves = () => crawlRec() && REC.c.dive && REC.c.getUp;
+function recHat(c, t, k) { const f = recAt(c, t, false), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1); return lerp(c.h[i0 * 3 + k], c.h[i1 * 3 + k], f - i0); }   // the recording's hips at a moment: k 0 sideways, 1 height, 2 back
+function diveSet() { const c = REC.c.dive, lie = REC.c.crawl.h[1]; if (c.land !== undefined) return c; let i = c.n - 1; while (i > 0 && c.h[i * 3 + 1] < lie) i--;   // the last frame at which his hips are still above where they lie in the crawl
+  const y0 = c.h[i * 3 + 1], y1 = c.h[(i + 1) * 3 + 1]; c.land = (i + (y0 - lie) / (y0 - y1 || 1)) / c.fps; c.v = Math.abs(recHat(c, c.land, 2) - recHat(c, c.land - 0.1, 2)) / 0.1; c.len = Math.abs(recHat(c, c.land, 2)) + c.v * DIVE.slide / 2; c.T = c.land + DIVE.slide; return c; }
+function diveFar(t) { const c = diveSet(), u = Math.max(0, t - c.land); return Math.abs(recHat(c, Math.min(t, c.land), 2)) + c.v * (u - u * u / (2 * DIVE.slide)); }   // how far forward he has come: as recorded until he lands, then a slide that dies away
+function crawlGate(m, dt, px, pz) {
+  if (!crawlMoves()) return; const sc = m.o.scale.y || 1;
+  if (m.gu) { const G = m.gu; G.t += dt; if (G.t * GETUP.rate >= GETUP.t1 - GETUP.t0) { m.gu = null; m.cw = false; m.x = G.x - Math.sin(G.yaw) * G.back; m.z = G.z - Math.cos(G.yaw) * G.back; m.up0 = { x: G.x, z: G.z }; return; }   /* (up: he goes on from where his feet are, which is a step back from where his hips lay; he does not get down again for that step) */ m.x = G.x; m.z = G.z; m.yaw = G.yaw; m.mode = 'crawl'; m.speed = 0; m.lift = 0; return; }
+  if (m.dv) { const D = m.dv, c = diveSet(); D.t += dt; const far = diveFar(Math.min(D.t, c.T)) * sc; m.x = D.x + Math.sin(D.yaw) * far; m.z = D.z + Math.cos(D.yaw) * far; m.yaw = D.yaw; m.mode = 'crawl'; m.speed = 0; m.lift = 0; if (D.t >= c.T) m.dv = null; m.cw = true; return; }
+  if (m.up0) { if (Math.hypot(m.x - m.up0.x, m.z - m.up0.z) > 1.2) m.up0 = null; else if (m.mode === 'crawl') { m.mode = 'run'; m.cw = false; return; } }
+  const now = m.mode === 'crawl', jump = Math.hypot(m.x - px, m.z - pz) > 1.5;
+  if (now && !m.cw && !jump && m.vs > 2.4) m.dv = { t: 0, x: m.x, z: m.z, yaw: m.yaw };   // he came to it at a run
+  else if (!now && m.cw && !jump && m.cr && m.cr.rec && (m.mode === 'run' || m.mode === 'walk')) { const c = REC.c.getUp; m.gu = { t: 0, x: px, z: pz, yaw: m.yaw, back: (recHat(c, GETUP.t1, 2) - recHat(c, GETUP.t0, 2)) * CRAWL.recSz * sc }; m.x = px; m.z = pz; m.mode = 'crawl'; m.speed = 0; return; }
+  m.cw = now; }
+function crawlMovePlace(m, X, Z, YW, gy) {   // the dive and the getting up, as shown: his hips where the recording has them, over the place the camp has him
+  const o = m.o, sc = o.scale.y || 1, cy = Math.cos(YW), sy = Math.sin(YW), S = m.cr, lie = REC.c.crawl.h[1]; let hx = 0, hy = 0, hz = 0;
+  if (m.dv) { const c = diveSet(), t = Math.min(m.dv.t, c.T); hx = recHat(c, Math.min(t, c.land), 0) * CRAWL.recSx * sc * (1 - smooth(c.land - 0.3, c.land, t)); hy = (Math.max(recHat(c, t, 1), lie) - REC.stand) * sc; }
+  else { const c = REC.c.getUp, t = GETUP.t0 + m.gu.t * GETUP.rate; hx = (recHat(c, t, 0) - recHat(c, GETUP.t0, 0)) * CRAWL.recSx * sc; hz = (recHat(c, t, 2) - recHat(c, GETUP.t0, 2)) * CRAWL.recSz * sc; hy = (lerp(lie, recHat(c, t, 1), smooth(0, GETUP.in, m.gu.t)) - REC.stand) * sc; }
+  if (S) { S.x = X; S.z = Z; }   // (his place in the crawl stands still meanwhile)
+  o.rotation.set(0, YW + Math.PI, 0); o.position.set(X + cy * hx - sy * hz, gy + hy, Z - sy * hx - cy * hz); }
+function crawlMovePose(m) { const S = m.cr;
+  if (m.dv) { const c = diveSet(), t = Math.min(m.dv.t, c.T); recPose(m, 'dive', Math.min(t, c.land + 0.02), smooth(0, DIVE.in, t), false); if (S) recPose(m, 'crawl', S.t, smooth(c.land - DIVE.blend, c.land + 0.06, t), true); }
+  else { const g = m.gu, T = (GETUP.t1 - GETUP.t0) / GETUP.rate; if (S) recPose(m, 'crawl', S.t, 1, true); recPose(m, 'getUp', GETUP.t0 + g.t * GETUP.rate, smooth(0, GETUP.in, g.t), false); } }
 function crawlRecPlace(m, X, Z, YW, gy) { const c = REC.c.crawl, h = c.h, o = m.o, sc = o.scale.y || 1, e = (c.n - 1) * 3;
   if (c.far === undefined) { c.far = h[e + 2] - h[2]; let x = 0; for (let i = 0; i < c.n; i++) x += h[i * 3] / c.n; c.mx = x; }
   let S = m.cr; if (!S || !S.rec) S = m.cr = { rec: true, t: hash(m.i, 71) * c.dur, x: X, z: Z };
+  if (m.dv || m.gu) return crawlMovePlace(m, X, Z, YW, gy);
   const d = Math.hypot(X - S.x, Z - S.z); S.x = X; S.z = Z; if (d < 1) S.t += d / (Math.abs(c.far) * sc) * c.dur;
   const f = recAt(c, S.t, true), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1), a = f - i0, cy = Math.cos(YW), sy = Math.sin(YW);
   const hx = (lerp(h[i0 * 3], h[i1 * 3], a) - c.mx) * CRAWL.recSx * sc, hy = (lerp(h[i0 * 3 + 1], h[i1 * 3 + 1], a) - REC.stand) * sc, hz = (lerp(h[i0 * 3 + 2], h[i1 * 3 + 2], a) - h[2] - c.far * f / (c.n - 1)) * CRAWL.recSz * sc;   // to his left, up, back: how far the recording has him from where an even pace would
@@ -23,7 +55,7 @@ function crawlRecPlace(m, X, Z, YW, gy) { const c = REC.c.crawl, h = c.h, o = m.
 function crawlPlace(m, X, Z, YW, gy) { if (crawlRec()) return crawlRecPlace(m, X, Z, YW, gy); const o = m.o, sc = o.scale.y || 1, c = m.cr;   // laid flat, his middle where the camp has him; he snakes a little from the feet as each arm pulls
   o.rotation.set(-Math.PI / 2 + CRAWL.tilt, YW + Math.PI, c ? CRAWL.sway * Math.sin(c.th) : 0); o.position.set(X - Math.sin(YW) * 0.92 * sc, gy + CRAWL.y * sc, Z - Math.cos(YW) * 0.92 * sc); }
 function crawlPose(m) {
-  if (crawlRec()) { if (m.cr && m.cr.rec) recPose(m, 'crawl', m.cr.t, 1, true); return; }
+  if (crawlRec()) { if (m.dv || m.gu) crawlMovePose(m); else if (m.cr && m.cr.rec) recPose(m, 'crawl', m.cr.t, 1, true); return; }
   const B = m.B, K = CRAWL, sc = m.o.scale.y || 1, sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), gy = m.o.position.y - K.y * sc, N = s => s > 0 ? 'Right' : 'Left';
   const spot = (v, bone, f, r, u) => { v.setFromMatrixPosition(bone.matrixWorld); v.x += sy * f - cy * r; v.z += cy * f + sy * r; v.y = gy + u; return v; };   // a place on the ground given from a joint: so far ahead of it, so far to his right
   for (const [a, b, e] of [[B.Spine, B.Spine1, 0.35], [B.Spine1, B.Spine2, 0.8], [B.Spine2, B.Neck, 1.15]]) { const an = K.arch * e; crD.set(sy * Math.cos(an), Math.sin(an), cy * Math.cos(an)); pointW(a, b, crD); }   // his back bends up from the hips, so his belly and legs lie on the ground and his chest is clear of it

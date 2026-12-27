@@ -37,7 +37,18 @@ comes up to it, the opposite foot the same, then the other hand takes over. Meas
 
 `crawlLow` (Mixamo's "Low Crawl") is also in the file and not used: its body is held up off the ground on hands and toes, which is not a soldier under wire.
 
-Not done: getting down into the crawl and up out of it (he is upright one moment and flat the next; "Run To Dive" and "Getting Up" are downloaded for this); the lieutenant's own crawl.
+Getting down and up (Troy, 26 Dec: "the transition should be a dive into the crawling position since this is what soldiers do like a lunge forward and dive into the crawl").
+A man who comes to the wire at a run dives: Mixamo's "Run To Dive" (`dive`), taken as far as the moment his hips reach the ground. The man recorded is diving off something and
+goes on falling; ours lands, turning into the crawl's own pose as he comes down, and slides to a stop on his belly over a third of a second. The dive is four and a half metres
+long, so he starts it that far short of the wire. At the far end he scrambles up: "Getting Up" from the stomach (`getUp`), the middle four seconds of it played 2.3 times as
+fast, and only then runs on. Both are worked into where the camp has him (`crawlGate`, straight after his orders each frame): the dive carries him forward as the recording
+goes, and getting up keeps him on the spot. Rule learned: a recording that leaves a man a step from where it found him can put him back inside the place that set it off
+(he got up a step short of the wire's end, lay down again, got up again, for ever): he is not to go down again within a step of where he got up.
+
+The pace went from 0.6 to 0.85 m a second the same evening ("we can make them crawl a bit faster though. It's pretty slow right now").
+
+Not done: a man who comes to the wire at a walk still simply lies down (kneel, then down: "Rifle Stand To Kneel" and "Rifle Kneel To Prone" are downloaded); the dive starts
+from a standing base, so its first frame can dip; the lieutenant's own crawl. Checks: `FL_ONLY=dive tests/run.sh crawl` (pictures and heights through the dive and the getting up).
 
 ## Recordings in the game
 
@@ -48,6 +59,7 @@ Not done: getting down into the crawl and up out of it (he is upright one moment
 | shift | ten seconds of a man standing: weight to one leg, a wait, over to the other | every man standing easy (`standRec` in `08-recorded.js`) |
 | talk | a man talking with his hands, upper body | two men standing near each other (`talkStep`) |
 | crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
+| dive, getUp | a running dive to the ground; getting up off the stomach | either end of the wire (`crawlGate`) |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
 

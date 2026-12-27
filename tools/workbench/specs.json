@@ -67,5 +67,14 @@
  {
   "name": "crawlLow",
   "file": "low_crawl"
+ },
+ {
+  "name": "dive",
+  "file": "run_to_dive",
+  "fps": 30
+ },
+ {
+  "name": "getUp",
+  "file": "getting_up"
  }
 ]

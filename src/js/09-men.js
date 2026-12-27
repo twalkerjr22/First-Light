@@ -333,7 +333,7 @@ function courseStep(o, x, z) {
   { const u = (x - 110) / 1.3; if (Math.abs(u) < 1) y = Math.max(y, 1.3 * (1 - u * u)); }
   const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
   if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
-  o.lift = y; o.mode = x > 87.2 && x < 102.3 ? 'crawl' : 'run';
+  o.lift = y; o.mode = x > (crawlMoves() ? 87.6 - diveSet().len : CRAWL.from) && x < 102.3 ? 'crawl' : 'run';
   return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? 3.4 : 6.4;
 }
 const inLane = s => s.x > 50 && s.x < 147.2 && Math.abs(s.z - CZ) < 3.4;
@@ -431,6 +431,7 @@ function updateMen(dt) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
     else if (m.ctrl) m.ctrl(m, dt);
+    crawlGate(m, dt, px, pz);   /* a man coming to the wire at a run dives, and at its far end he gets up before he goes on (09-crawl.js) */
     /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
     if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
       if (m.sitK === 0) { if (fresh || jump > 1.5) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ else if (jump > 0.05 && jump < 0.7) { m.sfx = px - m.x; m.sfz = pz - m.z; } else m.sfx = m.sfz = null; }
