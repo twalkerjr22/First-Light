@@ -151,7 +151,31 @@ while he is still coming to rest walks the last of it.
 After: turns at 4 radians a second or less, speed changes of 30 to 40, a foot on the ground sliding about 0.2 m a second (which is what the measure reads for a
 foot that is merely landing or leaving, so it is near the floor of what this check can see).
 
-Not done: more than one walk (one recording for every man, varied only by his arm swing and carriage); turning on the spot with steps; marching is as it was.
+### Recorded walks and runs (27 Dec, `src/js/09-loco.js`)
+
+Troy: "Is our running animations from Mixamo?" The walk and the run had come with the skeleton. Then: "We will need a tired version too especially for combat stuff later on. We also
+need this for the mountain run men will get tired", and of Capt. Rourke, whether his pacing had a walk from Mixamo. He approved eight downloads by name.
+
+A man's legs are now a mix of recordings, all kept on the same foot at the same moment:
+
+| In the game | Mixamo's name | Used for |
+|---|---|---|
+| `JogA`, `JogB`, `JogC` | Jog Forward, Slow Run, Running ("Male Weighted Run") | a jog; each man has one of the three |
+| `Fast` | Fast Run | mixed in the faster he really goes |
+| `RunT` | Run Forward ("In A Sad Disposition") | mixed in as he tires: bent, head down |
+| `WalkB` | Standard Walk | half the men, and Capt. Rourke always |
+| `WalkT` | Sad Walk | a walk that is worn out |
+
+- The step rate comes from the ground he covers and the stride of the mix he is in, so a planted foot stays put. Never play a jog faster to make a run: mix toward the fast run.
+- Being tired is kept for every man all the time (`m.tire`, 0 to 1, `tireStep`): running wears him down, sooner when faster or uphill, and one man lasts three times as long as another;
+  standing puts him right in under a minute. A man who sprints in a fight will show it with nothing more built.
+- On the mountain (`node tests/mountain.mjs`): 8 of 35 still fresh at the halfway marker, 21 worn out at the top. The column strings out as they tire.
+- Worn out and stopped, a man bends with his hands on his knees or stands with his hands on his hips and his chin up, his chest heaving (`windPose`, made by hand: Mixamo has no such
+  recording). Its "Running Tired" was downloaded and left out: the man holds his hands over his face, which read as weeping. Not in ranks.
+- Capt. Rourke paces with his hands behind him (`pacePose`).
+- Checks: `node tests/loco.mjs` (where each recording has the left foot ahead, ground height), `node tests/loco-look.mjs <name>` (pictures and foot slide), the look test's Runs button.
+
+Not done: a rifle in the hands of a running man (the rifle runs are downloaded); marching is as it was.
 
 ## A blink
 
@@ -160,4 +184,4 @@ darker, with one dark bar for the lashes, stands in front of each eye. It is the
 
 ## Still to do
 
-Walking and running (starting, stopping, turning, more than one walk); kneeling and lying with a rifle, which need new recordings; then Lt. Mercer.
+Coming to a stop; running with a rifle; kneeling and lying with a rifle, which need new recordings; then Lt. Mercer.

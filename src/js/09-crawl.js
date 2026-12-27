@@ -161,7 +161,7 @@ function startStep(m, dt, md, lift) {   // called from shownStep: true while he 
   const ease = 1 - Math.exp(-dt * 10), turn = 6.5 * dt; m.ys += clamp(wrapA(m.yaw - m.ys), -turn, turn); m.ls += (lift - m.ls) * ease;
   if (S) { const c = REC.c.startWalk, sc = m.o.scale.y || 1, was = S.t; S.t = Math.min(SW.t1, S.t + dt * SW.rate); S.k += dt;
     const dd = Math.abs(recHat(c, S.t, 2) - recHat(c, was, 2)) * sc; m.xs += Math.sin(m.ys) * dd; m.zs += Math.cos(m.ys) * dd; m.vs = dd / dt;
-    if (!S.set && S.t >= SW.t1 - SW.fade) { S.set = true; m.acts.Walk.time = SW.walkAt; }   // the walk picks up with the same foot forward
+    if (!S.set && S.t >= SW.t1 - SW.fade) { S.set = true; if (LOCO.on) m.lp = SW.walkAt / trooper.clips.Walk.duration - LOCO.at.Walk; else m.acts.Walk.time = SW.walkAt; }   // the walk picks up with the same foot forward
     if (S.t >= SW.t1) { m.sw = null; m.cu = { v: m.vs = Math.abs(recHat(c, SW.t1, 2) - recHat(c, SW.t1 - 0.1, 2)) * 10 * sc * SW.rate }; } return true; }   /* (the pace he had reached, not the part-frame the recording ended on) */
   const C = m.cu; if (md !== 'walk') { m.cu = null; return false; }
   const dx = m.x - m.xs, dz = m.z - m.zs, d = Math.hypot(dx, dz); if (d <= m.speed * 0.1 + 0.02) { m.cu = null; return false; }   // he is as close behind his orders as a walking man always is: done

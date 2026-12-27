@@ -106,5 +106,40 @@
   "name": "stopWalk",
   "file": "stop_walking",
   "fps": 30
+ },
+ {
+  "name": "jog",
+  "file": "jog_forward",
+  "fps": 30
+ },
+ {
+  "name": "jog2",
+  "file": "slow_run",
+  "fps": 30
+ },
+ {
+  "name": "runHard",
+  "file": "running_male",
+  "fps": 30
+ },
+ {
+  "name": "sprint",
+  "file": "fast_run",
+  "fps": 30
+ },
+ {
+  "name": "runTired",
+  "file": "run_tired",
+  "fps": 30
+ },
+ {
+  "name": "walkTired",
+  "file": "sad_walk",
+  "fps": 30
+ },
+ {
+  "name": "walkStd",
+  "file": "standard_walk",
+  "fps": 30
  }
 ]

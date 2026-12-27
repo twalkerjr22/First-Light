@@ -7,7 +7,7 @@ const lowFloor = (x, z) => { for (const f of floors) if (f[4] < 0.6 && x >= f[0]
 function trailAt(s, out) { const f = clamp(s / SEGLEN, 0, TLEN - 1e-3), i = f | 0, u = f - i, a = TR[i], b = TR[i + 1]; out.x = lerp(a.x, b.x, u); out.z = lerp(a.z, b.z, u); const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; out.dx = (b.x - a.x) / L; out.dz = (b.z - a.z) / L; return out; }
 // the trail, carried on south of the gate into camp so the platoon can form up there (negative distances)
 function lineAt(s, out) { if (s >= 0) return trailAt(s, out); out.x = 0; out.z = -38 - s; out.dx = 0; out.dz = -1; return out; }
-function setAnim(r, name, scale = 1) { if (r.cur !== name) { const a = r.acts[name], b = r.acts[r.cur]; a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (b) b.fadeOut(0.25); r.cur = name; } r.acts[name].timeScale = scale; }
+function setAnim(r, name, scale = 1) { if (r.cur !== name) { const a = r.acts[name], b = r.acts[r.cur]; if (r.cur === 'Loco') locoLeave(r); a.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (b) b.fadeOut(0.25); r.cur = name; } r.acts[name].timeScale = scale; }
 const men = [], mates = [], cadre = {}, SKINS = {}, tp = {}, tmpO = { lift: 0, mode: 'run' };
 let squadState = 'hold', frameNo = 0;
 // the same figure painted many ways, so the company is not fifty copies of one man: skin from fair to a deep Mediterranean tan, hair from blond to black,
@@ -164,14 +164,14 @@ function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 
 // white socks, ankle-high shoes, nothing on his head, so his hair and his whole face show (docs/uniforms-1942.md says where that comes from). For the rest of the day he is in
 // what he wore before. The change is made while he is out of sight, or at a jump in time. A man standing guard with his rifle keeps his helmet.
 const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
-function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = gymNow() && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
+function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = (gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
   m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
   trooper.holder.add(trooper.shapes[shape]); const o = SkeletonUtils.clone(trooper.src); trooper.holder.remove(trooper.shapes[shape]);
   const B = {}; let mesh = null; o.traverse(q => { if (q.isSkinnedMesh) { q.frustumCulled = false; mesh = q; } if (q.isBone) B[q.name.replace(/^mixamorig:?/, '')] = q; });
-  o.rotation.order = 'YXZ'; scene.add(o); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run', 'Stand']) acts[n] = mx.clipAction(trooper.clips[n]);
+  o.rotation.order = 'YXZ'; scene.add(o); if (LOCO.on && !LOCO.made) locoMake(o, B); const mx = new THREE.AnimationMixer(o), acts = {}; for (const n of ['Idle', 'Walk', 'Run', 'Stand']) acts[n] = mx.clipAction(trooper.clips[n]);
   const m = { o, mesh, mx, acts, cur: null, B, L, skin: (L.uni && L.uni.skin) ?? UNI.skin, x, z, lift: 0, yaw, home: yaw, mode, ctrl, seed: lrnd() * 10, ph: lrnd() * 6, name: null, mate: false, aim: false, tick: men.length % 4, speed: 0, i: men.length, gun: null, eyes: true, key, shape };   // eyes: he turns his face to you and blinks when you are near
   lrnd(); lrnd(); lrnd(); lrnd(); setFace(m, L.own ? { face: L.face || {}, o: {}, shape: L.shape, head: [1, 1, 1] } : manFace(L, men.length)); if (FIG2ALL) figSet(m, true);   // his own face, his own height and the cut of his head (the four numbers drawn here keep every later roll of the dice where it was)
   // A man nobody can see is not worked out bone by bone when the picture is drawn. The engine goes through every part of every man each frame (68 parts a man) whether or not he
@@ -256,7 +256,10 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
   if (m.jp && md === 'run') jumpPose(m);
   if (m.sw && md === 'walk') startPose(m);
-  if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (m.tn) turnPose(m); if (m.gest && m.gest.w > 0.01 && REC && REC.c.talk) recPose(m, 'talk', m.gest.t % REC.c.talk.dur, m.gest.w, true, REC_UPPER); }   /* (a man stepping round to a new heading: 09-crawl.js) */
+  if (pacer(m)) pacePose(m);
+  if (LOCO.on && (m.wd || 0) > 0 && (md === 'run' || md === 'walk')) windPose(m, m.dtE || 0.016);
+  if (LOCO.on && md === 'stand' && !m.easy && (m.wd > 0 || winded(m))) { windPose(m, m.dtE || 0.016); return; }
+  if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (LOCO.on && ((m.wd || 0) > 0 || winded(m))) windPose(m, m.dtE || 0.016); if (m.tn) turnPose(m); if (m.gest && m.gest.w > 0.01 && REC && REC.c.talk) recPose(m, 'talk', m.gest.t % REC.c.talk.dur, m.gest.w, true, REC_UPPER); }   /* (a man stepping round to a new heading: 09-crawl.js) */
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
   else if (md === 'aim' && B.RightArm && B.LeftArm) {   // The rifle at the shoulder, held as a rifleman holds it (25 Dec; Troy, of the men at the range: "fix the issue with the rifle", then "Still messed up").
@@ -377,7 +380,8 @@ const roamSpot = k => { const c = k < KNOWN ? ROAM[k % 3] : ROAM_MORE[(k - KNOWN
 function squadMode(m) { squadState = m; if (m === 'gate') mates.forEach(q => { q.s = -(2.4 + q.row * 1.9); q.v = 0; q.dir = 1; q.path = null; lineAt(q.s, tp); q.x = tp.x - tp.dz * q.lat; q.z = tp.z + tp.dx * q.lat; q.yaw = Math.PI; q.lift = 0; }); }
 function placeRoam() { mates.forEach((q, k) => { const [x, z, f] = roamSpot(k); Object.assign(q, { x, z, yaw: f, face: f, path: null, rest: k % 3 === 1 ? 'hips' : 'stand', lift: 0, v: 0, speed: 0 }); }); }
 function mateRun(m, dt) {   // on the mountain: keep station on the lieutenant, the front pair beside him, the rest close behind (and leading him home on the way down)
-  if (squadState === 'follow') { const want = trackS - (m.row === 0 ? -0.4 : m.row * 2.3 + 0.6), d = want - m.s, top = player.down > 0 ? 0 : 8.6; m.v = lerp(m.v, Math.abs(d) < 0.35 ? 0 : clamp(d * 1.5 + trackV * 0.85, -top, top), 1 - Math.exp(-dt * 5)); if (Math.abs(m.v) > 0.3) m.dir = Math.sign(m.v); }
+  if (squadState === 'follow') { const want = trackS - (m.row === 0 ? -0.4 : m.row * 2.3 * (1 + 0.45 * colTired) + 0.6),   /* the column strings out as they tire */
+    d = want - m.s, top = player.down > 0 ? 0 : 8.6; m.v = lerp(m.v, Math.abs(d) < 0.35 ? 0 : clamp(d * 1.5 + trackV * 0.85, -top, top), 1 - Math.exp(-dt * 5)); if (Math.abs(m.v) > 0.3) m.dir = Math.sign(m.v); }
   else m.v = lerp(m.v, 0, 1 - Math.exp(-dt * 5));
   m.s = clamp(m.s + m.v * dt, -40, TL - 1); const sp = Math.abs(m.v); m.mode = sp > 2.4 ? 'run' : sp > 0.3 ? 'walk' : 'stand'; m.speed = sp; m.lift = 0;
   lineAt(m.s, tp); m.x = tp.x - tp.dz * m.lat; m.z = tp.z + tp.dx * m.lat; m.yaw = Math.atan2(tp.dx * m.dir, tp.dz * m.dir);
@@ -444,6 +448,7 @@ function updateMen(dt) {
   // Speed (Troy, 23 Dec): a man you cannot see, whose shadow you cannot see either, is not animated and not drawn. He still walks, sits and keeps his place in the
   // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
   menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
+  if (LOCO.on && mates.length) { let a = 0; for (const m of mates) a += tiredLook(m); colTired = lerp(colTired, a / mates.length, 1 - Math.exp(-dt * 0.7)); }
   for (const m of men) { kitStep(m, false);
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
@@ -468,16 +473,19 @@ function updateMen(dt) {
       else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), YW + Math.PI, 0); o.position.set(X + ox, gy + m.ls + SIT_DROP * sk - 0.01, Z + oz); } }   /* he leans forward as he goes down or comes up */
     if (m.jp) o.position.y += jumpUp(m);   /* a running jump carries him up as the recording does (09-crawl.js) */
     m.mesh.castShadow = d2 < 60 * 60 && !SPEEDOFF.menShadow;
+    if (LOCO.on) tireStep(m, gy, dt);
     { let seen = d2 < 14 * 14 || mode === 'menu' || mode === 'scene'; if (!seen) { menSph.center.set(m.x, gy + 1, m.z); menSph.radius = 3; seen = menFr.intersectsSphere(menSph); if (!seen && m.mesh.castShadow && shSet) { menSph.center.set(m.x + shX * shLen * 0.5, gy + 0.5, m.z + shZ * shLen * 0.5); menSph.radius = shLen * 0.5 + 3; seen = menFr.intersectsSphere(menSph); } }
       const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }
     if (d2 < 90 * 90 && nf < 72) { nrm.set(heightAt(m.x - 0.5, m.z) - heightAt(m.x + 0.5, m.z), 1, heightAt(m.x, m.z - 0.5) - heightAt(m.x, m.z + 0.5)).normalize(); mq.setFromUnitVectors(UP, nrm); mm.compose(mv.set(X, gy + 0.03, Z), mq, ms); footMesh.setMatrixAt(nf++, mm); }
     const hgt = o.scale.y, still = md === 'stand' || md === 'hips';   /* His legs keep the pace of the ground he is really covering: a foot on the ground goes back under him at 1.573 m a second in the walk and 4.18 in the run, for a man of standard height (measured with a man walking on the spot, tests/run.sh walk; the rates had been set by eye at 1.5 and 3.9). And a man told to stand while he is still coming to rest walks the last of it. */
-    if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips' || md === 'crawl') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
+    if (LOCO.on && (md === 'run' || md === 'walk' || md === 'march' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0)))) loco(m, still ? 'walk' : md, md === 'march' ? m.speed : m.vs, dt);   /* (his mix of recorded walks and runs: 09-loco.js) */
+    else if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips' || md === 'crawl') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
-    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
-    const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt; m.nr = d2 < SW.near * SW.near;
-    if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march' && !LOCO.on) m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
+    const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = pacer(m) ? 1 : 0; m.dtE = dt; m.nr = d2 < SW.near * SW.near;
+    if (LOCO.on) { if (!far && (md === 'walk' || md === 'run') && m.cur === 'Loco' && m.lf > 0.6) gait(m, m.ld); }
+    else if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
