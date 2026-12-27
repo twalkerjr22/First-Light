@@ -389,7 +389,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // better. It also matches the overall aesthetic of the game better too").** `?faceted` gives the faceted men anywhere; their code and their frozen soldier stay until he says to drop them.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
-const BUILT = '27 Dec 14:21' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '27 Dec 14:22' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -5075,13 +5075,14 @@ function voiceLoad(name) {   // ask for a recording ahead of time
 function voicePlay(name, from = 0) {   // from: seconds into it
   if (!ac || ac.state !== 'running' || !VO.buf[name]) return false; voiceStop(0.02);
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = VO.buf[name]; g.gain.value = VO.vol; s.connect(g).connect(master); s.start(0, from);
-  VO.now = { name, s, g, t0: ac.currentTime - from }; s.onended = () => { if (VO.now && VO.now.s === s) VO.now = null; }; return true;
+  VO.now = { name, s, g, t0: ac.currentTime - from }; VO.done = null; s.onended = () => { if (VO.now && VO.now.s === s) { VO.now = null; VO.done = name; } }; return true;
 }
 function voiceStop(fade = 0.25) { const n = VO.now; if (!n) return; VO.now = null; try { n.g.gain.setTargetAtTime(0, ac.currentTime, fade / 3); n.s.stop(ac.currentTime + fade + 0.05); } catch (e) {} }
 const voiceAt = () => VO.now ? ac.currentTime - VO.now.t0 : -1;   // how far into it he is
 // A scene with a voice keeps time by the voice, not by the frames: on a slow machine the picture drops frames and the words and the cuts still fall where he says them.
 function voiceScene(V) {   // V: { track, at (when in the scene it begins), far (how far the camera is from him) }
-  const T = VOICES && VOICES.tracks[V.track]; if (!T || !ac) return; const want = SC.t - V.at; if (want < 0 || want >= T.dur) return;
+  const T = VOICES && VOICES.tracks[V.track]; if (!T || !ac) return; const want = SC.t - V.at; if (want < 0) { VO.done = null; return; } if (want >= T.dur) return;
+  if (VO.done === V.track) { VO.done = null; SC.t = V.at + T.dur; return; }   // he finished between two frames: go on from there, and do not say the end again
   if (VO.now && VO.now.name === V.track) { const at = voiceAt(); if (ac.state === 'running' && at > want - 0.5) SC.t = V.at + at; else if (ac.state === 'running') voicePlay(V.track, want); else ac.resume && ac.resume(); }
   else if (want < T.dur - 0.5) voicePlay(V.track, want);   // it begins; or it arrived late, and he is picked up where the words have got to
   if (VO.now && V.far) VO.now.g.gain.setTargetAtTime(VO.vol * clamp(1.08 - V.far() / 90, 0.72, 1), ac.currentTime, 0.15);   // a little further off when the camera is
