@@ -129,3 +129,19 @@ function ankleRest(m) { const sk = m.mesh && m.mesh.skeleton, out = {}; if (!sk)
   for (const S of ['Left', 'Right']) { const f = m.B[S + 'Foot'], i = f ? sk.bones.indexOf(f) : -1, p = f ? sk.bones.indexOf(f.parent) : -1; if (i < 0 || p < 0) return null; ankM.copy(sk.boneInverses[i]).invert().premultiply(sk.boneInverses[p]); const q = new THREE.Quaternion(); ankM.decompose(ankP, q, ankS); out[S] = q; } return out; }
 function ankleClamp(m) { const R = m.ankR === undefined ? (m.ankR = ankleRest(m)) : m.ankR; if (!R) return;
   for (const S of ['Left', 'Right']) { const f = m.B[S + 'Foot'], a = R[S].angleTo(f.quaternion); if (a > ANKLE_MAX) f.quaternion.copy(ankQ.copy(R[S]).slerp(f.quaternion, ANKLE_MAX / a)); } }
+
+// --- turning on the spot. A man standing easy who has to face another way used to be spun round like a figure on a turntable, his feet sliding. Now, for a turn of more than
+// TURN.min, he steps round: Mixamo's "Left Turn 90" / "Right Turn 90" (a quarter turn in two steps, just under a second). The recording does the turning itself, in his hips,
+// so while it plays the way he is SHOWN facing is held where it was, and it is let go to the new heading only as the recording is taken off him at the end: the two cancel, and
+// he ends facing the new way, standing. A turn that is not a quarter turn has the difference spread evenly through it; more than TURN.two is taken as two turns.
+// Only for a man standing easy and near enough to be posed: men in ranks face about together by the drill, which this is not (to do), and a far man still pivots.
+const TURN = { min: 0.7, two: 2.4, rec: Math.PI / 2, rate: 1.2, in: 0.1, out: 0.16, sign: 1 };   // sign: which of the two recordings turns our man which way (found by measuring: tests/run.sh turn)
+const canTurn = () => REC && REC.c.turnL && REC.c.turnR;
+function turnStep(m, dt, md, moving) {   // called from shownStep: true while a turn is in hand, and then it has set which way he is shown facing
+  let T = m.tn; const still = (md === 'stand' || md === 'hips') && !moving && !m.aim && !(m.sitK > 0) && !m.jp;
+  if (T && (!still || !m.ovOn)) { m.ys = T.from + T.d * clamp(T.t / T.dur, 0, 1); m.tn = T = null; }   // he was sent off, sat down, or went out of sight: let it go where it had got to
+  if (!T) { if (!still || !m.ovOn || !m.ovEase || m.sal || !canTurn() || !(m.vs < 0.3)) return false;   /* (a man at the salute finishes it first: he pivots, as before) */ const need = wrapA(m.yaw - m.ys); if (Math.abs(need) < TURN.min) return false;
+    const d = Math.abs(need) > TURN.two ? need / 2 : need, clip = (d > 0) === (TURN.sign > 0) ? 'turnL' : 'turnR'; T = m.tn = { t: 0, from: m.ys, d, clip, dur: REC.c[clip].dur, rec: Math.sign(d) * TURN.rec }; }
+  T.t += dt * TURN.rate; if (T.t >= T.dur) { m.ys = T.from + T.d; m.tn = null; return true; }
+  m.ys = T.from + (T.d - T.rec) * (T.t / T.dur) + T.rec * smooth(T.dur - TURN.out, T.dur, T.t); return true; }
+function turnPose(m) { const T = m.tn; recPose(m, T.clip, T.t, smooth(0, TURN.in, T.t) * (1 - smooth(T.dur - TURN.out, T.dur, T.t)), false); }

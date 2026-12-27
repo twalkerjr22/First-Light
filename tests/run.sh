@@ -7,6 +7,7 @@
 #   tests/run.sh orders                      the orders slip, the corner note after it, and the Orders list: pictures
 #   tests/run.sh talk                        a conversation: a line typing out, the replies, an answer: pictures
 #   tests/run.sh sharp                       the look test's Sharp button on a screen like the phone: a picture at each step
+#   tests/run.sh turn <name>                 a man standing easy steps round to a new heading: the way he faces all through, how far his feet go, pictures (FL_SIGNS=1,-1 tries both recordings each way)
 #   tests/run.sh crawl <name>                a man crawling under the wire: is he on the ground, do his elbows and knees stay put, pictures
 #   tests/run.sh hud                         phone screen sizes: overlapping buttons, and men still upright after a long stand
 #   tests/run.sh shots '<views json>' [phone]   screenshots into tests/.out
@@ -26,6 +27,7 @@ if [ "$1" = shots ]; then node "$ROOT/tests/shots.mjs" "$2" $3; exit; fi
 if [ "$1" = probe-look ]; then node "$ROOT/tests/probe_look.mjs" "$2"; exit; fi
 if [ "$1" = probe ]; then node "$ROOT/tests/probe.mjs" "$2"; exit; fi
 if [ "$1" = faces ]; then node "$ROOT/tests/faces.mjs" "${2:-desktop}" $3 $4; exit; fi
+if [ "$1" = turn ]; then FL_ONLY=turn node "$ROOT/tests/crawl.mjs" "${2:-t}"; exit; fi
 if [ "$1" = crawl ]; then node "$ROOT/tests/crawl.mjs" "${2:-c}"; exit; fi
 if [ "$1" = walk ]; then node "$ROOT/tests/walk.mjs" "${2:-w}" "${3:-desktop}" $4; exit; fi
 if [ "$1" = studio ]; then node "$ROOT/tests/studio.mjs" "$2"; exit; fi

@@ -35,6 +35,20 @@ if (process.env.FL_ONLY === 'dive') {   // a man running at the wire dives into 
     const on = log.filter(r => r.on); console.log(' frames in it', on.length, ' lowest any part goes', Math.min(...on.map(r => r.low)).toFixed(2), ' head lowest', Math.min(...on.map(r => r.head)).toFixed(2));
     console.log(log.filter((r, i) => i % 3 === 0).map(r => r.st + ' x' + r.x + ' hips' + r.hips.toFixed(2) + ' head' + r.head.toFixed(2) + ' low' + r.low.toFixed(2)).join('\n')); }
   await b.close(); process.exit(0); }
+if (process.env.FL_ONLY === 'turn') {   // a man standing easy is told to face another way: which way he faces all the way through (it must go steadily from the old to the new), how far his feet travel, pictures
+  const face = `(() => { const r = window.__meas(), dx = r.LeftArm[0] - r.RightArm[0], dz = r.LeftArm[2] - r.RightArm[2]; return Math.atan2(dz, -dx) * 57.3; })()`;   // the way his chest faces, from the line of his shoulders
+  await run(`(() => { const m = window.__m; m.dv = m.gu = m.jp = m.tn = null; m.cr = null; m.cw = false; window.__yaw = 0; m.x = 64; m.z = 27.9; m.xs = undefined;
+    m.ctrl = s => { s.x = 64; s.z = 27.9; s.yaw = s.home = window.__yaw; s.mode = 'stand'; s.easy = true; s.speed = 0; s.lift = 0; s.aim = false; s.sitK = 0; s.salCd = 99; s.sal = null; if (s.gun) s.gun.visible = false; };
+    window.__cam2 = () => { Object.assign(p, { x: 64.4, z: 31.3, crouch: false }); p.y = g.heightAt(p.x, p.z); p.yaw = Math.atan2(-(64 - p.x), -(27.9 - p.z)); p.pitch = -0.12; g.render(); g.camera.fov = 44; g.camera.updateProjectionMatrix(); g.render(); };
+    for (let i = 0; i < 60; i++) { g.update(1/60); if (i % 10 === 0) window.__cam2(); } return 0; })()`);
+  for (const sign of (process.env.FL_SIGNS || '1').split(',').map(Number)) { await run(`g.TURN.sign = ${sign}; 0`);
+    for (const [name, to] of (process.env.FL_PICS ? [['a quarter turn one way', 90]] : [['a quarter turn one way', 90], ['a sixth of a turn on', 150], ['back again', 0]])) {
+      await run(`window.__yaw = ${to} / 57.3; 0`); const hs = [], hands = [], feet = { LeftFoot: 0, RightFoot: 0 }; let last = null, k = 0, was = false, frames = 0, st = '';
+      for (let i = 0; i < 110; i++) { const r = JSON.parse(await run(`(() => { g.update(1/60); if (${i} % 12 === 0) window.__cam2(); const r = window.__meas(); return JSON.stringify({ f: ${face}, on: !!window.__m.tn, L: r.LeftFoot, R: r.RightFoot, hand: r.RightHand[1] - r.Head[1], fid: window.__m.fid || 0, smk: Object.keys(window.__m).filter(k => /sm|sal|drag/i.test(k) && window.__m[k]).join(',') }); })()`)); if (i % 6 === 0) hands.push(r.hand.toFixed(2)); st = 'habit ' + r.fid.toFixed(1) + ' ' + r.smk;
+        if (r.on) frames++; if (i % 6 === 0) hs.push(Math.round(r.f)); if (last) { feet.LeftFoot += Math.hypot(r.L[0] - last.L[0], r.L[2] - last.L[2]); feet.RightFoot += Math.hypot(r.R[0] - last.R[0], r.R[2] - last.R[2]); } last = r;
+        if (sign === 1 && name === 'a quarter turn one way' && r.on && i % 7 === 0 && k < 8) { await run('window.__cam2(); 0'); await pic('turn' + (k++)); } }
+      console.log('sign ' + sign + ', ' + name + ' (to ' + to + '): stepping for ' + (frames / 60).toFixed(2) + ' s; faces, ten times a second: ' + hs.join(' ') + ' | right hand above head: ' + hands.join(' ') + ' (' + st + ') | feet travelled L ' + feet.LeftFoot.toFixed(2) + ' R ' + feet.RightFoot.toFixed(2) + ' m'); } }
+  await b.close(); process.exit(0); }
 if (process.env.FL_ONLY === 'jumpprobe') {   // each jump recording on our man, moment by moment: how high his hips and each ankle are (which foot he leaves the ground from, when, and which he lands on)
   for (const clip of ['jump', 'jumpHigh']) { const rows = JSON.parse(await run(`(() => { const m = window.__m, rows = []; g.RJUMP.clip = '${clip}'; g.RJUMP.up = 1; m.x = 40; m.z = -15.2; m.cr = null; m.dv = m.gu = null; m.cw = false;
       m.ctrl = (s, dt) => { s.x = 40; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = 'run'; s.speed = 0; s.lift = 0; s.aim = false; s.sitK = 0; };

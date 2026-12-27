@@ -91,6 +91,16 @@ wrong thing.
 
 Also downloaded and not used: "Unarmed Jump Running" (slower, with a full landing) and "Standing Jump Running" (the take-off only: it ends in mid-air).
 
+## Turning on the spot
+
+A man standing easy who had to face another way was spun round like a figure on a turntable, feet sliding. Now, for a turn of more than 40 degrees, he steps round
+(`turnStep`, `turnPose` in `09-crawl.js`): Mixamo's "Left Turn 90" / "Right Turn 90", a quarter turn in two steps, played a fifth faster than recorded (0.8 s). The recording
+turns him in his own hips, so the way he is shown facing is held where it was while it plays and let go to the new heading only as the recording is taken off him at the end;
+the two cancel. A turn that is not a quarter turn has the difference spread evenly through it; more than about 140 degrees is two turns. Measured (`tests/run.sh turn`): the way
+his chest faces goes steadily from the old heading to the new, with no swing the wrong way, for a quarter turn each way and an about-face. Not for men in ranks (they face
+about by the drill, which is not built) and not for far men, who still pivot. The look test's Crawl button reaches it on a third press ("Turns").
+Downloaded and fitted, not yet used: `startWalk` and `stopWalk` (three seconds each, two metres and one and a quarter).
+
 ## Recordings in the game
 
 | name | what | where it is used |

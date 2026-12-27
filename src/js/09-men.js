@@ -220,6 +220,7 @@ function shownStep(m, dt, md) {
   const lift = m.lift === SIT_DROP ? 0 : m.lift;   // (how far off the ground the camp has him, on the obstacle course: shown the same moment behind, so he still rises where the wall is)
   if (m.xs === undefined || m.sitK > 0 || d > 1.6 || md === 'crawl' || md === 'sit' || dt <= 0) { m.xs = m.x; m.zs = m.z; m.ys = m.yaw; m.ls = lift; m.vs = moving ? m.speed : 0; return; }
   const k = 1 - Math.exp(-dt * 10); m.xs += dx * k; m.zs += dz * k; m.ls += (lift - m.ls) * k; m.vs = d * k / dt;
+  if (turnStep(m, dt, md, moving)) return;   /* a man standing easy steps round to a new heading (09-crawl.js) */
   const max = (md === 'run' ? 10 : moving ? 6.5 : 4.5) * dt; m.ys += clamp(wrapA(m.yaw - m.ys), -max, max);
 }
 function atEase(m, dt) {   // standing about off duty: his own way of standing eased on, his weight on one leg, a look about him, and now and then a small habit
@@ -242,7 +243,7 @@ function atEase(m, dt) {   // standing about off duty: his own way of standing e
 function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
   if (m.jp && md === 'run') jumpPose(m);
-  if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
+  if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (m.tn) turnPose(m); }   /* (a man stepping round to a new heading: 09-crawl.js) */
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
   else if (md === 'aim' && B.RightArm && B.LeftArm) {   // The rifle at the shoulder, held as a rifleman holds it (25 Dec; Troy, of the men at the range: "fix the issue with the rifle", then "Still messed up").
@@ -442,7 +443,7 @@ function updateMen(dt) {
     const dx = m.x - camP.x, dz = m.z - camP.z, d2 = dx * dx + dz * dz; if (m.amb) { if (DAY.night) { if (!m.away && (d2 > 3000 || DAY.deep)) m.away = true; } else if (m.away && (d2 > 3000 || DAY.up)) m.away = false; }
     const vis = d2 < 240 * 240 && !m.away && !m.asleep;
     if (m.o.visible !== vis) m.o.visible = vis; if (m.gun) m.gun.visible = vis && m.aim; if (!vis) continue;
-    const md = m.mode, o = m.o; shownStep(m, dt, md); const X = m.xs, Z = m.zs, YW = m.ys, gy = Math.max(heightAt(X, Z), lowFloor(X, Z));   /* (where he is shown and which way he is shown facing: a moment behind where the camp has put him, see shownStep) on a hut's floor or its step when he is in one */
+    const md = m.mode, o = m.o; shownStep(m, dt, md); m.ovOn = false; const X = m.xs, Z = m.zs, YW = m.ys, gy = Math.max(heightAt(X, Z), lowFloor(X, Z));   /* (where he is shown and which way he is shown facing: a moment behind where the camp has put him, see shownStep) on a hut's floor or its step when he is in one */
     if (md !== 'crawl' && m.cr) { m.cr = null; o.rotation.z = 0; }
     if (md === 'crawl') crawlPlace(m, X, Z, YW, gy);
     else { const k = m.sitK, sk = k > 0 ? sitEase(m) : 0, rec = REC && k > 0 ? recStep(m, dt) : (m.rs = null); let ox = 0, oz = 0;
@@ -459,9 +460,9 @@ function updateMen(dt) {
     if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips' || md === 'crawl') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
     if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march') m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
-    const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt;
+    const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = 0; m.dtE = dt; m.ovEase = ease; m.ovOn = false;
     if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+    if (((ease && !far) || md === 'jacks' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn) && d2 < 120 * 120) { m.ovOn = true; if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */

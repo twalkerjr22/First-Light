@@ -86,5 +86,25 @@
   "name": "jumpHigh",
   "file": "jump",
   "fps": 30
+ },
+ {
+  "name": "turnL",
+  "file": "left_turn_90",
+  "fps": 30
+ },
+ {
+  "name": "turnR",
+  "file": "right_turn_90",
+  "fps": 30
+ },
+ {
+  "name": "startWalk",
+  "file": "start_walking",
+  "fps": 30
+ },
+ {
+  "name": "stopWalk",
+  "file": "stop_walking",
+  "fps": 30
  }
 ]
