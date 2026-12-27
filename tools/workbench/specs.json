@@ -76,5 +76,15 @@
  {
   "name": "getUp",
   "file": "getting_up"
+ },
+ {
+  "name": "jump",
+  "file": "running_jump",
+  "fps": 30
+ },
+ {
+  "name": "jumpHigh",
+  "file": "jump",
+  "fps": 30
  }
 ]

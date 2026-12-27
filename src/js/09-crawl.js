@@ -80,3 +80,23 @@ function crawlPose(m) {
     if (hd && fg) pointW(hd, fg, pole(-s * 0.3, s === P ? -0.04 : 0.02, 0.95).normalize());   /* his hands flat, fingers ahead and a little in */
     if (ft && toe) pointW(ft, toe, pole(s * 0.45, -0.1, -0.9).normalize()); }   /* his feet laid back along the ground, toes turned out */
 }
+
+// --- the running jump. Troy, 26 Dec: "Well they need a running jump period no?" and "All of these animations should be in the characters not just for the obstacle training".
+// So these moves are the MAN's, not the course's. Any man told to crawl anywhere dives into it if he came at a run and gets up out of it when he is done (crawlGate, above, goes by
+// what he is doing, not where he is). And any running man can jump: whatever needs him to clear something calls manJump(m) a little short of it (jumpLead(m) metres short puts the
+// top of his jump over it). The hurdles on the course are only the first thing to ask.
+// The jump is Mixamo's "Running Jump" (jumping from a sprint), under a second, and like the crawl it is tied to the ground he covers: he is as far through it as he has come since
+// he took off, so it fits whatever pace he is running at. `jumpHigh` (Mixamo's "Jump", a leap twice as high) is in the recordings and not used.
+const RJUMP = { in: 0.07, out: 0.12, up: 1, clip: 'jump', hurdles: [61, 69, 77], hurdleUp: 1.9 };   // hurdleUp: over the course's logs he goes 1.9 times as high as the man recorded, which is what takes his trailing foot clear of a log 0.74 m high (measured, FL_ONLY=jumps tests/run.sh crawl: at the recorded height it passed 0.43 m up, through the log)
+const canJump = () => REC && REC.c.jump;
+function jumpSet() { const c = REC.c[RJUMP.clip]; if (c.far === undefined) { c.far = Math.abs(c.h[(c.n - 1) * 3 + 2] - c.h[2]); let it = 0; for (let i = 1; i < c.n; i++) if (c.h[i * 3 + 1] > c.h[it * 3 + 1]) it = i; c.top = Math.abs(c.h[it * 3 + 2] - c.h[2]); } return c; }
+const jumpLead = m => jumpSet().top * (m.o.scale.y || 1);
+function manJump(m, up) { if (canJump() && !m.jp && !m.dv && !m.gu && m.mode === 'run') m.jp = { t: 0, x: m.x, z: m.z, up: up || 1 }; }   // up: how many times the recorded height this jump needs
+function jumpGate(m, dt, px) { if (!canJump()) return;
+  if (m.mode === 'run' && inLane(m) && m.x > px && m.x - px < 1) { const lead = jumpLead(m); for (const h of RJUMP.hurdles) if (px < h - lead && m.x >= h - lead) manJump(m, RJUMP.hurdleUp); }   // the course: a hurdle is coming
+  const J = m.jp; if (!J) return; const c = jumpSet(), far = c.far * (m.o.scale.y || 1), d = Math.hypot(m.x - J.x, m.z - J.z);
+  J.t = Math.max(J.t + dt * 0.5, d / far * c.dur);   // (a man who is stopped in the air comes down all the same)
+  if (J.t >= c.dur || d > far + 1 || m.mode !== 'run') m.jp = null; }
+const jumpW = (c, t) => smooth(0, RJUMP.in, t) * (1 - smooth(c.dur - RJUMP.out, c.dur, t));
+function jumpUp(m) { const c = jumpSet(), t = m.jp.t; return (recHat(c, t, 1) - c.h[1]) * (m.o.scale.y || 1) * RJUMP.up * m.jp.up * jumpW(c, t); }
+function jumpPose(m) { const c = jumpSet(); recPose(m, RJUMP.clip, m.jp.t, jumpW(c, m.jp.t), false); }

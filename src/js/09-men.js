@@ -241,6 +241,7 @@ function atEase(m, dt) {   // standing about off duty: his own way of standing e
 }
 function overlay(m) {   // what the walk, run and stand animations cannot do: hands on hips, jumping jacks, a rifle at the shoulder, the low crawl
   const B = m.B, md = m.sitK > 0 ? 'sit' : m.mode; POSE_W = md === 'sit' ? sitEase(m) : 1;
+  if (m.jp && md === 'run') jumpPose(m);
   if (md === 'hips' || md === 'stand') atEase(m, m.dtE || 0.016);
   else if (md === 'jacks') { const k = (Math.sin(m.ph) + 1) / 2, a = lerp(-1.3, 1.15, k);
     for (const [S, s] of [['Left', -1], ['Right', 1]]) { point(m, B[S + 'Arm'], B[S + 'ForeArm'], s * Math.cos(a), Math.sin(a), 0, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], s * Math.cos(a), Math.sin(a), 0.05); point(m, B[S + 'UpLeg'], B[S + 'Leg'], s * 0.34 * k, -1, 0, B[S + 'Foot']); point(m, B[S + 'Leg'], B[S + 'Foot'], s * 0.34 * k, -1, 0); } }
@@ -329,7 +330,7 @@ function recSit(m) {
 // --- the obstacle course, as a man takes it: how high he is at each point along the lane, and how fast he can go there
 function courseStep(o, x, z) {
   let y = 0;
-  for (const h of [61, 69, 77]) { const u = (x - h) / 1.25; if (Math.abs(u) < 1) y = Math.max(y, 0.95 * (1 - u * u)); }
+  if (!canJump()) for (const h of [61, 69, 77]) { const u = (x - h) / 1.25; if (Math.abs(u) < 1) y = Math.max(y, 0.95 * (1 - u * u)); }   /* (with the recordings he jumps the hurdles himself: jumpGate) */
   { const u = (x - 110) / 1.3; if (Math.abs(u) < 1) y = Math.max(y, 1.3 * (1 - u * u)); }
   const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
   if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
@@ -431,7 +432,7 @@ function updateMen(dt) {
     const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
     else if (m.ctrl) m.ctrl(m, dt);
-    crawlGate(m, dt, px, pz);   /* a man coming to the wire at a run dives, and at its far end he gets up before he goes on (09-crawl.js) */
+    jumpGate(m, dt, px); crawlGate(m, dt, px, pz);   /* a man coming to the wire at a run dives, and at its far end he gets up before he goes on (09-crawl.js) */
     /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
     if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
       if (m.sitK === 0) { if (fresh || jump > 1.5) m.sitK = 1; /* put straight on his seat (a save loaded, the clock moved on): already sitting */ else if (jump > 0.05 && jump < 0.7) { m.sfx = px - m.x; m.sfz = pz - m.z; } else m.sfx = m.sfz = null; }
@@ -449,6 +450,7 @@ function updateMen(dt) {
       if (rec) { const sc = o.scale.y, fw = -rec.hz * (m.over ? 0.405 : 0.6) * sc; rec.gy = gy;   /* the recording has him stand where his feet will be and sit back from there: his hips' travel, cut down to the room there is between a bench and its table */
         o.rotation.set(0, m.yaw + Math.PI, 0); o.position.set(m.x + ox + Math.sin(m.yaw) * fw, gy + (m.lift === SIT_DROP ? 0 : m.lift) + (rec.hy - REC.stand) * sc - 0.01, m.z + oz + Math.cos(m.yaw) * fw); }
       else { o.rotation.set(-0.2 * Math.sin(Math.PI * sk), YW + Math.PI, 0); o.position.set(X + ox, gy + m.ls + SIT_DROP * sk - 0.01, Z + oz); } }   /* he leans forward as he goes down or comes up */
+    if (m.jp) o.position.y += jumpUp(m);   /* a running jump carries him up as the recording does (09-crawl.js) */
     m.mesh.castShadow = d2 < 60 * 60 && !SPEEDOFF.menShadow;
     { let seen = d2 < 14 * 14 || mode === 'menu' || mode === 'scene'; if (!seen) { menSph.center.set(m.x, gy + 1, m.z); menSph.radius = 3; seen = menFr.intersectsSphere(menSph); if (!seen && m.mesh.castShadow && shSet) { menSph.center.set(m.x + shX * shLen * 0.5, gy + 0.5, m.z + shZ * shLen * 0.5); menSph.radius = shLen * 0.5 + 3; seen = menFr.intersectsSphere(menSph); } }
       const body = o.children[0]; if (body && body.visible !== seen) body.visible = seen; m.seen = seen; if (!seen) continue; }

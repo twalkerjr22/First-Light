@@ -52,6 +52,20 @@ The pace went from 0.6 to 0.85 m a second the same evening ("we can make them cr
 Not done: a man who comes to the wire at a walk still simply lies down (kneel, then down: "Rifle Stand To Kneel" and "Rifle Kneel To Prone" are downloaded); the dive starts
 from a standing base, so its first frame can dip; the lieutenant's own crawl. Checks: `FL_ONLY=dive tests/run.sh crawl` (pictures and heights through the dive and the getting up).
 
+## The moves are the man's
+
+Troy, 26 Dec: "Well they need a running jump period no?" and "All of these animations should be in the characters not just for the obstacle training."
+So nothing in `09-crawl.js` knows about the obstacle course except one line that asks for a jump when a hurdle is coming. Any man told to crawl, anywhere, dives into it if he
+came at a run and gets up out of it when he stops crawling. Any running man can jump: whatever needs him to clear something calls `manJump(m, up)` when he is `jumpLead(m)`
+metres short of it, which puts the top of his jump over it. The lieutenant's own body, when he has one on screen, is to use the same moves.
+
+The jump is Mixamo's "Running Jump" (`jump`): under a second, landing back in the run, and tied to the ground he covers like the crawl, so it fits any pace. Over the course's
+logs (0.74 m high) he goes 1.9 times as high as the man recorded: at the recorded height his trailing foot passed 0.43 m up, through the log; now 0.83. Before this a man was
+simply lifted into the air over a hurdle while his legs ran on. `jumpHigh` (Mixamo's "Jump", twice the height) is in the file and not used. Checks: `FL_ONLY=jump tests/run.sh crawl`
+(three hurdles, how far clear he passes, pictures) and `FL_ONLY=jumps` (both recordings at several heights). The look test has Crawl and Hurdles buttons.
+
+Also downloaded and not used: "Unarmed Jump Running" (slower, with a full landing) and "Standing Jump Running" (the take-off only: it ends in mid-air).
+
 ## Recordings in the game
 
 | name | what | where it is used |
@@ -61,7 +75,8 @@ from a standing base, so its first frame can dip; the lieutenant's own crawl. Ch
 | shift | ten seconds of a man standing: weight to one leg, a wait, over to the other | every man standing easy (`standRec` in `08-recorded.js`) |
 | talk | a man talking with his hands, upper body | two men standing near each other (`talkStep`) |
 | crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
-| dive, getUp | a running dive to the ground; getting up off the stomach | either end of the wire (`crawlGate`) |
+| dive, getUp | a running dive to the ground; getting up off the stomach | any man starting or ending a crawl (`crawlGate`) |
+| jump | a running jump (Mixamo "Running Jump") | any running man (`manJump`); the course's hurdles |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
 
