@@ -24,7 +24,7 @@ const locoWalk = m => m.name === 'Capt. Rourke' || hash(m.i, 71) < 0.5 ? 'WalkB'
 function tireStep(m, gy, dt) {
   const v = m.vs || 0, was = m.tgy ?? gy; m.tgy = gy; if (v > 0.5) m.gr = lerp(m.gr || 0, clamp((gy - was) / (v * dt), -0.5, 0.5), 1 - Math.exp(-dt * 1.5));
   const fit = m.fit ?? (m.fit = 0.4 + hash(m.i, 61) * 1.15);   // (above 1: he tires sooner)
-  m.tire = clamp((m.tire || 0) + dt * (m.mode === 'run' && v > 2 ? fit * (v / 3) ** 1.3 * (1 + 5 * Math.max(0, m.gr)) * (m.gr < -0.06 ? -0.25 : 1) / LOCO.tire : v > 0.5 ? (m.gr > 0.1 ? 0 : -0.5 / LOCO.rest) : -1 / LOCO.rest), 0, 1); }
+  m.tire = clamp((m.tire || 0) + dt * (m.mode === 'run' && v > 2 ? fit * (v / 3) ** 1.3 * (1 + 5 * Math.max(0, m.gr)) * (m.gr < -0.06 ? -0.25 : 1) / LOCO.tire : v > 0.5 ? (m.gr > 0.1 ? 0 : -0.5 / LOCO.rest) : m.mode === 'pt' ? 0 : -1 / LOCO.rest), 0, 1); }
 let colTired = 0;   // how tired the platoon is as a whole, for the length of its column
 const tiredLook = m => smooth(0.3, 0.95, m.tire || 0);   // it begins to show a third of the way to worn out
 function locoAct(m, n) { return m.acts[n] || (m.acts[n] = m.mx.clipAction(trooper.clips[n])); }

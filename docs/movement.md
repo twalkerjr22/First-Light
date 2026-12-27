@@ -185,3 +185,13 @@ darker, with one dark bar for the lashes, stands in front of each eye. It is the
 ## Still to do
 
 Coming to a stop; running with a rifle; kneeling and lying with a rifle, which need new recordings; then Lt. Mercer.
+
+### Morning exercise (27 Dec, `src/js/09-exercise.js`)
+
+Troy, of the jumping jacks by the fence: "Can we get proper Mixamo animations for this type of stuff? Right now the animation looks awful." They were arms and legs swung by a sum. Now thirteen recordings: jumping jacks, squats, push-ups, sit-ups and burpees, each with its own way down and up (the squat needs none).
+
+- **Period.** Training Circular 87 (17 November 1942) lists burpees, push-ups, sit-ups and squats, done together to a count, the leader joining in some. It has no jumping jack; he asked for those and they open the morning.
+- **Together.** Everyone goes by one clock, a tenth of a second or so apart. A man who walks up in the middle waits for the next set. A man called off finishes his count and gets up before he walks (measured: he does not slide). The sergeant in front does the jacks and squats with them.
+- **They tire.** Exercise feeds the same tiredness as running, so by the burpees a few stand with their hands on their knees.
+- Each recording ends exactly where the next begins, hips included, so a man comes back to his own spot. Arms ease from hands on hips into the recording over a third of a second.
+- Any man told `ptDo(m, clock)` does it. Look test: the Runs button, pressed again, reads Exercise and goes through the five. Check: `node tests/exercise.mjs <name>`.

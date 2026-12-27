@@ -141,5 +141,70 @@
   "name": "walkStd",
   "file": "standard_walk",
   "fps": 30
+ },
+ {
+  "name": "jackIn",
+  "file": "start_jumping_jacks",
+  "fps": 30
+ },
+ {
+  "name": "jack",
+  "file": "jumping_jacks",
+  "fps": 30
+ },
+ {
+  "name": "jackOut",
+  "file": "stop_jumping_jacks",
+  "fps": 30
+ },
+ {
+  "name": "pushIn",
+  "file": "idle_to_push_up",
+  "fps": 30
+ },
+ {
+  "name": "push",
+  "file": "push_up",
+  "fps": 30
+ },
+ {
+  "name": "pushOut",
+  "file": "push_up_to_idle",
+  "fps": 30
+ },
+ {
+  "name": "situpIn",
+  "file": "idle_to_situp",
+  "fps": 30
+ },
+ {
+  "name": "situp",
+  "file": "situps",
+  "fps": 30
+ },
+ {
+  "name": "situpOut",
+  "file": "situp_to_idle",
+  "fps": 30
+ },
+ {
+  "name": "burpIn",
+  "file": "burpee_start",
+  "fps": 30
+ },
+ {
+  "name": "burp",
+  "file": "burpee",
+  "fps": 30
+ },
+ {
+  "name": "burpOut",
+  "file": "burpee_end",
+  "fps": 30
+ },
+ {
+  "name": "squat",
+  "file": "air_squat",
+  "fps": 30
  }
 ]

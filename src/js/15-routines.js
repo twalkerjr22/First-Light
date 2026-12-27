@@ -44,7 +44,7 @@ const units = [];
 // What a platoon does at a place. `spot` puts one man (j, or the sergeant when nco) in his place; `line` instead gives a line of march to go round.
 const ACTS = {
   form: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.2; o.z += Math.cos(e[4]) * 3.2; o.yaw = e[4] + Math.PI; o.mode = 'stand'; } else { rankSpot(e[3], e[4], j, u.files, 1.15, 1.4, o); o.mode = 'stand'; } } },
-  pt: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 5; o.z += Math.cos(e[4]) * 5; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 2.3, 2.4, o); o.mode = RT.clock % 27 < 20 ? 'jacks' : 'hips'; } } },
+  pt: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 5; o.z += Math.cos(e[4]) * 5; o.yaw = e[4] + Math.PI; o.mode = 'pt'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 2.3, 2.4, o); o.mode = 'pt'; } } },
   class: { spot(u, j, nco, o, e) { if (nco) { rankSpot(e[3], e[4], 0, 1, 1, 1, o); o.x += Math.sin(e[4]) * 3.4; o.z += Math.cos(e[4]) * 3.4; o.yaw = e[4] + Math.PI; o.mode = 'hips'; } else { rankSpot(e[3], e[4], j, Math.ceil(u.n / 2), 1.25, 1.35, o); o.mode = j % 4 === 1 ? 'hips' : 'stand'; } } },
   range: { spot(u, j, nco, o) { if (nco) { o.x = RXO - 41.6; o.z = RZ; o.yaw = -Math.PI / 2; o.mode = 'hips'; } else { const [x, z] = rangeSlot(j); o.x = x; o.z = z; o.yaw = -Math.PI / 2; o.mode = 'aim'; } } },
   mess: { spot(u, j, nco, o) { const i = nco ? u.n : j, table = MESS.tables[(i / 12 | 0) % 3], q = i % 12, sd = q & 1 ? 1 : -1, sz = MESS.seat0 + (q >> 1) * MESS.pitch, aisle = table + sd * 1.5; o.x = table + sd * 0.72; o.z = sz; o.yaw = -sd * Math.PI / 2; o.mode = 'sit'; o.via = [MESS.door[0], MESS.door[1], [MESS.door[1][0], MESS.north], [aisle, MESS.north], [aisle, sz]]; } },   // in by the door, along the passage, down his aisle
@@ -93,7 +93,7 @@ function unitCtrl(u, i, s, dt) {
   if (u.place) { s.x = o.x; s.z = o.z; s.yaw = o.yaw; s.arr = true; s.rv = []; }
   if (!s.arr) { if (!s.rv) s.rv = o.via ? o.via.map(p => p.slice()) : []; s.aim = false; if (s.rv.length) { if (keepPlace(s, s.rv[0][0], s.rv[0][1], s.yaw, 0, dt, 'walk')) s.rv.shift(); else s.mode = s.speed > 3 ? 'run' : 'walk'; return; } if (!keepPlace(s, o.x, o.z, o.yaw, 0, dt, 'walk')) return; s.arr = true; }
   s.x = o.x; s.z = o.z; turn(s, o.yaw, dt * 1.5); s.mode = o.mode; s.speed = 0; s.aim = o.mode === 'aim';
-  if (o.mode === 'jacks') { s.ph += dt * 5.2; s.lift = Math.abs(Math.cos(s.ph)) * 0.07; } else if (o.mode === 'sit') { s.ph += dt * 2.2; s.lift = -0.43; } else s.lift = 0;
+  if (o.mode === 'pt') ptDo(s, RT.clock + units.indexOf(u) * 41, s.nco); else if (o.mode === 'sit') { s.ph += dt * 2.2; s.lift = -0.43; } else s.lift = 0;
 }
 const rA2 = {};
 function routinesTick(dt) {   // once a frame: the shared clock, and whether everyone must be dropped straight into place (a new day, a jump in time, the mission starting or ending)

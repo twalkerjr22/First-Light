@@ -128,7 +128,7 @@ function dayMate(m, dt) {
   if (inspHolds(b)) return inspMate(m, dt);   // the huts are being readied or inspected, or the platoon is kept in for the evening
   let tx = m.x, tz = m.z, yaw = Math.PI, md = 'stand', moving = false;
   if (b === 'reveille') { tx = FORM.x + col * 1.15; tz = FORM.z + row * 1.4; }
-  else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'jacks'; }
+  else if (b === 'pt') { tx = FORM.x + col * 2.3; tz = FORM.z + row * 2.5; md = 'pt'; }
   else if (b === 'range') { [tx, tz] = rangeSlot(k); yaw = -Math.PI / 2; md = k < KNOWN ? 'aim' : k % 3 === 1 ? 'hips' : 'stand'; }
   else if (b === 'drill') { colSlot(DRILL_N, RT.drillD, (k / 3 | 0) * 1.25, (k % 3 - 1) * 1.05, rA2); tx = rA2.x; tz = rA2.z; yaw = rA2.yaw; md = RT.halt ? 'stand' : 'march'; moving = !RT.halt; }   // round the north of the parade ground in column of threes, halting on command
   else if (b === 'free') { const cs = cardSeatOf(k);   // off duty: a few sit down to cards at the tables out of doors, the rest stand about in their groups
@@ -154,7 +154,7 @@ function dayMate(m, dt) {
   m.locked = true; m.x = tx; m.z = tz; m.lift = 0; m.mode = md;
   if (moving) { m.yaw = yaw; m.speed = 1.55; return; }
   turn(m, yaw, dt); m.speed = 0;
-  if (md === 'jacks') { m.ph += dt * 5.2; m.lift = Math.abs(Math.cos(m.ph)) * 0.07; }
+  if (md === 'pt') ptDo(m, RT.clock);
   else if (md === 'sit') { m.ph += dt * 2.2; m.lift = -0.43; }
   else if (md === 'aim') m.aim = true;
 }
