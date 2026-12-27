@@ -20,7 +20,8 @@ const crawlRec = () => REC && REC.c.crawl;
 // "Getting Up" from the stomach, played at more than twice its pace, and only then runs on.
 // Both are worked into where the camp HAS him (crawlGate, straight after his orders each frame): through the dive he is carried forward as the recording goes, and while he gets
 // up he is kept on the spot; the camp's reckoning goes on from wherever that leaves him. A man who comes to the wire at a walk still simply lies down (to do: kneel, then down).
-const DIVE = { slide: 0.3, in: 0.12, blend: 0.22 }, GETUP = { t0: 2.15, t1: 6.25, rate: 2.3, in: 0.25 };
+const DIVE = { slide: 0.3, in: 0.12, blend: 0.22, rate: 1.5 },   /* rate: the dive is played half as fast again as it was recorded (Troy, 26 Dec, of it at its recorded pace: "The dive animation is a bit too slow and needs to be faster"); the other figures are in the recording's own seconds */
+   GETUP = { t0: 2.15, t1: 6.25, rate: 2.3, in: 0.25 };
 const crawlMoves = () => crawlRec() && REC.c.dive && REC.c.getUp;
 function recHat(c, t, k) { const f = recAt(c, t, false), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1); return lerp(c.h[i0 * 3 + k], c.h[i1 * 3 + k], f - i0); }   // the recording's hips at a moment: k 0 sideways, 1 height, 2 back
 function diveSet() { const c = REC.c.dive, lie = REC.c.crawl.h[1]; if (c.land !== undefined) return c; let i = c.n - 1; while (i > 0 && c.h[i * 3 + 1] < lie) i--;   // the last frame at which his hips are still above where they lie in the crawl
@@ -29,7 +30,7 @@ function diveFar(t) { const c = diveSet(), u = Math.max(0, t - c.land); return M
 function crawlGate(m, dt, px, pz) {
   if (!crawlMoves()) return; const sc = m.o.scale.y || 1;
   if (m.gu) { const G = m.gu; G.t += dt; if (G.t * GETUP.rate >= GETUP.t1 - GETUP.t0) { m.gu = null; m.cw = false; m.x = G.x - Math.sin(G.yaw) * G.back; m.z = G.z - Math.cos(G.yaw) * G.back; m.up0 = { x: G.x, z: G.z }; return; }   /* (up: he goes on from where his feet are, which is a step back from where his hips lay; he does not get down again for that step) */ m.x = G.x; m.z = G.z; m.yaw = G.yaw; m.mode = 'crawl'; m.speed = 0; m.lift = 0; return; }
-  if (m.dv) { const D = m.dv, c = diveSet(); D.t += dt; const far = diveFar(Math.min(D.t, c.T)) * sc; m.x = D.x + Math.sin(D.yaw) * far; m.z = D.z + Math.cos(D.yaw) * far; m.yaw = D.yaw; m.mode = 'crawl'; m.speed = 0; m.lift = 0; if (D.t >= c.T) m.dv = null; m.cw = true; return; }
+  if (m.dv) { const D = m.dv, c = diveSet(); D.t += dt * DIVE.rate; const far = diveFar(Math.min(D.t, c.T)) * sc; m.x = D.x + Math.sin(D.yaw) * far; m.z = D.z + Math.cos(D.yaw) * far; m.yaw = D.yaw; m.mode = 'crawl'; m.speed = 0; m.lift = 0; if (D.t >= c.T) m.dv = null; m.cw = true; return; }
   if (m.up0) { if (Math.hypot(m.x - m.up0.x, m.z - m.up0.z) > 1.2) m.up0 = null; else if (m.mode === 'crawl') { m.mode = 'run'; m.cw = false; return; } }
   const now = m.mode === 'crawl', jump = Math.hypot(m.x - px, m.z - pz) > 1.5;
   if (now && !m.cw && !jump && m.vs > 2.4) m.dv = { t: 0, x: m.x, z: m.z, yaw: m.yaw };   // he came to it at a run

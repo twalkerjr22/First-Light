@@ -45,7 +45,9 @@ fast, and only then runs on. Both are worked into where the camp has him (`crawl
 goes, and getting up keeps him on the spot. Rule learned: a recording that leaves a man a step from where it found him can put him back inside the place that set it off
 (he got up a step short of the wire's end, lay down again, got up again, for ever): he is not to go down again within a step of where he got up.
 
-The pace went from 0.6 to 0.85 m a second the same evening ("we can make them crawl a bit faster though. It's pretty slow right now").
+The dive is played half as fast again as recorded (`DIVE.rate`; at its recorded pace: "The dive animation is a bit too slow and needs to be faster"), so it takes nine tenths of a second.
+
+The pace went from 0.6 to 0.85 m a second the same evening ("we can make them crawl a bit faster though. It's pretty slow right now"), and at that pace he said "The crawl space looks great now".
 
 Not done: a man who comes to the wire at a walk still simply lies down (kneel, then down: "Rifle Stand To Kneel" and "Rifle Kneel To Prone" are downloaded); the dive starts
 from a standing base, so its first frame can dip; the lieutenant's own crawl. Checks: `FL_ONLY=dive tests/run.sh crawl` (pictures and heights through the dive and the getting up).
