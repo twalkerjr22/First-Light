@@ -18,8 +18,9 @@ So for any movement the game needs: look on Mixamo first; build it by hand only 
 Downloaded 26 Dec with his yes, from mixamo.com on his account, FBX without skin (kept out of the repository, like the first twelve): Low Crawl, Prone Forward, Run To Dive,
 Fall Flat, Getting Up (from stomach), Start Walking, Stop Walking, Left Turn 90, Right Turn 90, Dying (shot to the chest), Death (from standing), and the Pro Rifle Pack and the
 Rifle 8-Way Locomotion Pack. The two packs turned out to hold the same 49 recordings (rifle idle, walk, run and sprint in eight directions, crouched walk, turns, jumps, six
-deaths) and NOT kneeling or lying with a rifle: those are single recordings on the site (Rifle Kneel Idle, Rifle Stand To Kneel, Prone Idle, Prone Firing Rifle and so on) and are
-still to fetch.
+deaths) and NOT kneeling or lying with a rifle: those are single recordings on the site, fetched the same evening with his yes: Rifle Kneel Idle, Rifle Stand To Kneel,
+Rifle Kneel To Stand, Rifle Kneel To Prone, Rifle Prone To Kneel, Prone Idle, Prone Firing Rifle, Prone Reloading, Rifle Prone Hit Reaction, Prone Death.
+All of these are downloaded and none but the crawl is fitted to our soldier yet.
 
 ## The crawl
 
