@@ -6,7 +6,7 @@
 // other leg stays put the same way and that leg straightens behind him. When the hand is back under his shoulder the other hand, which has been carried forward meanwhile, goes down
 // and takes over. So how fast his arms and legs go is how fast he is covering ground, and stopped, he is still. Nothing here runs on a clock.
 const CRAWL = { pace: 1.0,   /* metres a second: a man hurrying on his belly, a hand put down five times in two seconds */ ahead: 0.38, back: -0.02,   /* how far ahead of his shoulder a hand goes down, and where it is when it comes up (for a man of standard height) */
-  out: 0.19, lift: 0.08, footOut: 0.17, y: 0.15, tilt: 0.02, arch: 0.42, sway: 0.035, wrist: 0.035, ankle: 0.07, footUp: 0.14, recPace: 0.85,   /* metres a second with the recording: the man recorded went a quarter of a metre a second, a creep; ours hurries at well over three times that (0.6 at first; Troy, 26 Dec: "we can make them crawl a bit faster though. It's pretty slow right now") */ from: 87.2,   /* where along the course a man gets down: the wire's near end, or a dive's length short of it when he dives */ recUp: 0, recSx: -1, recSz: 1 };   // recSx, recSz: which way the recording's sideways and forward run on our man (measured 26 Dec, FL_ONLY=signs tests/run.sh crawl: his elbows travel least with these)
+  out: 0.19, lift: 0.08, footOut: 0.17, y: 0.15, tilt: 0.02, arch: 0.42, sway: 0.035, wrist: 0.035, ankle: 0.07, footUp: 0.24, recPace: 0.85,   /* metres a second with the recording: the man recorded went a quarter of a metre a second, a creep; ours hurries at well over three times that (0.6 at first; Troy, 26 Dec: "we can make them crawl a bit faster though. It's pretty slow right now") */ from: 87.2,   /* where along the course a man gets down: the wire's near end, or a dive's length short of it when he dives */ recUp: 0, recSx: -1, recSz: 1 };   // recSx, recSz: which way the recording's sideways and forward run on our man (measured 26 Dec, FL_ONLY=signs tests/run.sh crawl: his elbows travel least with these)
 const crS = new THREE.Vector3(), crT = new THREE.Vector3(), crK = new THREE.Vector3(), crD = new THREE.Vector3();
 // With the recordings in (assets/clips.json), the crawl is a real man's: Mixamo's "Prone Forward", flat on his stomach, elbows on the ground, a knee drawn up, pulling himself along
 // (Troy, 26 Dec: "Maybe you can find a crawl animation on Mixamo", and "We also need a low one without a rifle on his stomach"). His place in the recording is how far he has come,
@@ -56,13 +56,12 @@ function crawlRecPlace(m, X, Z, YW, gy) { const c = REC.c.crawl, h = c.h, o = m.
 function crawlPlace(m, X, Z, YW, gy) { if (crawlRec()) return crawlRecPlace(m, X, Z, YW, gy); const o = m.o, sc = o.scale.y || 1, c = m.cr;   // laid flat, his middle where the camp has him; he snakes a little from the feet as each arm pulls
   o.rotation.set(-Math.PI / 2 + CRAWL.tilt, YW + Math.PI, c ? CRAWL.sway * Math.sin(c.th) : 0); o.position.set(X - Math.sin(YW) * 0.92 * sc, gy + CRAWL.y * sc, Z - Math.cos(YW) * 0.92 * sc); }
 // Troy, 26 Dec, of a man crawling with his boots up in the air behind him: "What's going on with the legs?" The man recorded lifts his shins as he draws each knee up; under
-// wire that gets a man caught. So an ankle is never more than CRAWL.footUp above the ground: past that the shin is laid down along the way it already points, and the boot turned
-// to lie back along the ground, the more the further it had risen.
+// wire that gets a man caught. So an ankle is never more than CRAWL.footUp above the ground: past that the shin is laid down along the way it already points. (The boot is NOT turned to lie
+// back along the ground: that was tried and broke the boot off the leg; see ankleClamp. At this height its toe rests on the ground.)
 function crawlFeetDown(m) { const B = m.B, sc = m.o.scale.y || 1, sy = Math.sin(m.yaw), cy = Math.cos(m.yaw); m.o.updateMatrixWorld(true);
   for (const [S, s] of [['Left', -1], ['Right', 1]]) { const K = crS.setFromMatrixPosition(B[S + 'Leg'].matrixWorld), F = crT.setFromMatrixPosition(B[S + 'Foot'].matrixWorld), lim = heightAt(F.x, F.z) + CRAWL.footUp * sc; if (F.y <= lim) continue;
     const over = smooth(0, 0.12 * sc, F.y - lim), L = K.distanceTo(F), dy = Math.max(-L * 0.98, Math.min(L * 0.98, lim - K.y)), hl = Math.hypot(F.x - K.x, F.z - K.z) || 1e-4, nh = Math.sqrt(Math.max(1e-6, L * L - dy * dy));
-    pointW(B[S + 'Leg'], B[S + 'Foot'], crD.set((F.x - K.x) / hl * nh, dy, (F.z - K.z) / hl * nh).normalize());
-    const toe = B[S + 'ToeBase']; if (toe) { const f2 = crT.setFromMatrixPosition(B[S + 'Foot'].matrixWorld), t2 = crK.setFromMatrixPosition(toe.matrixWorld).sub(f2).normalize(); crD.set(-sy * 0.9 - cy * s * 0.35, -0.12, -cy * 0.9 + sy * s * 0.35).normalize(); pointW(B[S + 'Foot'], toe, t2.lerp(crD, over).normalize()); } } }
+    pointW(B[S + 'Leg'], B[S + 'Foot'], crD.set((F.x - K.x) / hl * nh, dy, (F.z - K.z) / hl * nh).normalize()); } }
 function crawlPose(m) {
   if (crawlRec()) { if (m.dv || m.gu) crawlMovePose(m); else if (m.cr && m.cr.rec) { recPose(m, 'crawl', m.cr.t, 1, true); crawlFeetDown(m); } return; }
   const B = m.B, K = CRAWL, sc = m.o.scale.y || 1, sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), gy = m.o.position.y - K.y * sc, N = s => s > 0 ? 'Right' : 'Left';
@@ -120,3 +119,13 @@ function jumpUp(m) { const a = jumpAt(m); return a.air ? m.jp.h * 4 * a.s * (1 -
 function jumpPose(m) { const a = jumpAt(m), B = m.B; recPose(m, RJUMP.clip, a.tau, a.w, false); if (!a.air) return;
   m.o.updateMatrixWorld(true); const sc = m.o.scale.y || 1, wT = smooth(0.08, 0.42, a.s) * (1 - smooth(0.58, 0.92, a.s)), low = crS.setFromMatrixPosition(B.Hips.matrixWorld).y - RJUMP.hang * sc, sy = Math.sin(m.yaw), cy = Math.cos(m.yaw);
   for (const S of ['Left', 'Right']) { crT.setFromMatrixPosition(B[S + 'Foot'].matrixWorld); if (crT.y < low) { const y0 = crT.y; crT.y = lerp(crT.y, low, wT); reach(B[S + 'UpLeg'], B[S + 'Leg'], B[S + 'Foot'], crT, crK.set(sy, 0.25, cy)); if (RJUMP.dbg) { m.o.updateMatrixWorld(true); RJUMP.dbg.push([S[0], +a.s.toFixed(2), +wT.toFixed(2), +low.toFixed(2), +y0.toFixed(2), +crT.y.toFixed(2), +crS.setFromMatrixPosition(B[S + 'Foot'].matrixWorld).y.toFixed(2)]); } } } }
+
+// --- ankles. A jump boot is one stiff piece, laced up the shin, and it is fastened whole to the FOOT bone ("Make each boot one rigid piece"). So when an ankle bends far, the leg
+// of the boot swings away from the shin it is laced round and the boot looks broken off the leg. Troy, 27 Dec, of a crawling man and of a man pushing off into a jump:
+// "The issue is the boot is disconnected from the leg or something". Recorded movement bends ankles much further than our walk and run do (a foot pointed back in a crawl, a
+// toe pushed off in a leap). So no ankle of any man may be more than ANKLE_MAX from the way it sits when he stands: anything past that is given up, and the boot stays on the leg.
+const ANKLE_MAX = 0.4, ankM = new THREE.Matrix4(), ankQ = new THREE.Quaternion(), ankP = new THREE.Vector3(), ankS = new THREE.Vector3();
+function ankleRest(m) { const sk = m.mesh && m.mesh.skeleton, out = {}; if (!sk) return null;   // how each foot sits on its shin in the figure as it was made
+  for (const S of ['Left', 'Right']) { const f = m.B[S + 'Foot'], i = f ? sk.bones.indexOf(f) : -1, p = f ? sk.bones.indexOf(f.parent) : -1; if (i < 0 || p < 0) return null; ankM.copy(sk.boneInverses[i]).invert().premultiply(sk.boneInverses[p]); const q = new THREE.Quaternion(); ankM.decompose(ankP, q, ankS); out[S] = q; } return out; }
+function ankleClamp(m) { const R = m.ankR === undefined ? (m.ankR = ankleRest(m)) : m.ankR; if (!R) return;
+  for (const S of ['Left', 'Right']) { const f = m.B[S + 'Foot'], a = R[S].angleTo(f.quaternion); if (a > ANKLE_MAX) f.quaternion.copy(ankQ.copy(R[S]).slerp(f.quaternion, ANKLE_MAX / a)); } }

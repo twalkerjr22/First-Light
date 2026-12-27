@@ -18,7 +18,7 @@ console.log(await run(`(() => { const m = g.men.find(m => m.mate && m.name === '
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); const h = v.y - g.heightAt(v.x, v.z); if (h < lows[grp]) lows[grp] = h; }
     for (const k in lows) out['lowest_' + k] = +lows[k].toFixed(3);
     for (const bn of ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'Hips', 'Head']) { v.setFromMatrixPosition(m.B[bn].matrixWorld); out[bn] = [+v.x.toFixed(3), +(v.y - gy).toFixed(3), +v.z.toFixed(3)]; }
-    out.P = m.cr ? m.cr.P : 0; return out; };
+    out.P = m.cr ? m.cr.P : 0; out.ank = ['Left', 'Right'].map(S => { const k = new V3().setFromMatrixPosition(m.B[S + 'Leg'].matrixWorld), f = new V3().setFromMatrixPosition(m.B[S + 'Foot'].matrixWorld), t = new V3().setFromMatrixPosition(m.B[S + 'ToeBase'].matrixWorld); return +(f.clone().sub(k).normalize().angleTo(t.sub(f).normalize()) * 57.3).toFixed(0); }); return out; };
   for (let i = 0; i < 6; i++) g.update(1/30); window.__cam(0, 2.3, -0.2, 44); for (let i = 0; i < 20; i++) g.update(1/60);
   return JSON.stringify({ man: m.name, height: +m.o.scale.y.toFixed(3), pace_the_camp_gives: pace, pace_used: window.__v }); })()`));
 if (process.env.FL_ONLY === 'signs') { for (const [sx, sz] of [[-1, 1], [-1, -1], [-1, 0], [1, 1], [0, 0]]) { const rows = JSON.parse(await run(`(() => { g.CRAWL.recSx = ${sx}; g.CRAWL.recSz = ${sz}; const rows = []; for (let i = 0; i < 20; i++) g.update(1/120); for (let i = 0; i < 560; i++) { g.update(1/120); if (i % 60 === 0) window.__cam(0, 2.3, -0.2, 44); rows.push(window.__meas()); } return JSON.stringify(rows); })()`));
@@ -57,10 +57,10 @@ if (process.env.FL_ONLY === 'jump') {   // a man runs the three log hurdles: how
     m.ctrl = (s, dt) => { const o = {}; const pace = g.courseStep(o, s.x, -15.2); s.x += pace * dt; s.z = -15.2; s.yaw = Math.PI / 2; s.mode = o.mode; s.speed = pace; s.lift = o.lift; s.aim = false; s.sitK = 0; };
     for (let i = 0; i < 20; i++) { g.update(1/60); if (i % 10 === 0) window.__cam(1.5, 3.4, -0.2, 62); } return m.x.toFixed(2) + ' ' + m.mode; })()`));
   const over = {}, trace = []; let k = 0, last = -1;
-  for (let i = 0; i < 260; i++) { const r = JSON.parse(await run(`(() => { const m = window.__m; g.update(1/60); const r = window.__meas(); return JSON.stringify({ x: m.x, jp: m.jp ? +m.jp.t.toFixed(2) : -1, hips: r.Hips[1], low: Math.min(r.lowest_legs, r.lowest_trunk), foot: Math.min(r.LeftFoot[1], r.RightFoot[1]), lf: r.LeftFoot[1], rf: r.RightFoot[1] }); })()`));
+  for (let i = 0; i < 260; i++) { const r = JSON.parse(await run(`(() => { const m = window.__m; g.update(1/60); const r = window.__meas(); return JSON.stringify({ x: m.x, jp: m.jp ? +m.jp.t.toFixed(2) : -1, hips: r.Hips[1], low: Math.min(r.lowest_legs, r.lowest_trunk), foot: Math.min(r.LeftFoot[1], r.RightFoot[1]), lf: r.LeftFoot[1], rf: r.RightFoot[1], ank: r.ank }); })()`));
     for (const h of [61, 69, 77]) if (Math.abs(r.x - h) < 0.3) { const o = over[h] || (over[h] = { low: 9, hips: 0 }); o.low = Math.min(o.low, r.low); o.hips = Math.max(o.hips, r.hips); }
     if (r.jp >= 0 && r.x < 64.5 && i % 5 === 0 && k < 12) { await run("window.__cam(0.4, 2.3, 0.04, 74); 0"); await pic('jump' + (k++)); }
-    if (r.x > 57.5 && r.x < 64.5 && i % 2 === 0) trace.push(r.x.toFixed(1) + (r.jp >= 0 ? ' t' + r.jp.toFixed(2) : '      ') + ' hips ' + r.hips.toFixed(2) + ' L ' + r.lf.toFixed(2) + ' R ' + r.rf.toFixed(2));
+    if (r.x > 57.5 && r.x < 64.5 && i % 2 === 0) trace.push(r.x.toFixed(1) + (r.jp >= 0 ? ' t' + r.jp.toFixed(2) : '      ') + ' hips ' + r.hips.toFixed(2) + ' L ' + r.lf.toFixed(2) + ' R ' + r.rf.toFixed(2) + ' shin-to-foot ' + r.ank.join(' '));
     if (r.x > 80) break; }
   console.log(trace.join('\n'));
   for (const h in over) console.log('hurdle at', h, ': lowest part of him', over[h].low.toFixed(2), 'm up (the log tops out at 0.74); hips highest', over[h].hips.toFixed(2));
@@ -69,6 +69,7 @@ if (process.env.FL_ONLY === 'jump') {   // a man runs the three log hurdles: how
 const rows = JSON.parse(await run(`(() => { const rows = []; for (let i = 0; i < 240; i++) { g.update(1/120); if (i % 40 === 0) window.__cam(0, 2.3, -0.2, 44); const r = window.__meas(); r.x = window.__m.o.position.x; rows.push(r); } return JSON.stringify(rows); })()`));
 const span = k => { const a = rows.map(r => r[k]); return [Math.min(...a).toFixed(3), Math.max(...a).toFixed(3)].join(' to '); };
 console.log('above the ground, metres (lowest to highest over two seconds):  trunk', span('lowest_trunk'), ' legs', span('lowest_legs'), ' arms', span('lowest_arms'));
+{ const A = rows.flatMap(r => r.ank); console.log('angle between shin and foot, degrees (a standing man: about ' + (process.env.FL_STAND || '65') + '):', Math.min(...A), 'to', Math.max(...A)); }
 console.log('joint heights:', ['LeftArm', 'LeftForeArm', 'LeftHand', 'Hips', 'LeftLeg', 'LeftFoot', 'Head'].map(k => k + ' ' + Math.min(...rows.map(r => r[k][1])).toFixed(2) + '-' + Math.max(...rows.map(r => r[k][1])).toFixed(2)).join('  '));
 // 2. does what is on the ground stay put: how fast each elbow, hand and knee travels along the ground while it is down (within 2.5 cm of the lowest it gets), and how far he went
 const dist = rows[rows.length - 1].x - rows[0].x; let line = [];

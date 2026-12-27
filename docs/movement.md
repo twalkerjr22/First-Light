@@ -74,7 +74,13 @@ off his right foot, both ankles are about half a metre under his hips at the top
 how far clear he passes, pictures). The look test's Crawl button offers the hurdles on a second press.
 
 Crawling feet (Troy the same night, of boots up in the air behind a crawling man: "What's going on with the legs?"): the man recorded lifts his shins as he draws a knee up.
-Ours keeps an ankle within 14 cm of the ground (`crawlFeetDown`): past that the shin is laid down along the way it points and the boot turned to lie back along the ground.
+Ours keeps an ankle within 24 cm of the ground (`crawlFeetDown`): past that the shin is laid down along the way it points, and the toe of the boot rests on the ground.
+
+Ankles (Troy, 27 Dec, of a crawling man and of a man pushing off into a jump: "The issue is the boot is disconnected from the leg or something"). He was right. A boot is one
+stiff piece fastened whole to the foot bone, leg of the boot and all, so an ankle bent far swings the leg of the boot off the shin. Recorded movement bends ankles much further
+than our walk and run; and my first way of keeping crawling boots down (turning them to lie back along the ground) bent them a right angle. Now no ankle of any man, whatever
+he is doing, is more than 0.4 of a radian (23 degrees) from how it sits when he stands (`ankleClamp`, run for every man after his pose). Measured: the angle between shin and
+foot now stays between 37 and 83 degrees through the crawl and the jump. Rule: a stiff thing fastened to one bone sets a limit on the joint beside it.
 
 Also downloaded and not used: "Unarmed Jump Running" (slower, with a full landing) and "Standing Jump Running" (the take-off only: it ends in mid-air).
 
