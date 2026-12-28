@@ -246,4 +246,4 @@ Troy: "instant death sounds right. Also needs to have blood that splattered from
 - `node tests/snaps.mjs '[0,1,...]' 30` measures every joint in the twelve Wounded scenes. Before: up to 60 cm between two pictures (a man placed 16 m off at the start of the litter scene). After: the hand-overs are under about 10 cm. Under 7 is ordinary quick movement.
 - A dragging man walks upright and leans to it (`DRAG`). A carried man lies behind the carrier's head, across both shoulders (`CB`).
 - `rifleLow`: the rifle stays in both hands on the haunches and in the low walk.
-
+- The lift on to the litter (`LT2`, `litHands` in 09-care.js): one man above the head, arms round the chest under the arms; one below the feet, hands under the bent knees; both rise, two steps sideways over the pole, down. Troy asked for it so, and the 1941 Soldier's Handbook (Transportation, "Two bearers") has the same holds. There the man at the legs stands between them facing away; ours stands below the feet facing him, as Troy asked.
