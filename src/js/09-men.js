@@ -276,13 +276,13 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     // Right: the palm against the right side of the small of the stock, fingers running down and forward to close under it, thumb over the top, elbow out. Left: under the wood, palm up, lying slantwise along it, fingers
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
-    gripAt(m, 'Right', gp.x - s * 0.1 - c * 0.023, gp.y - 0.032, gp.z - c * 0.1 + s * 0.023, man(hgA, -0.2, -0.5, 0.72), man(hgB, -1, 0, 0), 0.9, 0.1);
+    gripAt(m, 'Right', gp.x - s * SMALL.z - c * SMALL.x, gp.y + SMALL.y, gp.z - c * SMALL.z + s * SMALL.x, man(hgA, 0, -0.755, 0.656), man(hgB, -1, 0, 0), 0.9, 0.1);   /* (28 Dec: round the small of the stock, as it is when he carries it. It had been 11 cm further forward, with the fingers through the trigger housing) */
     // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image. Just the front hand placement". The hand had lain
     // far along the wood, a thick block beside it. It now lies across it from below, a little slantwise: the palm flat under the fore-end, the knuckles at its far edge so that the fingers stand up its far side, the thumb up
     // the near side. The place worked from is the far lower edge of the wood at the little finger's knuckle.)
-    { const G = trooper.handGrip && trooper.handGrip.Left, sc = m.o.scale.y || 1, kn = G ? (G.knuckle - G.palm) * sc : 0.066, LA = 0.19, LB = 0.0225;   // LA: how far along the rifle the little finger's knuckle is; LB: the wood's half-width less a hair
+    { const G = trooper.handGrip && trooper.handGrip.Left, sc = m.o.scale.y || 1, kn = G ? (G.knuckle - G.palm) * sc : 0.066, LA = FORE.z, LB = FORE.x;   // LA: how far along the rifle the little finger's knuckle is; LB: the wood's half-width and a hair more
       man(hgA, 0.906, 0.26, 0.423).normalize(); hgB.set(0, 1, 0).addScaledVector(hgA, -hgA.y).normalize(); hgZ.crossVectors(hgB, hgA);   // which way the fingers run, the palm faces, and the thumb's side of the hand lies (the hand is tipped a little, heel down, so the palm cups the wood and the wrist is not bent square)
-      gripAt(m, 'Left', gp.x + s * LA - c * LB - hgA.x * kn + hgZ.x * 0.0263 * sc, gp.y - 0.029 - hgA.y * kn + hgZ.y * 0.0263 * sc, gp.z + c * LA + s * LB - hgA.z * kn + hgZ.z * 0.0263 * sc, hgA, hgB, -0.1, -1); } }
+      gripAt(m, 'Left', gp.x + s * LA - c * LB - hgA.x * kn + hgZ.x * 0.0263 * sc, gp.y + FORE.y - hgA.y * kn + hgZ.y * 0.0263 * sc, gp.z + c * LA + s * LB - hgA.z * kn + hgZ.z * 0.0263 * sc, hgA, hgB, -0.1, -1); } }
   else if (md === 'crawl') crawlPose(m);   /* (09-crawl.js) */
   else if (md === 'sit' && REC && m.rs) recSit(m);
   else if (md === 'sit') {   // on a bench at table: thighs level, shins down, forearms on the board; the right hand goes from plate to mouth, the left lifts the cup now and then, and he leans to his plate
@@ -297,6 +297,10 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   POSE_W = 1;
 }
 // put a hand at a place: turn the upper arm and the forearm so the wrist comes to t (in the world), the elbow bending toward pole
+// Where the hands take the rifle, measured on the rifle itself (to its right, up, and along it: metres). FORE: the line the left hand's fingers bend on, at the lower right edge of the fore-end; the wood there is
+// 49 mm wide and its underside is 37 mm below the bore line. (28 Dec; Troy, of a man down on his haunches: "the fingers are still inside the wood of the rifle". Measured, every point of the hand against the
+// rifle: 9 mm deep. The line had been 2 mm inside the wood's side and 8 mm above its underside, and the fingers leaned in over it.) SMALL: the middle of the right palm, on the right face of the small of the stock.
+const FORE = { x: 0.0258, y: -0.0355, z: 0.19 }, SMALL = { x: 0.0228, y: -0.0303, z: 0.21 };
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
 // Bring a hand to a place in the world, by the reach() below (hr, hu: which way the elbow goes, to his right and up).
 const rS = new THREE.Vector3(), rT = new THREE.Vector3(), rK = new THREE.Vector3(), rW = new THREE.Vector3();
@@ -312,6 +316,16 @@ function gripAt(m, side, x, y, z, f, n, hr, hu, hf = 0) { const B = m.B, arm = B
   hgQ.setFromRotationMatrix(hgM.makeBasis(hgF, hgN, hgT)).multiply(G.q);   // the turn the hand bone must have in the world
   rW.set(x, y, z).addScaledVector(hgF, -G.palm * sc).addScaledVector(hgN, -G.off * sc); rK.set(-c * hr + s * hf, hu, s * hr + c * hf); reach(arm, fore, hand, rW, rK);   // (hr, hu, hf: which way the elbow goes, right, up and forward)  where the wrist must be for the palm to lie on the place
   worldQ(fore, hgP); hand.quaternion.copy(hgP.invert().multiply(hgQ)); hand.updateMatrixWorld(true); }
+// A knee is a hinge (28 Dec; Troy, of a carried man's leg: "the joint shouldn't bend that far... We want our bends and joints to be natural as possible"). Wherever a leg is set by where its foot must be or
+// by which way its parts point, the thigh and shin are only aimed: nothing turns them about their own length, so the kneecap could face one way while the leg bent another, which reads as a knee bent
+// sideways. This turns the thigh about its own length until its front faces away from the bend, and the shin until it hinges on the same line; the foot is left exactly as it was.
+const KNEE = {}, knA = new THREE.Vector3(), knS = new THREE.Vector3(), knV = new THREE.Vector3(), knW = new THREE.Vector3(), knQ = new THREE.Quaternion(), knP = new THREE.Quaternion(), knT = new THREE.Quaternion(), knO = new THREE.Quaternion(), knM = new THREE.Matrix4();
+function kneeAxes(m, n) { if (!KNEE[n]) { const sk = m.mesh.skeleton, i = sk.bones.indexOf(m.B[n]); if (i < 0) return null; const q = new THREE.Quaternion().setFromRotationMatrix(knM.copy(sk.boneInverses[i]).invert()).invert(); KNEE[n] = { f: new THREE.Vector3(0, 1, 0).applyQuaternion(q), l: new THREE.Vector3(1, 0, 0).applyQuaternion(q) }; } return KNEE[n]; }   // (which way the bone's front and its right side lay when he stood in the T pose, in the bone's own terms)
+function kneeTurn(bone, child, axis, ang) { worldQ(bone, knO); worldQ(bone.parent, knP); knT.setFromAxisAngle(axis, ang); bone.quaternion.copy(knP.clone().invert().multiply(knT).multiply(knO)); child.quaternion.premultiply(knQ.copy(knO).invert().multiply(knT.invert()).multiply(knO)); bone.updateMatrixWorld(true); }   // turn a bone about a line in the world and leave the one below it facing as it did
+function kneeTrue(m, S, most = 1.2) { const B = m.B, U = B[S + 'UpLeg'], L = B[S + 'Leg'], Ft = B[S + 'Foot'], AU = U && L && Ft && m.mesh && kneeAxes(m, S + 'UpLeg'), AL = AU && kneeAxes(m, S + 'Leg'); if (!AL) return;
+  knA.setFromMatrixPosition(L.matrixWorld).sub(knV.setFromMatrixPosition(U.matrixWorld)).normalize(); knS.setFromMatrixPosition(Ft.matrixWorld).sub(knV.setFromMatrixPosition(L.matrixWorld)).normalize(); knV.copy(knS).addScaledVector(knA, -knS.dot(knA)); if (knV.lengthSq() < 0.012) return;   // (a straight leg has no bend to face away from)
+  knV.normalize().negate(); worldQ(U, knO); knW.copy(AU.f).applyQuaternion(knO); knW.addScaledVector(knA, -knW.dot(knA)).normalize(); let a = Math.atan2(knS.crossVectors(knW, knV).dot(knA), knW.dot(knV)); if (Math.abs(a) > 0.02 && Math.abs(a) < most) kneeTurn(U, L, knA, a);
+  knS.setFromMatrixPosition(Ft.matrixWorld).sub(knV.setFromMatrixPosition(L.matrixWorld)).normalize(); worldQ(U, knO); knV.copy(AU.l).applyQuaternion(knO); knV.addScaledVector(knS, -knV.dot(knS)).normalize(); worldQ(L, knO); knW.copy(AL.l).applyQuaternion(knO); knW.addScaledVector(knS, -knW.dot(knS)).normalize(); a = Math.atan2(knA.crossVectors(knW, knV).dot(knS), knW.dot(knV)); if (Math.abs(a) > 0.02 && Math.abs(a) < most) kneeTurn(L, Ft, knS, a); }
 function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
   ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
 function reach(arm, fore, hand, t, pole) {
