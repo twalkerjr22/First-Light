@@ -291,5 +291,30 @@
   "name": "crouchRun",
   "file": "crouched_run",
   "fps": 30
+ },
+ {
+  "name": "dieHeadF",
+  "file": "die_head_front",
+  "fps": 30
+ },
+ {
+  "name": "dieHeadB",
+  "file": "die_head_back",
+  "fps": 30
+ },
+ {
+  "name": "dieFront",
+  "file": "die_front",
+  "fps": 20
+ },
+ {
+  "name": "dieBack",
+  "file": "die_back",
+  "fps": 20
+ },
+ {
+  "name": "dieRight",
+  "file": "die_right",
+  "fps": 20
  }
 ]

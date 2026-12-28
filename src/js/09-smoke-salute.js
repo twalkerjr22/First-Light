@@ -83,7 +83,7 @@ function actsStep(m, dt, md, ease, d2) {
   if (REC.c.salute && !(m.L && m.L.cap)) { m.salCd = (m.salCd || 0) - dt;
     if (!m.sal && m.salCd <= 0 && d2 < 5.5 * 5.5 && d2 > 1 && out && inCamp() && !player.seat && !m.aim && m.sitK <= 0 && (ease || md === 'walk') && !(m.sm && m.sm.st !== 'wait')) {
       const dx = camP.x - m.x, dz = camP.z - m.z, d = Math.sqrt(d2), facing = (Math.sin(m.yaw) * dx + Math.cos(m.yaw) * dz) / d;   /* he must be able to see you: you are in front of him */
-      if (facing > 0.2 && floorAt(camP.x, camP.z) <= heightAt(camP.x, camP.z) + 0.06) { m.sal = { t: 0, walk: md === 'walk' }; m.salCd = 90 + Math.random() * 60; } }
+      if (facing > 0.2 && !m.wounds && !m.lit && !m.care && !m.lf && !m.dgD && !(typeof LT !== 'undefined' && LT.at === 'hurt') && floorAt(camP.x, camP.z) <= heightAt(camP.x, camP.z) + 0.06) { m.sal = { t: 0, walk: md === 'walk' }; m.salCd = 90 + Math.random() * 60; } }
     if (m.sal) { const A = m.sal, D = REC.c.salute.dur; A.t += dt * (A.t > 0.95 && A.t < 1.5 ? 0.38 : 1);   /* the hand is held at the brow a moment longer than the recording holds it */
       if (A.t >= D || m.sitK > 0 || m.aim) m.sal = null; else { recPose(m, 'salute', A.t, smooth(0, 0.22, A.t) * (1 - smooth(D - 0.4, D, A.t)), false, A.walk ? REC_ARM_R : REC_ARMS); toBrow(m, smooth(0.35, 0.75, A.t) * (1 - smooth(1.55, 1.95, A.t))); } } }   /* upper arm out level, forearm up, a flat hand, the forefinger's tip at the brow */
 }

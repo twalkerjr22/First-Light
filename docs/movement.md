@@ -218,3 +218,19 @@ Troy, after trying the Wounded button: a medic's hands that did not touch the ma
 - **A man lying down rests on the ground** (`lieOn`): the lowest points of his trunk just press the dirt, his neck bends until the helmet clears it, a leg that would go under is lifted. Measured through the loop: helmet never under the ground, was 15 cm under.
 - **The medic bends until his hands reach** (`tendPose`): palm on the wound through the whole loop.
 - Not built: bandages, more than one wound from a shell, dying of it, how it slows Lt. Mercer. Checks: `node tests/wounds.mjs`.
+
+### Killed, how bad, limbs, the medic, the carry, the litter (27 Dec)
+
+Troy: "instant death sounds right. Also needs to have blood that splattered from the head and then when he's on the ground blood should be pooling. For wounded soldiers being dragged maybe a blood trail should be left"; "are some wounds more severe than others? Are they all the same size"; "Can a soldier lose an entire arm or leg? I think so"; "Doing all of this animations now will save time later". Before that: "does [he] actually move like he's patching up the wound ... And then what happens after he is done? Who carries the man away?"
+
+- **Shot in the head** (`src/js/09-hit.js`, `hitMan`, `killMan`): dead on the spot. Blood is thrown the way the bullet was going and lands on the dirt, he falls by where it came from (Mixamo's rifle pack: front and back head shots, front, back, right), his rifle drops beside him, and a pool grows under his head for about a minute. Men shot dead in the body use the other three falls.
+- **How bad** (`WSEV`): light (a small stain, he keeps going), bad (out of the fight), grave (a big stain, a big pool, minutes to live). The odds by weapon are `HSEV`: on Bougainville about three in four men hit by mortar or grenade went back to duty, and a machine gun was the deadliest.
+- **The trail** behind a man being dragged is short overlapping smears laid the way he went, heavier the worse he is hurt.
+- **A limb gone** (`limbOff`): below the knee or the elbow, only from a burst right beside him, and rare: seven legs and one hand among 1,788 casualties. What shows is torn, soaked cloth. No limb is left lying about.
+- **The medic's job** (`src/js/09-care.js`, `careNew`, `careStep`): runs up, kneels, looks, (a limb gone: tourniquet above it), sulfa powder, bandage wound round and tied, morphine in the thigh, tag on the jacket, up. About 20 seconds. The bandage and the tag stay on the man, a little blood comes through the bandage, the bleeding stops.
+- **Over the shoulder** (`src/js/09-lift.js`, `liftNew`, `liftStep`): the Army's steps, FM 8-35 (1941) para. 7d: rolled on his face, raised to his knees, raised to his feet, wrist held, across the shoulders, up; carried; the same steps backward to set him down.
+- **The litter** (`litterNew`, `litterStep`): two men bring it, set it beside him, kneel on one side, lift him on to their knees, up, a step, down on the canvas; one to each end; feet first (FM 8-35 para. 14 and 22). The manual's squad is four; ours is two.
+- **Made by hand:** the lift, the carry, the medic and the litter, from key moments (`poseBody`, `keyAt`), because Mixamo has no two men lifting. Rule learned: when a man is put to something new, clear what he was doing (`ac`, `bd`, `lf`, `care`, `lit`), or he goes on doing it from wherever he is.
+- Nobody salutes with a wounded man in his hands.
+- Look test: the Wounded button, twelve presses. Check: `node tests/wounded-all.mjs` runs all of them through.
+- Not built: a fragment knocking a helmet off, dying slowly, calling for a medic, how any of it feeds the fight.
