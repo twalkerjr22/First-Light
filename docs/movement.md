@@ -195,3 +195,14 @@ Troy, of the jumping jacks by the fence: "Can we get proper Mixamo animations fo
 - **They tire.** Exercise feeds the same tiredness as running, so by the burpees a few stand with their hands on their knees.
 - Each recording ends exactly where the next begins, hips included, so a man comes back to his own spot. Arms ease from hands on hips into the recording over a third of a second.
 - Any man told `ptDo(m, clock)` does it. Look test: the Runs button, pressed again, reads Exercise and goes through the five. Check: `node tests/exercise.mjs <name>`.
+
+### Hurt men, keeping low, and getting a man out (27 Dec, `src/js/09-wounded.js`)
+
+Troy: "we will need an animation of dragging a soldier who is injured. A soldier laying injured animation? Stuff like that. Might as well get all that now", "Crouching animation", "soldier grab another soldier by the coat and can drag him. Sometimes two shoulders on both sides dragging a guy out of the open who has been hit", and "the man should be facing forward when dragging". Seventeen recordings from Mixamo; no zombie ones.
+
+- **Any man, any of them.** `actDo(m, name, t)` holds a man in a recording; `actGo(m, name, dt, v)` moves him along by one at the speed asked, feet keeping up. Names are in `ACT`.
+- **The drag is made, not recorded.** Mixamo's own has the man walking backwards, which he did not want. Ours is the low walk with his near hand on the hurt man's collar and his back stooped to reach it. The hurt man hangs by the collar, half sat up, legs and arms trailing. `dragNew(hurt, [men], heading, how far)` then `dragStep`: they come, get down, take hold, go, and set him down. One man or two.
+- **The medic** kneels and presses on the wound with both hands, and now and then looks up at the man's face (`tendDo`).
+- **The low run was recorded with a rifle in the hands**, so the man has one (`carryRifle`). A rifle is drawn only when it is in somebody's hands.
+- Look test: the Wounded button, five stages. Checks: `node tests/hurt.mjs <name> acts|drag|two [yards]`.
+- **Next:** the carry over the shoulder with the whole lift, by the steps in the Army's FM 8-35 (21 February 1941), paragraph 7d.

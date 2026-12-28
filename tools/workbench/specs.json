@@ -206,5 +206,90 @@
   "name": "squat",
   "file": "air_squat",
   "fps": 30
+ },
+ {
+  "name": "hurtWrithe",
+  "file": "writhing_in_pain",
+  "fps": 15
+ },
+ {
+  "name": "hurtMoan",
+  "file": "laying_moaning",
+  "fps": 15
+ },
+ {
+  "name": "hurtStill",
+  "file": "laying_breathless",
+  "fps": 15
+ },
+ {
+  "name": "hurtLeg",
+  "file": "injured_hurting_idle",
+  "fps": 15
+ },
+ {
+  "name": "limp",
+  "file": "injured_walk",
+  "fps": 30
+ },
+ {
+  "name": "limpArm",
+  "file": "injured_walking",
+  "fps": 30
+ },
+ {
+  "name": "hurtWave",
+  "file": "injured_wave_idle",
+  "fps": 15
+ },
+ {
+  "name": "kneelDown",
+  "file": "kneeling_down",
+  "fps": 30
+ },
+ {
+  "name": "kneel",
+  "file": "kneeling_idle",
+  "fps": 15
+ },
+ {
+  "name": "kneelWork",
+  "file": "kneeling_inspecting",
+  "fps": 15
+ },
+ {
+  "name": "kneelUp",
+  "file": "standing",
+  "fps": 30
+ },
+ {
+  "name": "crouchDown",
+  "file": "standing_to_crouched",
+  "fps": 30
+ },
+ {
+  "name": "crouch",
+  "file": "crouching_idle",
+  "fps": 15
+ },
+ {
+  "name": "crouchWalk",
+  "file": "crouched_walking",
+  "fps": 30
+ },
+ {
+  "name": "crouchUp",
+  "file": "crouched_to_standing",
+  "fps": 30
+ },
+ {
+  "name": "rifCrouch",
+  "file": "rifle_idle_to_crouch",
+  "fps": 15
+ },
+ {
+  "name": "crouchRun",
+  "file": "crouched_run",
+  "fps": 30
  }
 ]
