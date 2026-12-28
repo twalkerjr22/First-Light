@@ -33,7 +33,9 @@ Not settled: the shade of blue. Surviving pairs run from light to dark. Ours is 
 - Training wear at Toccoa: one-piece herringbone twill coveralls (first pattern, M1938). A 1942 photograph of Easy Company men at the outdoor exit trainer shows coveralls, not the jump suit; Bando lists the coveralls as stateside wear, sometimes worn on practice jumps. Jump coats were being issued at Toccoa by late 1942 (a 501st sergeant's, on Bando's uniform pages), so the suit existed there, as the better uniform and not the working one. Jump wings came at Fort Benning, after Toccoa.
 - The Army licenses its marks, unit insignia among them, through its Trademark Licensing Program, and asks for written permission before they go on goods made for sale (army.mil/atlp; 32 CFR 507.10). Troy, 28 Dec: "Let's do our own."
 
-What the game does: our own patch on the left shoulder of the jump coat (src/js/08-gpt-patch.js): a blue shield edged in gold, a white canopy, the sun half up on the horizon. No tab with a word over it yet. To come: a 48-star flag on the right shoulder for the Normandy jump only; no patch on the Toccoa coveralls when those are made.
+What the game does: our own patch on the left shoulder of the jump coat (src/js/08-gpt-patch.js): a blue shield edged in gold, a white canopy, the sun half up on the horizon. No tab with a word over it yet. Troy, 28 Dec 18:28: "Looks good to me." To come: no patch on the Toccoa coveralls when those are made; the flag as below.
+
+Who wore the flag when (looked up 28 Dec, second pass): for Normandy the small gauze flag, loosely sewn or pinned on the right sleeve, went to the 82nd only; the 101st wore a gas detection brassard on the shoulder instead ("flag = 82nd; gas detection brassard = 101st", paratrooper.be/articles/invasion-arm-flags). For Holland the flag armband was worn by everybody in the 101st (paratrooper.fr). So our men: a brassard and no flag for the Normandy jump, the flag armband for Holland.
 
 ## Known wrong, not yet changed
 
