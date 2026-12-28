@@ -273,3 +273,8 @@ body.sheeting>:not(#sheet):not(canvas):not(script){visibility:hidden}
 #sheet .perk.can{cursor:pointer}#sheet .perk.can em{color:var(--grease);border:2px solid var(--grease);padding:2px 7px 0;transform:rotate(-2deg)}
 #sheet .perk.can:hover,#sheet .perk.at{background:rgba(43,38,25,.1)}#sheet .perk.at{box-shadow:inset 4px 0 0 var(--ink)}#sheet .perk:disabled{opacity:1}
 #perkV{margin-top:3px;color:var(--amber)!important}#sheet .pick .end{display:inline-flex;align-items:center;gap:10px;flex:none}#sheet .pick .lv{font-size:12px;font-weight:400;color:var(--khaki)}
+
+/* the look test folded away (its first button): only that button, the one pressed last, the build time, Menu and the sticks are left, so the picture can be seen on a phone */
+body.look-min #lookbar button:not(.keep):not(.last){display:none}
+body.look-min #hint,body.look-min #objective,body.look-min #bDrink,body.look-min #bJump,body.look-min #bCrouch,body.look-min #bSprint,body.look-min #mini,body.look-min #clock,body.look-min #prompt,body.look-min #bUse,body.look-min #badge,body.look-min #youCard,body.look-min #menCard,body.look-min #stam,body.look-min #cant,body.look-min #kitB,body.look-min #tags,body.look-min #sub,body.look-min #cross{display:none!important}
+body.look-min #sL,body.look-min #sR{opacity:.4}
