@@ -26,7 +26,7 @@ function tone(freq, dur, vol, type = 'sine', delay = 0, slideTo = 0, dest = null
 }
 const sfx = {
   shot() { if (sfxRec('shot', SFXV.shot)) return; burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
-  ping() { tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
+  ping() { if (sfxRec('ping', SFXV.ping, { delay: 0.05 })) return; tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
   step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
     if (stepRec(clayAt(player.x, player.z) > 0.45 ? 'earth' : 'grass', run)) return;   // a recording when there is one; what follows is the old code-made step
@@ -48,14 +48,14 @@ const sfx = {
 };
 // ---------- recorded boots ----------
 // Troy, 23 Dec: the code-made sounds are "like they were made for a 8-bit game", the steps most of all. So the steps are recordings: a few different takes for
-// each surface, packed into the page by the build (assets/steps.json, which tools/steps.py makes from a folder of sound files). The game picks the surface under
+// each surface, packed into the page by the build (assets/steps.json, now made by tools/sfx.py; tools/steps.py made the first set). The game picks the surface under
 // each boot (boards in a hut or the mess hall, packed earth, grass), never plays the same take twice running, and shifts each one a little in pitch. A running
 // step is louder and a touch slower, which makes it heavier. Men near you are heard too, quieter with distance and from the side they are on.
 // When the file is not there, the old code-made steps play instead, so the game is whole either way.
 // NOBODY HAS HEARD THESE LEVELS YET: they are all in this one table so they can be set by ear.
 const STEPDATA = /*{{STEPS}}*/null;   // { grass: [a short sound file as base64, ...], earth: [...], wood: [...] }
 const STEP = {
-  grass: 0.2, earth: 0.2, wood: 0.2,   // how loud your own step is on each surface. Measured at the output (23 Dec): a walking step peaks at about 0.13 to 0.14 on all three, a little above the
+  grass: 0.12, earth: 0.12, wood: 0.12,   // (27 Dec: Mercer's boots made for each surface, a man walking on dirt, grass and boards cut into single steps by tools/sfx.py; Troy: "The other SFX sound good. We can add those depending on the surface". Measured at the output: a walking step peaks at about 0.06 to 0.08, softer at its front than the old ones and longer.)  // how loud your own step is on each surface. Measured at the output (23 Dec): a walking step peaks at about 0.13 to 0.14 on all three, a little above the
                                        // chime (0.10) and the raps of an order (0.13). The old code-made step on earth or grass peaked at 0.02, the old step on boards at 0.16.
   run: 1.3,        // a running step is this much louder ...
   runRate: 0.92,   // ... and played this much slower
@@ -82,6 +82,7 @@ function stepRec(kind, run, vol = 1, pan = 0) {   // true when a recording was p
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = (run ? STEP.runRate : 1) * (1 + (Math.random() * 2 - 1) * STEP.vary);
   g.gain.value = (STEP[kind] ?? 0.5) * (run ? STEP.run : 1) * vol * (0.88 + Math.random() * 0.24);
   if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = pan; s.connect(g).connect(sp).connect(master); } else s.connect(g).connect(master);
+  if (run) { const t = ac.currentTime, v = g.gain.value; g.gain.setValueAtTime(v, t + 0.12); g.gain.linearRampToValueAtTime(v * 0.25, t + 0.26); }   /* at a run the heel and toe come down together and the next step is close behind */
   s.start(); return true;
 }
 // The typewriter under typed text: key strikes cut from a recording, packed in by the build as assets/keys.json when it is here. Until then sfx.key plays its tick of noise.
@@ -92,12 +93,12 @@ function keyRec(vol = 1) { if (!ac || !keyBuf.length) return false; let i = Math
 // ---------- made sounds ----------
 // 27 Dec; Troy: "if we can make SFX with elven labs that's awesome!", and of the first three (typing, a platoon marching, an M1): "Sound affects sounds good!". He hears each one in the
 // chat before it goes in. tools/sfx.py cuts them from assets/sfx-src. Without the file the code-made sounds play.
-const SFXDATA = /*{{SFX}}*/null, sfxBuf = {}, sfxLast = {}, SFXV = { shot: 0.8, order: 0.3, tramp: 0.34, trampFar: 55 };   // how loud each is; and metres: beyond this a marching platoon is not heard
+const SFXDATA = /*{{SFX}}*/null, sfxBuf = {}, sfxLast = {}, SFXV = { shot: 0.8, order: 0.3, tramp: 0.34, ping: 0.3, trampFar: 55 };   // how loud each is; and metres: beyond this a marching platoon is not heard
 function sfxInit() { if (!SFXDATA || !ac) return; for (const n in SFXDATA) { sfxBuf[n] = []; for (const b64 of SFXDATA[n]) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ac.decodeAudioData(u.buffer, b => sfxBuf[n].push(b), () => {}); } catch (e) {} } } }
 function sfxRec(name, vol, o = {}) {   // true when it was played. o: rate, low (a lowpass, for far off), pan
   const set = sfxBuf[name]; if (!ac || !set || !set.length) return false; let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === sfxLast[name]) i = (i + 1) % set.length; sfxLast[name] = i;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = o.rate || 1; g.gain.value = vol; let n = s;
-  if (o.low) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.low; n.connect(f); n = f; } n.connect(g); n = g; if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(master); s.start(); return true; }
+  if (o.low) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.low; n.connect(f); n = f; } n.connect(g); n = g; if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(master); s.start(ac.currentTime + (o.delay || 0)); return true; }
 // A platoon on the march is one tramp, sounded as the drill's foot comes down, so what is heard is what is seen: a step of the recording for each step of theirs, as loud as they are near.
 const TRAMP = { k: 0, on: false, at: 0.13 };   // at: where in the drill's walk to start the sound: the foot lands at about 0.2, and the sound gathers for a moment first
 function trampStep() {

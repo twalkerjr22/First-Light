@@ -1,3 +1,5 @@
+**Replaced on 27 December 2026** by steps made with ElevenLabs (see `sfx.SOURCES.md`). What follows is the first set, kept for the record.
+
 # Where the recorded footsteps come from
 
 `steps.json` is made by `tools/steps.py` from **Impact Sounds (1.0)** by Kenney (www.kenney.nl), created 19 December 2019,

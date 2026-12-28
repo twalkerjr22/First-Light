@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the made sounds (ElevenLabs, assets/sfx-src/) into what the game plays: assets/sfx.json and assets/keys.json.
+"""Cut the made sounds (ElevenLabs, assets/sfx-src/) into what the game plays: assets/sfx.json, assets/keys.json and assets/steps.json.
 
     python3 tools/sfx.py
 
@@ -7,6 +7,8 @@
   tramp   eight single steps of a platoon in step, cut on the beat, so the game can sound one each time the drill's foot lands
   order   a short burst of typing, for an order slip
   keys    single typewriter strikes, for text that types itself out
+  ping    the M1's empty clip
+  steps   Mercer's and the men's boots, single steps cut from a man walking on dirt, on grass and on boards (assets/steps.json)
 WAV as base64: no encoder delay, so a sound falls exactly when it is asked for.
 """
 import base64, io, json, os, subprocess, wave
@@ -57,5 +59,25 @@ burst = np.zeros(int(0.95 * R))   # typed faster than it was recorded: the same 
 for k, (t, w) in enumerate(zip(at[:7] , [0, .11, .2, .33, .42, .55, .68])):
     s = a[int((t - 0.012) * R):int((t + (0.26 if k == 6 else 0.15)) * R)]; s = s * np.minimum(1, np.linspace(6, 0, len(s))); j = int(w * R); burst[j:j + len(s)] += s[:len(burst) - j]
 out['order'] = [pack(burst, R, 0.8, 0.002, 0.08)]
+R = 32000; a = load('m1-ping', R); out['ping'] = [pack(a[:int(0.7 * R)].copy(), R, 0.8, 0.0005, 0.35)]
 json.dump(out, open(os.path.join(ROOT, 'assets', 'sfx.json'), 'w'))
 print({k: (len(v), sum(map(len, v)) // 1000) for k, v in out.items()}, 'keys', len(keys), 'KB', sum(map(len, keys)) // 1000)
+
+
+def walk(name, hp, dn, back, long, n=7):   # single steps out of a man walking: where the loudness climbs out of the quiet between two steps
+    R = 24000; raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SRC, name + '.mp3'), '-ac', '1', '-ar', str(R), '-af', f'highpass=f={hp}' + (f',afftdn=nr={dn}' if dn else ''), '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    a = np.frombuffer(raw, np.float32).astype(float); e = np.convolve(loud(a, R), np.hanning(7) / np.hanning(7).sum(), 'same'); floor = np.percentile(e, 20); th = floor + 0.16 * (np.percentile(e, 97) - floor)
+    at, i = [], 1
+    while i < len(e):
+        if e[i] > th >= e[i - 1] and i / 200 + long < len(a) / R and i / 200 - back > 0: at.append(i / 200); i += 100   # (no two steps within half a second)
+        else: i += 1
+    seg = [a[int((t - back) * R):int((t - back + long) * R)] for t in at]; lv = np.array([np.sqrt((g ** 2).mean()) for g in seg])
+    pick = sorted(np.argsort(np.abs(np.log(lv / np.median(lv))))[:n]); print(name, 'steps at', [round(t, 2) for t in at], 'taken', [int(i) for i in pick], 'quiet %.4f' % floor)
+    k = 0.1 / np.median(lv); out = []   # every take to the same loudness, then nothing over the top
+    for i in pick:
+        g = seg[i] * (0.1 / lv[i]); out.append((g, min(0.95, np.abs(g).max())))
+    return [pack(g.copy(), R, p, 0.006, 0.14) for g, p in out]
+
+
+st = {'earth': walk('steps-dirt', 50, 0, 0.012, 0.36), 'grass': walk('steps-grass', 90, 10, 0.02, 0.4), 'wood': walk('steps-boards', 40, 6, 0.012, 0.4)}
+json.dump(st, open(os.path.join(ROOT, 'assets', 'steps.json'), 'w')); print({k: (len(v), sum(map(len, v)) // 1000) for k, v in st.items()})
