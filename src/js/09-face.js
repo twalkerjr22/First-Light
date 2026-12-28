@@ -12,7 +12,7 @@ function faceFor(m) { const t = m.fxT, n = m.mode === 'act' && m.ac ? m.ac.n : '
     if (m.mode === 'dragged') { const st = m.dg && m.dg.D.st; return st === 'go' || st === 'up' || st === 'set' ? fxRound(t, [[0.9, 'shutPain'], [0.6, 'cry'], [0.7, 'pain'], [0.5, 'pant']]) : fxRound(t, [[1.6, 'pain'], [1.2, 'pant']]); }
     if (job) return m.ac.part === 'litter' ? fxRound(t, [[2, 'drained'], [1.2, 'pain'], [1.6, 'out']]) : fxRound(t, [[1.2, 'shutPain'], [0.8, 'pain'], [0.6, 'cry'], [0.6, 'pant']]);
     if (n === 'hurtWrithe') return fxRound(t, sev > 2 ? [[1, 'shutPain'], [1.1, 'cry'], [0.7, 'pain'], [0.8, 'cry'], [0.8, 'pant']] : [[1.3, 'shutPain'], [0.9, 'pain'], [0.8, 'cry'], [1.1, 'pant']]);
-    if (n === 'hurtStill') return fxRound(t, [[2.4, 'out'], [1.4, 'drained'], [0.8, 'pain']]); if (n === 'hurtMoan') return fxRound(t, [[1.6, 'shutPain'], [1.3, 'pant'], [0.9, 'pain'], [1, 'drained']]);
+    if (n === 'hurtStill') return fxRound(t, [[2.4, 'out'], [1.4, 'drained'], [0.8, 'pain']]); if (n === 'hurtMoan') return fxRound(t, sev > 2 ? [[1.4, 'shutPain'], [1, 'cry'], [0.9, 'pant'], [1, 'pain'], [0.7, 'cry'], [0.9, 'pant']] : [[1.6, 'shutPain'], [1.3, 'pant'], [0.9, 'pain'], [1, 'drained']]);
     return fxRound(t, [[1.7, 'pain'], [0.7, 'shutPain'], [1, 'pant'], [0.9, 'pain']]); }
   if (n === 'kneel' && (m.tend || (m.care && m.care.st !== 'done'))) { const h = m.tend || m.care.hurt; return fxBad(h) > 2 ? fxRound(t, [[2.6, 'work'], [1.4, 'worry'], [1.8, 'work'], [0.8, 'effort']]) : fxRound(t, [[4.2, 'work'], [1.3, 'worry']]); }   /* (Pruitt: his mind on the work, and now and then what he thinks of it) */
   if ((n === 'kneelDown' || m.mode === 'run') && m.care && m.care.st !== 'done') return FX.worry;

@@ -247,3 +247,14 @@ Troy: "instant death sounds right. Also needs to have blood that splattered from
 - A dragging man walks upright and leans to it (`DRAG`). A carried man lies behind the carrier's head, across both shoulders (`CB`).
 - `rifleLow`: the rifle stays in both hands on the haunches and in the low walk.
 - The lift on to the litter (`LT2`, `litHands` in 09-care.js): one man above the head, arms round the chest under the arms; one below the feet, hands under the bent knees; both rise, two steps sideways over the pole, down. Troy asked for it so, and the 1941 Soldier's Handbook (Transportation, "Two bearers") has the same holds. There the man at the legs stands between them facing away; ours stands below the feet facing him, as Troy asked.
+
+### Hands on things (28 Dec)
+
+Troy, with five circled pictures: "the characters aren't holding the rifles right in there hands and it's like on their wrists... when dragging the hand is not even touching the soldier".
+
+- **A hand is laid by its palm, never by its wrist** (`palmAt`, `gripRifle`): the wrist is ten centimetres from where a hand holds. Right hand round the small of the stock, left round the fore-end.
+- **Dragging** (`dragCoat`, `dragHand`, `dragBend`): the hand goes to the hurt man's near shoulder, on the coat and strap. The man drops that shoulder sideways until his arm reaches (`fold`); he does not bend forward, which takes the shoulder away from the man behind him.
+- **An arm wound** (`armCradle`): the hurt arm hangs at his side, slack; only the good hand crosses over and grips it. Both arms across reads as folded arms.
+- **Carrying**: one arm round the man's thigh, that hand holding the wrist that hangs in front. The other swings free.
+- **A leg gone**: he lies back and moans, holding nothing. The pool grows past the stump, and fast.
+- `tests/snaps.mjs` counts an ordinary running stride (16 to 19 cm a frame at 30 a second) as a jump when the run gives way to the walk. It is not one.
