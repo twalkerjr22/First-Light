@@ -255,6 +255,8 @@ Troy, with five circled pictures: "the characters aren't holding the rifles righ
 - **A hand is laid by its palm, never by its wrist** (`palmAt`, `gripRifle`): the wrist is ten centimetres from where a hand holds. Right hand round the small of the stock, left round the fore-end.
 - **Dragging** (`dragCoat`, `dragHand`, `dragBend`): the hand goes to the hurt man's near shoulder, on the coat and strap. The man drops that shoulder sideways until his arm reaches (`fold`); he does not bend forward, which takes the shoulder away from the man behind him.
 - **An arm wound** (`armCradle`): the hurt arm hangs at his side, slack; only the good hand crosses over and grips it. Both arms across reads as folded arms.
-- **Carrying**: one arm round the man's thigh, that hand holding the wrist that hangs in front. The other swings free.
+- **Carrying** (`wristHold`): both arms hold him, after the Army's drawing (FM 8-35, February 1945, fig. 6): the right arm between his legs and round the near thigh, hand shut on it above the knee; the left hand on the wrist hanging over the left shoulder. One arm doing both jobs read as an arm bent across the carrier's own front (Troy, 28 Dec).
+- **A rifle comes to the hands** (`gripRifle`): if the left arm cannot reach where the rifle lies, the rifle is brought in. A hand that stops short leaves its fingers inside the wood.
+- **The top of a sleeve is shared with the shoulder** (`shared` in 08-soldier-figure.js, kind 'elbow' above 1.35 m). It was one stiff piece, and opened when the arm crossed the chest. With arms down nothing has changed. Looked at with the arms up, out, forward, across and back.
 - **A leg gone**: he lies back and moans, holding nothing. The pool grows past the stump, and fast.
 - `tests/snaps.mjs` counts an ordinary running stride (16 to 19 cm a frame at 30 a second) as a jump when the run gives way to the walk. It is not one.
