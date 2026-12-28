@@ -1,0 +1,12 @@
+// mark.mjs scene who t '[[x,y,z],...]' bone fov : big pictures with the arm joints marked
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import fs from 'fs';
+const [scene, who, t0, views, bone, fov] = [+process.argv[2], process.argv[3], +process.argv[4], JSON.parse(process.argv[5]), process.argv[6] || 'Spine1', +(process.argv[7] || 30)];
+const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] });
+const W = 560, H = 560, q = await (await b.newContext({ viewport:{ width: W, height: H } })).newPage(); q.on('pageerror', e => console.log('PAGEERR ' + e.stack.slice(0, 600)));
+await q.goto('http://localhost:8767/test.html?test&look'); await q.waitForFunction(() => window.__g, null, { timeout: 90000 });
+await q.evaluate(([scene, who, t0, bone, fov]) => { const g = __g, p = g.player; document.getElementById('go').onclick(); for (let i = 0; i < 6; i++) g.update(1/30); const st = document.createElement('style'); st.textContent = 'body>*:not(canvas):not(:has(canvas)){display:none!important}'; document.head.append(st); const bt = document.createElement('button'); do g.lookHurt(bt); while (!bt.textContent.startsWith('Wounded ' + scene + '/'));
+  for (let k = 0; k < Math.round(t0 * 60); k++) { const m0 = g.LT.row[0]; p.x = m0.x; p.z = m0.z + 5; g.update(1/60); }
+  const m = window.__m = g.men.find(m => m.name === who), cam = g.camera; window.__v = [0, 0, 1];
+  cam.__o = cam.updateMatrixWorld; cam.updateMatrixWorld = function (f) { m.o.updateMatrixWorld(true); const e = m.B[bone].matrixWorld.elements, c = Math.cos(m.yaw), s = Math.sin(m.yaw), v = __v; cam.position.set(e[12] - v[0] * c + v[2] * s, e[13] + v[1], e[14] + v[0] * s + v[2] * c); cam.fov = fov; cam.lookAt(e[12], e[13], e[14]); cam.updateProjectionMatrix(); cam.__o.call(cam, f); }; }, [scene, who, t0, bone, fov]);
+const out = []; for (const v of views) out.push(await q.evaluate(v => { window.__v = v; const g = __g, m = __m, cam = g.camera; g.render(); const P = n => { const p = m.B[n].getWorldPosition(m.o.position.clone()).project(cam); return [(p.x + 1) / 2, (1 - p.y) / 2]; }; return { img: document.querySelector('canvas').toDataURL('image/jpeg', 0.92), pts: ['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'].map(P) }; }, v));
+fs.writeFileSync('tests/.out/joints.json', JSON.stringify({ W, H, out })); await b.close();
