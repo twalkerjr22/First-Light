@@ -295,3 +295,12 @@ Troy, with four pictures: "the fingers are still inside the wood of the rifle", 
 - **A leg wound is held with both hands.** One hand on it left the other where the recording had it: inside our thicker thigh.
 - **Elbows with a rifle** are said on his trunk (`elbowsOf`, `CARRY.eR/eL`): at the short guard the right elbow goes back along the ribs, not out to the side.
 - `tests/limits.mjs` now also flags a palm nearer than 5.5 cm to the middle of his own thigh, and an elbow out more than 50 degrees from his side with a rifle in hand.
+
+## One body, not box parts (28 Dec, 17:45)
+
+Troy, with a photograph of a man carried over the shoulders: "each leg should extend to form a butt and then the butt leads to the back. All one body. Right now it's like a box... Not be like Lego box parts."
+
+- The figure was drawn as stiff pieces, one to a bone. Standing they overlap and read as one man; bent, each piece shows where it ends. Patching the ends (a dome on a lid) still reads as parts.
+- **What works: the cloth over a joint belongs to both sides of it, through a half-way bone.** From the waist to the hem, his hips and coat skirt now pass from his back, through `UpLegHalf` (turns half as far as the thigh), to the thigh itself. Bent double, the coat goes round his seat in one curve from his back to the backs of his legs. The same thing fixed the shoulder (`ArmHalf`).
+- Tried and thrown out the same evening: two separate cheeks (two balls), and a wide lobed seat as wide as the coat (scalloped, like saddlebags).
+- Still stiff pieces, to be done the same way: waist, neck, wrists, ankles, and the elbow and knee where they bend sharply.
