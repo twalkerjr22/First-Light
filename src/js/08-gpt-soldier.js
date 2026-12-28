@@ -264,11 +264,11 @@ function gptSoldier(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
-    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156]],oval);
+    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156],[1466,42,36,s*153],[1469,16,14,s*151]],oval);   // (28 Dec: it stopped at 1460 in a flat lid twelve centimetres across with a square rim: from above, the top of a tin. Rounded over)
     // Cotton shoulder strap from the arm seam to the base of the collar.
-    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    const strap=[[85,1484,13],[96,1481,21],[144,1467,21],[163,1462,21],[186,1460,20],[197,1457.5,15]];   // (28 Dec: it ran out to the arm seam as a thick tab; when the arm swung forward from under it, it stood in the air like the lid of a socket. It ends on the shoulder now, thinner, its end sunk into the cloth)
     loft(shoulder,cotton,strap.map(([x,y,w])=>
-      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+      [[-w,-3],[w,-3],[w,2.5],[-w,2.5]].map(([z,dy])=>[s*x,y+dy,z])));
     rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
     kit='field';
     // Suspender follows the back, shoulder and chest
@@ -290,7 +290,7 @@ function gptSoldier(){
     const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
     flex='elbow';
     limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
-      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0]]);
+      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0],[1457,16,20,217,0]]);
     limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
     flex=null;
@@ -298,7 +298,7 @@ function gptSoldier(){
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
     kit=tee;
-    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0]],oval);
+    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0],[1465,8,10,130,0]],oval);
     flex='elbow'; limb(arm,white,[[1268,65,75,251,-4],[1330,71,80,238,-2],[1378,73,80,226,0],[1412,66,72,217,0],[1436,48,54,209,0],[1448,24,30,203,0]]); flex=null;
     limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
     // Identical end contours meet at elbow and wrist, including the shared palm's top ring.

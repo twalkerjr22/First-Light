@@ -743,7 +743,7 @@ function buildTrooper(gltf) {
     const along = (name, child, hand, more = 0) => { const gA = GP[name].position, gB = GP[child].position, oA = J(name), oB = J(child), d0 = toOurs(gB.clone().sub(gA)).normalize(), d1 = oB.clone().sub(oA).normalize(),
       q = new THREE.Quaternion().setFromUnitVectors(d0, d1), ax = (oB.distanceTo(oA) / U + more) / gB.distanceTo(gA);
       const f = a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(d0, v.dot(d0) * (ax / kT - 1)).multiplyScalar(kT).applyQuaternion(q); return oA.clone().addScaledVector(v, U); };
-      f.q = q.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
+      f.q = q.clone(); f.o = oA.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
     const fit = { kT: +kT.toFixed(3), GA: +GA.toFixed(3), shinMore: +shinMore.toFixed(3) };
     const foot = name => { const gA = GP[name].position, oA = J(name); return a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(up, v.dot(up) * (FOOT_UP - 1)); return oA.clone().addScaledVector(up, -shinMore * U).addScaledVector(v, U * kT); }; };   // level and pointing straight ahead in the bound pose, as our own boot is built
     const T = { Hips: trunk, Spine: trunk, Spine1: trunk, Spine2: trunk, Neck: trunk, Head: trunk };
@@ -791,9 +791,21 @@ function buildTrooper(gltf) {
     // Which bones a point goes with. The cap of a shoulder: the chest near the neck, the shoulder bone at its outer end. The top of a sleeve: the half-way bone, passing to the arm lower down.
     for (const sd of ['Left', 'Right']) { T[sd + 'ArmHalf'] = T[sd + 'Arm']; const dq = m4 => { const q = new THREE.Quaternion(); m4.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; }, Sb = dq(bind(sd + 'Shoulder')), Wb = dq(bind(sd + 'Arm'));
       sk.bones[bi[sd + 'ArmHalf']].userData.rest = Sb.invert().multiply(T[sd + 'Arm'].q.clone().invert()).multiply(Wb).toArray(); }   // (how the arm bone is turned on the shoulder when the arm hangs as he is drawn)
-    const shared = (fx, v) => T[fx[0]](v).lerp(T[fx[1]](v), fx[2]), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'), flexOf = (ud, v, grp) => { const sd = grp.startsWith('Left') ? 'Left' : 'Right';
-      if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? ['Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)] : ['Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1)];   /* (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched) */
-      if (grp.endsWith('Shoulder')) return ['Spine2', grp, ease((Math.abs(v.x) - 0.1) / 0.1)]; if (grp === sd + 'Arm' && v.y > 1.25) return [grp, grp + 'Half', ease((v.y - 1.25) / 0.12)]; return ud.flex && flexAt(ud.flex, v, grp); };
+    // Which bones a point goes with, and how much (fx: names n, shares w, and h: how much of it is the half-way bone's where that needs working out).
+    // The skeleton was bound with the arms straight out and he is drawn with them down, so a point the half-way bone shares with the shoulder or the chest is put where, with the arm DOWN,
+    // the bones together bring it exactly to its place on the drawing (rest).
+    const sewM = new THREE.Matrix4(), rest = (sd, at, h) => { const A = T[sd + 'Arm'], back = A.q.clone().invert(), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; sewM.makeRotationFromQuaternion(back); for (let i = 0; i < 16; i++) sewM.elements[i] = sewM.elements[i] * h + I[i] * (1 - h); return at.sub(A.o).applyMatrix4(sewM.invert()).add(A.o); },
+      shared = (fx, v) => { if (fx.top) { const A = T[fx.sd + 'Arm']; return rest(fx.sd, A(v).sub(A.o).applyQuaternion(A.q.clone().invert()).add(A.o), fx.h); } if (fx.pad) return rest(fx.sd, trunk(v), fx.h); const p = T[fx.n[0]](v); return fx.n[1] ? p.lerp(T[fx.n[1]](v), fx.w[1]) : p; },
+      two = (a, b, k) => ({ n: [a, b], w: [1 - k, k] }), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'),
+      // A sleeve is as thick as the shoulder it hangs from, so where the turning is shared out decides what the shoulder looks like. As on a man: the round of the shoulder belongs to the ARM and goes with it
+      // (the half-way bone), sleeve and outer half of the cap together; the top of the shoulder near the neck stays with the chest; and the cloth gives between the two, just outside the strap.
+      // (Tried and looked at first: the top of the sleeve kept in the shoulder. It stayed behind as a knob with the arm coming out from under it.)
+      lat = ax => ease((ax - 0.165) / 0.05), arms = y => 1 - ease((y - 1.17) / 0.17),
+      flexOf = (ud, v, grp) => { const sd = grp.startsWith('Left') ? 'Left' : 'Right', ax = Math.abs(v.x);
+        if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? two('Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)) : two('Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1));   // (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched)
+        if (grp.endsWith('Shoulder')) { const h = lat(ax), c = (1 - h) * (1 - ease((ax - 0.08) / 0.05)); return { n: ['Spine2', grp, sd + 'ArmHalf'], w: [c, 1 - h - c, h], h, sd, pad: true }; }
+        if (grp === sd + 'Arm' && v.y > 1.17) { const st = (1 - lat(ax)) * ease((v.y - 1.36) / 0.05), a = arms(v.y); return { n: [grp, grp + 'Half', sd + 'Shoulder'], w: [a, 1 - st - a, st], h: 1 - st, sd, top: true }; }   // (the inner top corner of the sleeve, which is inside the cap, stays in it)
+        const f = ud.flex && flexAt(ud.flex, v, grp); return f ? two(f[0], f[1], f[2]) : null; };
     // A man's build (27 Dec; Troy: "Some should be taller. Some have more narrow shoulders. Some skinnier. Some a bit thicker / muscular."). Four sliders on the one body, each from
     // -1 to 1, worked out from where a point is on the drawing and not from which piece it is on, so a coat, the belt over it and the pouch on the belt all move together.
     // The face sliders of the first figure are at rest on this body (its head is a shape of its own), so the first four of them carry these: BUILD_N in 09-build.js.
@@ -816,7 +828,7 @@ function buildTrooper(gltf) {
           for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const fx = flexOf(ud, a, grp.name), p = fx ? shared(fx, a) : f(a); p.applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
             for (let bn = 0; bn < 4; bn++) { const v = buildAt(bn, a, grp.name), to = v.equals(a) ? p : (fx ? shared(fx, v) : f(v)).applyMatrix4(inv); BD[bn][sk2].push(to.x - p.x, to.y - p.y, to.z - p.z); }
             if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); nA.multiplyScalar(0.004).add(a); const p2 = fx ? shared(fx, nA) : f(nA); p2.applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
-            C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx[0]], bi[fx[1]], 0, 0); WT[sk2].push(1 - fx[2], fx[2], 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
+            C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx.n[0]], bi[fx.n[1]], fx.n[2] ? bi[fx.n[2]] : 0, 0); WT[sk2].push(fx.w[0], fx.w[1], fx.w[2] || 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
             if (finger || thumb) { const c = f(finger ? curl(a, sd) : thumbUp(a, sd)).applyMatrix4(inv); D[sk2].push(c.x - p.x, c.y - p.y, c.z - p.z); } else D[sk2].push(0, 0, 0); } } }
       const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = Float32Array.from(WT[0].concat(WT[1]));
       g.setAttribute('position', new THREE.Float32BufferAttribute(P[0].concat(P[1]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C[0].concat(C[1]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I[0].concat(I[1]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));

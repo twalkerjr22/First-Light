@@ -193,11 +193,11 @@ function gptSoldierFaceted(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
-    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156]],bevel);
+    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156],[1467,30,30,s*153]],bevel);
     // Cotton shoulder strap from the arm seam to the base of the collar.
-    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    const strap=[[85,1484,13],[96,1481,21],[144,1467,21],[163,1462,21],[186,1460,20],[197,1457.5,15]];   // (28 Dec: it ran out to the arm seam as a thick tab; when the arm swung forward from under it, it stood in the air like the lid of a socket. It ends on the shoulder now, thinner, its end sunk into the cloth)
     loft(shoulder,cotton,strap.map(([x,y,w])=>
-      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+      [[-w,-3],[w,-3],[w,2.5],[-w,2.5]].map(([z,dy])=>[s*x,y+dy,z])));
     rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
     kit='field';
     // Suspender follows the back, shoulder and chest
