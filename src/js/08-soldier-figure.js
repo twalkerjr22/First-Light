@@ -819,7 +819,7 @@ function buildTrooper(gltf) {
     // our head on him (08-trial-heads.js): one head unit is 0.9 mm on his drawing, the chin (y 294) at 1527 mm, set 6 mm back. This carries a head's own points into the head bone's space.
     { const S9 = 0.0009, gH = new THREE.Matrix4().makeTranslation(0, 1.527 - 98 * S9 - P0.y, -0.006)   /* (P0: his neck's height) */.multiply(new THREE.Matrix4().makeScale(S9, S9, S9));   // a head's points, in metres above the base of his neck
       const world = new THREE.Matrix4().makeBasis(right.clone().negate(), up, fwd).scale(new THREE.Vector3(U * kT, U * kT, U * kT)).setPosition(anchor).multiply(gH); gptHeadM = world.clone().premultiply(sk.boneInverses[bi.Head]);
-      gptHeadBind = inv.clone().multiply(world); gptBones = { Head: bi.Head, Neck: bi.Neck }; }   // (gptHeadBind: the same, into the space the body's own points are kept in, for a head that is bound to the skeleton and not hung on one bone)
+      gptHeadBind = inv.clone().multiply(world); gptBones = { Head: bi.Head, Neck: bi.Neck, Spine2: bi.Spine2 }; }   // (gptHeadBind: the same, into the space the body's own points are kept in, for a head that is bound to the skeleton and not hung on one bone)
   }
   for (const o of originals) o.parent.remove(o); for (const k in shapes) if (shapes[k].isMesh) holder.remove(shapes[k]);
   trooper = { src, holder, shapes, gptHeadM, gptHeadBind, gptBones, handGrip, headM: eyeM, headFwd: new THREE.Vector3(0, 0, -1).transformDirection(eyeM),   // the way the face looks, in the head bone's space

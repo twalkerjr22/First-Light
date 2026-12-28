@@ -25,9 +25,9 @@ function ptGate(m, dt, px, pz) {   // straight after his orders each frame, like
   if (m.ex && m.ex.busy) { m.ex.yaw = m.yaw; m.tire = clamp((m.tire || 0) + dt * (m.fit ?? 1) * PTSET[m.ex.i].work / PTX.wear, 0, 0.95); } }
 // Changing from standing with his hands on his hips to the recording and back is eased from however he was a moment ago, so no arm jumps.
 function ptPlace(m, dt, X, Z, YW, gy) { const E = m.ex, on = m.mode === 'pt', key = actKey(m);   /* (the same easing serves every recording laid on a whole man: 09-wounded.js) */
-  if (key !== (m.ptWas || '')) { m.ptWas = key; const nb = REC.bones.length, q = m.ptQ || (m.ptQ = new Float32Array(nb * 4)), bl = m.rb || (m.rb = REC.bones.map(n => m.B[n])); for (let j = 0; j < nb; j++) if (bl[j]) bl[j].quaternion.toArray(q, j * 4); m.ptF = 1; }
+  if (key !== (m.ptWas || '')) { const was = m.ptWas || ''; m.ptWas = key; if (key !== 'pt' && was !== 'pt' || key && was) { m.ptF = 0; easeCut(m); } else { const nb = REC.bones.length, q = m.ptQ || (m.ptQ = new Float32Array(nb * 4)), bl = m.rb || (m.rb = REC.bones.map(n => m.B[n])); for (let j = 0; j < nb; j++) if (bl[j]) bl[j].quaternion.toArray(q, j * 4); m.ptF = 1; } }
   else if (m.ptF > 0) m.ptF = Math.max(0, m.ptF - dt / PTX.fade);
-  if (key.startsWith('act')) { actPlace(m, dt, X, Z, YW, gy); return true; } if (key === 'dragged') { dragPlace(m, dt, gy); return true; }
+  if (key.startsWith('job')) { m.ac.f = false; return true; } if (key.startsWith('act')) { actPlace(m, dt, X, Z, YW, gy); return true; } if (key === 'dragged') { dragPlace(m, dt, gy); return true; }
   if (!on || !E) return false; const s = PTSET[E.i], name = E.g === 0 ? s.in : E.g === 1 ? s.go : s.out, c = REC.c[name], h = c.h, f = recAt(c, E.t, false), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1), a = f - i0, o = m.o, sc = o.scale.y || 1, cy = Math.cos(YW), sy = Math.sin(YW);
   const hx = (lerp(h[i0 * 3], h[i1 * 3], a) - h[0] + (E.g ? s.x : 0)) * CRAWL.recSx * sc, hy = (lerp(h[i0 * 3 + 1], h[i1 * 3 + 1], a) - REC.stand) * sc, hz = (lerp(h[i0 * 3 + 2], h[i1 * 3 + 2], a) - h[2] + (E.g ? s.z : 0)) * CRAWL.recSz * sc;
   o.rotation.set(0, YW + Math.PI, 0); o.position.set(X + cy * hx - sy * hz, gy + hy + PTX.up * sc, Z - sy * hx - cy * hz); m.ptN = name; m.ptT = E.t; return true; }

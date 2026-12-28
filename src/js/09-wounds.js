@@ -62,5 +62,7 @@ function woundStep(m, dt) { if (!m.wounds && !m.bloody) return; woundDress(m); c
 // His own hands on it. hands: which; the second goes over the first. The fingers lie across him, the palm in against the place.
 function holdWound(m, w, hands, dt) { if (!w) return; woundAt(m, w, wouA, wouN); const at = wouA.clone(), n = wouN.clone(), belly = w.zone === 'belly' || w.zone === 'chest';
   hands.forEach((S, i) => { const sd = S === 'Left' ? -1 : 1, limb = WZONE[w.zone].limb, off = i ? 0.035 : 0; const p = new THREE.Vector3().copy(at).addScaledVector(n, 0.004 + off); if (hands.length > 1) p.addScaledVector(woundDir(m, w, sd, 0, 0, wouN), 0.03).addScaledVector(woundDir(m, w, 0, 1, 0, wouN), i ? 0.03 : -0.015);
-    const f = belly ? woundDir(m, w, -sd, -0.12, 0.12, new THREE.Vector3()) : limb && /arm/.test(w.zone) ? woundDir(m, w, 0, 0.55, -0.25, new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0), 0.2) : woundDir(m, w, -sd * 0.5, -0.8, 0.2, new THREE.Vector3());
-    windHand(m, S, p, f, n.clone().negate(), sd); handBlood(m, S, dt); }); }
+    const f = belly ? woundDir(m, w, -sd, -0.12, 0.12, new THREE.Vector3()) : limb && /arm|elbow/.test(w.zone) ? woundDir(m, w, 0, 0.55, -0.25, new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0), 0.2) : woundDir(m, w, -sd * 0.5, -0.8, 0.2, new THREE.Vector3());
+    windHand(m, S, p, f, n.clone().negate(), sd, limb && /arm|elbow/.test(w.zone) ? [0.3 * sd, -2.2, 0.55] : null); handBlood(m, S, dt); }); }
+// A man with an arm hit carries it against his belly and holds it with the other hand, and that arm goes round IN FRONT of him (27 Dec; Troy, with two pictures: it had gone through his chest)
+function armCradle(m, sd) { const B = m.B, S = sd < 0 ? 'Left' : 'Right'; m.o.updateMatrixWorld(true); point(m, B[S + 'Arm'], B[S + 'ForeArm'], sd * 0.2, -0.95, 0.16, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -sd * 0.72, -0.08, 0.68); m.o.updateMatrixWorld(true); }

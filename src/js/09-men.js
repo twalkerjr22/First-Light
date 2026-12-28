@@ -146,7 +146,7 @@ let GPT_BODY = !new URLSearchParams(location.search).has('ourbody'), GPT_MAT = n
 const GPT_HEADS = {}, NECK_STILL = 345;   // (NECK_STILL: from here down, in the heads' own measure, the neck does not move with the head at all: about the top of the collar)
 function gptHead(m, i, hat) { trialHead(0, true); const key = i + (hat ? 'h' : 'b'); let g = GPT_HEADS[key];
   if (!g) { const g0 = trialHeadGeo(i, hat), chin = g0.userData.chinY + 2, P0 = g0.attributes.position, n = P0.count, SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4), B = trooper.gptBones;
-    for (let v = 0; v < n; v++) { const y = 392 - P0.getY(v), w = y <= chin ? 1 : clamp((NECK_STILL - y) / (NECK_STILL - chin), 0, 1); SI[v * 4] = B.Head; SI[v * 4 + 1] = B.Neck; SW[v * 4] = w; SW[v * 4 + 1] = 1 - w; }
+    for (let v = 0; v < n; v++) { const y = 392 - P0.getY(v), w = y <= chin ? 1 : clamp((NECK_STILL - y) / (NECK_STILL - chin), 0, 1), d = smooth(NECK_STILL - 14, NECK_STILL + 16, y); SI[v * 4] = B.Head; SI[v * 4 + 1] = B.Neck; SI[v * 4 + 2] = B.Spine2; SW[v * 4] = w * (1 - d); SW[v * 4 + 1] = (1 - w) * (1 - d); SW[v * 4 + 2] = d; }   /* (27 Dec; Troy, of men lying down: "the characters neck is like popping out of the body". What is inside the coat belongs to the coat: it had gone with the neck bone, and when he tipped his head back it swung out through his chest) */
     g = g0.clone(); g.applyMatrix4(trooper.gptHeadBind); if (trooper.gptHeadBind.determinant() < 0) { const I = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, k) => k); for (let t = 0; t < I.length; t += 3) { const s = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = s; } g.setIndex(I); }   // (his left is our right: carried across, every face is turned over, and is turned back)
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.computeBoundingSphere(); GPT_HEADS[key] = g;
     if (g0.morphAttributes.position) { const M3 = new THREE.Matrix3().setFromMatrix4(trooper.gptHeadBind), v = new THREE.Vector3(); g.morphAttributes.position = g0.morphAttributes.position.map(a => { const A = new Float32Array(a.count * 3); for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k); if (v.x || v.y || v.z) v.applyMatrix3(M3).toArray(A, k * 3); } return new THREE.Float32BufferAttribute(A, 3); }); g.morphTargetsRelative = true; } }
@@ -229,7 +229,7 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function shownStep(m, dt, md) {
   const dx = m.x - (m.xs ?? m.x), dz = m.z - (m.zs ?? m.z), d = Math.hypot(dx, dz), moving = md === 'walk' || md === 'run' || md === 'march';
   const lift = m.lift === SIT_DROP ? 0 : m.lift;   // (how far off the ground the camp has him, on the obstacle course: shown the same moment behind, so he still rises where the wall is)
-  if (m.xs === undefined || m.sitK > 0 || d > (m.sw || m.cu ? 3.2 : 1.6) || md === 'crawl' || md === 'sit' || dt <= 0) { m.sw = m.cu = null; m.xs = m.x; m.zs = m.z; m.ys = m.yaw; m.ls = lift; m.vs = moving ? m.speed : 0; return; }
+  if (m.xs === undefined || m.sitK > 0 || md === 'act' || md === 'dragged' || d > (m.sw || m.cu ? 3.2 : 1.6) || md === 'crawl' || md === 'sit' || dt <= 0) { m.sw = m.cu = null; m.xs = m.x; m.zs = m.z; m.ys = m.yaw; m.ls = lift; m.vs = moving ? m.speed : 0; return; }
   if (startStep(m, dt, md, lift)) return;   /* a standing man told to walk steps off, and makes up the ground (09-crawl.js) */
   const k = 1 - Math.exp(-dt * 10); m.xs += dx * k; m.zs += dz * k; m.ls += (lift - m.ls) * k; m.vs = d * k / dt;
   if (turnStep(m, dt, md, moving)) return;   /* a man standing easy steps round to a new heading (09-crawl.js) */
@@ -306,11 +306,11 @@ function reachTo(m, arm, fore, hand, x, y, z, hr, hu) { if (!arm || !fore || !ha
 // Lay a hand on a place in the world: the middle of the palm AT the place, the fingers running along `f` from the wrist and the palm facing `n` (both in the world). The arm is
 // brought there by reach(), then the hand itself is turned. How the hand lies on its bone comes from the figure (trooper.handGrip); without it only the wrist is brought near.
 const hgA = new THREE.Vector3(), hgB = new THREE.Vector3(), hgZ = new THREE.Vector3(), hgF = new THREE.Vector3(), hgN = new THREE.Vector3(), hgT = new THREE.Vector3(), hgM = new THREE.Matrix4(), hgQ = new THREE.Quaternion(), hgP = new THREE.Quaternion();
-function gripAt(m, side, x, y, z, f, n, hr, hu) { const B = m.B, arm = B[side + 'Arm'], fore = B[side + 'ForeArm'], hand = B[side + 'Hand'], G = trooper.handGrip && trooper.handGrip[side]; if (!arm || !fore || !hand) return;
+function gripAt(m, side, x, y, z, f, n, hr, hu, hf = 0) { const B = m.B, arm = B[side + 'Arm'], fore = B[side + 'ForeArm'], hand = B[side + 'Hand'], G = trooper.handGrip && trooper.handGrip[side]; if (!arm || !fore || !hand) return;
   if (!G) return reachTo(m, arm, fore, hand, x, y, z, hr, hu);
   const sc = m.o.scale.y || 1, c = Math.cos(m.yaw), s = Math.sin(m.yaw); hgF.copy(f).normalize(); hgN.copy(n).addScaledVector(hgF, -n.dot(hgF)).normalize(); hgT.crossVectors(hgF, hgN);
   hgQ.setFromRotationMatrix(hgM.makeBasis(hgF, hgN, hgT)).multiply(G.q);   // the turn the hand bone must have in the world
-  rW.set(x, y, z).addScaledVector(hgF, -G.palm * sc).addScaledVector(hgN, -G.off * sc); rK.set(-c * hr, hu, s * hr); reach(arm, fore, hand, rW, rK);   // where the wrist must be for the palm to lie on the place
+  rW.set(x, y, z).addScaledVector(hgF, -G.palm * sc).addScaledVector(hgN, -G.off * sc); rK.set(-c * hr + s * hf, hu, s * hr + c * hf); reach(arm, fore, hand, rW, rK);   // (hr, hu, hf: which way the elbow goes, right, up and forward)  where the wrist must be for the palm to lie on the place
   worldQ(fore, hgP); hand.quaternion.copy(hgP.invert().multiply(hgQ)); hand.updateMatrixWorld(true); }
 function pointW(bone, child, dir, next) {   // next: the bone after `child`, when the caller is about to turn `child` itself and work out everything below it then; only these three are worked out here
   ma.setFromMatrixPosition(bone.matrixWorld); mb.setFromMatrixPosition(child.matrixWorld).sub(ma).normalize(); mq.setFromUnitVectors(mb, dir); bone.getWorldQuaternion(mw); worldQ(bone.parent, mpq); mpq.invert().multiply(mq).multiply(mw); if (POSE_W < 1) bone.quaternion.slerp(mpq, POSE_W); else bone.quaternion.copy(mpq); if (next) { bone.updateWorldMatrix(false, false); child.updateWorldMatrix(false, false); next.updateWorldMatrix(false, false); } else bone.updateMatrixWorld(true); }
@@ -450,10 +450,11 @@ function updateMen(dt) {
   // world. Men within fourteen metres are always done in full, so the boots of a man behind you are still heard as his feet land.
   menFr.setFromProjectionMatrix(menPm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const shLen = Math.min(26, 1.9 / Math.max(0.07, Math.tan(Math.asin(clamp(shL.y, 0.02, 1))))), shH = Math.hypot(shL.x, shL.z) || 1, shX = -shL.x / shH, shZ = -shL.z / shH;
   if (LOCO.on && mates.length) { let a = 0; for (const m of mates) a += tiredLook(m); colTired = lerp(colTired, a / mates.length, 1 - Math.exp(-dt * 0.7)); }
+  for (const m of men) if (m.leads && m.ctrl) { m.led = m.led || [0, 0]; m.led[0] = m.x; m.led[1] = m.z; m.ctrl(m, dt); }   /* (who moves other men with him goes first, so that all of them are told before any of them is drawn: 09-ease.js) */
   sprayStep(dt); fellStep(dt); for (const m of men) { kitStep(m, false); if (m.wounds || m.bloody) woundStep(m, dt);
-    const px = m.x, pz = m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
+    if (m.ezNew && ++m.ezNew > 3) m.ezNew = 0; const px = m.leads ? m.led[0] : m.x, pz = m.leads ? m.led[1] : m.z, fresh = m.sitK == null; if (fresh) m.sitK = 0;
     if (m.stay > 0) { m.stay -= dt; m.speed = 0; if (m.mode === 'walk' || m.mode === 'run' || m.mode === 'march') m.mode = 'stand'; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }   /* he has just spoken with you: he stands facing you while he salutes, and only then goes about his business */
-    else if (m.ctrl) m.ctrl(m, dt);
+    else if (m.ctrl && !m.leads) m.ctrl(m, dt);
     jumpGate(m, dt, px); crawlGate(m, dt, px, pz); ptGate(m, dt, px, pz);   /* a man coming to the wire at a run dives, and at its far end he gets up before he goes on (09-crawl.js) */
     /* Nobody drops on to a seat or springs off one. Sitting down, the pose comes on and the hips come down over most of a second. Getting up, he is kept at his place, standing, until he is up; only then does he walk off. */
     if (m.mode === 'sit') { const jump = Math.hypot(m.x - px, m.z - pz), H = MESS.hall; m.over = m.x > H.x0 && m.x < H.x1 && m.z > H.z0 && m.z < H.z1;   /* at a mess table he has a bench to get over; a box at a card table he just sits on */
@@ -483,24 +484,24 @@ function updateMen(dt) {
     if (LOCO.on && (md === 'run' || md === 'walk' || md === 'march' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0)))) loco(m, still ? 'walk' : md, md === 'march' ? m.speed : m.vs, dt);   /* (his mix of recorded walks and runs: 09-loco.js) */
     else if (md === 'run') setAnim(m, 'Run', clamp(m.vs / (4.18 * hgt), 0.6, 1.7)); else if (md === 'walk' || (still && m.vs > 0.45 && !m.aim && !(m.sitK > 0))) setAnim(m, 'Walk', clamp(m.vs / (1.573 * hgt), 0.45, 1.7)); else if (md === 'march') setAnim(m, 'Walk', clamp(m.speed / 1.5, 0.7, 1.6)); else setAnim(m, (md === 'stand' || md === 'hips' || md === 'crawl' || md === 'pt' || md === 'act' || md === 'dragged') && !m.aim && !(m.sitK > 0) ? 'Stand' : 'Idle', 1);   /* standing, a man stands straight; the idle's crouch is kept for what was posed over it */
     const far = d2 > 70 * 70;
-    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march' && !LOCO.on) m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); }
+    if (!far || (frameNo + m.tick) % 4 === 0) { if (md === 'march' && !LOCO.on) m.acts.Walk.time = (drill.t * 1.03) % m.acts.Walk.getClip().duration; m.mx.update(far ? dt * 4 : dt); if (m.ez && m.ez.live) mxAll(m); }
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = pacer(m) ? 1 : 0; m.dtE = dt; m.nr = d2 < SW.near * SW.near;
     if (LOCO.on) { if (!far && (md === 'walk' || md === 'run') && m.cur === 'Loco' && m.lf > 0.6) gait(m, m.ld); }
     else if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
     if (((ease && !far) || md === 'pt' || md === 'act' || md === 'dragged' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     if (m.ptF > 0 && d2 < 120 * 120) ptEase(m);
-    ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */
+    if (md === 'act' || md === 'dragged' || ezBusy(m)) EZ.list.push(m); ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */
     if (REC && d2 < 70 * 70) actsStep(m, dt, md, ease, d2);   /* a cigarette off duty, a salute to the lieutenant */
     if (d2 < 45 * 45) { const inf = m.mesh.morphTargetInfluences; if (inf) {   /* his hands close on what they hold: a rifle, a fork or a cup at table, a hand of cards; loose fists at a run. Open is how they hang (Troy, 22 Dec: hands don't grip) */
-      let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.08; else if (md === 'act' && m.ac && m.ac.n === 'crouchRun') gl = gr = 0.95; else if (md === 'act' && m.ac && m.ac.o && m.ac.o.grip) { if (m.dgs > 0) gr = 0.95; else gl = 0.95; } else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
+      let gl = 0, gr = 0; inf[FLAT_R] += ((m.sal ? 1 : 0) - inf[FLAT_R]) * Math.min(1, dt * 7); if (m.sal) gr = 0;   /* a saluting hand is flat, fingers straight and together */ else if (m.aim || md === 'aim') gl = gr = 0.95; else if (m.sitK > 0) { gl = m.gripL || 0; gr = m.gripR || 0; } else if (md === 'run') gl = gr = 0.6; else if (md === 'crawl') gl = gr = 0.08; else if (md === 'act' && m.ac && m.ac.o && m.ac.o.rifle) gl = gr = 0.95; else if (md === 'act' && m.ac && m.ac.o && m.ac.o.grip) { if (m.dgs > 0) gr = 0.95; else gl = 0.95; } else if (m.sm && m.sm.st !== 'wait') { gr = 0.2; gl = m.sm.gl || 0; }
       const k = Math.min(1, dt * 8); inf[GRIP_L] += (gl - inf[GRIP_L]) * k; inf[GRIP_R] += (gr - inf[GRIP_R]) * k; } }
     if (d2 < 30 * 30) mouthStep(m, dt);
     if (m.eyes && d2 < EYE.near * EYE.near) eyeMan(m, dt, Math.sqrt(d2)); else if (m.lid && m.lid.visible) m.lid.visible = false;   /* (no lid is left shut on a man who has gone out of range in the middle of a blink) */
     if (m.aim) { if (!m.gun) { m.gun = garand(); scene.add(m.gun); } const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.gun.visible = true; if (m.gunP && Math.abs(m.gunP.x - m.x) + Math.abs(m.gunP.z - m.z) < 3) m.gun.position.copy(m.gunP); else m.gun.position.set(m.x - c * 0.1 + s * 0.42, gy + 1.47, m.z + s * 0.1 + c * 0.42);   /* (in his shoulder once he has been posed up close; at the old fixed place far off) */ m.gun.rotation.set(0, m.yaw + Math.PI, 0); }
-    else if (m.gun && m.gun.visible && !(m.mode === 'act' && m.ac && m.ac.n === 'crouchRun')) m.gun.visible = false;   // a rifle is only ever in hands
+    else if (m.gun && m.gun.visible && !(m.mode === 'act' && m.ac && m.ac.o && m.ac.o.rifle)) m.gun.visible = false;   // a rifle is only ever in hands
   }
-  footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
+  easeAll(dt); footMesh.count = nf; footMesh.instanceMatrix.needsUpdate = true; eyesDone(); if (REC) puffsStep(dt);
 }
 // talking to the men
 // Where each man is from, which is how he talks (Troy, 23 Dec: "a lot of these men are from the USA, many from rural towns in the mid west and south"; "it should be 'Go talk to 'em'").

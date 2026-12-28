@@ -234,3 +234,16 @@ Troy: "instant death sounds right. Also needs to have blood that splattered from
 - Nobody salutes with a wounded man in his hands.
 - Look test: the Wounded button, twelve presses. Check: `node tests/wounded-all.mjs` runs all of them through.
 - Not built: a fragment knocking a helmet off, dying slowly, calling for a medic, how any of it feeds the fight.
+
+## Nobody snaps (27 Dec, late)
+
+`src/js/09-ease.js`. Troy: "some characters glitching into weird positions then snap back to the animation".
+
+- Order each frame, for every man in recorded or hand-set movement: how he should be, then the difference from how he was last shown is let go of smoothly (`easeBody`), then nothing of him under the ground (`clearGround`), then what is held is put where the shown bodies are (`o.after`, `J.touch`).
+- `o.pose` bends the body and runs before the easing; `o.after` is for hands only and runs after it. Do not bend a body in `o.after`.
+- Two or more men set together are one job: `jobDo(m, J, part)` for each, `J.lay()` sets all of them once, `J.touch()` lays the hands. Do not pose one man from another man's `after`.
+- Whoever moves other men has `m.leads = true`, so his orders run before anyone is drawn.
+- `node tests/snaps.mjs '[0,1,...]' 30` measures every joint in the twelve Wounded scenes. Before: up to 60 cm between two pictures (a man placed 16 m off at the start of the litter scene). After: the hand-overs are under about 10 cm. Under 7 is ordinary quick movement.
+- A dragging man walks upright and leans to it (`DRAG`). A carried man lies behind the carrier's head, across both shoulders (`CB`).
+- `rifleLow`: the rifle stays in both hands on the haunches and in the low walk.
+

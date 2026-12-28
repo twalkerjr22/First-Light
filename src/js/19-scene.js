@@ -64,7 +64,7 @@ function sceneOpening() {
       [hx + 1.0, fy + 1.22, b.z + e * 1.44, 0.7], [hx + 0.75, fy + 1.05, b.z + e * 0.14, 0.6], [hx + 0.22, hy + 0.115, hz + e * 0.15, 0.6]],   // into the bay beside his bunk, over him, and down to his face
     look: [hx, hy + 0.02, hz], lookFrom: 0.86,
     cards: [[-4.7, -1.5, '17 August 1942', 'Camp Toccoa, Georgia', 'date'], [2.2, 7.2, 'First Light', '', 'title'], [19.2, 23.8, 'Dog Company', '506th Parachute Infantry Regiment'], [28.6, 32.2, '2nd Lt. Daniel Mercer', '']],
-    start: () => { if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = false; }); LT.row = null; } /* (the look test's row of five goes back to bed) */ DAY.t = 323; daySnap(); for (const d of doors) if (d.propped) setDoor(d, true); mercerAsleep(true); OPEN.fired = false; tone(98, 7, 0.05, 'sine'); tone(147, 7, 0.035, 'sine', 0.6); tone(196, 6, 0.025, 'sine', 4); },
+    start: () => { if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; m.leads = false; if (m.gun) m.gun.visible = false; }); LT.row = null; } /* (the look test's row of five goes back to bed) */ DAY.t = 323; daySnap(); for (const d of doors) if (d.propped) setDoor(d, true); mercerAsleep(true); OPEN.fired = false; tone(98, 7, 0.05, 'sine'); tone(147, 7, 0.035, 'sine', 0.6); tone(196, 6, 0.025, 'sine', 4); },
     done: () => sceneWake(),
   });
 }
@@ -96,7 +96,7 @@ function sceneWake() {   // through Mercer's eyes: waking in his bunk
 // walks along its front, stops, turns to it and speaks. Four set-ups: wide from behind the ranks, low along the front rank's faces as he passes, on him from between two
 // men of the front rank, and from behind him looking back at the ranks. Everything the men do here they could already do: stand in ranks, walk, turn, speak.
 function sceneAddress(first) {   // first: the real thing on a new game's first morning; it ends with the platoon at the trail gate and the mountain to run
-  if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; if (m.gun) m.gun.visible = false; }); LT.row = null; } DAY.t = 341; daySnap(); for (let i = 0; i < 4; i++) updateMen(0.05);   // the company is on the parade ground
+  if (LT.row) { LT.row.forEach(m => { m.ctrl = m.ctrl0; m.leads = false; if (m.gun) m.gun.visible = false; }); LT.row = null; } DAY.t = 341; daySnap(); for (let i = 0; i < 4; i++) updateMen(0.05);   // the company is on the parade ground
   let x0 = 1e9, x1 = -1e9, zf = 1e9, zb = -1e9; for (const m of mates) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); zf = Math.min(zf, m.z); zb = Math.max(zb, m.z); } const cx = 6.575, r = cadre.rourke, rz = zf - 3.6, R = () => cadre.rourke;
   // What he says (rewritten 24 Dec: Troy found the first version dry and fake: "he doesn't introduce himself... it should be like real talk"). A company commander's first
   // words to men who arrived last week: who he is, that every man here asked to come, what he expects, what happens to the man who can't, why it matters, and the mountain.
