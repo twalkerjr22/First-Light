@@ -389,7 +389,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // better. It also matches the overall aesthetic of the game better too").** `?faceted` gives the faceted men anywhere; their code and their frozen soldier stay until he says to drop them.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
-const BUILT = '28 Dec 11:26' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '28 Dec 11:47' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -2965,6 +2965,12 @@ const SLEEP_R = [864, 416, 160, 140];
 // The cut of a man's face. The figure's head is one shape, and each of these is a way it can be pushed: a man is so much of each, either way (see manFace).
 // They are worked out once, as the head is built, and each man only sets how much of each he has, so sixty different heads cost no more than one.
 const MORPHS = ['jaw', 'chin', 'jut', 'cheek', 'brow', 'cheekbone', 'nose', 'noseLong', 'noseWide', 'bridge', 'ears', 'lips', 'eyeGap', 'skull', 'wide', 'long', 'lipLong', 'noseUp', 'mouthWide', 'gripL', 'gripR', 'flatR'];   // the last three are the hands: two close a hand round what it holds, one lays the right hand out flat with the fingers straight (a salute)
+// A shoulder is not a hinge (28 Dec; Troy, three times over, of an arm held across the chest and of a man bent double: "you can see inside the arm connection area"). The sleeve was one stiff
+// piece on the arm bone, and it is as thick as the shoulder it hangs from, so any big swing of the arm stood its top end out of the coat. Each shoulder now has a bone of its own between the two,
+// which goes HALF as far as the arm does from where the arm hangs at rest. The top of the sleeve goes with it, the sleeve below passes over to the arm by degrees, and the cap of the shoulder
+// is shared between the chest and the shoulder bone. With his arms at his sides every point is exactly where it was drawn.
+const hbQ = new THREE.Quaternion();
+class HalfBone extends THREE.Bone { updateMatrixWorld(force) { const a = this.arm || (this.arm = this.parent && this.parent.children.find(c => c !== this && c.name + 'Half' === this.name)), r = this.userData.rest; if (a) { this.position.copy(a.position); if (r) this.quaternion.fromArray(r).slerp(a.quaternion, 0.5); else this.quaternion.copy(a.quaternion); } super.updateMatrixWorld(force); } }
 let trooperBuild = null;   // what 09-build.js needs to know of the body: its scale, and how far the shoulders go out at full
 const GRIP_L = MORPHS.indexOf('gripL'), GRIP_R = MORPHS.indexOf('gripR'), FLAT_R = MORPHS.indexOf('flatR');
 const SKIN_SHEET = { head: [0, 0, 256, 224], hand: [256, 0, 128, 160], neck: [384, 0, 128, 72], skin: [384, 72, 64, 64] }, SKIN_W = 512, SKIN_H = 224;   // where each man's sleeping face sits on his sheet of paint
@@ -3360,6 +3366,7 @@ function buildTrooper(gltf) {
   const src = gltf.scene; src.updateMatrixWorld(true);
   let body = null; src.traverse(o => { if (o.isSkinnedMesh && (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = o; });
   const sk = body.skeleton, bi = {}; sk.bones.forEach((b, i) => { bi[b.name.replace(/^mixamorig:?/, '')] = i; });
+  for (const s of ['Left', 'Right']) { const arm = sk.bones[bi[s + 'Arm']], h = new HalfBone(); h.name = arm.name + 'Half'; h.position.copy(arm.position); h.quaternion.copy(arm.quaternion); h.scale.copy(arm.scale); arm.parent.add(h); bi[s + 'ArmHalf'] = sk.bones.length; sk.bones.push(h); sk.boneInverses.push(sk.boneInverses[bi[s + 'Arm']].clone()); } sk.init(); if (sk.boneTexture) { sk.boneTexture.dispose(); sk.boneTexture = null; }
   const bind = name => new THREE.Matrix4().copy(sk.boneInverses[bi[name]]).invert();
   const J = name => {   // where a joint sits in the bind pose; end bones that carry no skin are found through their parent
     if (bi[name] !== undefined) return new THREE.Vector3().setFromMatrixPosition(bind(name));
@@ -3691,13 +3698,13 @@ function buildTrooper(gltf) {
     const along = (name, child, hand, more = 0) => { const gA = GP[name].position, gB = GP[child].position, oA = J(name), oB = J(child), d0 = toOurs(gB.clone().sub(gA)).normalize(), d1 = oB.clone().sub(oA).normalize(),
       q = new THREE.Quaternion().setFromUnitVectors(d0, d1), ax = (oB.distanceTo(oA) / U + more) / gB.distanceTo(gA);
       const f = a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(d0, v.dot(d0) * (ax / kT - 1)).multiplyScalar(kT).applyQuaternion(q); return oA.clone().addScaledVector(v, U); };
-      f.o = oA.clone(); f.q = q.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
+      f.q = q.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
     const fit = { kT: +kT.toFixed(3), GA: +GA.toFixed(3), shinMore: +shinMore.toFixed(3) };
     const foot = name => { const gA = GP[name].position, oA = J(name); return a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(up, v.dot(up) * (FOOT_UP - 1)); return oA.clone().addScaledVector(up, -shinMore * U).addScaledVector(v, U * kT); }; };   // level and pointing straight ahead in the bound pose, as our own boot is built
     const T = { Hips: trunk, Spine: trunk, Spine1: trunk, Spine2: trunk, Neck: trunk, Head: trunk };
     for (const sd of ['Left', 'Right']) { T[sd + 'Shoulder'] = trunk; T[sd + 'Arm'] = along(sd + 'Arm', sd + 'ForeArm'); const fa = along(sd + 'ForeArm', sd + 'Hand', sd + 'Hand'); T[sd + 'ForeArm'] = fa; T[sd + 'Hand'] = fa.end;
       T[sd + 'UpLeg'] = along(sd + 'UpLeg', sd + 'Leg'); T[sd + 'Leg'] = along(sd + 'Leg', sd + 'Foot', null, shinMore); T[sd + 'Foot'] = foot(sd + 'Foot'); }
-    stats.gptfit = fit;
+    stats.gptfit = fit; 
     // How his hand lies on its bone: which way the fingers run from the wrist and which way the palm faces, in the hand bone's own space. The game uses it to lay a hand ON a thing
     // (a rifle's stock) the right way round, not merely to bring the wrist near it. `palm`: from the wrist joint to the middle of the palm; `off`: from the joint's line to the palm's skin.
     handGrip = {}; for (const sd of ['Left', 'Right']) { const g0 = GP[sd + 'Hand'].position, sx = sd === 'Left' ? 1 : -1, hf = T[sd + 'Hand'], w0 = hf(g0.clone()), bInv = sk.boneInverses[bi[sd + 'Hand']];
@@ -3732,15 +3739,16 @@ function buildTrooper(gltf) {
     // (metres): the trunks pass from the hips (0.985) to the thigh (0.83), and at the waist from the hips to the spine that carries the waistband; the knee passes from thigh to shin.
     const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, flexAt = (kind, v, bone) => { const s = bone.startsWith('Left') ? 'Left' : bone.startsWith('Right') ? 'Right' : v.x > 0 ? 'Left' : 'Right';
       if (kind === 'knee') { const k = ease((0.55 - v.y) / 0.094); return [s + 'UpLeg', s + 'Leg', k]; }
-      if (kind === 'elbow' && v.y > 1.35 && bone.endsWith('Arm')) return [s + 'Arm', s + 'Shoulder', 0.9 * ease((v.y - 1.35) / 0.08)];
       if (kind === 'elbow') return [s + 'Arm', s + 'ForeArm', ease((1.17 - v.y) / 0.084)];   // the same for a bare arm, and for the back of an undershirt, which was three stiff pieces
       if (kind === 'back') return ['Spine', 'Spine2', ease((v.y - 1.175) / 0.135)];
       const k = ease((0.985 - v.y) / 0.155); if (kind === 'thigh') return ['Hips', s + 'UpLeg', k];
       return v.y > 0.985 ? ['Hips', 'Spine', ease((v.y - 0.985) / 0.045)] : ['Hips', s + 'UpLeg', k * ease(Math.abs(v.x) / 0.06)]; };
-    // The top of a sleeve is shared with the shoulder it is sewn to (28 Dec; Troy, of an arm held across the chest: "you can see inside the arm connection area": it was one stiff piece, and
-    // its end swung out of the shoulder). The skeleton was bound with the arms straight out and he is drawn with them down, so a point shared between the two is put where, with the arm
-    // DOWN, the two together bring it exactly to its place on the drawing: with his arms at his sides nothing has changed.
-    const sewM = new THREE.Matrix4(), sewI = new THREE.Matrix4(), shared = (fx, v) => { const A = T[fx[0]], p = A(v); if (!fx[1].endsWith('Shoulder')) return p.lerp(T[fx[1]](v), fx[2]); const back = A.q.clone().invert(), w = fx[2]; p.sub(A.o).applyQuaternion(back); sewM.makeRotationFromQuaternion(back); sewI.identity(); for (let i = 0; i < 16; i++) sewM.elements[i] = sewM.elements[i] * (1 - w) + sewI.elements[i] * w; return p.applyMatrix4(sewM.invert()).add(A.o); };
+    // Which bones a point goes with. The cap of a shoulder: the chest near the neck, the shoulder bone at its outer end. The top of a sleeve: the half-way bone, passing to the arm lower down.
+    for (const sd of ['Left', 'Right']) { T[sd + 'ArmHalf'] = T[sd + 'Arm']; const dq = m4 => { const q = new THREE.Quaternion(); m4.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; }, Sb = dq(bind(sd + 'Shoulder')), Wb = dq(bind(sd + 'Arm'));
+      sk.bones[bi[sd + 'ArmHalf']].userData.rest = Sb.invert().multiply(T[sd + 'Arm'].q.clone().invert()).multiply(Wb).toArray(); }   // (how the arm bone is turned on the shoulder when the arm hangs as he is drawn)
+    const shared = (fx, v) => T[fx[0]](v).lerp(T[fx[1]](v), fx[2]), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'), flexOf = (ud, v, grp) => { const sd = grp.startsWith('Left') ? 'Left' : 'Right';
+      if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? ['Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)] : ['Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1)];   /* (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched) */
+      if (grp.endsWith('Shoulder')) return ['Spine2', grp, ease((Math.abs(v.x) - 0.1) / 0.1)]; if (grp === sd + 'Arm' && v.y > 1.25) return [grp, grp + 'Half', ease((v.y - 1.25) / 0.12)]; return ud.flex && flexAt(ud.flex, v, grp); };
     // A man's build (27 Dec; Troy: "Some should be taller. Some have more narrow shoulders. Some skinnier. Some a bit thicker / muscular."). Four sliders on the one body, each from
     // -1 to 1, worked out from where a point is on the drawing and not from which piece it is on, so a coat, the belt over it and the pouch on the belt all move together.
     // The face sliders of the first figure are at rest on this body (its head is a shape of its own), so the first four of them carry these: BUILD_N in 09-build.js.
@@ -3760,7 +3768,7 @@ function buildTrooper(gltf) {
       for (const grp of root.children) { const f = T[grp.name], bone = bi[grp.name]; if (!f || bone === undefined) continue;
         for (const me of grp.children) { const ud = me.userData; if (grp.name === 'Neck' && me.material && me.material.userData.skin) continue;   /* (his own neck is left out: see gptHead in 09-men.js. The head brings the one neck there is) */ if (!me.isMesh || (ud.kits ? !ud.kits.includes(kit) : ud.kit ? ud.kit !== kit : false) || (!hat && grp.name === 'Head' && (ud.helmet || ud.kit))) continue;   /* (a piece marked for one kit, or for the two that wear the coat, goes only into those; headwear only where it is worn) */ const sk2 = me.material.userData.skin ? 1 : 0, g0 = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, q = g0.attributes.position, nq = g0.attributes.normal, sd = grp.name.startsWith('Left') ? 1 : -1, finger = grp.name.endsWith('Hand') && fingerOf(me), thumb = grp.name.endsWith('Hand') && !finger && thumbOf(me), D = sd > 0 ? DL : DR, D0 = sd > 0 ? DR : DL, c = me.material.color, hx = c.getHex(), cl = CLOTH.includes(hx) ? lum(c) / lum(COTTON) * 1.15 : 0, tn = WEBS.includes(hx) ? 0.74 : GPT_TONE, cr = cl ? OURS.r * cl : c.r * tn, cg = cl ? OURS.g * cl : c.g * tn * (tn > GPT_TONE ? 1.03 : 1), cb = cl ? OURS.b * cl : c.b * tn;
           let vol = 0; { const c0 = box3.setFromObject(me).getCenter(new THREE.Vector3()), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(); for (let i = 0; i < q.count; i += 3) { va.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld).sub(c0); vb.fromBufferAttribute(q, i + 1).applyMatrix4(me.matrixWorld).sub(c0); vc.fromBufferAttribute(q, i + 2).applyMatrix4(me.matrixWorld).sub(c0); vol += va.dot(vb.cross(vc)); } }   // which way this piece's faces look: each is a closed solid, and is turned to face outward so one single-sided material serves them all
-          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const fx = ud.flex && flexAt(ud.flex, a, grp.name), p = fx ? shared(fx, a) : f(a); p.applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
+          for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const fx = flexOf(ud, a, grp.name), p = fx ? shared(fx, a) : f(a); p.applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
             for (let bn = 0; bn < 4; bn++) { const v = buildAt(bn, a, grp.name), to = v.equals(a) ? p : (fx ? shared(fx, v) : f(v)).applyMatrix4(inv); BD[bn][sk2].push(to.x - p.x, to.y - p.y, to.z - p.z); }
             if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); nA.multiplyScalar(0.004).add(a); const p2 = fx ? shared(fx, nA) : f(nA); p2.applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
             C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx[0]], bi[fx[1]], 0, 0); WT[sk2].push(1 - fx[2], fx[2], 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
