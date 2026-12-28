@@ -8,6 +8,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // better. It also matches the overall aesthetic of the game better too").** `?faceted` gives the faceted men anywhere; their code and their frozen soldier stay until he says to drop them.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
+const FLAG_MEN = (() => { let kept = ''; try { kept = sessionStorage.getItem('fl_flag') || ''; } catch (e) {} return LOOK && (new URLSearchParams(location.search).has('flag') || kept === 'on'); })();   // the look test's Flag button: every man built with the 1944 flag on his right sleeve, to look at. Never in the game itself: it was worn for a combat jump (08-gpt-patch.js)
 const BUILT = /*{{BUILT}}*/ + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
