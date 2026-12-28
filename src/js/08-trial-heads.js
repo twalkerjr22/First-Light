@@ -80,8 +80,9 @@ function trialSurface(out, color, rows, M, flattest) {   // one closed surface f
   const quad = typeof color === 'function' ? Array.from({ length: last }, (_, k) => { const j = k + 1 - (k % n === n - 1 ? n : 0), Q = [P[k], P[j], P[k + n], P[j + n]]; return color((Q[0].x + Q[1].x + Q[2].x + Q[3].x) / 4, 392 - (Q[0].y + Q[1].y + Q[2].y + Q[3].y) / 4, (Q[0].z + Q[1].z + Q[2].z + Q[3].z) / 4, Math.floor(k / n)); }) : null;
   for (let t = 0; t < idx.length; t += 3) { const c = quad ? quad[Math.min(last - 1, Math.floor(t / 6))] : color; for (const q of vol < 0 ? [idx[t], idx[t + 2], idx[t + 1]] : [idx[t], idx[t + 1], idx[t + 2]]) { out.pos.push(P[q].x, P[q].y, P[q].z); out.col.push(c.r, c.g, c.b); } }
 }
-function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, or a named man by his name; shut: his eyes closed, for a man asleep
-  const key = id + (hat ? 'h' : 'b') + (shut ? 's' : ''); if (TRIAL.geo[key]) return TRIAL.geo[key];
+function trialHeadGeo(id, hat, shut, ex) {   // ex: with the shapes his face can take (pain, fear, effort: see `looks` at the end)
+    // id: one of the eight by its number, or a named man by his name; shut: his eyes closed, for a man asleep
+  const key = id + (hat ? 'h' : 'b') + (shut ? 's' : '') + (ex ? 'x' : ''); if (TRIAL.geo[key]) return TRIAL.geo[key];
   const R = typeof id === 'string' ? MEN_HEADS[id] || dealtHead(id) : null, i = R ? R.base : id, of = (name, list) => R && R[name] !== undefined ? R[name] : list[i], T0 = TRIAL_HEADS[i], skin = of('skin', TRIAL_HEADS.map(t => t[0])), hair = of('hair', TRIAL_HEADS.map(t => t[1])), nose = of('nose', TRIAL_HEADS.map(t => t[4])), fringe = (R && R.fringe) || T0[5], stache = R ? R.stache : T0[6], out = { pos: [], col: [] }, N = 24, pi = Math.PI, seq = (n, f) => Array.from({ length: n }, (_, j) => f(j)), tone = (c, k) => new THREE.Color('#' + c).multiplyScalar(k * TRIAL.tone),   /* (tone: every colour a little deeper than the study gave it, because our noon sun is stronger than the light the studies were drawn under and washed the fair ones out) */ S = (color, rows, M, flattest) => trialSurface(out, typeof color === 'string' ? tone(color, 1) : color, rows, M, flattest), opt = (name, d) => R && R[name] !== undefined ? R[name] : d;
   const W = of('W', [80, 88, 83, 78, 85, 83, 79, 82]);
   const ring = (y, w, f, b, indent = 0) => seq(N, k => { const a = k * 2 * pi / N, c = Math.cos(a), s = Math.sin(a), x = w * Math.sign(s) * Math.abs(s) ** 0.88, z = c > 0 ? f * (1 - (1 - c) ** 1.6) - indent * Math.exp(-(((Math.abs(x) - 36) / 22) ** 2)) : b * -c; return [x, y, z]; });
@@ -122,16 +123,17 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
       col((k, c) => spot(k, c, Math.max(hK(k, c), nK(k, c)), 0)),
       ...[0, 1, 2].map(j => col((k, c) => { const yb = Math.min(yBev, c - 2), yj = Math.min(yJaw, yb - 2), y = [yb, yj, (yj + yTop) / 2][j]; return spot(k, y, Math.max(hK(k, y), nK(k, y)), 0); }))];
     const sk = tone(skin, 1), deep = tone(skin, 0.94); S((x, y, z, q, w) => w ? sk.clone().lerp(deep, w) : sk, [...lower, ...SKULL.slice(3).map(row => ring(...row))], null, true); }
+  const tags = [], part = (what, draw) => { const a = out.pos.length / 3; draw(); tags.push([what, a, out.pos.length / 3]); };   // which points belong to which feature, for the shapes at the end
   const section = (y, w, f, b) => [[-w, y, f], [w, y, f], [w * 1.22, y, b], [-w * 1.22, y, b]], dark = tone(hair, 0.63); if (R) { const hc = new THREE.Color('#' + hair), lum = 0.3 * hc.r + 0.6 * hc.g + 0.1 * hc.b; dark.lerp(new THREE.Color(0x2a1c14), clamp((lum - 0.2) / 0.3, 0, 0.55)); }   // (a named man's brows: the fairer his hair, the further they are pulled toward dark brown, or in the noon sun a fair man's face washes out. The eight keep the brows they were approved with)
   for (const s of [-1, 1]) {
     { const es = (R && R.ear) || 1; S(tone(skin, 0.96), [[193, 4], [184, 10], [159, 14], [142, 10], [137, 5]].map(([y, w]) => ring(y, w * es, w * es, -w * es).map(([x, h, z]) => [x + s * (W - 2 + (164 - y) * 0.12 + (es - 1) * 6), h, z + 14]))); }   // an ear (es: bigger and standing out more on some men)
     { const E = (R && R.eye) || [8, 142, 154], gap = (R && R.gap) || 36, EM = new THREE.Matrix4().makeTranslation(s * gap, 244, 84).multiply(new THREE.Matrix4().makeRotationY(s * 0.12)).multiply(new THREE.Matrix4().makeTranslation(0, -244, -84));   // an eye is turned a little outward. (E: its half-width, its top and its bottom; gap: how far it stands from the middle of the face. A named man has his own; the eight keep theirs)
-      if (!shut) S('28292c', [section(E[2], E[0], 90, 79), section(E[1], E[0], 90, 79)], EM);   // an eye: one dark block
+      if (!shut) part('eye', () => S('28292c', [section(E[2], E[0], 90, 79), section(E[1], E[0], 90, 79)], EM));   // an eye: one dark block
       // An eye shut (25 Dec; the heads had no way to close their eyes, and men in their bunks slept on the old round painted heads). In this style a feature is a shape, so a shut
       // eye is a shape too: the lid, a block of the skin a shade darker and as big as the eye was, and the lashes, one thin dark bar along its lower edge.
       else { S(tone(skin, 0.9), [section(E[2] - 2.4, E[0] + 0.6, 90.4, 79), section(E[1], E[0], 90.4, 79)], EM); S(tone(hair, 0.42).lerp(new THREE.Color(0x1a1512), 0.5), [section(E[2], E[0] + 1.4, 91, 80), section(E[2] - 2.6, E[0] + 1, 91, 80)], EM); } }
     const thick = of('thick', [10, 13, 11, 9, 11, 11, 10, 12]), btilt = R && R.tilt !== undefined ? R.tilt : i % 3 - 1;
-    S(dark, [[opt('browIn', 16), 135 - thick, 136, 102], [39 + (opt('browIn', 16) - 16) * 0.5, 134 - thick, 135, 101], [56, 134 - thick, 134, 97], [68, 131, 139, 89]].map(([x, top, bottom, z]) => { const tilt = btilt * (x - 34) * 0.042; return [[top, z], [bottom, z], [bottom, z - 17], [top, z - 17]].map(([y, d]) => [s * x, y + tilt, d]); }));   // a brow: a tapered ridge that follows the temple
+    part('brow', () => S(dark, [[opt('browIn', 16), 135 - thick, 136, 102], [39 + (opt('browIn', 16) - 16) * 0.5, 134 - thick, 135, 101], [56, 134 - thick, 134, 97], [68, 131, 139, 89]].map(([x, top, bottom, z]) => { const tilt = btilt * (x - 34) * 0.042; return [[top, z], [bottom, z], [bottom, z - 17], [top, z - 17]].map(([y, d]) => [s * x, y + tilt, d]); })));   // a brow: a tapered ridge that follows the temple
   }
   // The nose. Three more numbers a man can have (25 Dec, the round after "let's just do one more round of just uniqueness"): `bridge` a bump (+) or a dip (-) half way down it,
   // `tip` a longer nose (+) or a short turned-up one (-), `bend` a nose once broken, set over to one side. The eight have none of them.
@@ -145,7 +147,6 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
   const zAt = x => { const q = Math.min(1, Math.abs(x) / (W * 0.97)) ** (1 / 0.88), c = Math.sqrt(1 - q * q); return 95 * (1 - (1 - c) ** 1.6); };   // how far forward the face stands at a given distance from its middle
   if (R && R.scar) { const sd = R.scar;
     S(tone(skin, 0.74).lerp(new THREE.Color(0.5, 0.25, 0.22), 0.4), [[35, 174], [43, 187], [50, 199], [57, 210]].map(([x, y]) => [[sd * (x - 2.3), y - 1.4, zAt(x) + 1], [sd * (x + 2.3), y + 1.4, zAt(x) + 1], [sd * (x + 2.3), y + 1.4, zAt(x) - 3], [sd * (x - 2.3), y - 1.4, zAt(x) - 3]])); }   // (darker than the skin, not paler: a pale ridge could not be seen on a face in the noon sun)
-  const tags = [], part = (what, draw) => { const a = out.pos.length / 3; draw(); tags.push([what, a, out.pos.length / 3]); };   // which points belong to the mouth, for `talk` at the end
   const mouth = of('mouth', [36, 39, 34, 32, 35, 37, 33, 36]), lip = (y, w, z) => section(y, w, z, 87);
   // The lips (24 Dec; Troy, choosing these heads as the standard: "the lips look a bit off... too pink or wide... use the lips style from option B"): the mouth of a later
   // head that was itself turned down (option B), on these heads. A thin upper lip a shade darker than the skin, a dark line for the mouth, and a lower lip that is nearly the skin's own
@@ -159,7 +160,7 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
     // than the skin. No slope on a lip may face up or down: at noon an up-facing slope is twice as bright as the face, and a down-facing one is a dark curve under the mouth.
     // A soldier's mouth is shut and level.
     if (SMOOTH_MEN) { const up = sk.clone().multiply(new THREE.Color(0.5, 0.37, 0.37)), low = sk.clone().multiply(new THREE.Color(0.94, 0.77, 0.77));   // (each man's own skin, deepened and reddened: the upper lip plainly, the lower a little)
-      part('up', () => S(up, [lp(226.2, mw * 0.62, 95.6), lp(228.6, mw * 0.9, 95.4), lp(230.6, mw, 95.2)])); if (R && MEN_HEADS[id]) part('teeth', () => S('b3a894', [lp(230.7, mw * 0.7, 95), lp(232, mw * 0.7, 95)])); part('line', () => S(tone(skin, 0.16), [lp(230.2, mw * 1.05, 96), lp(233, mw * 1.05, 96)])); part('low', () => S(low, [lp(232.6, mw * 0.95, 95.4), lp(236.2, mw * 0.86, 95.4), lp(239.4, mw * 0.68, 95.2)])); }   // (the line is drawn bolder than life: at the size a face is on screen a true one is half a dot high)
+      part('up', () => S(up, [lp(226.2, mw * 0.62, 95.6), lp(228.6, mw * 0.9, 95.4), lp(230.6, mw, 95.2)])); if (ex || (R && MEN_HEADS[id])) part('teeth', () => S('b3a894', [lp(230.7, mw * 0.7, 95), lp(232, mw * 0.7, 95)])); part('line', () => S(tone(skin, 0.16), [lp(230.2, mw * 1.05, 96), lp(233, mw * 1.05, 96)])); part('low', () => S(low, [lp(232.6, mw * 0.95, 95.4), lp(236.2, mw * 0.86, 95.4), lp(239.4, mw * 0.68, 95.2)])); }   // (the line is drawn bolder than life: at the size a face is on screen a true one is half a dot high)
     else { S(lipUp, [lp(226.7, mw * 0.54, 95.2), lp(229.1, mw * 0.86, 96.2), lp(231.1, mw, 95.4)]); S(tone(skin, 0.3), [lp(230.9, mw * 1.02, 96), lp(232.4, mw * 1.02, 96)]); S(lipLow, [lp(232.2, mw * 0.96, 95.8), lp(236.1, mw * 0.8, 96.6), lp(239.5, mw * 0.54, 95)]); } }
   if (R && R.lines) for (const s of [-1, 1]) S(tone(skin, 0.76), [[19, 213], [24, 224], [27, 236], [27, 245]].map(([x, y]) => [[s * (x - 1.5), y, zAt(x) + 0.9], [s * (x + 1.5), y, zAt(x) + 0.9], [s * (x + 1.5), y, zAt(x) - 4], [s * (x - 1.5), y, zAt(x) - 4]]));   // an older man's lines from the nose down past the corners of the mouth: one dark ridge each side (no man has them: on Hale and Tolliver they read as whiskers at the corners of the mouth)
   if (R && R.mole) { const [mx, my] = R.mole; S(tone(skin, 0.42), [my - 2.4, my + 2.4].map(y => [[mx - 2.4, y, zAt(mx) + 1], [mx + 2.4, y, zAt(mx) + 1], [mx + 2.4, y, zAt(mx) - 3], [mx - 2.4, y, zAt(mx) - 3]])); }   // a mole: one small dark square [how far from the middle, how far down]
@@ -199,7 +200,7 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
   // `talk` (27 Dec): the shape of this face with the mouth well open, kept beside the shape with it shut, so the game can set it anywhere between as he speaks (mouthStep in
   // 09-men.js). The jaw comes down: the lower lip, the chin and the cheeks beside it, less and less toward the ears and the neck. The dark line of the mouth is drawn down with
   // the lower lip into an opening, and the edge of his upper teeth shows in it. The upper lip and a moustache lift a hair. For the named men only: nobody else has a voice.
-  if (SMOOTH_MEN && !shut && R && MEN_HEADS[id]) { const n = out.pos.length / 3, D = new Float32Array(n * 3), OPEN = 16, of2 = new Array(n).fill(''), chinY = 294 + len, st = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  if (SMOOTH_MEN && !shut && (ex || (R && MEN_HEADS[id]))) { const n = out.pos.length / 3, D = new Float32Array(n * 3), OPEN = 16, of2 = new Array(n).fill(''), chinY = 294 + len, st = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     for (const [w, a, b] of tags) for (let k = a; k < b; k++) of2[k] = w;
     for (let k = 0; k < n; k++) { const x = out.pos[k * 3], y = 392 - out.pos[k * 3 + 1], z = out.pos[k * 3 + 2], w = of2[k]; let dx = 0, down = 0, dz = 0;
       if (w === 'line') { const t = clamp((y - 230.2) / 2.8, 0, 1); down = OPEN * t - 1.2 * (1 - t); dx = -x * 0.14 * t; }
@@ -208,7 +209,20 @@ function trialHeadGeo(id, hat, shut) {   // id: one of the eight by its number, 
       else if (w === 'up' || w === 'stache') down = -1.3;
       else if (z > 0 && y > 226) { const q = st(228, 262, y) * (1 - st(chinY, chinY + 34, y)) * st(8, 78, z) * (1 - 0.45 * st(34, 78, Math.abs(x))); down = OPEN * 0.8 * q; dz = -1.4 * q; }
       D[k * 3] = dx; D[k * 3 + 1] = -down; D[k * 3 + 2] = dz; }
-    g.morphAttributes.position = [new THREE.Float32BufferAttribute(D, 3)]; g.morphTargetsRelative = true; }
+    g.morphAttributes.position = [new THREE.Float32BufferAttribute(D, 3)]; g.morphTargetsRelative = true;
+    // `looks` (27 Dec; Troy: "can we use facial expressions? when men are wounded they should[n't] have the same expression as when they aren't"). What a face does in pain, as the studies of it agree: the brows come
+    // down and together, the eyes tighten, the upper lip draws up, the mouth opens (Kunz, Meixner and Lautenbacher 2019, a review of 37 of them). In this style a feature is a block, so an expression is the same blocks
+    // moved, bold enough to be read at ten paces, and nothing is drawn on. Four shapes, after `talk`, to be mixed: 1 the brows down and drawn together; 2 their inner ends up (fear, worry); 3 the eyes narrowed to slits;
+    // 4 the lips drawn back off shut teeth. The eyes are never made bigger. Eyes shut are his lids (09-eyes.js).
+    if (ex) { const X = [1, 2, 3, 4].map(() => new Float32Array(n * 3)), E = (R && R.eye) || [8, 142, 154], cy = (E[1] + E[2]) / 2, mw = mouth * 0.78, bx = opt('browIn', 16);
+      for (let k = 0; k < n; k++) { const x = out.pos[k * 3], y = 392 - out.pos[k * 3 + 1], z = out.pos[k * 3 + 2], w = of2[k], sd = Math.sign(x), ax = Math.abs(x), put = (j, dx, down, dz) => { X[j][k * 3] = dx; X[j][k * 3 + 1] = -down; X[j][k * 3 + 2] = dz; };
+        if (w === 'brow') { const t = clamp((ax - bx) / (68 - bx), 0, 1); put(0, -sd * 7 * (1 - t), 9 * (1 - t) - 1.5 * t, 1.5 * (1 - t)); put(1, -sd * 5 * (1 - t), -4.5 * (1 - t) + 8.5 * t, 0.5);   /* (mostly by the outer ends coming down: a brow that rises is lost under the rim of a helmet) */ }
+        else if (w === 'eye') put(2, 0, (cy + 1.2 + (y - cy) * 0.36) - y, 0);
+        else if (w === 'line') { const t = clamp((y - 230.2) / 2.8, 0, 1), c = clamp(ax / mw, 0, 1.05) ** 2; put(3, x * 0.12, lerp(-5.5, 6, t) + c * 1.6, 0.4); }
+        else if (w === 'teeth') { const t = clamp((y - 230.7) / 1.3, 0, 1), c = clamp(ax / mw, 0, 1.05) ** 2; put(3, x * 0.5, lerp(226.6 - 230.7, 237 - 232, t) + c * 1.6, 2.4); }
+        else if (w === 'up' || w === 'stache') put(3, w === 'up' ? x * 0.14 : 0, w === 'up' ? -5.2 + (ax / mw) ** 2 * 1.6 : -4.6, 0.6);
+        else if (w === 'low') put(3, x * 0.14, 5.6 + (ax / mw) ** 2 * 1.2, 0.4); }
+      for (const A of X) g.morphAttributes.position.push(new THREE.Float32BufferAttribute(A, 3)); } }
   return TRIAL.geo[key] = g;
 }
 // The shadow a smooth head throws (26 Dec; Troy, of the neck, after it had been made one surface with the head: "Still there"). What was still there was not a join: it was the

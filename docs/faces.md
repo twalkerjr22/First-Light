@@ -542,7 +542,7 @@ The bench's light is not the game's light. Use the bench to get the shape right 
 
 - **Eight heads for everyone.** The eight repeat across the 35 men of the platoon and the rest of the camp. Men at places 0, 8, 16, 24 and 32 have the same face. The game needs many more heads, made by the steps in section 5.
 - **No man's face is his own.** Each named man should have a face matched to his character (age, where he is from, how he is written). Today a man's head is only his place in a list. When that is done, `trialPick` becomes a table.
-- **No blink**, and no change of expression. The eyes are solid blocks.
+- (27 Dec: blinking, talking and expressions are built. See section 13.)
 - **Only men in helmets.** Officers' caps, cooks, and men in PT kit have no body shape for these heads.
 - **Only in the look test.** The game itself still shows the first figure and its painted face.
 - **No older men.** All eight read as about the same age. Nothing in the numbers makes a man older (no grey hair has been tried, no lines). Ask Troy before trying.
@@ -740,3 +740,14 @@ from any of our named soldiers." Two rules follow, both in `dealtHead`:
 pushes the unnamed men away from him by himself, and the men who were near him get a different head.
 
 The other companies' sleeping men take two dozen dealt heads between them (`07-mess-and-beds.js`), not the eight standard heads.
+
+## 13. Expressions (27 Dec 2026)
+
+Troy: "can we use facial expressions?", for the wounded, the medic and the men helping, in combat. A man with nothing the matter still wears the face he was approved with: mouth shut and level.
+
+- An expression is the same blocks moved. Nothing is drawn on, no new feature appears but the row of teeth, and the eyes are never made bigger.
+- Five shapes can be mixed (`trialHeadGeo`, the parts marked `talk` and `looks`): the mouth open; the brows down and together; the brows' outer ends down and inner ends up; the eyes narrowed to slits; the lips drawn back off shut teeth. Eyes shut are the lids that blink.
+- Pain follows the studies: brows lowered, eyes tightened, upper lip raised, mouth open (Kunz, Meixner and Lautenbacher 2019, a review of 37).
+- When each is worn is in `src/js/09-face.js`. It is worked out from what the man is doing, so nothing has to be set. `m.look = 'fear' | 'alert' | 'effort' | 'pain' | 'cry'` sets one by hand, for a man under fire.
+- Raising the brows alone does not read: they go up under the rim of the helmet. Bring the outer ends down instead.
+- Look at them with the look test's Wounded button, 13 of 13.
