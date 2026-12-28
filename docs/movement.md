@@ -284,3 +284,14 @@ Troy, with four pictures: "the fingers are still inside the wood of the rifle", 
 - **`tests/limits.mjs`** measures every knee, ankle, hip and elbow in all thirteen Wounded scenes against a real joint's range. Run it after any change to a pose.
 - **Dragging**: knees bent (hips 12 to 13 cm lower), trunk leaning 30 to 45 degrees into the pull, the hurt man's collar held lower (0.6 m). TCCC's drawing of the kit drag was the reference for the manner; the men still face forward (Troy, 27 Dec).
 - **The disc on the shoulder** was the flat lid the sleeve ended in, 2 cm under the joint: with the arm brought forward it tipped out at the front. The sleeve's head is now its own piece, a dome with no steps in it. (More rings on the old piece only made it a bullseye: the loft chamfers every ring.)
+
+## Six more from Troy's phone (28 Dec, evening)
+
+"Why can't all our movements and positions look natural?" Because each fault so far was found by him looking, and fixed one at a time. What lasts is turning each one into a rule the body keeps and a check that runs on every scene:
+
+- **Seat**: hips and coat skirt both ended in flat lids ("the bottom of a box"). Under them there is now one smooth seat, drawn in slices from hip to hip (nothing of it at the front, fullest at the back); the hem turns in under itself; down the middle the skirt goes with both thighs, so no point stands out behind a man bent double. Two separate cheeks were tried and thrown out: they read as two balls.
+- **Hands are lit from their own faces** (`skinHands`, 09-men.js): the smooth soldier is lit by how each surface was drawn to face, and his fingers were drawn hanging open, so closed round a rifle they went dark ("the fingers are still brown").
+- **A hand is never inside his own thigh** (`handsClear`, 09-men.js), and the rifle rides over his thighs (`overThighs`), with more room where the right hand is.
+- **A leg wound is held with both hands.** One hand on it left the other where the recording had it: inside our thicker thigh.
+- **Elbows with a rifle** are said on his trunk (`elbowsOf`, `CARRY.eR/eL`): at the short guard the right elbow goes back along the ribs, not out to the side.
+- `tests/limits.mjs` now also flags a palm nearer than 5.5 cm to the middle of his own thigh, and an elbow out more than 50 degrees from his side with a rifle in hand.
