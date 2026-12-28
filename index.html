@@ -389,7 +389,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 // better. It also matches the overall aesthetic of the game better too").** `?faceted` gives the faceted men anywhere; their code and their frozen soldier stay until he says to drop them.
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
-const BUILT = '28 Dec 11:47' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '28 Dec 12:35' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -2161,11 +2161,11 @@ function gptSoldierFaceted(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
-    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156]],bevel);
+    form(shoulder,cotton,[[1386,91,89,s*171],[1435,94,87,s*170],[1460,62,64,s*156],[1467,30,30,s*153]],bevel);
     // Cotton shoulder strap from the arm seam to the base of the collar.
-    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    const strap=[[85,1484,13],[96,1481,21],[144,1467,21],[163,1462,21],[186,1460,20],[197,1457.5,15]];   // (28 Dec: it ran out to the arm seam as a thick tab; when the arm swung forward from under it, it stood in the air like the lid of a socket. It ends on the shoulder now, thinner, its end sunk into the cloth)
     loft(shoulder,cotton,strap.map(([x,y,w])=>
-      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+      [[-w,-3],[w,-3],[w,2.5],[-w,2.5]].map(([z,dy])=>[s*x,y+dy,z])));
     rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
     kit='field';
     // Suspender follows the back, shoulder and chest
@@ -2574,11 +2574,11 @@ function gptSoldier(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
-    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156]],oval);
+    form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156],[1466,42,36,s*153],[1469,16,14,s*151]],oval);   // (28 Dec: it stopped at 1460 in a flat lid twelve centimetres across with a square rim: from above, the top of a tin. Rounded over)
     // Cotton shoulder strap from the arm seam to the base of the collar.
-    const strap=[[85,1484,13],[96,1481,22],[144,1467,23],[163,1461,23],[212,1460,23],[224,1456,23]];
+    const strap=[[85,1484,13],[96,1481,21],[144,1467,21],[163,1462,21],[186,1460,20],[197,1457.5,15]];   // (28 Dec: it ran out to the arm seam as a thick tab; when the arm swung forward from under it, it stood in the air like the lid of a socket. It ends on the shoulder now, thinner, its end sunk into the cloth)
     loft(shoulder,cotton,strap.map(([x,y,w])=>
-      [[-w,-4],[w,-4],[w,4],[-w,4]].map(([z,dy])=>[s*x,y+dy,z])));
+      [[-w,-3],[w,-3],[w,2.5],[-w,2.5]].map(([z,dy])=>[s*x,y+dy,z])));
     rod(shoulder,dark,[s*101,1482,0],[s*100,1489,0],6.5);
     kit='field';
     // Suspender follows the back, shoulder and chest
@@ -2600,7 +2600,7 @@ function gptSoldier(){
     const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
     flex='elbow';
     limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
-      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0]]);
+      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1451,40,51,218,0],[1457,16,20,217,0]]);
     limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
     flex=null;
@@ -2608,7 +2608,7 @@ function gptSoldier(){
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
     kit=tee;
-    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0]],oval);
+    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0],[1465,8,10,130,0]],oval);
     flex='elbow'; limb(arm,white,[[1268,65,75,251,-4],[1330,71,80,238,-2],[1378,73,80,226,0],[1412,66,72,217,0],[1436,48,54,209,0],[1448,24,30,203,0]]); flex=null;
     limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
     // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
@@ -3698,7 +3698,7 @@ function buildTrooper(gltf) {
     const along = (name, child, hand, more = 0) => { const gA = GP[name].position, gB = GP[child].position, oA = J(name), oB = J(child), d0 = toOurs(gB.clone().sub(gA)).normalize(), d1 = oB.clone().sub(oA).normalize(),
       q = new THREE.Quaternion().setFromUnitVectors(d0, d1), ax = (oB.distanceTo(oA) / U + more) / gB.distanceTo(gA);
       const f = a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(d0, v.dot(d0) * (ax / kT - 1)).multiplyScalar(kT).applyQuaternion(q); return oA.clone().addScaledVector(v, U); };
-      f.q = q.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
+      f.q = q.clone(); f.o = oA.clone(); f.end = hand && (a => J(hand).addScaledVector(toOurs(a.clone().sub(GP[hand].position)).multiplyScalar(kT).applyQuaternion(q), U)); return f; };
     const fit = { kT: +kT.toFixed(3), GA: +GA.toFixed(3), shinMore: +shinMore.toFixed(3) };
     const foot = name => { const gA = GP[name].position, oA = J(name); return a => { const v = toOurs(a.clone().sub(gA)); v.addScaledVector(up, v.dot(up) * (FOOT_UP - 1)); return oA.clone().addScaledVector(up, -shinMore * U).addScaledVector(v, U * kT); }; };   // level and pointing straight ahead in the bound pose, as our own boot is built
     const T = { Hips: trunk, Spine: trunk, Spine1: trunk, Spine2: trunk, Neck: trunk, Head: trunk };
@@ -3746,9 +3746,21 @@ function buildTrooper(gltf) {
     // Which bones a point goes with. The cap of a shoulder: the chest near the neck, the shoulder bone at its outer end. The top of a sleeve: the half-way bone, passing to the arm lower down.
     for (const sd of ['Left', 'Right']) { T[sd + 'ArmHalf'] = T[sd + 'Arm']; const dq = m4 => { const q = new THREE.Quaternion(); m4.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; }, Sb = dq(bind(sd + 'Shoulder')), Wb = dq(bind(sd + 'Arm'));
       sk.bones[bi[sd + 'ArmHalf']].userData.rest = Sb.invert().multiply(T[sd + 'Arm'].q.clone().invert()).multiply(Wb).toArray(); }   // (how the arm bone is turned on the shoulder when the arm hangs as he is drawn)
-    const shared = (fx, v) => T[fx[0]](v).lerp(T[fx[1]](v), fx[2]), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'), flexOf = (ud, v, grp) => { const sd = grp.startsWith('Left') ? 'Left' : 'Right';
-      if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? ['Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)] : ['Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1)];   /* (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched) */
-      if (grp.endsWith('Shoulder')) return ['Spine2', grp, ease((Math.abs(v.x) - 0.1) / 0.1)]; if (grp === sd + 'Arm' && v.y > 1.25) return [grp, grp + 'Half', ease((v.y - 1.25) / 0.12)]; return ud.flex && flexAt(ud.flex, v, grp); };
+    // Which bones a point goes with, and how much (fx: names n, shares w, and h: how much of it is the half-way bone's where that needs working out).
+    // The skeleton was bound with the arms straight out and he is drawn with them down, so a point the half-way bone shares with the shoulder or the chest is put where, with the arm DOWN,
+    // the bones together bring it exactly to its place on the drawing (rest).
+    const sewM = new THREE.Matrix4(), rest = (sd, at, h) => { const A = T[sd + 'Arm'], back = A.q.clone().invert(), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; sewM.makeRotationFromQuaternion(back); for (let i = 0; i < 16; i++) sewM.elements[i] = sewM.elements[i] * h + I[i] * (1 - h); return at.sub(A.o).applyMatrix4(sewM.invert()).add(A.o); },
+      shared = (fx, v) => { if (fx.top) { const A = T[fx.sd + 'Arm']; return rest(fx.sd, A(v).sub(A.o).applyQuaternion(A.q.clone().invert()).add(A.o), fx.h); } if (fx.pad) return rest(fx.sd, trunk(v), fx.h); const p = T[fx.n[0]](v); return fx.n[1] ? p.lerp(T[fx.n[1]](v), fx.w[1]) : p; },
+      two = (a, b, k) => ({ n: [a, b], w: [1 - k, k] }), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'),
+      // A sleeve is as thick as the shoulder it hangs from, so where the turning is shared out decides what the shoulder looks like. As on a man: the round of the shoulder belongs to the ARM and goes with it
+      // (the half-way bone), sleeve and outer half of the cap together; the top of the shoulder near the neck stays with the chest; and the cloth gives between the two, just outside the strap.
+      // (Tried and looked at first: the top of the sleeve kept in the shoulder. It stayed behind as a knob with the arm coming out from under it.)
+      lat = ax => ease((ax - 0.165) / 0.05), arms = y => 1 - ease((y - 1.17) / 0.17),
+      flexOf = (ud, v, grp) => { const sd = grp.startsWith('Left') ? 'Left' : 'Right', ax = Math.abs(v.x);
+        if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? two('Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)) : two('Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1));   // (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched)
+        if (grp.endsWith('Shoulder')) { const h = lat(ax), c = (1 - h) * (1 - ease((ax - 0.08) / 0.05)); return { n: ['Spine2', grp, sd + 'ArmHalf'], w: [c, 1 - h - c, h], h, sd, pad: true }; }
+        if (grp === sd + 'Arm' && v.y > 1.17) { const st = (1 - lat(ax)) * ease((v.y - 1.36) / 0.05), a = arms(v.y); return { n: [grp, grp + 'Half', sd + 'Shoulder'], w: [a, 1 - st - a, st], h: 1 - st, sd, top: true }; }   // (the inner top corner of the sleeve, which is inside the cap, stays in it)
+        const f = ud.flex && flexAt(ud.flex, v, grp); return f ? two(f[0], f[1], f[2]) : null; };
     // A man's build (27 Dec; Troy: "Some should be taller. Some have more narrow shoulders. Some skinnier. Some a bit thicker / muscular."). Four sliders on the one body, each from
     // -1 to 1, worked out from where a point is on the drawing and not from which piece it is on, so a coat, the belt over it and the pouch on the belt all move together.
     // The face sliders of the first figure are at rest on this body (its head is a shape of its own), so the first four of them carry these: BUILD_N in 09-build.js.
@@ -3771,7 +3783,7 @@ function buildTrooper(gltf) {
           for (let j = 0; j < q.count; j++) { const i = vol < 0 && j % 3 ? j + (j % 3 === 1 ? 1 : -1) : j; a.fromBufferAttribute(q, i).applyMatrix4(me.matrixWorld); const fx = flexOf(ud, a, grp.name), p = fx ? shared(fx, a) : f(a); p.applyMatrix4(inv); P[sk2].push(p.x, p.y, p.z);
             for (let bn = 0; bn < 4; bn++) { const v = buildAt(bn, a, grp.name), to = v.equals(a) ? p : (fx ? shared(fx, v) : f(v)).applyMatrix4(inv); BD[bn][sk2].push(to.x - p.x, to.y - p.y, to.z - p.z); }
             if (SMOOTH_MEN && nq) { nA.fromBufferAttribute(nq, i).transformDirection(me.matrixWorld); nA.multiplyScalar(0.004).add(a); const p2 = fx ? shared(fx, nA) : f(nA); p2.applyMatrix4(inv).sub(p).normalize(); if (vol < 0) p2.negate(); NR[sk2].push(p2.x, p2.y, p2.z); }   // the smooth soldier keeps the way each of his surfaces was drawn to face, so a hem stays a hem and a round sleeve stays round
-            C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx[0]], bi[fx[1]], 0, 0); WT[sk2].push(1 - fx[2], fx[2], 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
+            C[sk2].push(cr, cg, cb); if (fx) { I[sk2].push(bi[fx.n[0]], bi[fx.n[1]], fx.n[2] ? bi[fx.n[2]] : 0, 0); WT[sk2].push(fx.w[0], fx.w[1], fx.w[2] || 0, 0); } else { I[sk2].push(bone, 0, 0, 0); WT[sk2].push(1, 0, 0, 0); } D0[sk2].push(0, 0, 0);
             if (finger || thumb) { const c = f(finger ? curl(a, sd) : thumbUp(a, sd)).applyMatrix4(inv); D[sk2].push(c.x - p.x, c.y - p.y, c.z - p.z); } else D[sk2].push(0, 0, 0); } } }
       const g = new THREE.BufferGeometry(), n = (P[0].length + P[1].length) / 3, w = Float32Array.from(WT[0].concat(WT[1]));
       g.setAttribute('position', new THREE.Float32BufferAttribute(P[0].concat(P[1]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C[0].concat(C[1]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I[0].concat(I[1]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
@@ -5372,7 +5384,10 @@ function actDo(m, name, t, o) { m.mode = 'act'; m.speed = 0; m.lift = 0; m.aim =
 function actGo(m, name, dt, v) { const c = REC.c[name], h = c.h, len = Math.abs(h[(c.n - 1) * 3 + 2] - h[2]) * (m.o.scale.y || 1); m.x += Math.sin(m.yaw) * v * dt; m.z += Math.cos(m.yaw) * v * dt; m.agp = ((m.agp ?? hash(m.i, 97)) + v * dt / len) % 1; actDo(m, name, m.agp * c.dur, { far: true, after: name === 'crouchRun' ? carryRifle : null, rifle: name === 'crouchRun' }); }
 const actKey = m => m.mode === 'act' && m.ac ? (m.ac.job ? 'job ' + m.ac.part : 'act ' + m.ac.n) : m.mode === 'pt' ? 'pt' : m.mode === 'dragged' ? 'dragged' : '';
 function actPlace(m, dt, X, Z, YW, gy) { const a = m.ac, name = a.n, c = REC.c[name], h = c.h, loop = !(a.o && a.o.once), f = recAt(c, a.t, loop), i0 = Math.floor(f), i1 = Math.min(c.n - 1, i0 + 1), k = f - i0, o = m.o, sc = o.scale.y || 1, cy = Math.cos(YW), sy = Math.sin(YW), e = (c.n - 1) * 3, far = a.o && a.o.far ? (h[e + 2] - h[2]) * f / (c.n - 1) : 0, sx = a.o && a.o.x || 0, sz = a.o && a.o.z || 0;
-  const hx = (lerp(h[i0 * 3], h[i1 * 3], k) - h[0] + sx) * CRAWL.recSx * sc, hy = (lerp(h[i0 * 3 + 1], h[i1 * 3 + 1], k) + (ACT.bed[name] || 0) - REC.stand + (a.o && a.o.dy || 0)) * sc, hz = (lerp(h[i0 * 3 + 2], h[i1 * 3 + 2], k) - h[2] - far + sz) * CRAWL.recSz * sc;
+  // (o.calm [when, how much]: the recording is kept to that much of its own movement about one moment of itself. The man standing hurt was recorded throwing his head back at the sky and doubling right over,
+  // ninety degrees in a third of a second, again and again: on our men it read as the body glitching. 28 Dec; Troy: "some weird jank with their bodies". He stays hunched over it and rocks.)
+  const cm = a.o && a.o.calm, fr = cm ? recAt(c, cm[0], true) : 0, r0 = Math.floor(fr), r1 = Math.min(c.n - 1, r0 + 1), hv = i => { const v = lerp(h[i0 * 3 + i], h[i1 * 3 + i], k); return cm ? lerp(lerp(h[r0 * 3 + i], h[r1 * 3 + i], fr - r0), v, cm[1]) : v; };
+  const hx = (hv(0) - h[0] + sx) * CRAWL.recSx * sc, hy = (hv(1) + (ACT.bed[name] || 0) - REC.stand + (a.o && a.o.dy || 0)) * sc, hz = (hv(2) - h[2] - far + sz) * CRAWL.recSz * sc;
   o.rotation.set(0, YW + Math.PI, 0); o.position.set(X + cy * hx - sy * hz, gy + hy, Z - sy * hx - cy * hz); a.f = loop; }
 // The low run was recorded with a rifle in the hands, so he has one: across him from the right hand at the small of the stock to the left under the wood.
 function carryRifle(m) { rifleAt(m, 'run', (p, d) => { const R = palmAt(m, 'Right', dgV), L = palmAt(m, 'Left', dgW); d.copy(L).sub(R).normalize(); p.copy(R).addScaledVector(d, 0.1); p.y += 0.03; }); gripRifle(m); }
@@ -5401,7 +5416,7 @@ function lieOn(m, k = 1, fall) { const gy = heightAt(m.x, m.z), H = hullOf(m), B
   headRest(m, H, gy, fall ? k : 1); }   /* (his legs and arms: clearGround) */
 // his head comes to rest on the ground, w of the way
 function headRest(m, H, gy, w) { for (let i = 0; i < 3; i++) { const h = lowOf(m, H, ['Head'], gy); if (h > 0.001 && (h < 0.012 || m.ac.n === 'hurtWrithe')) break; headUp(m, (h > 0.001 ? -(h - 0.006) * 0.8 : 0.006 - h) * w); if (h > 0.001 || w < 1) break; } }
-function actPose(m) { if (m.ac.job) return; recPose(m, m.ac.n, m.ac.t, 1, m.ac.f); if (LIE[m.ac.n]) lieOn(m); else if (m.dead) lieOn(m, smooth(0.6, 0.97, m.ac.t / REC.c[m.ac.n].dur), true); const o = m.ac.o; if (!o) return; m.o.updateMatrixWorld(true); if (o.bend) for (const [n, a] of [['Spine', 0.4], ['Spine1', 0.35], ['Spine2', 0.25]]) if (m.B[n]) m.B[n].rotateX(o.bend * a); if (o.pose) o.pose(m); }   // (o.pose: how the rest of him bends; o.after: what his hands do, once his body is where it is shown: 09-ease.js)
+function actPose(m) { if (m.ac.job) return; recPose(m, m.ac.n, m.ac.t, 1, m.ac.f); if (m.ac.o && m.ac.o.calm) recPose(m, m.ac.n, m.ac.o.calm[0], 1 - m.ac.o.calm[1], true); if (LIE[m.ac.n]) lieOn(m); else if (m.dead) lieOn(m, smooth(0.6, 0.97, m.ac.t / REC.c[m.ac.n].dur), true); const o = m.ac.o; if (!o) return; m.o.updateMatrixWorld(true); if (o.bend) for (const [n, a] of [['Spine', 0.4], ['Spine1', 0.35], ['Spine2', 0.25]]) if (m.B[n]) m.B[n].rotateX(o.bend * a); if (o.pose) o.pose(m); }   // (o.pose: how the rest of him bends; o.after: what his hands do, once his body is where it is shown: 09-ease.js)
 // ---- one man dragged, by one other or by two ----
 // He lies on his back with his head the way they are going. Whoever drags him goes forward, stooped, off to one side so that he does not kick him, with the near hand behind him shut on
 // the coat at the collar (by two men: on the coat at each shoulder). That hand is the only thing that moves the hurt man: his collar is where the hand is, his back comes up off the
@@ -5523,12 +5538,17 @@ function woundStep(m, dt) { if (!m.wounds && !m.bloody) return; woundDress(m); c
 function holdWound(m, w, hands, dt) { if (!w) return; woundAt(m, w, wouA, wouN); const at = wouA.clone(), n = wouN.clone(), belly = w.zone === 'belly' || w.zone === 'chest';
   hands.forEach((S, i) => { const sd = S === 'Left' ? -1 : 1, limb = WZONE[w.zone].limb, off = i ? 0.035 : 0; const p = new THREE.Vector3().copy(at).addScaledVector(n, 0.004 + off); if (hands.length > 1) p.addScaledVector(woundDir(m, w, sd, 0, 0, wouN), 0.03).addScaledVector(woundDir(m, w, 0, 1, 0, wouN), i ? 0.03 : -0.015);
     const f = belly ? woundDir(m, w, -sd, -0.12, 0.12, new THREE.Vector3()) : limb && /arm|elbow/.test(w.zone) ? woundDir(m, w, 0, 0.55, -0.25, new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0), 0.2) : woundDir(m, w, -sd * 0.5, -0.8, 0.2, new THREE.Vector3());
-    windHand(m, S, p, f, n.clone().negate(), sd, limb && /arm|elbow/.test(w.zone) ? [0.3 * sd, -2.2, 0.55] : null); handBlood(m, S, dt); }); }
+    // Which way his elbow goes, in his CHEST's terms, so it is the same for a man upright and a man bent double (28 Dec; Troy: "their arms are like popping out of the socket". With nothing said the elbow went
+    // straight out sideways and up, level with the shoulder, for a hand on his own belly; said in the world's terms, "down" for a bent man lay along his own arm, and the elbow went anywhere.)
+    // A hand on his belly or his leg: out to the side and back. A hand on his other arm: down and forward, round his chest.
+    const arm = limb && /arm|elbow/.test(w.zone), pw = woundDir(m, { S: { bone: 'Spine2' } }, arm ? 0.2 * sd : 0.35 * sd, arm ? -1 : -0.6, arm ? 0.55 : -0.7, new THREE.Vector3()), cy = Math.cos(m.yaw), sy = Math.sin(m.yaw);
+    windHand(m, S, p, f, n.clone().negate(), sd, [-cy * pw.x + sy * pw.z, pw.y, sy * pw.x + cy * pw.z]); handBlood(m, S, dt); }); }   // (which way his elbow goes. 28 Dec; Troy: "their arms are like popping out of the socket": with nothing said the elbow went straight out sideways and up, level with the shoulder, for a hand on his own belly. An elbow hangs: down, a little out and back; and to hold his other arm it goes down and forward, round his chest)
 // A man with an arm hit carries it against his belly and holds it with the other hand, and that arm goes round IN FRONT of him (27 Dec; Troy, with two pictures: it had gone through his chest)
 function armCradle(m, sd) { const B = m.B, S = sd < 0 ? 'Left' : 'Right', O = sd < 0 ? 'Right' : 'Left', turn = (b, r, u, f, a) => { if (b) turnBy(b, cgF.setFromAxisAngle(man3(m, cgT, r, u, f).normalize(), a)); }; m.o.updateMatrixWorld(true);
   // (28 Dec; Troy: "all the bend is coming from his shoulder alone which looks unnatural". A man does this with his whole upper body: he hunches over it, turns the good shoulder in and forward, and keeps the hurt arm close, so the good elbow hangs down.)
-  turn(B.Spine1, 0, 1, 0, sd * -0.2); turn(B.Spine2, 0, 1, 0, sd * -0.16); turn(B.Spine1, 1, 0, 0, -0.16); turn(B.Spine2, 1, 0, 0, -0.12); turn(B[O + 'Shoulder'], 0, 1, 0, sd * -0.4); turn(B[O + 'Shoulder'], 0, 0, 1, sd * 0.12); turn(B[S + 'Shoulder'], 0, 1, 0, sd * 0.22); m.o.updateMatrixWorld(true);
-  point(m, B[S + 'Arm'], B[S + 'ForeArm'], sd * 0.1, -0.97, 0.16, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -sd * 0.42, -0.46, 0.78);   /* (hung in at his side, the hand slack in front of his belt. Laid right across him it was two arms folded, and not a man holding a wound) */ m.o.updateMatrixWorld(true); }
+  // (28 Dec, again: the good shoulder had been swung 23 degrees forward on its bone and his back twisted to make the reach, and the good arm lifted level to get across. Measured: 90 to 120 degrees from where an arm hangs. He does it the way a man does: the HURT arm is brought in across his front, so the place is in front of his chest, and the good arm only has to come forward and in, elbow low.)
+  turn(B.Spine1, 1, 0, 0, -0.1); turn(B.Spine2, 1, 0, 0, -0.1); turn(B.Spine2, 0, 1, 0, sd * -0.1); turn(B[O + 'Shoulder'], 0, 1, 0, sd * -0.16); m.o.updateMatrixWorld(true);
+  point(m, B[S + 'Arm'], B[S + 'ForeArm'], -sd * 0.2, -0.86, 0.47, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -sd * 0.26, -0.88, 0.4); m.o.updateMatrixWorld(true); }
 // ---------- you ----------
 const player = { x: 0, z: -22, y: 0, vy: 0, yaw: 0, pitch: -0.03, bob: 0, vx: 0, vz: 0, eye: 1.68, crouch: false, grounded: true, stamina: 100, maxSt: 100, regenMul: 1, red: 0, down: 0, sinceSprint: 9, sprinting: false, recoil: 0 };
 const game = { stage: 'roam', cp: 0, running: false, t: 0, pass: 224, legClean: true, collapses: 0, spentCount: 0, started: false, results: {}, retry: {}, penalty: null, brief: 0, briefAt: 0, demoStep: 0, courseOpen: false, mud: 0, seq: 0, water: 3, drinkT: 0, rifle: false, clip: 8, reserve: 16, shots: 0, hits: 0, reload: 0, cool: 0, ads: 0, wantAds: false, rangeDone: false, time: 0 };
@@ -8035,7 +8055,7 @@ function lookHurt(b) {
     (m, k, dt) => careScene(m, k, dt), (m, k, dt) => careScene(m, k, dt),
     (m, k, dt) => { put(m, X - 1.7 + k * 0.85, Z + 2.2, 0); m.mode = 'stand'; m.speed = 0; m.look = ['', 'alert', 'fear', 'effort', S.t % 5 < 3 ? 'pain' : 'cry'][k]; }];
   const careScene = (m, k, dt) => { if (k) return; const [h, pr, a, z] = row; if (!S.C) { S.n = S.t; put(h, X + 0.4, Z, -Math.PI / 2 + Math.PI); h.yaw = Math.PI / 2; put(pr, X - 5, Z - 0.6, 1.5); S.C = 1; S.T = litterNew(h, a, z, h.yaw + Math.PI, { from: 8, far: 7, wait: true }); window.__T = S.T; S.ht = 0; } S.ht += dt * (S.C === 1 || S.C.st === 'come' || S.C.st === 'down' || S.C.calm ? 0.8 : 0.35); if (S.C === 1) { actDo(h, h.gone ? 'hurtMoan' : 'hurtWrithe', S.ht); litterStep(S.T, dt); if (S.t > 0.8 && h.wounds) S.C = careNew(pr, h); window.__C = S.C; return; } const c = S.C; if (!S.T.on && S.T.st !== 'lift') actDo(h, c.calm ? 'hurtStill' : h.gone ? 'hurtMoan' : 'hurtWrithe', S.ht); careStep(c, dt); if (c.st === 'up') S.T.call = true;   /* (they come up as Pruitt gets out of the way) */ { litterStep(S.T, dt); if (c.st === 'done') { if (!S.pw) { S.pw = [pr.x + 0.3, pr.z - 1.7]; } if (goTo(pr, S.pw[0], S.pw[1], dt, 1.4)) turnTo(pr, 0, dt); } } };
-  const upHurt = (m, z, t) => /leg/.test(z) ? actDo(m, 'hurtLeg', t, { hold: [z === 'legL' ? 'Left' : 'Right'] }) : actDo(m, z === 'belly' ? 'hurtLeg' : 'hurtWave', t, { hold: z === 'belly' ? ['Right', 'Left'] : [z === 'armL' ? 'Right' : 'Left'], pose: /arm/.test(z) ? o => armCradle(o, z === 'armL' ? -1 : 1) : null });
+  const upHurt = (m, z, t) => /leg/.test(z) ? actDo(m, 'hurtLeg', t, { hold: [z === 'legL' ? 'Left' : 'Right'], calm: [1.7, 0.35] }) : actDo(m, z === 'belly' ? 'hurtLeg' : 'hurtWave', t, { hold: z === 'belly' ? ['Right', 'Left'] : [z === 'armL' ? 'Right' : 'Left'], calm: z === 'belly' ? [1.7, 0.35] : [4.3, 0.45], pose: /arm/.test(z) ? o => armCradle(o, z === 'armL' ? -1 : 1) : null });
   const drag = (m, k, dt) => { if (k) return; if (!S.D || (S.D.st === 'done' && S.D.t > 1.6)) { const h = row[0]; if (!S.D) { put(h, X - 3.6, Z, 0); row.slice(1).forEach((o, j) => put(o, X - 7.6 - j * 1.4, Z - 1.6 + j * 3, Math.PI / 2)); S.yaw = Math.PI / 2; } S.D = dragNew(h, row.slice(1), S.yaw, S.n ? 13 : 7.6); if (S.n) S.D.to = S.yaw += Math.PI; S.n = 1; }   /* (then he comes round in a half circle and back) */ dragStep(S.D, dt); };
   mates.forEach(m => { if (m.fx) fxOff(m); if (m.mode === 'act' || m.mode === 'dragged' || m.mode === 'aim') { m.aim = false; m.mode = 'stand'; m.speed = 0; } m.look = m.tend = m.ac = m.care = m.ch = m.lit = m.dgD = m.dg = m.ez = null; m.ezNew = 1; m.leads = false; });   /* (nobody goes on with what he was doing in the last one) */
   row.forEach((m, k) => { m.ctrl0 = m.ctrl; m.leads = !k && (!acts[i] || i >= 9 && i < 12); m.path = null; m.ctrl = (s, dt) => { if (!k) S.t += dt; s.easy = !!(k && s.lit && s.lit.st === 'ends' && s.lit.foot === s); if (s.easy) s.stK = 0;   /* (he steps round, and does not spin) */ s.aim = false; if (s.gun) s.gun.visible = false; (acts[i] || drag)(s, k, dt); }; }); LT.row = row; row.forEach((m, k) => { m.ctrl(m, 0.016); if (hit[k] && LIMB[hit[k]]) limbOff(m, hit[k]); if (hit[k]) woundAdd(m, hit[k], { old: 5, sev: sevs && sevs[k] || 2, up: i === 1 || (i === 7 && k < 2) || (i === 8 && k === 1) || (i === 5 && !/head|chest/.test(hit[k])) }); }); }
