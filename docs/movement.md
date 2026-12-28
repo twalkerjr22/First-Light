@@ -206,3 +206,15 @@ Troy: "we will need an animation of dragging a soldier who is injured. A soldier
 - **The low run was recorded with a rifle in the hands**, so the man has one (`carryRifle`). A rifle is drawn only when it is in somebody's hands.
 - Look test: the Wounded button, five stages. Checks: `node tests/hurt.mjs <name> acts|drag|two [yards]`.
 - **Next:** the carry over the shoulder with the whole lift, by the steps in the Army's FM 8-35 (21 February 1941), paragraph 7d.
+
+### Where a man is hit, and the blood (27 Dec, `src/js/09-wounds.js`)
+
+Troy, after trying the Wounded button: a medic's hands that did not touch the man; a head sunk in the ground; "we also need a wounded one where the man is holding his stomach area"; "maybe this is a good time for blood based on where the soldiers injury is"; "can soldiers get wounded anywhere ... or it default places that always get hit sorta randomly picked?"
+
+- **Anywhere, and it matters where.** Seven parts: head, chest, belly, each arm, each leg (`WZONE`). A bullet marks the part it met (`woundZone(bone)`); a shell or grenade draws one by how often each was really hit (`woundRoll`). The odds are the Army's own count of 1,788 casualties on Bougainville, 1944: head 21.4%, arms 17.9, legs 22.7, chest 12.9, belly 6.6, the rest in more than one place (https://collections.nlm.nih.gov/ocr/nlm:nlmuid-46921110R-bk).
+- **What it decides:** where the blood is, what his hands do (`o.hold`: which hands go on the place), and how he moves. Leg: a hand on the thigh, a limp. Belly: both arms across it, bent over, standing or walking. Arm: the other hand on it. Chest or head: down.
+- **The blood** is a stain fixed to the cloth, spreading for half a minute, running down a man on his feet; on the hands of whoever presses on it; a dark patch in the dirt by a man lying down, drops behind one who walks or is dragged. No spray, no open wounds. `woundAdd(m, zone, {old, up})`, `woundClear(m)`.
+- **Mixamo has no man standing and holding his stomach** (searched stomach, injured, hurt, pain, ache, clutching, wounded). Nearest: Injured Jog, one arm across the belly. Ours is the bent stand with both hands put on the place.
+- **A man lying down rests on the ground** (`lieOn`): the lowest points of his trunk just press the dirt, his neck bends until the helmet clears it, a leg that would go under is lifted. Measured through the loop: helmet never under the ground, was 15 cm under.
+- **The medic bends until his hands reach** (`tendPose`): palm on the wound through the whole loop.
+- Not built: bandages, more than one wound from a shell, dying of it, how it slows Lt. Mercer. Checks: `node tests/wounds.mjs`.
