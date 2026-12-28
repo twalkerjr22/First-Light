@@ -24,6 +24,17 @@ Not settled: the shade of blue. Surviving pairs run from light to dark. Ours is 
 - Trunks, knees, elbows and the back of the undershirt bend across the joint (`flexAt` in `08-soldier-figure.js`); every other piece still rides on one bone.
 - Capt. Rourke is a qualified officer: his jump boots and cap patch stay.
 
+## Shoulder patch and flag (looked up 28 Dec, for Troy's question about the eagle patch)
+
+- The division patch was worn on the LEFT shoulder. Units that belonged to the 101st wore the eagle there through training and combat; attached units such as the 506th wore it while serving with the division. (Mark Bando, 101airborneww2.com/insignia.html)
+- The 506th was activated at Camp Toccoa on 20 July 1942 and became part of the 101st on 10 June 1943. At Toccoa its men wore the GHQ Reserve shoulder patch; early in 1943 that gave way to the Airborne Command patch; the eagle came with the division. (Bando, same page; paratrooper.fr on the Airborne Command patch)
+- The regiment's own "pair of dice" pocket patch dates from July 1942. Its metal crest was approved 20 April 1943.
+- The flag was not a standing part of the uniform. It was an armband or cut-out patch (oilcloth, or gauze sewn to a band), pinned or sewn on for a particular operation: North Africa 1942, Normandy June 1944, Holland September 1944, Southern France, the Rhine. Usually the right sleeve; the 509th wore theirs on the left for Southern France. 48 stars. (ima-usa.com item notes for surviving armbands and jackets)
+- Training wear at Toccoa: one-piece herringbone twill coveralls (first pattern, M1938). A 1942 photograph of Easy Company men at the outdoor exit trainer shows coveralls, not the jump suit; Bando lists the coveralls as stateside wear, sometimes worn on practice jumps. Jump coats were being issued at Toccoa by late 1942 (a 501st sergeant's, on Bando's uniform pages), so the suit existed there, as the better uniform and not the working one. Jump wings came at Fort Benning, after Toccoa.
+- The Army licenses its marks, unit insignia among them, through its Trademark Licensing Program, and asks for written permission before they go on goods made for sale (army.mil/atlp; 32 CFR 507.10). Troy, 28 Dec: "Let's do our own."
+
+What the game does: our own patch on the left shoulder of the jump coat (src/js/08-gpt-patch.js): a blue shield edged in gold, a white canopy, the sun half up on the horizon. No tab with a word over it yet. To come: a 48-star flag on the right shoulder for the Normandy jump only; no patch on the Toccoa coveralls when those are made.
+
 ## Known wrong, not yet changed
 
 - White spades on helmets at Toccoa.

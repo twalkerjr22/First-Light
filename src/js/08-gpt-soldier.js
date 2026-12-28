@@ -293,9 +293,11 @@ function gptSoldier(){
     // Sleeves, cuff and continuous wrist
     const limb=(g,c,rows,pr)=>form(g,c,rows.map(([y,w,d,x,z])=>[y,w,d,x*s,z]),pr);
     flex='elbow';
-    limb(arm,cotton,[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
-      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1446,40,51,219,0],[1451,16,20,218,0]]);   // (28 Dec; Troy, with a ring drawn round the front of a shoulder: "There's still some like artifact thing on the shoulder". The sleeve ended in a flat lid 8 cm across, a little below the joint. With the arm hanging the lid is under the shoulder; with the arm brought forward it tipped out at the front as a disc. The lid is covered now by the head of the sleeve: a dome, round all the way over, so whatever of it shows is the round of a shoulder.)
+    const SLEEVE=[[1105,57,65,274,-15],[1146,68,80,269,-16],[1164,61,69,267,-11],
+      [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1446,40,51,219,0],[1451,16,20,218,0]];
+    limb(arm,cotton,SLEEVE);   // (28 Dec; Troy, with a ring drawn round the front of a shoulder: "There's still some like artifact thing on the shoulder". The sleeve ended in a flat lid 8 cm across, a little below the joint. With the arm hanging the lid is under the shoulder; with the arm brought forward it tipped out at the front as a disc. The lid is covered now by the head of the sleeve: a dome, round all the way over, so whatever of it shows is the round of a shoulder.)
     loft(arm,cotton,[[1405,69.5,79.5,226.5],[1425,65.3,75.3,223],...[.15,.3,.45,.6,.72,.83,.92,.98,.999].map(t=>{const a=t*Math.PI/2,k=Math.cos(a);return [1425+34*Math.sin(a),65.3*k,75.3*k,223-6*t];})].map(([y,w,d,x])=>oval.map(([u,t])=>[x*s+w*u,y,d*t])),5,1);   // the head of the sleeve: its own piece, laid over the lid, with no steps worked into it
+    if(s>0) gpt_shoulderPatch((c,pos,nor)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));add(arm,c,geo);},[1,2,3,4,5].map(i=>gpt_refine(SLEEVE.map(([y,w,d,x,z])=>oval.map(([u,t])=>[x*s+w*u,y,z+d*t])),5,-16).map(r=>r[i])));   // our own patch on the left shoulder of the coat: 08-gpt-patch.js
     limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
     flex=null;
