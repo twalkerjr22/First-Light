@@ -50,7 +50,12 @@ const gunKick = { z: 0, rot: 0 }; let gun = null, flash = null, flashLight = nul
 // Lt. Mercer's hands on his rifle (29 Dec; Troy: "you would be able to see Mercers' hands on the gun right now it just floats. We may already have code for this so look for the code
 // first"). The code was there: fpHand (16-wash.js), the first-person hand built for the wash basin and kept for holding things. Two of them, closed, ride on the rifle: the left under the
 // fore-end with the fingers up its far side, the right round the wrist of the stock behind the trigger guard, each with its forearm in the jump coat's sleeve running off the foot of the picture.
-const GUN_HANDS = { L: { p: [-0.006, -0.058, -0.2], r: [0.5, -0.95, 0.0] }, R: { p: [0.043, -0.086, 0.153], r: [0.35, 0.93, 0.3] } };
+// How the rifle is held when it is not at the eye (29 Dec; Troy, with a picture from a WWII shooter: "our gun holding should be like COD... Look how the gun is"). Taken as a manner: the rifle
+// comes up from the lower right corner, close enough that the receiver and rear sight are large, turned in so the muzzle points at the middle of the picture, with the left hand under the
+// fore-end, thumb along its near side, and the left forearm in its sleeve coming up from the foot of the picture. The right hand is out of the picture. (It was held small, level and far off.)
+const GUN_HIP = { x: 0.165, y: -0.148, z: -0.31, yaw: 0.22, up: 0.035, roll: 0.05 };
+const GUN_HANDS = { L: { p: [-0.012, -0.06, -0.33], r: [0.78, -0.5, -0.35] }, R: { p: [0.043, -0.086, 0.153], r: [0.35, 0.93, 0.3] } };
+function gunHandsPose() { const H = gun && gun.userData.hands; if (!H) return; H[1].visible = game.ads < 0.5; }   // (at the eye the right hand is under the stock and behind the picture)
 function gunHands(g) { const mk = (s, H) => { const o = new THREE.Group(), h = fpHand(s, 1); o.add(h); o.position.set(...H.p); o.rotation.set(H.r[0], H.r[1], H.r[2], 'YXZ'); o.traverse(c => { c.frustumCulled = false; if (c.isMesh) c.material.flatShading = false, c.material.needsUpdate = true; }); g.add(o); return o; }; g.userData.hands = [mk(-1, GUN_HANDS.L), mk(1, GUN_HANDS.R)]; }
 function buildGuns() {
   gun = garand(); gun.receiveShadow = false; gun.scale.setScalar(0.9); gun.visible = false; gun.frustumCulled = false; camera.add(gun); gunHands(gun);

@@ -1,0 +1,74 @@
+I am making a game called First Light: you live the war as an American paratrooper officer, 1942 to 1945. It is a first-person game in three.js, in a painted, smooth low-poly style. You drew our soldier for us and it was the best thing in the game. Now I need his rifle drawn to the same standard.
+
+REFERENCES: open these pages and look at the pictures before you draw anything.
+1. The rifle itself, with photographs from both sides and its measurements:
+   https://www.wikipedia.org/wiki/M1_rifle
+2. A parts diagram with every part numbered and named, and photographs of the rifle taken apart:
+   https://www.americanrifleman.org/content/the-m1-garand-history-disassembly/
+3. The names of the outside parts on one drawing (butt plate, stock, receiver, rear sight, bolt, operating rod, trigger guard, rear hand guard, front hand guard):
+   https://www.npshistory.com/publications/battlefield/hwp/m1-garand-manual-2018.pdf
+4. The Civilian Marksmanship Program's page of the rifle's part names:
+   https://www.civilianmarksmanship.com/nomenclature.html
+The photographs I attach show the same rifle (Reference 1 to 4), in case a page will not open.
+The pictures are a guide to the SHAPE and the PROPORTIONS of the rifle only. Do not copy any maker's name, serial number, stamp, logo or background. If you cannot open a page, say so in your reply and go by the words.
+
+WHAT I WANT
+One HTML file with one function, buildRifle(), that draws the U.S. Rifle, Caliber .30, M1 (the M1 Garand) as it left the factory in 1942, and returns it as one THREE.Group. Nothing else in the scene but a plain floor and light to see it by.
+
+WHY IT MATTERS MOST HERE
+The player holds this rifle in front of him for the whole game. He sees it from just behind and above, close enough to touch: the top of the receiver, the rear sight, the bolt and the operating rod handle, the two handguards running away from him, the front sight at the far end. Put most of your care there. The left side and the underside are seen less.
+
+THE RIFLE
+- Overall length 1107 mm (43.6 in). Barrel 610 mm (24 in).
+- The stock is one piece of walnut: a deep butt, a comb, a slim wrist where the right hand takes it (no pistol grip), a swell under the receiver, and a fore-end that tapers forward to the lower band. Rounded everywhere a hand goes. No sharp box edges.
+- A steel butt plate, with its small hinged trap door.
+- Two walnut handguards over the barrel, round on top: the rear one from the receiver to the lower band, the front one from the lower band to the gas cylinder.
+- The lower band, a steel band between the two handguards, with the front sling swivel under it.
+- The barrel showing ahead of the front handguard, with the gas cylinder under it running to the muzzle, the gas cylinder lock, the lock screw at the very front (a plain slotted screw), the stacking swivel, and the bayonet lug underneath.
+- The front sight: a blade standing between two protecting wings that lean outward.
+- The receiver: rounded on top, open where the clip goes in, with the bolt lying in it and its two lugs, and the receiver's heel rounding down to the wood behind the rear sight.
+- The operating rod along the RIGHT side, from the gas cylinder back to the receiver, with its handle: a hooked knob the right hand pulls back.
+- The clip latch on the left side of the receiver.
+- The trigger guard and trigger under the stock, with the safety: a small tab inside the front of the trigger guard.
+- The rear sight, described below. It must not change.
+- A leather sling (the M1907 sling, brown leather with brass hooks), drawn up close under the stock from the lower band's swivel to the butt swivel.
+- No bayonet. No grenade launcher. No canvas sling (that came later). No markings or lettering anywhere.
+
+THE REAR SIGHT (approved by the game's maker from a picture of the real one, seen from the shooter's eye; keep it exactly as described)
+- A base lying across the top of the receiver.
+- Two upright ears, one each side, with rounded tops.
+- Between the ears, an aperture: a thick ring on a short stem. The centre of the ring is the sight line.
+- On the face of the base toward the shooter, a small range plate with short white marks.
+- A big knurled knob on each side, outside the ears: windage on the right, elevation on the left.
+- The sight is a slightly lighter steel than the receiver, so each part reads against the next.
+
+HOW TO BUILD IT (so it drops straight into the game)
+- three.js r170, loaded from https://cdn.jsdelivr.net/npm/three@0.170.0/ with an import map. No other library. No textures, no images: colour comes from materials only.
+- Work in millimetres. buildRifle() returns the group already in millimetres; I scale it.
+- Axes: the barrel points along -Z (the muzzle is at negative Z, the butt at positive Z). +Y is up. +X is the rifle's right side (the operating rod handle is on +X).
+- These points are fixed. Keep them where they are:
+  - The sight line (the centre of the rear aperture and the top of the front blade) is at X = 0, Y = 88.
+  - The rear aperture is at Z = +78.
+  - The front sight blade is at Z = -668. The muzzle end of the gas cylinder is at about Z = -710.
+  - The butt plate is at Z = +446.
+  - The underside of the fore-end, where the left hand holds it, is at Y = -37 between Z = -365 and Z = -200.
+  - The wrist of the stock, where the right hand holds it, is at Z = +115, about 41 mm across and 52 mm deep.
+  - The rifle is centred on X = 0.
+- Build each part as a smooth shape, not a box: loft between rounded cross-sections along the rifle, the way you built the soldier's limbs. Round rods have 8 to 12 sides. Light everything smooth.
+- Keep it light: no more than about 8,000 triangles for the whole rifle. Spend them on the top and the right side.
+- Use as few colours as possible, each as one named constant, and merge everything of one colour into one mesh. Use these names: walnut (the stock), walnut2 (the handguards, a shade lighter), park (the grey-green parkerized steel of the receiver, barrel, bands and trigger group), steel (the lighter steel of the rear sight), bolt (the brighter steel of the bolt), sling (brown leather), brass (the sling's hooks), mark (the white range marks).
+- Every surface faces outward and is drawn single-sided.
+- Also return, as buildRifle.HOLD, the two places the hands go, in the same millimetres: left: [x, y, z] under the fore-end, right: [x, y, z] at the wrist.
+
+THE PAGE
+- The rifle on a plain mid-grey floor in soft daylight, turning slowly, with drag to turn it and scroll to come closer.
+- Three buttons: "Right side", "Left side", and "From the shooter's eye". The last one puts the camera 60 mm behind the rear aperture, looking straight down the sight line at Y = 88, so I can see exactly what the player sees when he aims: the ring of the rear sight with the front blade standing in the middle of it.
+- A line of text under the buttons with the triangle count.
+
+WHAT NOT TO DO
+- Do not make it realistic with fine machining, screws on every surface, wood grain or scratches. It is a painted model: clean shapes, a few colours, the light doing the work.
+- Do not make it blocky either. The first one we had was "blocky and chunky": a row of boxes. Every part should have its real silhouette.
+- Do not change the fixed points above, the direction of the axes or the rear sight.
+- Do not add anything that is not on a 1942 rifle.
+
+Send back the one HTML file.

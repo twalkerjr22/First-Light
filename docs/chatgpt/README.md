@@ -118,3 +118,7 @@ Now (`tools/gpt-fit-05.py`, M8 and M9): the block and the wedge are gone; each j
 
 Tried and undone that night, so nobody tries them again: passing the skirt's and the trousers' cloth to the thigh over a wider band (it was not the cause); letting the front of each leg go to its thigh sooner than the back (a block of stretched cloth between the thighs).
 
+
+## The rifle (29 Dec 2026)
+
+Troy, with a picture of a rifle held in first person in a WWII shooter: "we need to make our guns look better. Can you generate a ChatGPT prompt for it?" `prompt-06-m1-rifle.txt` asks ChatGPT for `buildRifle()`: the M1 as it left the factory in 1942, in millimetres, on the game's own axes (barrel along -Z, the operating rod handle on +X), with the points the game depends on fixed: the sight line at Y = 88, the rear aperture at Z = +78, the front blade at Z = -668, the butt plate at Z = +446, and where each hand takes it. The rear sight Troy approved on 25 Dec is described in words and must come back unchanged; check every return for it from the shooter's eye, as the collar and the belt are checked on the soldier. Not sent yet, and nothing has come back. When it does: bring it in beside `garand()` in `src/js/13-rifle-canteen.js`, scaled from millimetres, and look at it at the hip, at the eye and in the men's hands before it replaces the rifle.
