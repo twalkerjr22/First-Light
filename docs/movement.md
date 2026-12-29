@@ -386,10 +386,15 @@ Checked: every joint within its range through the whole scene (`node tests/limit
 side, front, behind, above and his other side for each position and each way between; the lying man's legs measured to the left of his line and his rifle exactly on it.
 Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
 
-- **The kneeling man's right elbow** (Troy, 29 Dec 16:24, circling it: "What's up with this elbow??"). It was sent out to his right at shoulder height. His right hand is only 25 cm
-  from that shoulder, so the arm was folded tight and from his right the elbow stood out in front of his face as a lump of sleeve. It hangs down now, a little out
-  (`STANCE.el.kneel.R`), and the butt sits 4 cm further out in the shoulder (`fwd` 0.51), which opens the arm. Measured: the elbow 7 cm right of the shoulder, 14 below, 19 ahead.
-  Lesson: the close pictures of an arm are taken from the side that arm is on; I had looked at this man from his left, in front and above.
+- **The kneeling man's right arm** (Troy, 29 Dec 16:24, circling it: "What's up with this elbow??"; 16:39, of a first answer with the elbow hung down: "The image you sent
+  still has the same issue"; "Research what it suppose to look like"). Looked up: *The Ordnance Soldier's Guide* (Aberdeen Proving Ground; quoted at lonesentry.com) gives the kneeling
+  position as "Right elbow above or at the height of the shoulder" and "Left arm well under the rifle, resting on left knee cap, point of elbow beyond the knee cap". The real fault
+  was not which way the elbow pointed. The butt had been put AT the shoulder joint, which is some 9 cm inside the shoulder, so the right hand was 25 cm from the joint and the arm
+  folded to 65 degrees: forearm lying on upper arm, one lump of sleeve whichever way it was turned. The butt now sits against the front of the shoulder (`fwd` 0.56). Measured: the
+  arm opens to 90 degrees; the elbow is 17 cm out to his right and 8 cm above the shoulder joint; the left elbow is 15 cm beyond the knee with the arm lying on it.
+  Lessons: look the position up before posing it, not after; take the close pictures of an arm from the side that arm is on (the first set was from his left, front and above);
+  and when a second pose of a joint still looks wrong, the fault is what feeds the joint, here where the rifle sits.
+  Not changed: the standing aim, approved on 25 Dec, puts the butt at the same place inside the shoulder; lying, the same.
 
 Not done: no sling; kneeling, the reload has no hand to the belt (there is no recording of it); the arena does not call any of this yet.
 
