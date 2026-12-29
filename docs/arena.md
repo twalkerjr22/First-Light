@@ -11,7 +11,7 @@ A place to find out what a fight should feel like before any fight is in the gam
 
 ## What the first version is (29 Dec)
 
-- The field is on the parade ground, at dinner time with the clock held, so nobody marches through it. Two lines of cover 34 m apart: two stone walls and a log pile to a side, 1.05 m high. A farmhouse corner 2.7 m high by you. All of it stops shots and cannot be walked through.
+- The field is a place of its own (Troy, 29 Dec: "its own full environments not even in the camp. Just a totally like world space just for combat"). Going in puts the camp away: every object in the scene is hidden except the lights, the sky, the woods, the far hills and the men in the fight (`arenaHide`, run just before each picture is drawn), and everything is shown again as it was on leaving. In its place: a ground of its own laid over the camp's heights and painted from the camp's turf, and a hedge on an earth bank right round a field 68 m by 39 m, with trees in it, made with the camp's own leaf cards and tree builder (`arenaField`). The hedge cannot be walked through. The clock is held at dinner time. Men of the camp are put out of sight while you are there. Two lines of cover 34 m apart: two stone walls and a log pile to a side, 1.05 m high. A farmhouse corner 2.7 m high by you. All of it stops shots and cannot be walked through.
 - Your side is the named men of the platoon. The enemy is our own soldier tinted grey: a stand-in until a German uniform has been drawn. Their rifle is the M1 model, fired at a bolt-action's pace.
 - Each man keeps down behind cover (the `crouch` recording), comes up (`crouchUp`), aims, fires one to three shots, and gets down (`crouchDown`).
 - A shot is aimed at a man who is up before a man who is down. A miss lands on the cover or behind it, and pins the man it was meant for and the men within 3 m of him: a pinned man stays down longer and shoots worse.
@@ -24,4 +24,4 @@ Every number is in `AR` at the top of the file.
 
 ## Not in it yet
 
-Moving up or back, flanking, grenades, the order wheel, the medic and the drags and carries, a hurt man who crawls or calls, kneeling or lying to shoot, your own wounds, the real rifle sounds, a German uniform and rifle, a field that is not the parade ground.
+Moving up or back, flanking, grenades (the player's and the men's), the order wheel, the medic and the drags and carries, a hurt man who crawls or calls, kneeling or lying to shoot, your own wounds, the real rifle sounds, a German uniform and rifle, a lane, a ditch and a gate in the field; German squad tactics round a machine gun (to be researched first).

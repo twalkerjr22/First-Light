@@ -58,6 +58,7 @@ if [ "$1" = opening ]; then node "$ROOT/tests/opening.mjs" "$2"; exit; fi
 if [ "$1" = dice ]; then node "$ROOT/tests/dice.mjs" "$2"; exit; fi
 if [ "$1" = fig ]; then node "$ROOT/tests/fig.mjs" "$2" "$3" "$4"; exit; fi
 if [ "$1" = talk ]; then node "$ROOT/tests/talk.mjs"; exit; fi
+if [ "$1" = arena-seq ]; then node "$ROOT/tests/arena_seq.mjs" "${2:-q}" "${3:-6}" "${4:-12}"; exit; fi
 if [ "$1" = arena ]; then node "$ROOT/tests/arena.mjs" "${2:-a}" "${3:-40}" $4; exit; fi
 if [ "$1" = scene ]; then node "$ROOT/tests/scene.mjs"; exit; fi
 if [ "$1" = bottle ]; then node "$ROOT/tests/bottle.mjs"; exit; fi
