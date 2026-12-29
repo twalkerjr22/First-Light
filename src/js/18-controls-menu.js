@@ -51,6 +51,12 @@ if (TOUCH) {
   tap('bCrouch', () => { player.crouch = !player.crouch; }); tap('bSprint', () => setSprint(!sprintOn)); tap('bUse', () => useFocus()); tap('bFire', fire); tap('bFire2', fire); tap('bAim', () => { game.wantAds = !game.wantAds; }); tap('bReload', reload); tap('bDrink', drink);
   $('sub').addEventListener('touchstart', () => { $('sub').style.opacity = 0; });
 }
+// The controller shakes (29 Dec; Troy, of COD: "I think they use haptics? Can you research it?"). What that game shakes for is the gun and what happens to you, not a bullet landing: a
+// kick when the rifle fires, a jolt when you are hit. So the same here. A browser gives a controller two motors (heavy and light), and on some controllers one in each trigger as well; when
+// the trigger motors are there, the rifle's kick is put in the trigger finger too. Nothing happens with a mouse and keyboard, or in a browser that has no such thing.
+const RUMBLE = { on: true, fire: [0.7, 0.45, 110, 0.9], hurt: [1, 0.8, 280, 0] };   // each: heavy motor, light motor (0 to 1), milliseconds, right trigger
+function rumble(kind) { if (!RUMBLE.on) return; const R = RUMBLE[kind], gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected), v = gp && gp.vibrationActuator; if (!R || !v || !v.playEffect) return;
+  try { const trig = R[3] > 0 && v.effects && v.effects.includes('trigger-rumble'), q = v.playEffect(trig ? 'trigger-rumble' : 'dual-rumble', Object.assign({ startDelay: 0, duration: R[2], strongMagnitude: R[0], weakMagnitude: R[1] }, trig ? { rightTrigger: R[3] } : {})); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
 function pollPad() {
   const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected); padS.lx = padS.ly = padS.rx = padS.ry = 0; padS.run = padS.jump = padS.ads = false; if (!gp) return;
   const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84; padS.lx = dz(gp.axes[0] || 0); padS.ly = dz(gp.axes[1] || 0); padS.rx = dz(gp.axes[2] || 0); padS.ry = dz(gp.axes[3] || 0);

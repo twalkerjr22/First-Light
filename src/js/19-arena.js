@@ -10,12 +10,12 @@
 const AR = {
   cx: -10, cz: -14.5,   // the middle of the field
   fx: 34, fz: 19.5,   // half its length and half its width: the hedges stand this far from the middle
-  gap: 17,   // each line of cover is this far from the middle: 34 m between the two
+  gap: 10,   // each line of cover is this far from the middle: 20 m between the two (it was 34 until 29 Dec; Troy: "can you move us closer together too btw so it's easier to get a hit")
   h: 1.05,   // how high a wall or a log pile stands: a crouched man is hidden, a standing man shows his head and chest
   low: [1.6, 4.2],   // seconds a man keeps down between looks
   settle: [0.7, 1.5],   // seconds from coming up to his first shot
   cycle: { us: [0.9, 1.5], foe: [2.1, 2.9] },   // between shots: a semi-automatic M1, a bolt-action rifle
-  hit: 0.5,   // the chance of an aimed shot at a standing man 10 m off; it falls with distance (hit * 10 / d)
+  hit: 0.3,   // the chance of an aimed shot at a standing man 10 m off; it falls with distance (hit * 10 / d). (0.5 when the lines were 34 m apart: brought down as they came to 20 m, so the MEN hit each other as often as they did and the fight he approved keeps its pace. Only his own shooting got easier.)
   hitYou: 0.55,   // how good their shooting at you is, against their shooting at your men
   supNear: 0.45, supBy: 0.25, supFade: 0.13,   // what a close shot does to the man it was meant for, to the men beside him, and how fast it wears off (a second)
   supStay: 3.5,   // extra seconds down for a man fully pinned
@@ -25,7 +25,7 @@ const AR = {
   snapAt: 0.13, snapT: 0.16, magnet: 1.35,   // aim help: bringing the rifle up within this angle of a man swings it on to him over this many seconds; and how much more forgiving a hit is
   zones: [['head', 21.4], ['chest', 12.9], ['armL', 9], ['armR', 9]],   // where a man standing behind cover can be hit: the Bougainville figures (09-wounds.js), without what the wall hides
   zonesOpen: [['head', 21.4], ['chest', 12.9], ['belly', 6.6], ['armL', 9], ['armR', 9], ['legL', 11.3], ['legR', 11.4]] };
-const ARENA = { on: false, id: 0, size: 6, sizes: [4, 6, 8], atYou: true, t: 0, over: 0, us: [], foe: [], foeMen: [], cover: [], solids: [], group: null, emat: null, hud: null, red: null, youHit: 0, puffs: [], flashes: [], rate: null, hadRifle: false, auto: false, btn: null, hudT: 0, shots: 0, kills: 0, hedge: [], vis: new Map(), keep: new Set(), was: null, say: null, litters: [], aid: { us: { medic: null, bear: [], carry: null, n: 0 }, foe: { medic: null, bear: [], carry: null, n: 0 } }, aidT: 0, aimNew: true, slow: 1, helpT: 0, snap: null, adsWas: false, sw: null, mark: null };
+const ARENA = { on: false, id: 0, size: 6, sizes: [4, 6, 8], atYou: true, markOn: true, t: 0, over: 0, us: [], foe: [], foeMen: [], cover: [], solids: [], group: null, emat: null, hud: null, red: null, youHit: 0, puffs: [], flashes: [], rate: null, hadRifle: false, auto: false, btn: null, hudT: 0, shots: 0, kills: 0, hedge: [], vis: new Map(), keep: new Set(), was: null, say: null, litters: [], aid: { us: { medic: null, bear: [], carry: null, n: 0 }, foe: { medic: null, bear: [], carry: null, n: 0 } }, aidT: 0, aimNew: true, slow: 1, helpT: 0, snap: null, adsWas: false, sw: null, mark: null };
 const arV = new THREE.Vector3(), arW = new THREE.Vector3(), arD = new THREE.Vector3(), arQ = new THREE.Quaternion();
 const arRnd = (a, b) => a + Math.random() * (b - a);
 
@@ -171,13 +171,13 @@ function arenaFire(A) { const m = A.m, T = A.tgt; sfx.far(m); arenaFlash(m); ARE
 // A hit on a man in the fight. What it does to him is the game's own (hitMan): killed outright by a bullet in the head; otherwise light, bad or grave by the odds for a bullet.
 function arenaHit(T, zone, dx, dz) { const m = T.m; if (T.role !== 'rifle' || T.down || T.out) return; if (T.tend) { T.tend.by = null; T.tend = null; T.tendAt2 = false; m.tend = null; m.ac = null; m.mode = 'stand'; }
   if (T.side === 'foe' && ARENA.emat) { m.wm = m.wm || {}; m.wm.cloth = m.wm.cloth || bloodMat(ARENA.emat); }   /* (his grey stays grey under the blood) */
-  const wasGun = m.gun && m.gun.visible, w = hitMan(m, zone, dx, dz, 'bullet'); if (!w) return; T.sup = 1; T.w = T.w && !T.w.gone && w.sev < (T.w.sev || 0) ? T.w : w;
+  const wasGun = m.gun && m.gun.visible, w = hitMan(m, zone, dx, dz, 'bullet'); if (!w) return; sfx.smack(Math.hypot(m.x - player.x, m.z - player.z), m.dead || w.sev >= 3);   /* the bullet going in, heard from where you stand */ T.sup = 1; T.w = T.w && !T.w.gone && w.sev < (T.w.sev || 0) ? T.w : w;
   if (!(m.dead && zone === 'head')) { woundAt(m, w, arV); spray(arV.x, arV.y, arV.z, dx, dz, w.sev >= 3 ? 0.75 : w.sev === 2 ? 0.55 : 0.32); }   /* blood where the bullet struck, thrown the way it was going (Troy, 29 Dec: "when shooting an enemy there should be blood that shows we want the game to feel juicy"). A head shot that kills throws its own. */
   if (m.dead) { arenaSay(T.side === 'us' ? arenaName(T) + ' is dead' : 'One of theirs is killed'); return; }
   if (w.sev >= 3 || (w.sev === 2 && !/arm/.test(zone))) { T.down = true; T.ph = 'fall'; T.lt = 0; T.yaw0 = m.yaw; T.lay = T.side === 'us' ? 0 : Math.PI; T.w = w; if (wasGun) dropGun(m); m.aim = false; }   /* down: he lies along his cover, head to the north on our side and to the south on theirs, which is how the medic and the litter find him */
   else if (w.sev === 2) { T.out = true; T.ph = 'duck'; T.lt = 0; T.w = w; if (T.st !== 'low') { T.st = 'drop'; T.t = 0; } if (wasGun) dropGun(m); m.aim = false; arenaSay(T.side === 'us' ? arenaName(T) + ' is hit in the arm. He\u2019s out of it' : 'One of theirs is hit in the arm'); }
   else { T.light = arRnd(4, 6); T.band = false; T.w = w; if (T.st === 'aim' || T.st === 'rise') { T.st = 'drop'; T.t = 0; T.left = 0; m.aim = false; } if (T.side === 'us') arenaSay(arenaName(T) + ' is grazed in the ' + AR_ZONE[zone]); } }
-function arenaYouHit() { ARENA.youHit++; ARENA.red.style.transition = 'none'; ARENA.red.style.opacity = 1; requestAnimationFrame(() => { ARENA.red.style.transition = 'opacity 1.1s ease-out'; ARENA.red.style.opacity = 0; }); if (sfx.tink) sfx.tink(); }
+function arenaYouHit() { ARENA.youHit++; ARENA.red.style.transition = 'none'; ARENA.red.style.opacity = 1; requestAnimationFrame(() => { ARENA.red.style.transition = 'opacity 1.1s ease-out'; ARENA.red.style.opacity = 0; }); sfx.hurt(); rumble('hurt'); }
 
 // ---- your own shots (one line in fire(), 13-rifle-canteen.js): what the bullet meets first, a wall or a man, and where on him ----
 const AR_BODY = [['head', 'Head', null, 0.125, 0.09], ['chest', 'Spine2', null, 0.2, 0], ['chest', 'Spine1', null, 0.18, 0], ['belly', 'Spine', null, 0.17, 0], ['belly', 'Hips', null, 0.17, 0],
@@ -189,7 +189,7 @@ function arenaShot(O, D) { if (!ARENA.on) return; let best = 1e9, who = null, zo
   const far = Math.min(best, 400), wall = arenaBlocked(O.x, O.y, O.z, O.x + D.x * far, O.y + D.y * far, O.z + D.z * far);
   if (wall >= 0) { arenaPuff(O.x + D.x * far * wall, O.y + D.y * far * wall, O.z + D.z * far * wall, 0.7); who = null; best = far * wall; }
   else if (!who && D.y < -0.004) { const t = Math.min(400, -O.y / D.y); arenaPuff(O.x + D.x * t, 0.06, O.z + D.z * t); best = t; }
-  if (who) { const l = Math.hypot(D.x, D.z) || 1; const was = who.m.dead; arenaHit(who, zone, D.x / l, D.z / l); if (!was && who.m.dead) ARENA.kills++; arenaMark(!was && !!who.m.dead); }
+  if (who) { const l = Math.hypot(D.x, D.z) || 1; const was = who.m.dead; const n = who.m.wounds ? who.m.wounds.length : 0; arenaHit(who, zone, D.x / l, D.z / l); const landed = (who.m.wounds ? who.m.wounds.length : 0) > n || (!was && who.m.dead), kill = !was && !!who.m.dead; if (kill) ARENA.kills++; if (landed) { sfx.hitTick(kill); arenaMark(kill); } }   /* the tick is heard whether or not the mark is switched on */
   // a shot that passes close keeps a man's head down whether or not it hit anyone
   for (const T of ARENA.foe) if (arenaUp(T) && T !== who) { arV.set(T.x - O.x, 1.3 - O.y, T.z - O.z); const t = arV.dot(D); if (t > 0 && t < best + 3 && arV.lengthSq() - t * t < 2.2 * 2.2) T.sup = Math.min(1, T.sup + AR.supNear); } }
 
@@ -212,7 +212,7 @@ function arenaAim(dt) { const p = player, on = ARENA.aimNew; document.body.class
   if (best) ARENA.slow = lerp(AR.slowK, 1, smooth(AR.slowAt[0], AR.slowAt[1], ba));
   if (game.wantAds && !ARENA.adsWas && best && ba < AR.snapAt) ARENA.snap = { t: 0, yaw: Math.atan2(-best.x, -best.z), pitch: Math.asin(clamp(best.y, -1, 1)) }; ARENA.adsWas = game.wantAds;
   if (S) { S.t += dt; const k = Math.min(1, dt / Math.max(0.02, AR.snapT - S.t + dt)); p.yaw += Math.atan2(Math.sin(S.yaw - p.yaw), Math.cos(S.yaw - p.yaw)) * k * 0.9; p.pitch += (S.pitch - p.pitch) * k * 0.9; if (S.t >= AR.snapT || !game.wantAds) ARENA.snap = null; } }
-function arenaMark(kill) { const e = ARENA.mark; if (!e) return; e.classList.toggle('kill', !!kill); e.style.transition = 'none'; e.style.opacity = 1; e.style.transform = 'scale(' + (kill ? 1.5 : 1.15) + ')'; requestAnimationFrame(() => { e.style.transition = 'opacity .35s ease-out, transform .35s ease-out'; e.style.opacity = 0; e.style.transform = 'scale(1)'; }); }
+function arenaMark(kill) { const e = ARENA.mark; if (!e || !ARENA.markOn) return; e.classList.toggle('kill', !!kill); e.style.transition = 'none'; e.style.opacity = 1; e.style.transform = 'scale(' + (kill ? 1.5 : 1.15) + ')'; requestAnimationFrame(() => { e.style.transition = 'opacity .35s ease-out, transform .35s ease-out'; e.style.opacity = 0; e.style.transform = 'scale(1)'; }); }
 
 // ---- into the arena, and out of it ----
 function arenaGo() { if (!REC || !ACT.on) { toast('The combat arena needs the recorded movement, which this copy was built without.'); return; }
@@ -249,7 +249,7 @@ function arenaEnd() { ARENA.on = false; arenaWorld(false); for (const t of ARENA
 const ARENA_AT_YOU = ['Enemy: fires at you', 'Enemy: ignores you'];
 function arenaStep(dt) { if (!LT.bar) return;
   if (!ARENA.btn) { const add = (label, fn) => { const b = document.createElement('button'); b.className = 'ghost sm'; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(b); b.blur(); }; LT.bar.insertBefore(b, LT.fps || null); return b; };
-    ARENA.btn = add('Combat', () => arenaGo()); add('Fight: 6 v 6', b => { ARENA.size = ARENA.sizes[(ARENA.sizes.indexOf(ARENA.size) + 1) % ARENA.sizes.length]; b.textContent = 'Fight: ' + ARENA.size + ' v ' + ARENA.size; arenaGo(); }); add(ARENA_AT_YOU[0], b => { ARENA.atYou = !ARENA.atYou; b.textContent = ARENA_AT_YOU[ARENA.atYou ? 0 : 1]; toast(ARENA.atYou ? 'They shoot at you too. Use the corner, or crouch behind a wall.' : 'They leave you alone, so you can watch.'); }); add('Aiming: new', b => { ARENA.aimNew = !ARENA.aimNew; b.textContent = ARENA.aimNew ? 'Aiming: new' : 'Aiming: old'; toast(ARENA.aimNew ? 'New aiming: drag to look, and the sights hold on a man.' : 'Old aiming: the look stick, with no help.'); }); lookBarPos(); }
+    ARENA.btn = add('Combat', () => arenaGo()); add('Fight: 6 v 6', b => { ARENA.size = ARENA.sizes[(ARENA.sizes.indexOf(ARENA.size) + 1) % ARENA.sizes.length]; b.textContent = 'Fight: ' + ARENA.size + ' v ' + ARENA.size; arenaGo(); }); add(ARENA_AT_YOU[0], b => { ARENA.atYou = !ARENA.atYou; b.textContent = ARENA_AT_YOU[ARENA.atYou ? 0 : 1]; toast(ARENA.atYou ? 'They shoot at you too. Use the corner, or crouch behind a wall.' : 'They leave you alone, so you can watch.'); }); add('Aiming: new', b => { ARENA.aimNew = !ARENA.aimNew; b.textContent = ARENA.aimNew ? 'Aiming: new' : 'Aiming: old'; toast(ARENA.aimNew ? 'New aiming: drag to look, and the sights hold on a man.' : 'Old aiming: the look stick, with no help.'); }); add('Hit mark: on', b => { ARENA.markOn = !ARENA.markOn; b.textContent = 'Hit mark: ' + (ARENA.markOn ? 'on' : 'off'); toast(ARENA.markOn ? 'A mark at your sights when your shot lands: white for a hit, red for a kill.' : 'No mark. You know by the sound, the blood and what he does.'); }); lookBarPos(); }
   if (window.FL_ARENA && !ARENA.auto && mode === 'play') { ARENA.auto = true; arenaGo(); ARENA.btn.classList.add('last'); }   // the arena's own page opens in the arena
   if (!ARENA.on) return; if (LT.at !== 'arena') { arenaEnd(); return; }   // another button took you somewhere else
   ARENA.t += dt; arenaAim(dt); if ((ARENA.aidT -= dt) < 0) { ARENA.aidT = 0.25; arenaAid(); } for (const m of men) if (!m.arenaOn) { if (m.awayWas === undefined) m.awayWas = !!m.away; m.away = true; }   // nobody of the camp is here

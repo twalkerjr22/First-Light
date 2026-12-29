@@ -53,3 +53,13 @@ Troy, with a first-person picture from a WWII shooter: "Look how the gun is held
 - **Not matched, and why:** the hand is our own simple hand (smooth, one skin colour, no hair or knuckles) and the scene has our lighting, so it will never look like their painted one; the reference rifle carries a bayonet and ours does not.
 - Checked in the workspace browser only: hip and eye pictures at 16:9, a 30-second fight with every rifle within 0.58 m of its man's right hand on every frame, and the usual arena run.
 
+## Knowing you hit a man, and the lines brought closer (29 Dec, 15:00)
+
+Troy, asked which way the game should tell you a shot landed: "I like what cod does. Also I think they use haptics? Can you research it?", then left the choice ("Idk what should it be?") and agreed to it; and "can you move us closer together too btw so it's easier to get a hit".
+
+- **Looked up first.** That game confirms a hit with a broken X at the sights and a short sound, made so you know at once your shots are landing (PC Gamer's interview with its sound team). Its controller shake is for the gun firing, the weight of the trigger and things happening to you, not for a bullet landing; many players turn it off. Most of its story campaigns do not use the X at all.
+- **Decided:** blood and the man's reaction always; a sound always; the X on, with a switch; the controller shakes when the rifle fires and when you are hit, not when your shot lands.
+- **Built:** `sfx.hitTick` (the tick at the sights, heavier on a kill), `sfx.smack` (the bullet going in, for any man hit by anyone, late and quieter with distance), `sfx.hurt` (you are hit) in `11-sound.js`, all shaped noise; `rumble('fire' | 'hurt')` in `18-controls-menu.js` (numbers in `RUMBLE`), with the kick in the trigger where the controller has trigger motors; a Hit mark: on / off button in the arena.
+- **The lines are 20 m apart** (34 before; `AR.gap`). `AR.hit` came down from 0.5 to 0.3 with it so the men hit each other as often as before and the fight keeps its pace.
+- **Not checked:** nobody has heard the three sounds or felt the shake. The workspace browser has no sound out and no controller. Checked there: a one-minute fight, the wounded run, and a shot from mid-field landing with no errors.
+
