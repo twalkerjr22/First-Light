@@ -27,12 +27,6 @@ function tone(freq, dur, vol, type = 'sine', delay = 0, slideTo = 0, dest = null
 const sfx = {
   shot() { if (sfxRec('shot', SFXV.shot)) return; burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
   ping() { if (sfxRec('ping', SFXV.ping, { delay: 0.05 })) return; tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
-  // A bullet landing on a man (29 Dec; Troy, asked how you know you hit a man: "I like what cod does"). Three sounds, all made of shaped noise, none of them a note:
-  // the tick at your sights the instant your own shot lands (two quick clicks, the sound that game is known for), the smack of the bullet in the world (a dull thump with a wet slap in
-  // it, late by the time sound takes to come back and quieter with distance), and a heavier thump under the tick when the shot kills. NOBODY HAS HEARD THESE LEVELS YET.
-  hitTick(kill) { burst(4800, 1.1, 0.03, 0.42, 'highpass'); burst(2100, 2.4, 0.03, 0.3, 'bandpass', 0.045); if (kill) { burst(150, 0.8, 0.2, 0.95, 'lowpass', 0.02); tone(84, 0.2, 0.5, 'sine', 0.02, 40); } },
-  smack(d = 0, hard = false) { const v = (hard ? 0.85 : 0.6) / (1 + d / 16), t = Math.min(0.4, d / 340); burst(260, 0.9, hard ? 0.13 : 0.09, v, 'lowpass', t); burst(1500, 1.5, 0.04, v * 0.55, 'bandpass', t); },
-  hurt() { burst(190, 0.8, 0.22, 1, 'lowpass'); tone(70, 0.26, 0.6, 'sine', 0, 36); burst(1200, 1.2, 0.06, 0.4, 'bandpass', 0.01); },   // a bullet hitting YOU: a heavy thump, close
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
   step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
     if (stepRec(clayAt(player.x, player.z) > 0.45 ? 'earth' : 'grass', run)) return;   // a recording when there is one; what follows is the old code-made step
