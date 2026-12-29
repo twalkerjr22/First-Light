@@ -38,7 +38,7 @@ function buildCourse() {   // the obstacle course: a roped lane running east fro
   addSolid(109.87, 110.13, CZ - 3.2, CZ + 3.2, 0, 0.95);
   put(cyl(0.24, 0.26, 16, 9), C.wood, 128, 0.53, CZ, 0, { rz: Math.PI / 2, lo: 0.86, hi: 1.08 }); for (const x of [121, 128, 135]) put(bx(0.4, 0.34, 0.9), C.wallD, x, 0.17, CZ);   // balance log over the mud
   addSolid(120, 136, CZ - 0.24, CZ + 0.24, 0, 0.76);
-  put(bx(14.6, 0.05, 6.2), 0x4d3724, 128, 0.02, CZ, 0, flat(1)); for (const [mx, mz, mr] of [[123.5, -1.6, 1.3], [126.8, 1.5, 1.7], [130.6, -1.9, 1.5], [133.2, 1.2, 1.2], [128.6, -0.9, 0.9]]) put(cyl(mr, mr, 0.02, 9), 0x3a2819, mx, 0.055, CZ + mz, 0, flat(1));   // the mud pit
+  buildMudPit();   // the mud pit (06-mud-pit.js; 29 Dec: it was a flat brown slab with five dark discs on it)
   for (const x of [52, 146]) { for (const s of [-1, 1]) post(x, CZ + s * 3.1, 3.2, 0.1); put(bx(0.16, 0.34, 6.4), x === 52 ? C.trim : 0xa3261f, x, 3.1, CZ, 0, flat(1)); }   // start and finish frames
 }
 function buildRange() {   // the rifle range: a sandbag firing line, ten falling targets out to a hundred yards
