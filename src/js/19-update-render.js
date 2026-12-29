@@ -46,12 +46,12 @@ function update(dt) {
     if (!downed) { p.yaw -= (look.x * Math.abs(look.x) * 2.6 + padS.rx * Math.abs(padS.rx) * 3.0) * aimK * dt; p.pitch = clamp(p.pitch - (look.y * Math.abs(look.y) * 1.7 + padS.ry * Math.abs(padS.ry) * 2.0) * aimK * dt, -1.3, 1.3); }
     // under the wire you stay down whether you mean to or not
     let under = false; for (const s of solids) if (s[4] > 0.5 && p.x > s[0] - 0.34 && p.x < s[1] + 0.34 && p.z > s[2] - 0.34 && p.z < s[3] + 0.34 && p.y + 1.78 > s[4] && p.y + 1.0 <= s[4]) under = true;
-    const low = p.crouch || under, head = low ? 1.0 : 1.78;
+    lowStep(dt); const low = p.crouch || under, head = p.prone ? MOVE.proneHead : low ? 1.0 : 1.78;
     /* Sitting down or getting up, your view glides to its new place and height instead of jumping there, in about the time the men take. */
     if (p.seat !== glide.seat) { glide.seat = p.seat; if (glide.lx != null && Math.hypot(p.x - glide.lx, p.z - glide.lz) < 3) { glide.x = glide.lx - p.x; glide.z = glide.lz - p.z; glide.yaw = Math.atan2(Math.sin(glide.lyaw - p.yaw), Math.cos(glide.lyaw - p.yaw)); glide.k = 1; } }
     glide.k = Math.max(0, glide.k - dt / 0.75); glide.lx = p.x; glide.lz = p.z; glide.lyaw = p.yaw;
     if (p.rise > 0) p.rise -= dt;   // getting up off his bunk on the first morning: slower than straightening from a crouch
-    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : glide.k > 0 ? 3.4 : p.rise > 0 ? 2.6 : 12)));
+    p.eye = lerp(p.eye, downed ? 0.32 : p.seat ? 1.17 : p.prone ? MOVE.proneEye : low ? 0.95 : 1.68, 1 - Math.exp(-dt * (downed ? 5 : glide.k > 0 ? 3.4 : p.rise > 0 ? 2.6 : p.prone || p.eye < 0.8 ? 5.5 : 12)));   /* (down on to his stomach and up off it take longer than a crouch) */
     let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x + padS.lx, fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y - padS.ly;
     if (downed || p.seat) fx = fz = 0;
     const ml = Math.hypot(fx, fz), moving = ml > 0.18, joyMag = Math.hypot(joy.x, joy.y), padMag = Math.hypot(padS.lx, padS.ly); if (moving) { fx /= ml; fz /= ml; } else fx = fz = 0;
@@ -62,7 +62,7 @@ function update(dt) {
     const breath = !!(game.rifle && game.ads > 0.7 && p.stamina > 0 && !downed && (keys.ShiftLeft || keys.ShiftRight || padS.run || sprintOn) && perk('hold')); if (breath !== game.breath) { game.breath = breath; if (breath) sfx.inhale(); } if (breath) { p.stamina = Math.max(0, p.stamina - 9 * dt); p.sinceSprint = 0; }   /* Hold your breath: the run button, while aiming, steadies the shot and spends stamina */
     const redlining = sprint && p.stamina <= 0, strolling = !(keys.KeyW || keys.ArrowUp) && ((joyMag > 0.18 && joyMag < 0.55) || (padMag > 0.18 && padMag < 0.55)), inside = floorAt(p.x, p.z) > -1e8;
     p.sprinting = sprint;
-    let speed = low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? (perk('aimwalk') ? 3.6 : 2.4) : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
+    let speed = p.prone ? MOVE.crawl * smooth(0.5, 0.36, p.eye) : low ? 1.9 : sprint ? (redlining ? 6.1 : 7.6) : game.ads > 0.5 ? (perk('aimwalk') ? 3.6 : 2.4) : strolling ? 3.4 : inside ? 3.6 : 5.2;   // crouch, sprint, in the red, aiming, walk, indoors, jog
     if (moving && p.grounded) { const dh = heightAt(p.x + dx, p.z + dz) - heightAt(p.x, p.z), easy = dh > 0 && perk('hills'); speed *= clamp(1 - dh * (easy ? 0.375 : 0.75), easy ? 0.79 : 0.58, 1.12); }
     if (sprint) { if (p.stamina > 0) { p.stamina = Math.max(0, p.stamina - 11.5 * (perk('legs') ? 0.85 : 1) * dt); if (p.stamina <= 0) { game.spentCount++; say(game.stage === 'range' ? 'Sgt. Hale' : 'Sgt. Whitlock', `You\u2019re in the red, sir. Ease off${hasCanteen() && game.water > 0 ? (TOUCH ? ' or take a drink' : ' or take a drink with Q') : ''}, or you\u2019ll go down.`, 4); } } p.sinceSprint = 0; }
     else { p.sinceSprint += dt; if (p.sinceSprint > (perk('wind') ? 0.35 : 0.7)) p.stamina = Math.min(p.maxSt, p.stamina + (!moving ? (perk('still') ? 36.4 : 26) : strolling || low ? 15 : 5) * p.regenMul * spiritRegen() * dt); }
@@ -84,6 +84,7 @@ function update(dt) {
     // none of it while he aims (looked up first: view movement the player did not ask for is what makes people ill, so it is slight and can be scaled by MOVE.head).
     { const fs = -p.vx * sn - p.vz * cs, ls = p.vx * cs - p.vz * sn, af = dt > 0 ? (fs - (p.fs0 || 0)) / dt : 0, calm = (1 - game.ads) * MOVE.head * (downed || p.seat ? 0 : 1); p.fs0 = fs;
       p.lean = lerp(p.lean || 0, clamp(-af * 0.0011, -0.016, 0.018) * calm, 1 - Math.exp(-dt * 9)); p.roll = lerp(p.roll || 0, clamp(-ls / 5.2, -1, 1) * 0.013 * calm, 1 - Math.exp(-dt * 7)); }
+    if (p.prone && (keys.Space || padS.jump)) p.prone = false;   /* (jump, lying: he gets up to a crouch) */
     if ((keys.Space || padS.jump) && p.grounded && !low && !downed && !p.seat && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
     let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     const gx = (nx / 6) | 0, gz = (nz / 6) | 0, r = 0.36;   // bump into trunks and boulders
@@ -99,7 +100,7 @@ function update(dt) {
     if (p.grounded) { if (gy < p.y - 0.45) p.grounded = false; else p.y = lerp(p.y, gy, 1 - Math.exp(-dt * 14)); }
     if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { const hit = -p.vy; p.y = gy; p.vy = 0; p.grounded = true; if (hit > 2) { p.dipV = (p.dipV || 0) - clamp(hit * 0.2, 0, 2) * MOVE.head; (inside ? sfx.board : sfx.step)(true); } } }   // (29 Dec: coming down, his knees take it: the view sinks and comes back up, more from higher, and both boots are heard)
     { const k = 130, c = 15; p.dipV = (p.dipV || 0) + (-k * (p.dip || 0) - c * (p.dipV || 0)) * dt; p.dip = clamp((p.dip || 0) + p.dipV * dt, -0.16, 0.03); }
-    if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5, hs);   // the boot lands just as the head comes to the bottom of its bob
+    if (p.grounded && !p.prone && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5, hs);   // the boot lands just as the head comes to the bottom of its bob
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }
