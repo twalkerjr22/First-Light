@@ -394,6 +394,8 @@ Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
   arm opens to 90 degrees; the elbow is 17 cm out to his right and 8 cm above the shoulder joint; the left elbow is 15 cm beyond the knee with the arm lying on it.
   Lessons: look the position up before posing it, not after; take the close pictures of an arm from the side that arm is on (the first set was from his left, front and above);
   and when a second pose of a joint still looks wrong, the fault is what feeds the joint, here where the rifle sits.
+  17:05, of the elbow 8 cm above the joint: "Almost there. I think the elbow should be down a bit more". It is 3 cm below the joint now, level with the underside of the shoulder
+  (`STANCE.el.kneel.R`): the low end of what the guide allows, and his face shows from his right.
   Not changed: the standing aim, approved on 25 Dec, puts the butt at the same place inside the shoulder; lying, the same.
 
 Not done: no sling; kneeling, the reload has no hand to the belt (there is no recording of it); the arena does not call any of this yet.
