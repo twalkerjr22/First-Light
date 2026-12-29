@@ -1,0 +1,59 @@
+Attached: first-light-soldier.html. It is the current soldier for our game, First Light: one function, gptSoldier(), drawing one man in millimetres with five outfits. Open it and press "Working suit".
+
+WHAT I WANT
+Redraw ONE outfit: the working suit (every piece marked kit 'work'). What is there now is a rough stand-in made by hand. Replace it with your own drawing, to the standard of the jump suit you drew for us. Change nothing else.
+
+THE GARMENT
+The U.S. Army's one-piece herringbone twill working suit, 1938 pattern. Parachute trainees wore it through the working day at Camp Toccoa, Georgia, in 1942.
+- One piece: a shirt top and trousers joined at the waist.
+- A buttoned front from the collar down to the fork, with small dark metal buttons.
+- A patch pocket on each breast under a buttoned flap.
+- Its own cloth belt at the waist, in the suit's cloth, on a plain stamped-metal slide buckle.
+- A hidden side-entry pocket at each hip (a slanted slit, nothing standing out), two patch pockets behind, one narrow tool pocket low on the right side.
+- Plain shirt sleeves: straight, with a buttoned cuff at the wrist.
+- Straight legs that hang to the ankle OVER the leg of the boot. They are not tucked in. The crotch hangs a little low.
+- No shoulder straps. No badge, patch or lettering. No web gear.
+- The collar follows the rule below.
+
+THE MAN INSIDE IT (this is where the stand-in failed)
+He is a fit young soldier of 150 to 185 pounds. The player said of the stand-in: "they look too clunky and bulky for soldiers", "their chest stick out way too far", "arms and legs way too thick".
+- Upper arm in its sleeve: about 110 to 125 mm across. Forearm about 90 to 105 mm.
+- Thigh in its trouser leg: about 170 to 185 mm across at the top, tapering evenly to about 130 mm at the ankle hem.
+- The chest does not stand out in front of the belly by more than about 15 mm.
+- Sleeves and legs are smooth tubes of cloth. No puffed sections, no rings, no gathers at elbow or knee.
+
+THE TROUSER FRONT (the player's words: "Why is the private part area pointy?")
+- From the belt down, the front is flat.
+- Where the legs part there is a seam, and below it two legs with a narrow gap. Nothing else.
+- No wedge, no point, no pouch, no lump, no panel shaped like underwear between the thighs, from any side, standing or with a knee raised.
+- Behind, the seat is round and belongs to the legs and the back: one body. The player's rule: "each leg should extend to form a butt and then the butt leads to the back. All one body. Not like Lego box parts."
+
+ONE BODY
+- Where two parts meet at a joint (shoulder, elbow, hip, knee) they overlap generously and read as one cloth when the joint bends.
+- No piece ends in a flat lid that can be seen from any side, above or below.
+
+KEEP EXACTLY AS IT IS
+- The other four outfits (field, officer, pt, gym), the body, the hands, the boots, the helmet, the garrison cap.
+- The marks on each piece (userData.kit, userData.kits, userData.helmet, userData.spade, userData.flex) and how they are set: write kit='work' before drawing each piece of the suit. The working suit may share the boots and the helmet as it does now. It no longer needs to share the coat's upper body or the trousers' thighs: draw its own.
+- The joint groups and their names (Mixamo bones), the pose, the helper functions (form, loft, limb, box, rod, panel, bellows, gpt_refine and the rest), millimetres.
+- The names of the colour constants (cotton, fold, seam, web, edge, canvas, hardware). Use cotton, fold and seam for the suit. The game colours the suit's cloth a light sage green itself.
+- The page's buttons, three.js r170, no textures.
+- The first block of code (gpt_onSleeve, gpt_shoulderPatch, gpt_sleeveFlag): the jump coat's patch. The working suit has none.
+
+LINES EVERY PROMPT OF OURS CARRIES
+- Laces run up the leg of the boot only, from the ankle to the top. None across the foot.
+- Where two body parts meet at a joint, let them overlap generously so no gap opens when the joint bends.
+- Use as few colours as possible.
+- The collar is low, flat and closed: a band lying down round the base of the neck, two small points flat on the chest, a small V at the throat with the undershirt in it, no bare skin below the neck.
+- He has no head in this file: the game hangs its own on. Do not add one.
+
+WEIGHT
+The working suit should cost no more triangles than the jump coat and trousers do now.
+
+BEFORE YOU SEND IT BACK
+Look at the working suit from the front, three-quarter, the side, behind, and from below the belt looking up. Check:
+- Flat trouser front, a seam where the legs part, nothing pointed or bulging.
+- Arms, legs and chest within the sizes above; he reads as a fit soldier, not a padded one.
+- Legs hang over the boots; belt and buckle, two breast pockets, buttoned front.
+- The other four outfits look exactly as they did.
+Send back the whole file.

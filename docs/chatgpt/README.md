@@ -71,3 +71,11 @@ game skips his. A prompt for a new kit need not mention it; a return that moves 
 Known and not mended: a thin lit line across the upper back where the chest piece is wider than the piece under it; hard-edged shadow bands across the white PT shirt at noon
 (the chest overhangs the belly and the shadow picture is coarse); the hands still close by the faceted soldier's rules and were checked on the rifle only.
 
+
+## New uniforms go to ChatGPT (28 Dec 2026)
+
+Troy, after two rounds on a working suit Claude built by hand (too thick in the arms and chest, a pointed trouser front): "LETS LET CHATGPT DO THE NEW UNFORMS". So every new outfit is drafted by ChatGPT, as the soldier was; Claude writes the prompt, checks the return and fits it.
+
+- The soldier's file has been changed by hand many times since the last draft (the PT trunks, the seat, the shoulders, the trouser front, the patch). So the page that goes to ChatGPT is made fresh from the source each time: `python3 tools/gpt-page.py` writes `dist/first-light-soldier.html`, one page with a button for each outfit. Never send an older page.
+- A return is not brought in with `tools/gpt-import.py` any more: that would undo the hand changes. Claude takes the new outfit's pieces out of the returned file and puts them into `src/js/08-gpt-soldier.js` by hand, then checks every other outfit is unchanged.
+- `prompt-05-working-suit.txt` (28 Dec): the one-piece working suit of the Toccoa day. It carries what Troy rejected in the stand-in, in his words, with sizes in millimetres.
