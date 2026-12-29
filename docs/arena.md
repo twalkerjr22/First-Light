@@ -88,3 +88,36 @@ Check: `tests/run.sh arena-aid <name>` (one of each side and an arm wound; the f
 
 **Not real yet, said to him:** two bearers, not the manual's four (the game has the two-man carry); the dragging man walks upright (as Troy asked of the drag on 27 Dec), where under fire he would keep lower; the aid man and the bearers are never shot at or hit; nobody dies of his wound while he waits.
 
+
+## Kneeling and lying to shoot (29 Dec)
+
+Troy: "The other chat is adding crouching and shooting animations and more. Look at main branch and pull in that stuff", then "Can you add in these to combat where it fits? We also
+have laying down with rifle too etc. the ai needs to know how to use those".
+
+`main` (0d54f07) is merged into this branch: the clothes clock, the officers, Mercer's own crouch and lying down, footsteps, the mud pit and `09-stance.js`. The recorded moves the
+positions need are in the kept-out `assets/clips.json` (75 recordings; the copy here was taken from the published page).
+
+Where each position is used is decided by what a man can fire over. Measured on our soldier: a standing rifle is at 1.5 m, a kneeling rifle at 0.97 m, a lying rifle at about 0.2 m.
+
+| What he is behind | Hidden | To fire | In `19-arena.js` |
+|---|---|---|---|
+| Wall, chest-high (1.05 m) | crouched | stands | `kind: 'wall'` (as before) |
+| Log pile, now 0.81 m (was 1.05) | lying, 2 m behind it | comes up on a knee, then flat again | `kind: 'low'` |
+| Nothing (the gap between a wall and the logs) | never | lying, and stays lying | `kind: 'open'` |
+
+Posts along a line, south to north: three wall, one open, three low, one open, three wall. At 6 v 6 that is three at walls, one lying in the open, two behind the logs.
+
+`arenaStance(A, dt, live)` runs a man of kind low or open with the same four states as before (low, rise, aim, drop) and the camp chat's `stanceTo` / `stanceStep` / `stanceFire`.
+Nothing of theirs is changed.
+
+Numbers that change a hit, all in `AR`: a man lying is hit 0.35 times as often as a man standing at a wall (`proneK`), a man kneeling behind the logs 0.7 times (`kneelK`); a man
+lying facing the enemy is hit in the head, arms or shoulders only (`zonesProne`). Mercer lying is 0.35 as well.
+
+Hit while lying or kneeling: a light wound plays the lying flinch (`stanceHit`); a man put down rolls on to his back where he is. One who was lying facing the enemy has his head
+toward them, so the aid man swings him round by the collar before pulling him back (`A.swing`). An arm wound: he dresses it lying down, gets up and walks back.
+
+Checked in the test browser only: `tests/run.sh arena s1 90` (no errors; leave check clean); `FL_PICK=3,2,4 FL_UP=1 tests/run.sh arena-aid k1 130` (a kneeling man of each side put
+down while up, a low man's arm wound, a lying man down: all through aid, drag, wait and litter; `leftRifle 0`, `litterUnderFire 0`); `tests/run.sh arena-aid p1 100` (four of ours
+down, nobody still fighting on either line can see where the wounded lie, from the height each man's eye is really at).
+
+Not done: nobody reloads in view (the lying reload recording exists, `stanceReload`); no man changes from one kind of cover to another; the wall men do not kneel at all.
