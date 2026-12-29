@@ -97,6 +97,23 @@ Open for Troy: off-duty clothes if the photographs show khakis (that would be on
 
 Also noticed, not clothing: the real camp had no rifle range; the regiment marched thirty miles to Clemson's (Wikipedia, Camp Toccoa). Ours is outside the west gate.
 
+## What the officers wore in camp (looked up 28 Dec, for Troy's question about Rourke and Mercer)
+
+What was found:
+- A photograph of Lt. Winters at Toccoa, standing in the door of a fuselage mock-up (Joe Muccia's article on jump training at the camp): the same loose working clothes as the men, legs loose over the boots, a padded training helmet, a round patch on the left shoulder. So a platoon leader trained in what his men trained in.
+- The runs up the mountain: Guarnere says Captain Sobel led them and set the pace; the men ran in the blue shorts and boots. The company commander was out with the company, not at a desk.
+- Mark Bando's 101st uniform pages: a captain of the 501st photographed in the one-piece coveralls, and coveralls described as part of the paratroopers' wardrobe, mostly in the States.
+- Army practice in 1942: an officer in work or field clothes wore his rank pinned to the collar, since those clothes have no shoulder loops.
+
+What was NOT found: any photograph or account of a company commander at Toccoa on an ordinary day, or of what the officers wore at formations and inspections there. The usual Army answer is the service uniform (cotton khaki shirt and trousers in the summer months, wool from the autumn, garrison cap with the rank on it), but that is general practice, not a Toccoa source.
+
+For the game:
+- Lt. Mercer wears the working suit whenever the platoon does, with his gold bar on the collar.
+- Capt. Rourke wears it when he is out with the company; his two bars on the collar.
+- The sergeants and corporal of the cadre wear it like the men.
+- The working suit needs our shoulder patch on its own left sleeve (it is on the coat's sleeve only today).
+- A service uniform for inspections, the office and evenings is not built. It is its own piece of work.
+
 ## Known wrong, not yet changed
 
 - White spades on helmets at Toccoa.
