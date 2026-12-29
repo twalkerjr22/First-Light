@@ -79,3 +79,30 @@ Troy, after two rounds on a working suit Claude built by hand (too thick in the 
 - The soldier's file has been changed by hand many times since the last draft (the PT trunks, the seat, the shoulders, the trouser front, the patch). So the page that goes to ChatGPT is made fresh from the source each time: `python3 tools/gpt-page.py` writes `dist/first-light-soldier.html`, one page with a button for each outfit. Never send an older page.
 - A return is not brought in with `tools/gpt-import.py` any more: that would undo the hand changes. Claude takes the new outfit's pieces out of the returned file and puts them into `src/js/08-gpt-soldier.js` by hand, then checks every other outfit is unchanged.
 - `prompt-05-working-suit.txt` (28 Dec): the one-piece working suit of the Toccoa day. It carries what Troy rejected in the stand-in, in his words, with sizes in millimetres.
+
+## The working suit and the PT kit come back (28 Dec 2026, late)
+
+Troy brought back `first-light-smooth-pt.zip` (one file, `first-light-soldier.html`): "Make sure all the work we did stays. I notice chat gpt may be using the older hands? ... All the joints stuff we just did for the wounded animations. Please make sure we don't have any regressions"; then "GET THIS PERFECT. so we can move on".
+
+**What ChatGPT had changed**, found by comparing its page line by line with the page it was sent (19 places, all inside the soldier's drawing; the patch file and the page round it were untouched):
+- The working suit, drawn again as asked: a shirt body in one curve, a buttoned front, a patch pocket on each breast (a flap on the wearer's right only), slim sleeves, a cloth belt with a slide, each leg in ONE piece from below the knee to the belt, slanted side openings, two rear pockets, a gusset pocket behind the right thigh, a buttoned tab at each ankle.
+- Both PT outfits (trousers and trunks), which were not asked for in the prompt: the shirt, arms, trunks, trousers, legs, socks and shoes each as one smooth surface split at the joints. Troy saw these and likes them.
+- A second hand for the PT outfits, drawn in one skin with the forearm. This is what he noticed.
+- The jump suit, the officer, the web gear, the helmet and our hand were not changed.
+
+**What was taken:** the working suit and both PT outfits, as drawn. **What was kept as ours:** the hand (one hand for every outfit: the grip, the rifle, the litter and the wounded poses were fitted to it), the shoulder patch (now on the working suit's sleeve too), and everything about how a man bends.
+
+**How it was fitted** (`tools/gpt-fit-05.py` is the exact record; it rebuilds `src/js/08-gpt-soldier.js` from the returned page):
+- *The hand.* ChatGPT's palm, fingers and thumb are left out; its bare forearm ends at our hand's wrist ring.
+- *How finely it is cut.* ChatGPT cut the PT kit at 40 to 56 sides with three steps between rows: 67,000 triangles a man, against 11,000 before and 21,000 for a man in full field kit. Half the sides, two steps, and narrow bands and shoes drawn row by row: about 26,000. The look is the same; the smoothness is in the unbroken surfaces and the way they face, not in the count.
+- *The bones.* ChatGPT's page shows a man standing, so it cannot see a bend. Its pieces overlap at each joint with hidden round ends, which suits our way of sharing a point between two bones by its height, as long as two pieces that overlap are given the SAME rule. Three things had to change: the shirt's lower half was marked 'back' and its upper half was not, so they would have parted when he hunched (now neither is marked, and both bend as every coat does); each trouser leg was marked 'knee' right up to the belt, which would have swung the top of the leg out behind a squatting man like a board; and the seat was on the old 'seat' rule.
+- *The seat and legs: 'leg'* (`legFx` in `08-soldier-figure.js`). The new seat IS the tops of the two legs, which is the body Troy asked for on 28 Dec ("each leg should extend to form a butt and then the butt leads to the back. All one body"). It takes the same rule his jump suit's seat was given that day: hips, then the half-way bone, then the thigh; down the middle the two half-way bones together. Two tries before it are worth remembering: sharing the middle between hips and thigh alone left a flap hanging from the hips in a squat, and letting the legs part higher split the seat half way up.
+- *Closer rows.* ChatGPT's rows are up to 8 cm apart. Between rows cloth is a flat strip, so a deep squat came out in facets and the rear pockets, which have rows of their own, sank into the seat and showed as torn strips. Every bending piece of the working suit is cut again where its rows are more than 28 mm apart (new rows lie on the old surface, so the man standing is unchanged), and each pocket has the rows of the cloth under it.
+
+**How it was checked.**
+- `node tests/fingerprint.mjs` (new) prints, for each baked outfit, a fingerprint of every point, of every point's bones and shares, and of the hands and their two grip shapes. Before and after: the jump suit (with helmet) and the officer are identical to the last point, and the hands and both grips are identical in every outfit.
+- A second copy of the game as it was (a git worktree, served on another port) gave true before pictures: each outfit standing, in the crouch-run, dragging and dragged, lifting and carried, kneeling, and the five exercises, from several sides.
+- Close pictures of the seat, the trouser front, knees, elbows and shoulders in the deepest bends.
+
+**For the next return:** make the page fresh (`tools/gpt-page.py`); compare line by line before reading anything else; fingerprint before; fit by hand; fingerprint after; look at the new outfit in a squat, on a carried man, and from behind. A page of a standing man proves nothing about a joint.
+

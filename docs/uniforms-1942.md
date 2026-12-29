@@ -97,6 +97,12 @@ Open for Troy: off-duty clothes if the photographs show khakis (that would be on
 
 Also noticed, not clothing: the real camp had no rifle range; the regiment marched thirty miles to Clemson's (Wikipedia, Camp Toccoa). Ours is outside the west gate.
 
+## The working suit as built now (28 Dec, late)
+
+The working suit in the game is ChatGPT's drawing from `docs/chatgpt/prompt-05-working-suit.txt`, fitted by hand (docs/chatgpt/README.md, the last section). It replaces the stand-in Claude built that evening. What it has: the buttoned front, a patch pocket on each breast with a flap on the wearer's right only, the cloth belt with a slide, slanted side openings, two rear pockets, the gusset pocket behind the right thigh, straight legs over the boots with a buttoned tab at the ankle, and our patch on the left sleeve. The PT kit (undershirt, trunks, service shoes) is ChatGPT's second drawing of it from the same return; what is worn is the same, only drawn smoother.
+
+Still to do on it: rank on the collar for Mercer and Rourke; the padded training helmet; the day's timetable of clothes.
+
 ## What the officers wore in camp (looked up 28 Dec, for Troy's question about Rourke and Mercer)
 
 What was found:

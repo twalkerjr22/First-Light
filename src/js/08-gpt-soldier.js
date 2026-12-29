@@ -1,5 +1,6 @@
 // ---- ChatGPT's soldier: body, uniform, web gear, boots and helmet ----
-// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.
+// Drafted by ChatGPT from our prompts (docs/chatgpt). Since 27 Dec it is changed by hand as well, so a new draft is never brought in whole: its new pieces are fitted in here (docs/chatgpt/README.md).
+// (28 Dec, late: the working suit and both PT outfits are ChatGPT's second drawing of them, from first-light-smooth-pt.zip. The jump suit, the officer, the web gear, the helmet, the hands and the patch are as they were.)
 // (Troy, 24 Dec 2026: "doing the characters via ChatGPT is a winner"; "I like our heads"; "Everything [else] I like ChatGPT's, including the helmet".)
 // It is drawn in millimetres, standing with the arms at the sides, as rigid pieces in groups named for our skeleton's bones. The head is ours and is hung on afterwards.
 // (his helpers for rounding a shape, brought in with him and renamed so that they cannot meet a name of ours)
@@ -73,9 +74,9 @@ function gptSoldier(){
   // Untagged pieces are shared by all three outfits. The coat is shared by two.
   // (27 Dec: a fourth outfit, 'gym', what the regiment ran the mountain in: white undershirt, the blue trunks Col. Sink gave them, white socks and ankle-high Army shoes, bare
   // legs and bare heads. From Guarnere's own account ("our little blue shorts and white socks and boots") and Mark Bando's page of surviving Toccoa trunks: docs/uniforms-1942.md.)
-  const coat=['field','officer'], tee=['pt','gym'], long=['field','officer','pt'], K_TOP=['field','officer','work'], K_LEGS=['field','officer','pt','work'],   // (28 Dec: 'work', the one-piece working suit the regiment trained in at Toccoa, shares the coat's upper body and sleeves, the trousers' seat and thighs, and the boots)
+  const coat=['field','officer'], tee=['pt','gym'], K_TOP=['field','officer','work'], K_LEGS=['field','officer','pt','work'],   // (28 Dec: 'work', the one-piece working suit the regiment trained in at Toccoa, shares the collar, helmet and boots)
      white=0xe3e4e1, blue=0x3a63b4, blueDark=0x2c4d92;
-  let kit=null, flex=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back': see 08-soldier-figure.js)
+  let kit=null, flex=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back', 'leg': see 08-soldier-figure.js)
   function add(g,c,geo,x=0,y=0,z=0,rot=null){
     if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
       color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
@@ -135,7 +136,7 @@ function gptSoldier(){
   const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
     chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
   const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
-  kit=long; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=coat; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
   // His seat (28 Dec; Troy, of a man lying with his legs toward us and of a man carried bent double: "looks boxy... more naturally like a part of the body instead of the bottom of a box"). His hips ended in a flat
   // lid, and so did the skirt of his coat over them: hidden while he stands, the whole of what you saw of him from below or behind once his thighs came forward. Under the lid there is now a round seat,
   // which is what shows when he bends; and the coat's hem turns in under itself to his hips (below).
@@ -156,9 +157,47 @@ function gptSoldier(){
   form(spine,cotton,[[910,176,108],[885,197,128],[914,201,130],[1020,174,108],[1097,163,104]],torso);   // (the hem turns in and up to his hips: it had been the flat underside of a box)
   form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
   form(chest,cotton,[[1300,210,133],[1386,219,124],[1435,211,99],[1460,163,86],[1486,72,70]],torso);
-  kit='work';   // the working suit's own upper body (28 Dec; Troy: "Why is his arms and chest so large?!!"): the coat is cut full to go over a man's kit; this is a shirt's width, about a tenth narrower and shallower, with no gather at the waist
-  form(mid,cotton,[[1070,158,101],[1150,166,108],[1250,180,114],[1324,193,121]],torso);
-  form(chest,cotton,[[1300,192,120],[1386,200,116],[1435,198,99],[1460,160,86],[1486,72,70]],torso);
+  // M1938 working suit. Cut the shirt and the waist to matching sections.
+  kit='work';
+  const shirtProfile=[[0,1],[.42,.976],[.73,.9],[.92,.65],[1,0],[.92,-.65],[.73,-.9],[.42,-.976],
+    [0,-1],[-.42,-.976],[-.73,-.9],[-.92,-.65],[-1,0],[-.92,.65],[-.73,.9],[-.42,.976]];
+  const shirtRing=([y,w,d])=>shirtProfile.map(([u,f])=>[w*u,y,d*f]);
+  const shirt=[[1032,155,97],[1062,158,99],[1085,164,102],[1125,165,102],[1200,171,104],
+    [1270,182,109],[1320,189,112],[1370,194,112],[1404,198,108],[1435,199,98],[1454,183,91],[1464,151,84],[1486,72,70]];
+  // Match the lighting on coincident rings, keeping separate joint meshes.
+  function joinCloth(a,i,b,j,n){
+    const A=a.geometry.attributes.normal, B=b.geometry.attributes.normal;
+    for(let k=0;k<n;k++){
+      const p=new THREE.Vector3().fromBufferAttribute(A,i*n+k);
+      const q=new THREE.Vector3().fromBufferAttribute(B,j*n+k);
+      p.add(q).normalize();
+      A.setXYZ(i*n+k,p.x,p.y,p.z); B.setXYZ(j*n+k,p.x,p.y,p.z);
+    }
+  }
+  // (28 Dec, Claude: ChatGPT's rows are up to 8 cm apart, which is right for a man standing. Our men bend: between two rows the cloth is a straight strip, so a bent back, hip or
+  // elbow came out in a few flat facets, and a pocket, which has rows of its own, sank into the seat in a deep squat and showed as torn strips. A piece that bends is cut again
+  // wherever its rows are more than 28 mm apart. The new rows lie exactly on the old surface, so the man standing is ChatGPT's drawing to the millimetre. Each piece keeps its
+  // rows, so that two pieces are joined at a height and not at a row number.)
+  const fine=(rings,gap=28)=>{const out=[rings[0]];for(let i=1;i<rings.length;i++){const a=rings[i-1],b=rings[i],n=Math.ceil(Math.abs(b[0][1]-a[0][1])/gap);for(let k=1;k<n;k++)out.push(a.map((p,j)=>p.map((q,c)=>q+(b[j][c]-q)*k/n)));out.push(b);}return out;};
+  const cloth=(g,rings)=>{const R=fine(rings),m=loft(g,cotton,R,1,1);m.rings=R;return m;};
+  const rowAt=(m,y)=>{const i=m.rings.findIndex(r=>Math.abs(r[0][1]-y)<.01);if(i<0)throw new Error('no row at '+y);return i;};
+  const joinY=(a,b,y,n)=>joinCloth(a,rowAt(a,y),b,rowAt(b,y),n);
+  const shirtBody=(g,rows)=>cloth(g,rows.map(shirtRing));
+  flex=null;   // (the shirt bends with his back as every coat does, by height: the rule for a piece with no mark on the bones of the back. Marked 'back', its lower half went by a different rule from its upper half and the two would part at their join when he hunched)
+  const lowerShirt=shirtBody(mid,[...shirt.slice(0,7),[1343,184,108],[1366,149,84]]);
+  flex=null;
+  const upperShirt=shirtBody(chest,[[1260,156,90],[1290,180,107],...shirt.slice(6)]);
+  joinY(lowerShirt,upperShirt,1320,16);
+  // The front facing follows the cloth, including the slope to the throat.
+  const facing=(g,rows)=>loft(g,cotton,fine(rows.map(([y,z])=>[[-11,y,z-4],[11,y,z-4],[11,y,z+3],[-11,y,z+3]])),-1,1);
+  const tack=(g,y,z)=>rod(g,hardware,[0,y,z+2],[0,y,z+6],6.2);
+  kit='work';
+  flex=null;
+  facing(mid,shirt.slice(0,7).map(([y,w,d])=>[y,d]));
+  tack(mid,1121,102); tack(mid,1205,104); tack(mid,1289,110);
+  flex=null;
+  facing(chest,[[1320,112],[1370,112],[1404,108],[1435,98],[1460,86],[1470,80]]);
+  tack(chest,1373,112); tack(chest,1454,89);
   kit=null;
   form(neck,skin,[[1438,75,65],[1500,57,57,0,-6],[1580,61,62,0,-12]]);
   kit=K_TOP;
@@ -183,10 +222,6 @@ function gptSoldier(){
   kit=coat;
   loft(chest,fold,[[1347,140],[1386,127],[1435,102],[1460,89],[1470,82]].map(
     ([y,z])=>[[-11.5,y,z],[11.5,y,z],[11.5,y,z-7],[-11.5,y,z-7]]));
-  kit='work';
-  loft(chest,fold,[[1347,127],[1386,120],[1435,102],[1460,89],[1470,82]].map(
-    ([y,z])=>[[-11.5,y,z],[11.5,y,z],[11.5,y,z-7],[-11.5,y,z-7]]));
-  rod(mid,fold,[0,1068,105],[0,1348,125],[23,6],true);
   for(const [y,z,Y,Z] of [[886,134,1040,107],[1110,119,1348,137]]){
     kit=coat; rod(y<1000?spine:mid,fold,[0,y,z],[0,Y,Z],[23,6],true);
   }
@@ -206,44 +241,82 @@ function gptSoldier(){
   box(spine,cotton,0,1074,140,38,26,5);
   box(spine,hardware,0,1074,143,9,30,5);
   kit=coat;
-  // The waist of the same trousers is exposed with the shirt tucked in.
-  kit='pt';
-  // Continue both pressed creases into the exposed trouser rise.
-  const rise=[[0,86],[34,94],[99,124.32],[164,90],[196,27],[190,-60],[151,-104],[47,-104],
-    [0,-86],[-47,-104],[-151,-104],[-190,-60],[-196,27],[-164,90],[-99,124.32],[-34,94]];
-  const waist=[[0,1],[.2,.985],[.54,.96],[.87,.76],[1,.22],[.96,-.53],[.75,-.89],[.25,-1],
-    [0,-1],[-.25,-1],[-.75,-.89],[-.96,-.53],[-1,.22],[-.87,.76],[-.54,.96],[-.2,.985]];
-  loft(hips,cotton,[rise.map(([x,z])=>[x,855,z]),
-    ...[[920,193,119],[976,182,113],[1032,167,102]].map(
-      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f]))]);
-  form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
-  // The trunks: the same seat and waist as the trousers, in blue, with an elastic waistband.
-  kit='gym'; flex='seat';
-  loft(hips,blue,[[800,120,62],[826,168,92],[855,192,111],[888,196,118],[920,193,119],[950,188,116],[976,182,113],[1032,168,104]].map(
-      ([y,w,d])=>waist.map(([u,f])=>[w*u,y,d*f])));
+  // The two PT outfits use their own denser, smoothly curved shells.
+  // Subdivide longitudinal curves before lofting, independently of the field kit's LOD.
+  const ptCurve=(rings,steps)=>gpt_transpose(gpt_transpose(rings).map(track=>gpt_spline(track,steps)));
+  const ptLoft=(g,col,rings,steps=2)=>loft(g,col,ptCurve(rings,steps),1,1);
+  const ptPow=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e);
+  const PT_FINE=.5, PT_RING=2;   // (28 Dec, Claude: ChatGPT cut the PT kit at 40 to 56 sides and three steps between rows: 67,000 triangles a man against 11,000 before and 21,000 for a man in full field kit. Half the sides and two steps keep the same curves; the smoothness is in the continuous surfaces and their facing, not in the count.)
+  const ptOval=(row,n=48,p=.86,fn=null)=>{
+    n=Math.max(8,2*Math.round(n*PT_FINE/2));
+    const [h,w,d,x=0,z=0]=row;
+    return circle(n).map(([a,b],i)=>{
+      const u=ptPow(a,p), f=ptPow(b,p), v=[x+w*u,h,z+d*f];
+      return fn ? fn(v,u,f,i*2*Math.PI/n) : v;
+    });
+  };
+  // Split a continuous surface at each bone and carry its tangents over the split.
+  // The return rings roll back inside the next bone when the joint bends.
+  function ptSplit(col,rings,parts,steps=2){
+    const rows=ptCurve(rings,steps), n=rings[0].length;
+    let last, end;
+    for(const [bone,tag,i,j,below=[],above=[]] of parts){
+      flex=tag;
+      const shell=loft(bone,col,[...below,...rows.slice(i*steps,j*steps+1),...above],1,1);
+      if(last){
+        // Use the unbroken longitudinal tangent, ignoring the hidden return rings.
+        const r=i*steps, A=last.geometry.attributes.normal, B=shell.geometry.attributes.normal;
+        for(let k=0;k<n;k++){
+          const across=v(rows[r][(k+1)%n]).sub(v(rows[r][(k+n-1)%n]));
+          const along=v(rows[r+1][k]).sub(v(rows[r-1][k]));
+          const norm=across.cross(along).normalize();
+          A.setXYZ(end*n+k,norm.x,norm.y,norm.z);
+          B.setXYZ(below.length*n+k,norm.x,norm.y,norm.z);
+        }
+      }
+      last=shell; end=below.length+(j-i)*steps;
+    }
+    flex=null;
+  }
+  const knit=0xd6d8d5;
+  for(const short of [true,false]){
+    kit=short?'gym':'pt';
+    const c=short?blueDark:cotton;
+    ptLoft(spine,c,[[1027,158,98],[1025,165,104],[1027,169,107],[1031,170,108],
+      [1052,169,107],[1057,168,106],[1059,165,104],[1058,157,98]].map(r=>ptOval(r,56,.82)),1);
+  }
+  // The belt is folded back through a stamped rectangular slide.
+  kit='work';
+  loft(spine,cotton,[[1026,154,96],[1026,168,106],[1029,169,106],[1067,169,106],[1070,168,106],[1070,154,96]].map(shirtRing),1,1);
+  for(const y of [1027,1069]) rod(spine,hardware,[-24,y,110],[24,y,110],[4,5],true);
+  for(const x of [-22,0,22]) box(spine,hardware,x,1048,110,4,44,5);
+  panel(spine,cotton,[[4,1030,106],[63,1030,103],[73,1037,102],[73,1059,102],[63,1066,103],[4,1066,106]],[0,0,3]);
+  for(const side of [-1,1]) box(spine,cotton,side*84,1048,103,13,52,8,side*.14);
+  // One narrow placket above the join. Below the last button the seam is part of the two legs.
+  kit='work'; flex='leg';
+  facing(hips,[[860,97.6],[926,97.6],[990,97.6],[1032,96.5]]);
+  tack(hips,884,97); tack(hips,968,98);
   flex=null;
-  form(spine,blueDark,[[1024,172,110],[1058,170,109]],torso);
-  // The one-piece working suit (28 Dec; Troy: "let's be accurate in terms of soldiers wearing the right clothing at camp"). What the regiment wore through the working day at
-  // Toccoa: the Army's one-piece herringbone twill suit of 1938, a light sage green, with its own cloth belt on a plain metal slide buckle and a pocket on each breast; the legs
-  // hang loose over the boots (photographs of the suspended-harness trainer and the tower: docs/uniforms-1942.md). Above the belt it is the coat's own upper body; below, the trousers.
-  kit='work'; flex='seat';   // its seat is the round seat of the trunks, in the suit's own cloth: nothing below the belt is a separate piece
-  loft(hips,cotton,fork([[840,186,104,86],[866,192,113,96],[900,194,117,108],[935,190,117,112],[976,182,112],[1032,168,104]],.94,22));   // (the crotch hangs a little lower than the jump trousers': the maker of a faithful copy calls it low hanging)   // (28 Dec; Troy, with the fork of both suits ringed: "why is this poking out so much?" The seat had stopped in a flat underside between the legs, which showed in front as a pouch. It now draws back and narrows as it goes down until it is out of sight between the thighs: the fork of a pair of trousers)
-  flex=null;
-  form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
-  form(spine,cotton,[[1054,170,109],[1080,177,114],[1102,168,107]],torso);
-  form(spine,fold,[[1032,174,111.5],[1062,174,111.5]],torso);
-  box(spine,hardware,0,1047,116,36,26,7);
-  box(spine,fold,0,1047,119,20,15,4);
   kit=tee;
-  form(spine,white,[[1049,164,103],[1082,175,111],[1135,166,104],[1175,172,107]],torso);
-  flex='back'; form(mid,white,[[1175,172,107],[1220,182,112],[1265,192,117],[1310,202,122]],torso); flex=null;
-  // Drop the front of the neckline to follow the curve of the ribbed trim.
-  loft(chest,white,[[1310,202,122],[1380,210,115],[1441,202,90],[1477,84,76]].map(
-    ([y,w,d])=>torso.map(([u,f])=>[w*u,y-(y===1477?23*Math.max(f,0):0),d*f])),5,-16);
-  // Turned crew neck, with an inner wall. (27 Dec: it lay two and a half centimetres proud of the neck and its back read as a lump; it lies flat now.)
-  const rim=circle(16).map(([u,f])=>[[86,1467,79],[81,1482,74],[73,1490,68],[66,1480,61]]
-    .map(([w,y,d])=>[w*u,y-21*Math.max(f,0),d*f-4]));
-  loft(neck,0xd6d8d5,[...rim,rim[0]]);
+  // Slight ease above the waistband and a close crew neck with a rolled edge.
+  const knitRing=r=>ptOval(r,72,.84,([x,y,z],u,f,a)=>{
+    const hem=Math.exp(-(((y-1077)/37)**2)), swell=hem*(2.2*Math.cos(8*a+.043*(y-1077))+1.2*Math.cos(13*a));
+    const throat=Math.max(0,(y-1430)/54);
+    return [x+u*swell,y-22*throat*throat*Math.max(f,0)**2+hem*2.6*Math.sin(5*a),z+f*swell];
+  });
+  const jersey=[[1032,147,91],[1055,159,99],[1066,165,104],[1081,168,107],
+    [1102,166,107],[1135,164,104],[1175,170,106],[1220,181,111],[1268,193,117],
+    [1320,201,121],[1355,203,118],[1396,203,109],[1422,201,101],[1442,191,93],
+    [1455,163,86],[1470,118,78],[1483,77,69],[1485,64,61]];
+  const yoke=rs=>rs.map(knitRing);
+  ptSplit(white,yoke(jersey),[
+    [spine,null,0,6,[],yoke([[1193,164,99],[1206,147,84]])],
+    [mid,'back',6,9,yoke([[1143,139,82],[1159,158,98]]),yoke([[1342,196,115],[1369,173,94]])],
+    [chest,null,9,17,yoke([[1276,151,91],[1298,190,115]])]
+  ]);
+  ptLoft(neck,knit,[[1468,90,78],[1476,93,80],[1481,88,78],[1488,74,69],
+    [1489,68,65],[1486,63,61],[1473,59,58]].map(r=>ptOval(r,56,.92,
+      ([x,y,z],u,f)=>[x,y-22*Math.max(f,0)**2,z-2])),2);
   for(const s of [-1,1]){
     const side=s>0?'Left':'Right', J=(name,x,y,z)=>joint(side+name,s*x,y,z);
     const shoulder=J('Shoulder',83,1436), arm=J('Arm',224,1410),
@@ -287,8 +360,26 @@ function gptSoldier(){
     kit=coat;
     bellows(mid,s*87,1268,113,s*.145,111,125,25,.31);
     bellows(spine,s*96,958,113,s*.15,144,125,38);
-    kit='work';
-    bellows(mid,s*88,1262,113,s*.145,98,104,13);   // the working suit's breast pocket: flat and square, not the coat's slanted bellows
+    // Breast patch, pressed close to the curved shirt. The wearer's right has the flap.
+    kit='work'; flex=null;
+    const breast=(u,y,lift=0)=>{
+      const t=(y-1200)/120, w=171+18*t, d=104+8*t, x=91+u;
+      const drop=x<.42*w ? .024*x/(.42*w) : .024+.076*(x/w-.42)/.31;
+      return [s*x,y,d*(1-drop)+lift];
+    };
+    const patch=(g,colour,at,rows)=>loft(g,colour,rows.map(([y,r,d])=>{
+      const us=[-r,-r*.5,0,r*.5,r];
+      return [...us.map(u=>at(u,y,d)),...us.reverse().map(u=>at(u,y,-3))];
+    }),1,1);
+    patch(mid,cotton,breast,[[1202,42,3],[1212,53,4],[1240,53,4.3],[1268,53,4.5],[1296,53,4.8],[1323,53,5]]);
+    if(s<0){
+      patch(mid,fold,breast,[[1294,50,6],[1298,53,6]]);
+      patch(mid,cotton,breast,[[1297,51,8],[1300,54,8],[1331,54,5]]);
+    }else{
+      patch(mid,seam,breast,[[1320,52,5.7],[1324,52,5.7]]);
+      patch(mid,cotton,breast,[[1313,53,6],[1321,53,6]]);
+    }
+    flex=null;
     kit='field';
     // The cartridge belt: four pockets across the front, meeting in the middle with no buckle plate, and the rest carried round the sides of the waist.
     pouch(spine,s*33,1075,121,s*.04,60,92,36);
@@ -302,6 +393,7 @@ function gptSoldier(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+    kit=coat;
     form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156],[1466,42,36,s*153],[1469,16,14,s*151]],oval);   // (28 Dec: it stopped at 1460 in a flat lid twelve centimetres across with a square rim: from above, the top of a tin. Rounded over)
     kit=coat;
     // Cotton shoulder strap from the arm seam to the base of the collar.
@@ -332,30 +424,73 @@ function gptSoldier(){
       [1240,70,81,259,-5],[1370,80,91,230,0],[1425,65,75,223,0],[1446,40,51,219,0],[1451,16,20,218,0]];
     limb(arm,cotton,SLEEVE);   // (28 Dec; Troy, with a ring drawn round the front of a shoulder: "There's still some like artifact thing on the shoulder". The sleeve ended in a flat lid 8 cm across, a little below the joint. With the arm hanging the lid is under the shoulder; with the arm brought forward it tipped out at the front as a disc. The lid is covered now by the head of the sleeve: a dome, round all the way over, so whatever of it shows is the round of a shoulder.)
     loft(arm,cotton,[[1405,69.5,79.5,226.5],[1425,65.3,75.3,223],...[.15,.3,.45,.6,.72,.83,.92,.98,.999].map(t=>{const a=t*Math.PI/2,k=Math.cos(a);return [1425+34*Math.sin(a),65.3*k,75.3*k,223-6*t];})].map(([y,w,d,x])=>oval.map(([u,t])=>[x*s+w*u,y,d*t])),5,1);   // the head of the sleeve: its own piece, laid over the lid, with no steps worked into it
-    // (the patch and the flag are the jump coat's: the working suit carries neither)
+    // (the flag is the jump coat's alone; the working suit has the patch on its own sleeve, further down)
     if(s>0) gpt_shoulderPatch((c,pos,nor)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));add(arm,c,geo);},[1,2,3,4,5].map(i=>gpt_refine(SLEEVE.map(([y,w,d,x,z])=>oval.map(([u,t])=>[x*s+w*u,y,z+d*t])),5,-16).map(r=>r[i])));   // our own patch on the left shoulder of the coat: 08-gpt-patch.js
     if(s<0&&typeof FLAG_MEN!=='undefined'&&FLAG_MEN) gpt_sleeveFlag((c,pos,nor)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));add(arm,c,geo);},[11,10,9,8,7].map(i=>gpt_refine(SLEEVE.map(([y,w,d,x,z])=>oval.map(([u,t])=>[x*s+w*u,y,z+d*t])),5,-16).map(r=>r[i])));   // the flag on the right sleeve, when the look test asks to see it
     limb(lower,cotton,[[883,44,51,288,26],[928,57,65,290,20],[947,51,57,289,16],
       [1040,64,75,285,-3],[1092,60,66,282,-10],[1117,68,75,277,-19],[1155,52,65,272,-16]]);
-    kit='work';   // the working suit's own sleeve: a plain shirt sleeve, straight and close, with none of the coat's fullness or its gathers at the elbow
-    limb(arm,cotton,[[1105,49,57,274,-15],[1164,52,60,267,-11],[1240,56,65,259,-5],[1340,63,73,238,-1],[1395,65,75,228,0],[1425,62,72,223,0],[1446,40,51,219,0],[1451,16,20,218,0]]);
-    loft(arm,cotton,[[1405,66.5,76.5,226.5],[1425,62.3,72.3,223],...[.15,.3,.45,.6,.72,.83,.92,.98,.999].map(t=>{const a=t*Math.PI/2,k=Math.cos(a);return [1425+34*Math.sin(a),62.3*k,72.3*k,223-6*t];})].map(([y,w,d,x])=>oval.map(([u,t])=>[x*s+w*u,y,d*t])),5,1);
-    limb(lower,cotton,[[883,41,48,288,26],[930,46,53,290,20],[1040,52,60,285,-3],[1117,54,62,277,-17],[1155,50,59,272,-16]]);
-    kit=K_TOP;
+    // Slim sleeve. Both sides of each articulation turn back into round ends.
+    kit='work'; flex=null;
+    const tube=(g,rows)=>cloth(g,rows.map(([y,x,z,w,d])=>
+      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])));
+    tube(shoulder,[[1347,171,0,2,2],[1360,171,0,42,33],[1392,171,0,72,45],
+      [1422,173,0,77,46],[1446,170,0,72,40],[1458,160,0,51,28],[1465,148,0,19,14],[1467,144,0,2,2]]);
+    kit='work'; flex='elbow';
+    const sleeveTop=tube(arm,[[1075,274,-16,2,2],[1080,274,-16,22,24],[1094,274,-16,40,42],[1112,274,-16,49,52],
+      [1128,274,-16,51,55],[1180,266,-12,54,57],[1270,251,-4,57,60],[1360,232,0,60,62],
+      [1400,225,0,61,65],[1420,219,0,60,62],[1440,211,0,55,51],[1454,203,0,44,36],[1461,193,0,27,20],[1463,182,0,2,2]]);
+    const sleeveEnd=tube(lower,[[872,288,27,41,46],[903,289,24,45,48],[990,286,7,48,52],[1070,280,-9,50,54],
+      [1128,274,-16,51,55],[1145,274,-16,48,51],[1163,274,-16,37,38],[1176,274,-16,21,22],[1181,274,-16,2,2]]);
+    joinY(sleeveTop,sleeveEnd,1128,12);
+    // (28 Dec: a photograph of Lt. Winters at Toccoa in these working clothes shows a patch on his left shoulder, so the working suit carries ours as the coat does: docs/uniforms-1942.md)
+    if(s>0) gpt_shoulderPatch((c,pos,nor)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));add(arm,c,geo);},[1,2,3,4,5].map(i=>[[1128,274,-16,51,55],[1180,266,-12,54,57],[1270,251,-4,57,60],[1360,232,0,60,62],[1400,225,0,61,65],[1420,219,0,60,62],[1440,211,0,55,51]].map(([y,x,z,w,d])=>[x+oval[i][0]*w,y,z+oval[i][1]*d])));
+    kit='work'; flex=null;
+    tube(lower,[[878,288,26,34,38],[859,288,28,44,48],[861,288,28,46,50],[905,289,24,47,51],[908,289,24,44,47]]);
+    rod(lower,hardware,[s*330,881,30],[s*338,881,30],6);
+    kit=coat;
     flex=null;
     limb(lower,fold,[[859,43,48,288,28],[909,46,54,289,23]],bevel);
     limb(lower,cotton,[[864,45,49,288,28],[905,48,55,289,23]],bevel);
     rod(lower,dark,[s*330,884,38],[s*339,884,38],7);
     kit=tee;
-    limb(shoulder,white,[[1372,74,74,170,0],[1408,80,75,170,0],[1436,66,64,164,0],[1454,44,50,148,0],[1462,22,30,132,0],[1465,8,10,130,0]],oval);
-    flex='elbow'; limb(arm,white,[[1268,65,75,251,-4],[1330,71,80,238,-2],[1378,73,80,226,0],[1412,66,72,217,0],[1436,48,54,209,0],[1448,24,30,203,0]]); flex=null;
-    limb(arm,0xd6d8d5,[[1260,68,78,252,-4],[1279,68,78,250,-4]]);
-    // Identical end contours meet at elbow and wrist, including the shared palm's top ring.
-    const elbow=[1128,46,53,274,-16], wrist=[888,29,37,288,26];
+    // Round sleeve heads, short turned hems, and the biceps below them.
+    const sideRing=(r,n=36,p=.94,fn=null)=>ptOval(r,n,p,([x,y,z],u,f,a)=>{
+      const q=fn?fn([x,y,z],u,f,a):[x,y,z];
+      return [s*q[0],q[1],q[2]];
+    });
+    const sleeve=r=>sideRing(r,40,.92,([x,y,z],u)=>[x,y+u*6*Math.max(0,(1330-y)/70),z]);
+    ptLoft(shoulder,white,[[1353,5,5,167],[1376,61,38,171],[1410,76,51,171],
+      [1437,68,46,167],[1451,42,30,151],[1459,4,4,134]].map(sleeve));
     flex='elbow';
-    limb(arm,skin,[elbow,[1163,49,57,269,-13],[1231,55,63,257,-6],[1290,53,63,247,-3]],bevel);
-    limb(lower,skin,[wrist,[928,32,40,288,19],[1047,49,56,283,-6],[1090,49,56,280,-13],elbow],bevel);
+    ptLoft(arm,white,[[1266,62,70,251,-4],[1296,64,72,245,-3],[1340,68,76,236,-1],
+      [1374,70,77,227],[1401,68,73,220],[1422,61,66,215],[1438,50,54,207],
+      [1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);
     flex=null;
+    ptLoft(arm,knit,[[1269,52,56,251,-4],[1261,60,69,252,-4],[1262,64,72,252,-4],
+      [1265,65,73,252,-4],[1278,65,73,249,-4],[1281,63,71,249,-4]].map(sleeve),1);
+    const wrist=[888,29,37,288,26];
+    // (28 Dec, Claude: our hand's top ring is an eight-sided outline (`bevel`), and the old forearm was drawn on the same outline so that wrist and hand met point for point.
+    // ChatGPT's forearm is round, so the hand's four corners stood out past it as a step all round the wrist. Over its last 5 cm the forearm now turns from its own round
+    // into the hand's outline, and meets it exactly.)
+    const outlineAt=(su,cf)=>{let best=1;for(let i=0;i<bevel.length;i++){const [ax,ay]=bevel[i],[bx,by]=bevel[(i+1)%bevel.length],ex=bx-ax,ey=by-ay,den=su*ey-cf*ex;if(Math.abs(den)<1e-9)continue;const k=(ax*ey-ay*ex)/den,t=(ax*cf-ay*su)/den;if(k>0&&t>=-1e-6&&t<=1+1e-6)best=k;}return best;};
+    const armShape=r=>sideRing(r,32,.93,([x,y,z],u,f,a)=>{
+      const muscle=Math.exp(-(((y-1210)/46)**2));
+      const t=Math.min(1,Math.max(0,(940-y)/50)), w=t*t*(3-2*t), k=outlineAt(Math.sin(a),Math.cos(a));
+      x+=(r[3]+r[1]*Math.sin(a)*k-x)*w; z+=((r[4]||0)+r[2]*Math.cos(a)*k-z)*w;
+      return [x+u*1.5*muscle,y,z+4*muscle*Math.max(f,0)**2];
+    });
+    const bareArm=[[888,29,37,288,26],[913,30,36,288,22],[949,34,39,287,14],
+      [1004,43,48,285,2],[1052,49,55,282,-7],[1080,49,55,279,-13],[1110,46,51,276,-16],
+      [1128,45,51,274,-16],[1149,46,53,271,-14],[1182,51,57,266,-10],
+      [1218,54,60,259,-7],[1255,54,61,253,-5],[1306,51,60,242,-3]].map(armShape);
+    // (28 Dec, Claude: ChatGPT's draft drew a second hand here for the two PT outfits, palm and fingers in one skin with the forearm. The hand below is the one the game's
+    // grip, the rifle, the litter and the wounded men's poses were all fitted to over 25 to 28 Dec (Troy, of this draft: "I notice chat gpt may be using the older hands? ...
+    // make sure all the work we did stays in tact"). So every outfit keeps that one hand, and the bare forearm ends at its wrist ring, closed just inside it.)
+    ptSplit(skin,bareArm,[
+      [lower,'elbow',0,7,[[876,19,25,288,26]].map(armShape),
+        [[1144,41,47,272,-16],[1160,32,36,271,-16],[1171,18,21,270,-16],[1176,2,2,270,-16]].map(armShape)],
+      [arm,'elbow',7,12,[[1082,2,2,275,-16],[1089,24,28,275,-16],[1104,38,42,275,-16],[1117,43,49,274,-16]].map(armShape)]
+    ]);
     kit=null;
     limb(hand,skin,[[761,15,41,283,30],[794,19,47,286,32],[838,19,39,288,30],wrist],bevel);
     for(let k=0;k<4;k++){
@@ -364,7 +499,7 @@ function gptSoldier(){
     }
     limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
     // A central ridge runs down the front of each trouser leg.
-    kit=long;
+    kit=coat;
     const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
     flex='knee';   // (27 Dec: the knee and the elbow of the uniform bend as one cloth as well; as stiff pieces they gaped a little at a sharp bend)
     const flatP=[[0,1.02],[.67,.93],[1,.28],[.94,-.54],[.54,-.94],[-.54,-.94],[-.98,-.5],[-1,.55],[-.9,.98]];   // the top of a trouser leg: the outer half as it was; the inner half flat across the front and square down the inside (the profile is turned over for the right leg), so that the two legs close on each other and only a seam is left between them
@@ -374,23 +509,172 @@ function gptSoldier(){
     limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
-    kit='work';   // the working suit's own legs: cut straight, a little slimmer than the jump trousers, with none of their gathers; not tucked in, but hanging to the ankle loose over the leg of the boot, the hem turned in
-    thighTop([[482,68,74,88,8],[565,72,80,90,8],[740,88,98,95,1],[833,93,100,96,0],[945,90,96,95,0]]);
-    limb(leg,cotton,[[182,52,62,73.5,3],[150,63,77,73.5,4],[190,64,79,74,3],[330,67,78,77,-1],[440,70,76,84,4],[523,73,79,88,9]],crease);
-    kit=long;
+    // Each half extends to the belt. At the hip, the seat and leg turn into
+    // each other on round overlapping ends. No separate front or crotch insert.
+    kit='work'; flex='leg';   // (the seat is the tops of the two legs, and bends by the legs' rule: 08-soldier-figure.js, legFx)
+    const hipLine=[[0,.993],[.045,1],[.32,1],[.61,.99],[.79,.91],[.93,.69],[1,.29],[1,-.28],
+      [.91,-.7],[.76,-.92],[.53,-1],[.3,-.98],[.085,-.93],[0,-.9],[0,-.42],[0,.54]];
+    const section=(y,width,front,back,inset=0,k=1,z=0)=>hipLine.map(([u,f])=>
+      [s*(inset+width*(.5+(u-.5)*k)),y,z+k*f*(f>0?front:back)]);
+    const seatRows=[section(836,181,95,109,0,.025,-16),section(842,181,95,109,0,.36,-14),
+      section(862,181,95,109,0,.71,-10),section(890,181,95,109,0,.93,-3),
+      section(918,181,97,110),section(944,180,97,110),section(983,172,97,104),
+      ...[1029,1051].map(y=>section(y,y===1029?161:155,96,97).map(([x,h,z],i)=>
+        [x,h,[94,96,96,91,81,56,24,-24,-60,-83,-93,-96,-97,-97,-47,48][i]]))];
+    const waist=cloth(hips,seatRows);
+    // Rear pockets and flush slant openings use the same surface as the seat.
+    function sample(rows,y,j){
+      let i=1;
+      while(i<rows.length-1 && rows[i][0][1]<y) i++;
+      const a=rows[i-1][j],b=rows[i][j],t=(y-a[1])/(b[1]-a[1]);
+      return a.map((p,k)=>p+t*(b[k]-p));
+    }
+    function backAt(rows,x,y,lift){
+      let j=7;
+      while(j<12 && Math.abs(sample(rows,y,j+1)[0])>x)j++;
+      const a=sample(rows,y,j),b=sample(rows,y,j+1);
+      return [s*x,y,a[2]+(b[2]-a[2])*(s*x-a[0])/(b[0]-a[0])-lift];
+    }
+    const rear=(u,y,d)=>backAt(seatRows,86+u,y,d);
+    patch(hips,cotton,rear,[[897,40,4],[909,54,5],[918,54,5],[931,54,5],[944,54,5],[963.5,54,5],[983,54,5],[1005,54,5]]);   // (rows at the seat's own rows, so the pocket bends as the seat under it does)
+    patch(hips,fold,rear,[[996,54,6],[1001,54,6]]);
+    patch(hips,cotton,rear,[[1000,54,7],[1007,54,6]]);
+    const slit=[[1019,4,.08],[995,4,.7],[980,5,0],[945,5,.72],[930,6,0],[911,6,.18]];
+    loft(hips,seam,slit.map(([y,j,t])=>{
+      const a=sample(seatRows,y,j),b=sample(seatRows,y,j+1),x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t;
+      return [[-1,3],[2,3],[3,-3],[-2,-3]].map(([dx,dz])=>[x+s*dx,y,z+dz]);
+    }),1,1);
+    kit='work'; flex='knee';
+    const roundLeg=(y,x,z,w,d)=>hipLine.map((_,i)=>{
+      const a=(i-2)*Math.PI/8;
+      return [s*(x+w*Math.sin(a)),y,z+d*Math.cos(a)];
+    });
+    const thighRows=[[430,2],[436,28],[451,49],[475,64],[503,70],[560,73],[640,78],[720,84],[767,88],[805,90]].map(([y,w])=>{
+      const t=Math.max(0,Math.min(1,(y-595)/210)), x=88+5*t;
+      const row=roundLeg(y,x,9*(1-t),w,w*1.06), top=section(y,2*w,97,101,x-w);
+      return row.map((p,i)=>p.map((q,j)=>q+(top[i][j]-q)*t*t*(3-2*t)));
+    });
+    thighRows.push(section(834,181,97,105,.25),section(865,181,97,108),section(918,181,97,110),
+      section(937,179,96,109),section(970,180,97,109,0,.93),section(999,180,97,109,0,.73),
+      section(1020,180,97,109,0,.44),section(1031,180,97,109,0,.03));
+    flex='leg';   // (this piece runs from below the knee to the belt: it bends at the knee, goes with the thigh, and from the fork up passes to the hips exactly as the seat beside it does)
+    const trouserTop=cloth(thigh,thighRows);
+    flex='knee';
+    joinY(waist,trouserTop,918,16);
+    // Turn the hem up on the inside, around the boot shaft.
+    const shin=[[176,73,0,50,56],[131,73,1,62,75],[129,73,1,65,78],[139,73,1,65,78],
+      [266,74,6,67,84],[320,76,4,68,83],[430,84,6,69,76],[503,88,9,70,74.2],
+      [531,88,9,64,68],[555,88,9,49,52],[570,88,9,28,29],[576,88,9,2,2]];
+    const trouserEnd=cloth(leg,shin.map(r=>roundLeg(...r)));
+    joinY(trouserTop,trouserEnd,503,16);
+    kit='work'; flex=null;
+    // Buttoned adjustment tab around the outer ankle.
+    loft(leg,cotton,[-.66,-.38,0,.38,.65].map(a=>[[141,0],[141,4],[165,4],[165,0]].map(
+      ([y,d])=>[s*(73+(65+d)*Math.cos(a)),y,1+(78+d)*Math.sin(a)])),1,1);
+    rod(leg,hardware,[s*130,153,38],[s*138,153,42],6);
+    if(s<0){
+      // The single gusseted tool pocket wraps the back of the right thigh.
+      kit='work'; flex='thigh';
+      const tool=(u,y,d)=>backAt(thighRows,115+u,y,d);
+      patch(thigh,fold,tool,[[663,26,4],[670,35,12],[805,35,10]]);
+      patch(thigh,cotton,tool,[[667,25,12],[676,32,18],[805,32,14]]);
+      patch(thigh,cotton,tool,[[796,34,15],[807,34,16]]);
+    }
+    kit=coat;
     flex=null;
     bellows(thigh,s*177,711,5,s*1.39,150,173,40);
-    kit='gym'; flex='thigh';
-    // Trunks to the upper thigh, a bare leg with the calf at the back of it, a white sock turned down over the shoe.
-    limb(thigh,blue,[[752,97,112,100,2],[800,98,113,100,1],[840,98,113,99,0],[880,97,112,99,0],[915,95,108,97,0],[950,88,98,95,0]],oval);
-    limb(thigh,blueDark,[[746,98,113,100,2],[758,98.5,113.5,100,2]],oval);
-    flex='knee';
-    const knee=[503,50,56,88,9];
-    limb(thigh,skin,[[470,46,52,87,8],knee,[545,56,62,89,8],[640,67,76,93,4],[740,80,92,98,2],[772,82,94,99,1]],oval);
-    limb(leg,skin,[[150,34,41,73,-6],[215,38,47,75,-10],[290,50,61,79,-18],[365,57,68,82,-20],[430,52,62,85,-8],[472,48,55,87,4],knee,[530,50,56,88,9]],oval);
-    flex=null;
-    limb(leg,white,[[96,37,45,73,-4],[150,38,46,73,-6],[196,40,49,74,-9],[214,43,53,75,-10]],oval);
-    limb(leg,0xd6d8d5,[[188,43,53,74.5,-9],[200,46,56,75,-9.5],[222,45,55,75,-11]],oval);
+    // Both PT cuts continue from the legs up into the seat. The inner edge
+    // closes on the centre seam without a separate panel between the thighs.
+    const ptHip=[[.006,.99],[.075,1],[.31,.99],[.56,.93],[.79,.78],[.94,.51],
+      [1,.04],[.96,-.46],[.79,-.81],[.56,-.98],[.31,-1],[.105,-.94],
+      [.01,-.89],[0,-.64],[0,-.14],[0,.72]];
+    const ptWaist=[[.006,1],[.075,1],[.31,.974],[.56,.91],[.79,.74],[.94,.48],
+      [1,0],[.94,-.48],[.79,-.74],[.56,-.91],[.31,-.974],[.105,-1],
+      [.01,-1],[0,-.68],[0,-.1],[0,.72]];
+    const fit=t=>Math.min(1,Math.max(0,t));
+    const smooth=t=>fit(t)**2*(3-2*fit(t));
+    const pantRing=(short,[y,w,d,x,z=0,blend=0,scale=1])=>{
+      const waistMix=smooth((y-913)/117);
+      const out=gpt_spline(ptHip.map(([u,f],i)=>[
+        u+(ptWaist[i][0]-u)*waistMix,f+(ptWaist[i][1]-f)*waistMix]),PT_RING,true);
+      return out.map(([u,f],i)=>{
+        const a=(i/PT_RING-2)*Math.PI/8, l=Math.sin(a), m=Math.cos(a);
+        const a1=ptPow(l,.91), b1=ptPow(m,.93);
+        const dx=a1+blend*(2*Math.max(0,u)-1-a1);
+        const dz=b1+blend*(f-b1);
+        const press=short?0:5*Math.exp(-((l/.145)**2))*Math.max(0,m)*(1-blend);
+        const turn=short?smooth((795-y)/42)*3*l:0;
+        const back=f<0?blend*5*(1-waistMix):0;
+        return [s*(x+w*scale*dx),y+turn,z+scale*((d+back)*dz+press)];
+      });
+    };
+    for(const short of [false,true]){
+      kit=short?'gym':'pt';
+      const fabric=short?blue:cotton;
+      const cut=r=>pantRing(short,r);
+      const waistRows=[[920,95,110,95],[947,93,109,93],[978,89.5,106,89.5],
+        [1009,85,103,85],[1034,81,100,81],[1047,78,96,78]].map(([y,w,d,x])=>[y,w,d,x,0,1]);
+      const topRows=[[843,96,108,96,0,.96],[870,96,110,96,0,1],[896,96,111,96,0,1],waistRows[0]];
+      const shorts=[[763,87,101,99,2,.08],[750,94,109,99,2,.08],[752,96,111,99,2,.08],
+        [772,96,111,99,2,.21],[797,95,110,98,1,.56],[823,95.5,109,96,0,.84]];
+      const pants=[[270,54,62,74,-3],[277,65,70,74,-4],[292,77,81,75,-5],
+        [311,80,84,76,-6],[332,76,81,77,-8],[346,72,78,77,-9],[376,74,80,79,-7],
+        [422,71,75,83,0],[464,69,74,86,6],[503,72,77,88,9],
+        [541,73,78,89,9],[597,76,82,91,7],[665,83,91,94,4,.1],
+        [732,90,99,97,2,.33],[791,94,106,97,1,.68],[822,95,108,96,0,.87]];
+      const lowerRows=short?shorts:pants;
+      const split=lowerRows.length+topRows.length-1;
+      const allRows=[...lowerRows,...topRows,...waistRows.slice(1)].map(cut);
+      const rolled=[[835,.025],[842,.4],[860,.71],[882,.9],[901,.961]].map(([y,q])=>cut([y,95,108,95,-4,1,q]));
+      const hipCap=[[942,.96],[971,.83],[998,.57],[1014,.28],[1019,.015]].map(([y,q])=>cut([y,95,108,95,0,1,q]));
+      const pieces=[];
+      if(!short) pieces.push([leg,'knee',0,9,[],[[520,69],[542,60],[562,42],[572,21],[575,2]].map(
+        ([y,w])=>cut([y,w,w*1.06,88,9]))]);
+      pieces.push([thigh,'leg',short?0:9,split,short?[]:
+        [[431,2],[437,26],[456,52],[480,67]].map(([y,w])=>cut([y,w,w*1.06,88,9])),hipCap]);
+      pieces.push([hips,'leg',split,allRows.length-1,rolled]);
+      ptSplit(fabric,allRows,pieces,2);
+      if(short){
+        flex='thigh';
+        ptLoft(thigh,blueDark,[[757,79,91],[750,87,100],[747,95,110],[748,97,112],[751,97.5,113],
+          [759,97.5,113],[762,97,112],[763,94,109]].map(([y,w,d])=>cut([y,w,d,99,2,.08])),1);
+        flex=null;
+      }
+    }
+    // Pressed gussets, a rounded flap and two metal snaps.
+    kit='pt';
+    const pocketFrame=mount(s*173,711,5,s*1.39);
+    const cargo=(z,w,h,y=0)=>circle(20).map(([u,f])=>{
+      const x=w*ptPow(u,.23);
+      return pocketFrame(x,y+h*ptPow(f,.2),z-8*(x/75)**2);
+    });
+    ptLoft(thigh,fold,[cargo(-38,67,77),cargo(-6,74,83),cargo(9,73,83),cargo(16,67,79)]);
+    ptLoft(thigh,cotton,[cargo(15,67,79),cargo(24,74,85),cargo(32,74,85),
+      cargo(37,71,82),cargo(39,65,76),cargo(40,48,62),cargo(40,31,42),cargo(40,16,23),cargo(40,2,2)]);
+    ptLoft(thigh,seam,[cargo(37,73,25,56),cargo(42,73,25,56)]);
+    ptLoft(thigh,cotton,[cargo(28,70,24,62),cargo(40,75,28,61),cargo(45,74,28,61),
+      cargo(47,69,26,61),cargo(48,59,23,61),cargo(48,37,16,61),cargo(48,16,7,61),cargo(48,2,1,61)]);
+    for(const x of [-57,57]) ptLoft(thigh,dark,[[35,5],[43,6.5],[46,6],[47,3]].map(
+      ([z,r])=>circle(8).map(([u,f])=>pocketFrame(x+r*u,46+r*f,z))));
+    kit='gym';
+    // Continuous thigh, kneecap, shin and calf, split at the knee pivot.
+    const anatomy=r=>sideRing(r,40,.97,([x,y,z],u,f)=>{
+      const patella=Math.exp(-(((y-511)/29)**2))*Math.max(0,f)**5;
+      const calf=Math.exp(-(((y-353)/66)**2))*Math.max(0,-f);
+      const quad=Math.exp(-(((y-643)/87)**2));
+      return [x+quad*2.8*u-3*calf,y,z+5*patella-4*calf+quad*3*Math.max(0,f)**2];
+    });
+    const bareLeg=[[162,33,41,73,-6],[227,38,46,75,-11],[288,48,58,78,-17],
+      [346,56,64,81,-19],[381,56,64,83,-18],[421,51,60,85,-9],[462,47,53,87,3],
+      [483,48,52,88,7],[503,50,53,88,9],[526,52,57,88,9],[552,56,62,89,8],
+      [596,60,69,91,5],[645,66,75,93,4],[711,76,86,97,2],[748,80,92,99,1],[788,81,93,99,1]];
+    ptSplit(skin,bareLeg.map(anatomy),[
+      [leg,'knee',0,8,[],[[524,45,47,88,9],[541,33,35,88,9],[552,14,16,88,9],[554,2,2,88,9]].map(anatomy)],
+      [thigh,'knee',8,15,[[454,2,2,88,9],[461,25,28,88,9],[478,41,44,88,9],[492,47,51,88,9]].map(anatomy)]
+    ]);
+    ptLoft(leg,white,[[109,37,44,73,-4],[152,38,46,73,-6],[186,40,49,74,-9],[205,42,51,75,-10]].map(r=>sideRing(r)));
+    ptLoft(leg,knit,[[194,38,47,74,-9],[190,43,53,74,-9],[194,45,55,74,-9],
+      [205,46,56,75,-10],[220,45,55,75,-11],[224,43,53,75,-11],[221,37,45,75,-11]].map(r=>sideRing(r)),1);
     kit=null;
     // Jump boot, with toe turned slightly away from the centreline
     const boot=mount(s*72,0,-3,s*.16);
@@ -401,15 +685,35 @@ function gptSoldier(){
     function shoe(c,rows,pr=tread,part=foot){
       loft(part,c,rows.map(([h,w,back,front])=>pr.map(([u,f])=>boot(w*u,h,back+(front-back)*(1+f)/2))),5,-9);
     }
+    kit=K_TOP;
     shoe(sole,[[0,48,-66,17],[18,51,-68,20]],bevel);
     shoe(sole,[[0,60,59,187],[15,62,43,191]]);
     shoe(sole,[[12,60,-68,190],[28,62,-69,192]]);
     shoe(hide,[[27,61,-67,191],[35,61,-67,191]]);
     shoe(leather,[[34,58,-65,186],[60,56,-61,180],[75,54,-58,145],[107,46,-53,69],[127,45,-51,51]]);
     shoe(hide,[[34,59,118,190],[59,58,117,185],[72,51,119,168],[79,43,121,144]]);
+    // Rounded leather uppers for PT, using the existing heel, toe and lace locations.
+    kit=tee;
+    const trainer=(c,rows,profile=tread,bone=foot)=>{
+      const outline=gpt_spline(profile,PT_RING,true);
+      ptLoft(bone,c,rows.map(([y,w,b,f])=>outline.map(([u,v])=>boot(w*u,y,b+(f-b)*(1+v)/2))),1);
+    };
+    trainer(sole,[[0,46,-64,15],[2,49,-67,18],[16,50,-68,20],[20,49,-67,19]],bevel);
+    trainer(sole,[[0,57,54,184],[2,60,51,188],[12,62,42,191],[16,60,40,190]]);
+    trainer(sole,[[13,59,-66,188],[15,62,-69,191],[26,62,-69,192],[29,60,-67,190]]);
+    trainer(hide,[[27,60,-67,190],[30,61,-68,191],[35,60,-67,190],[37,57,-64,187]]);
+    trainer(leather,[[32,57,-65,186],[50,57,-63,181],[65,55,-61,169],[76,53,-58,134],
+      [86,51,-56,101],[108,46,-53,67],[128,45,-51,51]]);
+    trainer(hide,[[34,58,111,188],[40,59,112,190],[54,58,116,187],[66,54,117,178],
+      [75,46,116,161],[79,34,111,143],[80,21,108,127],[78,8,101,112]]);
+    kit='pt';
+    trainer(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],
+      [270,60,-63,67],[300,59,-61,65]],oval,leg);
+    trainer(hide,[[246,58,-63,66],[249,61,-65,68],[267,62,-66,69],[270,60,-64,67]],oval,leg);
     kit='gym';
-    shoe(leather,[[81,46,-57,69],[124,45,-55,53],[148,47,-56,54],[156,46,-55,53]],oval,leg);   // the service shoe stops at the ankle
-    kit=K_LEGS;
+    ptLoft(leg,leather,[[81,46,-57,69],[124,45,-55,53],[148,47,-56,54],[155,46,-55,53],[156,42,-50,48]].map(
+      ([h,w,b,f])=>circle(18).map(([u,v])=>boot(w*u,h,b+(f-b)*(1+v)/2))),2);   // the service shoe stops at the ankle
+    kit=K_TOP;
     shoe(leather,[[81,46,-57,69],[124,44,-54,52],[162,47,-54,55],[270,60,-63,67],[300,59,-61,65]],oval,leg);
     shoe(hide,[[246,59,-64,67],[270,62,-66,69]],oval,leg);
     const laces=[[128,55],[149,56],[170,58],[191,60],[212,62],[233,65],[254,68]];   // laces run up the leg of the boot only; none across the foot

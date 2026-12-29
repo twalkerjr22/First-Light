@@ -798,7 +798,7 @@ function buildTrooper(gltf) {
     // The skeleton was bound with the arms straight out and he is drawn with them down, so a point the half-way bone shares with the shoulder or the chest is put where, with the arm DOWN,
     // the bones together bring it exactly to its place on the drawing (rest).
     const sewM = new THREE.Matrix4(), rest = (sd, at, h) => { const A = T[sd + 'Arm'], back = A.q.clone().invert(), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; sewM.makeRotationFromQuaternion(back); for (let i = 0; i < 16; i++) sewM.elements[i] = sewM.elements[i] * h + I[i] * (1 - h); return at.sub(A.o).applyMatrix4(sewM.invert()).add(A.o); },
-      shared = (fx, v) => { if (fx.keep) return T[fx.n[0]](v); if (fx.top) { const A = T[fx.sd + 'Arm']; return rest(fx.sd, A(v).sub(A.o).applyQuaternion(A.q.clone().invert()).add(A.o), fx.h); } if (fx.pad) return rest(fx.sd, trunk(v), fx.h); const p = T[fx.n[0]](v); return fx.n[1] ? p.lerp(T[fx.n[1]](v), fx.w[1]) : p; },
+      shared = (fx, v) => { if (fx.mix !== undefined) return T.Hips(v).lerp(T[fx.S + 'UpLeg'](v), fx.mix); if (fx.keep) return T[fx.n[0]](v); if (fx.top) { const A = T[fx.sd + 'Arm']; return rest(fx.sd, A(v).sub(A.o).applyQuaternion(A.q.clone().invert()).add(A.o), fx.h); } if (fx.pad) return rest(fx.sd, trunk(v), fx.h); const p = T[fx.n[0]](v); return fx.n[1] ? p.lerp(T[fx.n[1]](v), fx.w[1]) : p; },
       two = (a, b, k) => ({ n: [a, b], w: [1 - k, k] }), yOf = n => GP.Neck.position.y + J(n).sub(anchor).dot(up) / (U * kT), Y1 = yOf('Spine1'), Y2 = yOf('Spine2'),
       // A sleeve is as thick as the shoulder it hangs from, so where the turning is shared out decides what the shoulder looks like. As on a man: the round of the shoulder belongs to the ARM and goes with it
       // (the half-way bone), sleeve and outer half of the cap together; the top of the shoulder near the neck stays with the chest; and the cloth gives between the two, just outside the strap.
@@ -812,7 +812,20 @@ function buildTrooper(gltf) {
         if (!ud.flex && /^Spine[12]?$/.test(grp)) return v.y < (Y1 + Y2) / 2 ? two('Spine', 'Spine1', ease((v.y - Y1 + 0.05) / 0.1)) : two('Spine1', 'Spine2', ease((v.y - Y2 + 0.05) / 0.1));   // (the coat and all that is on it bends with his back, and is not three stiff rings: a strap that ran from belt to shoulder on one bone stood off his back when he hunched)
         if (grp.endsWith('Shoulder')) { const h = lat(ax), c = (1 - h) * (1 - ease((ax - 0.08) / 0.05)); return { n: ['Spine2', grp, sd + 'ArmHalf'], w: [c, 1 - h - c, h], h, sd, pad: true }; }
         if (grp === sd + 'Arm' && v.y > 1.17) { const st = (1 - lat(ax)) * ease((v.y - 1.36) / 0.05), a = arms(v.y); return { n: [grp, grp + 'Half', sd + 'Shoulder'], w: [a, 1 - st - a, st], h: 1 - st, sd, top: true }; }   // (the inner top corner of the sleeve, which is inside the cap, stays in it)
+        if (ud.flex === 'leg') return legFx(v, grp);
         const f = ud.flex && flexAt(ud.flex, v, grp); return f ? two(f[0], f[1], f[2]) : null; };
+    // 'leg' (28 Dec, late): the seat and legs of ChatGPT's second drawing of the working suit and the PT kit. There each leg is ONE piece from below the knee to the belt, and the
+    // seat is the tops of the two legs ("each half extends to the belt"), which is the body Troy asked for ("each leg should extend to form a butt and then the butt leads to the
+    // back. All one body"). So it takes the very rule his jump suit's seat was given that day: from the hip line down the cloth passes from the hips, through the half-way bone, to
+    // the thigh; down the middle it goes with the two half-way bones together, so that in a squat the cloth between the legs turns half as far as the thighs and makes a saddle,
+    // not a flap left hanging from the hips. Below the fork (0.86 m down to 0.78 m) each leg is let go to its own thigh; below that it bends at the knee; above the hip line it
+    // goes to the back with the waistband. Marked 'knee', the leg would have gone stiffly with the thigh all the way to the belt, and stood out behind a squatting man like a board.
+    // (`mix`: where a point stands on our skeleton, between where the trunk would put it and where the thigh would: the same for every piece, so the pieces stay one surface.)
+    function legFx(v, grp) { const S = grp.startsWith('Left') ? 'Left' : grp.startsWith('Right') ? 'Right' : v.x > 0 ? 'Left' : 'Right', y = v.y, ax = Math.abs(v.x);
+      if (y < 0.7) return two(S + 'UpLeg', S + 'Leg', ease((0.55 - y) / 0.094)); if (y > 0.985) return two('Hips', 'Spine', ease((y - 0.985) / 0.045));
+      const h = ease((0.99 - y) / 0.1), wS = (1 - h) ** 2, wL = 0.7 * h * h, wH = 1 - wS - wL, fd = ease((0.86 - y) / 0.08), mix = ease((0.985 - y) / 0.155) * (ease(ax / 0.06) * (1 - fd) + fd);
+      if (ax < 0.03 && fd < 1) { const l = ease((v.x + 0.03) / 0.06); return wS > 0 ? { n: ['Hips', 'LeftUpLegHalf', 'RightUpLegHalf'], w: [wS, (1 - wS) * l, (1 - wS) * (1 - l)], mix, S } : { n: [S + 'UpLeg', 'LeftUpLegHalf', 'RightUpLegHalf'], w: [fd, (1 - fd) * l, (1 - fd) * (1 - l)], mix, S }; }
+      const e = ease((ax - 0.03) / 0.05); return { n: ['Hips', S + 'UpLegHalf', S + 'UpLeg'], w: [wS, (wH + wL * (1 - e)) * (1 - fd), wL * e * (1 - fd) + (1 - wS) * fd], mix, S }; }
     // A man's build (27 Dec; Troy: "Some should be taller. Some have more narrow shoulders. Some skinnier. Some a bit thicker / muscular."). Four sliders on the one body, each from
     // -1 to 1, worked out from where a point is on the drawing and not from which piece it is on, so a coat, the belt over it and the pouch on the belt all move together.
     // The face sliders of the first figure are at rest on this body (its head is a shape of its own), so the first four of them carry these: BUILD_N in 09-build.js.
