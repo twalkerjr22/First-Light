@@ -395,7 +395,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
 const FLAG_MEN = (() => { let kept = ''; try { kept = sessionStorage.getItem('fl_flag') || ''; } catch (e) {} return LOOK && (new URLSearchParams(location.search).has('flag') || kept === 'on'); })();   // the look test's Flag button: every man built with the 1944 flag on his right sleeve, to look at. Never in the game itself: it was worn for a combat jump (08-gpt-patch.js)
-const BUILT = '28 Dec 23:02' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '28 Dec 23:24' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -2454,6 +2454,68 @@ function gpt_skinGrid(rows){
   return {pts,indices};
 }
 
+// ---- One skin where a sleeve leaves the body ----
+// (28 Dec, late; Troy, of the working suit and the PT kit: "Instead of the arms looking like separate part of the body can it just be one part of the body so no line of
+// separation just smooth from chest shoulder arm with no line".) The body, the cap of each shoulder and each sleeve are separate closed shapes pushed into one another. Each
+// was lit by its own facing, so where two crossed the light jumped, and that jump is the line. Here every point of one shape that lies near another shape is given a facing
+// between its own and the other's: half and half exactly where the two cross, and its own again 10 cm away. A point buried more than 3 cm inside the other shape keeps its own
+// facing and its own place (first it took the other's: the side of the chest under the arm then faced INTO the chest, and showed as a dark patch as soon as a man raised his arm).
+// Two surfaces that FACE each other are left alone (`face`): the inside of the arm and the side of the chest under it do not cross, they lie against one another, and melting them
+// left a lump in the armpit when the arm went up. The light then
+// runs across the crossing without a step. Each point is also moved outward near the crossing (`lift`: a quarter of that reach at the crossing itself, none 10 cm away), which is what two shapes melted into one would do there: it fills the groove between them.
+// Nothing here changes which bones a point goes with, so nothing about how a man bends is touched. bodies: [[mesh, ...], ...]; pieces of one body are never melded together.
+function gpt_meld(bodies,R=.1,lift=.024,RIN=.03){
+  const D=bodies.map(ms=>ms.map(m=>{
+    const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,o=m.parent.position,n=P.count,p=new Float64Array(n*3),nr=new Float64Array(n*3);
+    for(let i=0;i<n;i++){p[i*3]=P.getX(i)+o.x;p[i*3+1]=P.getY(i)+o.y;p[i*3+2]=P.getZ(i)+o.z;nr[i*3]=N.getX(i);nr[i*3+1]=N.getY(i);nr[i*3+2]=N.getZ(i);}
+    const ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i),c=[0,0,0];for(let i=0;i<n*3;i++)c[i%3]+=p[i]/n;
+    let vol=0;const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],tb=new Float64Array(ix.length*2);
+    for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,d=ix[t+2]*3,ax=p[a]-c[0],ay=p[a+1]-c[1],az=p[a+2]-c[2],bx=p[b]-c[0],by=p[b+1]-c[1],bz=p[b+2]-c[2],dx=p[d]-c[0],dy=p[d+1]-c[1],dz=p[d+2]-c[2];
+      vol+=ax*(by*dz-bz*dy)+ay*(bz*dx-bx*dz)+az*(bx*dy-by*dx);
+      for(let k=0;k<3;k++){const l=Math.min(p[a+k],p[b+k],p[d+k]),h=Math.max(p[a+k],p[b+k],p[d+k]);tb[t*2+k]=l;tb[t*2+3+k]=h;lo[k]=Math.min(lo[k],l);hi[k]=Math.max(hi[k],h);}}
+    const sg=vol<0?-1:1;if(sg<0)for(let i=0;i<n*3;i++)nr[i]=-nr[i];   // (a piece may be drawn inside out; the body builder turns it later. Here every facing is taken as outward)
+    return {m,P,N,p,nr,ix,tb,lo,hi,sg,n,out:Float64Array.from(nr),mv:new Float64Array(n*3)};
+  }));
+  const q=[0,0,0],w3=[0,0,0];
+  // the nearest point of triangle (a,b,c) to p, and how much of each corner it is
+  function near(p,x,y,z,a,b,c){
+    const abx=p[b]-p[a],aby=p[b+1]-p[a+1],abz=p[b+2]-p[a+2],acx=p[c]-p[a],acy=p[c+1]-p[a+1],acz=p[c+2]-p[a+2],apx=x-p[a],apy=y-p[a+1],apz=z-p[a+2];
+    const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;let u,v,w;
+    if(d1<=0&&d2<=0){u=1;v=0;w=0;}else{
+      const bpx=x-p[b],bpy=y-p[b+1],bpz=z-p[b+2],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+      if(d3>=0&&d4<=d3){u=0;v=1;w=0;}else{
+        const vc=d1*d4-d3*d2;
+        if(vc<=0&&d1>=0&&d3<=0){v=d1/(d1-d3);u=1-v;w=0;}else{
+          const cpx=x-p[c],cpy=y-p[c+1],cpz=z-p[c+2],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+          if(d6>=0&&d5<=d6){u=0;v=0;w=1;}else{
+            const vb=d5*d2-d1*d6;
+            if(vb<=0&&d2>=0&&d6<=0){w=d2/(d2-d6);u=1-w;v=0;}else{
+              const va=d3*d6-d5*d4;
+              if(va<=0&&d4-d3>=0&&d5-d6>=0){w=(d4-d3)/((d4-d3)+(d5-d6));v=1-w;u=0;}else{const dn=1/(va+vb+vc);v=vb*dn;w=vc*dn;u=1-v-w;}}}}}}
+    w3[0]=u;w3[1]=v;w3[2]=w;for(let k=0;k<3;k++)q[k]=u*p[a+k]+v*p[b+k]+w*p[c+k];
+    return (x-q[0])**2+(y-q[1])**2+(z-q[2])**2;
+  }
+  const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  for(let A=0;A<D.length;A++)for(const a of D[A])for(let i=0;i<a.n;i++){
+    const x=a.p[i*3],y=a.p[i*3+1],z=a.p[i*3+2];let best=R*R,bn=null,bs=1;
+    for(let B=0;B<D.length;B++)if(B!==A)for(const b of D[B]){
+      if(x<b.lo[0]-R||x>b.hi[0]+R||y<b.lo[1]-R||y>b.hi[1]+R||z<b.lo[2]-R||z>b.hi[2]+R)continue;
+      const r=Math.sqrt(best);
+      for(let t=0;t<b.ix.length;t+=3){
+        if(x<b.tb[t*2]-r||x>b.tb[t*2+3]+r||y<b.tb[t*2+1]-r||y>b.tb[t*2+4]+r||z<b.tb[t*2+2]-r||z>b.tb[t*2+5]+r)continue;
+        const ia=b.ix[t]*3,ib=b.ix[t+1]*3,ic=b.ix[t+2]*3,d=near(b.p,x,y,z,ia,ib,ic);
+        if(d<best){best=d;const nx=w3[0]*b.nr[ia]+w3[1]*b.nr[ib]+w3[2]*b.nr[ic],ny=w3[0]*b.nr[ia+1]+w3[1]*b.nr[ib+1]+w3[2]*b.nr[ic+1],nz=w3[0]*b.nr[ia+2]+w3[1]*b.nr[ib+2]+w3[2]*b.nr[ic+2],l=Math.hypot(nx,ny,nz)||1;
+          bn=[nx/l,ny/l,nz/l];bs=(x-q[0])*bn[0]+(y-q[1])*bn[1]+(z-q[2])*bn[2]<0?-1:1;}
+      }
+    }
+    if(!bn)continue;
+    const o=i*3,d=Math.sqrt(best)*bs,face=ease((a.nr[o]*bn[0]+a.nr[o+1]*bn[1]+a.nr[o+2]*bn[2]+.6)/.6),deep=(d<0?1-ease(-d/RIN):1)*face,w=d<0?.5*deep:.5*face*(1-ease(d/R));   // a half where the two cross, none far outside the other shape, and none again 3 cm inside it
+    let nx=a.nr[o]*(1-w)+bn[0]*w,ny=a.nr[o+1]*(1-w)+bn[1]*w,nz=a.nr[o+2]*(1-w)+bn[2]*w;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    a.out[o]=nx;a.out[o+1]=ny;a.out[o+2]=nz;
+    const h=lift*deep*(1-Math.min(1,Math.abs(d)/R))**2;a.mv[o]=nx*h;a.mv[o+1]=ny*h;a.mv[o+2]=nz*h;
+  }
+  for(const body of D)for(const a of body){for(let i=0;i<a.n;i++){const o=i*3;a.N.setXYZ(i,a.sg*a.out[o],a.sg*a.out[o+1],a.sg*a.out[o+2]);a.P.setXYZ(i,a.P.getX(i)+a.mv[o],a.P.getY(i)+a.mv[o+1],a.P.getZ(i)+a.mv[o+2]);}a.N.needsUpdate=a.P.needsUpdate=true;}
+}
 function gptSoldier(){
   const root=new THREE.Group(), materials=new Map();
   root.name='Paratrooper';
@@ -2471,7 +2533,7 @@ function gptSoldier(){
   // legs and bare heads. From Guarnere's own account ("our little blue shorts and white socks and boots") and Mark Bando's page of surviving Toccoa trunks: docs/uniforms-1942.md.)
   const coat=['field','officer'], tee=['pt','gym'], K_TOP=['field','officer','work'], K_LEGS=['field','officer','pt','work'],   // (28 Dec: 'work', the one-piece working suit the regiment trained in at Toccoa, shares the collar, helmet and boots)
      white=0xe3e4e1, blue=0x3a63b4, blueDark=0x2c4d92;
-  let kit=null, flex=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back', 'leg': see 08-soldier-figure.js)
+  let kit=null, flex=null, meld=null;   // flex: a piece that bends across a joint and is not carried stiffly by one bone ('seat', 'thigh', 'knee', 'elbow', 'back', 'leg': see 08-soldier-figure.js)
   function add(g,c,geo,x=0,y=0,z=0,rot=null){
     if(!materials.has(c)) materials.set(c,new THREE.MeshStandardMaterial({
       color:c,roughness:.69,side:THREE.DoubleSide,shadowSide:THREE.FrontSide
@@ -2482,6 +2544,7 @@ function gptSoldier(){
     if(c===skin) materials.get(c).userData.skin=true;
     const m=new THREE.Mesh(geo,materials.get(c));
     if(flex) m.userData.flex=flex;
+    if(meld) m.userData.meld=meld;   // (a part of the body's one skin of cloth: see gpt_meld)
     if(Array.isArray(kit)) m.userData.kits=kit;
     else if(kit) {
       m.userData.kit=kit;
@@ -2574,15 +2637,18 @@ function gptSoldier(){
   // wherever its rows are more than 28 mm apart. The new rows lie exactly on the old surface, so the man standing is ChatGPT's drawing to the millimetre. Each piece keeps its
   // rows, so that two pieces are joined at a height and not at a row number.)
   const fine=(rings,gap=28)=>{const out=[rings[0]];for(let i=1;i<rings.length;i++){const a=rings[i-1],b=rings[i],n=Math.ceil(Math.abs(b[0][1]-a[0][1])/gap);for(let k=1;k<n;k++)out.push(a.map((p,j)=>p.map((q,c)=>q+(b[j][c]-q)*k/n)));out.push(b);}return out;};
-  const cloth=(g,rings)=>{const R=fine(rings),m=loft(g,cotton,R,1,1);m.rings=R;return m;};
+  const twice=r=>r.flatMap((p,i)=>[p,p.map((q,c)=>(q+r[(i+1)%r.length][c])/2)]);   // (a ring with a point added half way along each side: the same outline, cut twice as finely, for the pieces that meet at the shoulder)
+  const cloth=(g,rings,x2=false)=>{const R=fine(x2?rings.map(twice):rings),m=loft(g,cotton,R,1,1);m.rings=R;return m;};
   const rowAt=(m,y)=>{const i=m.rings.findIndex(r=>Math.abs(r[0][1]-y)<.01);if(i<0)throw new Error('no row at '+y);return i;};
-  const joinY=(a,b,y,n)=>joinCloth(a,rowAt(a,y),b,rowAt(b,y),n);
-  const shirtBody=(g,rows)=>cloth(g,rows.map(shirtRing));
+  const joinY=(a,b,y)=>{if(a.rings[0].length!==b.rings[0].length)throw new Error('rings differ');joinCloth(a,rowAt(a,y),b,rowAt(b,y),a.rings[0].length);};
+  const shirtBody=(g,rows)=>cloth(g,rows.map(shirtRing),true);
   flex=null;   // (the shirt bends with his back as every coat does, by height: the rule for a piece with no mark on the bones of the back. Marked 'back', its lower half went by a different rule from its upper half and the two would part at their join when he hunched)
+  meld='T';
   const lowerShirt=shirtBody(mid,[...shirt.slice(0,7),[1343,184,108],[1366,149,84]]);
   flex=null;
   const upperShirt=shirtBody(chest,[[1260,156,90],[1290,180,107],...shirt.slice(6)]);
   joinY(lowerShirt,upperShirt,1320,16);
+  meld=null;
   // The front facing follows the cloth, including the slope to the throat.
   const facing=(g,rows)=>loft(g,cotton,fine(rows.map(([y,z])=>[[-11,y,z-4],[11,y,z-4],[11,y,z+3],[-11,y,z+3]])),-1,1);
   const tack=(g,y,z)=>rod(g,hardware,[0,y,z+2],[0,y,z+6],6.2);
@@ -2704,11 +2770,13 @@ function gptSoldier(){
     [1320,201,121],[1355,203,118],[1396,203,109],[1422,201,101],[1442,191,93],
     [1455,163,86],[1470,118,78],[1483,77,69],[1485,64,61]];
   const yoke=rs=>rs.map(knitRing);
+  meld='T';
   ptSplit(white,yoke(jersey),[
     [spine,null,0,6,[],yoke([[1193,164,99],[1206,147,84]])],
     [mid,'back',6,9,yoke([[1143,139,82],[1159,158,98]]),yoke([[1342,196,115],[1369,173,94]])],
     [chest,null,9,17,yoke([[1276,151,91],[1298,190,115]])]
   ]);
+  meld=null;
   ptLoft(neck,knit,[[1468,90,78],[1476,93,80],[1481,88,78],[1488,74,69],
     [1489,68,65],[1486,63,61],[1473,59,58]].map(r=>ptOval(r,56,.92,
       ([x,y,z],u,f)=>[x,y-22*Math.max(f,0)**2,z-2])),2);
@@ -2827,13 +2895,14 @@ function gptSoldier(){
     // Slim sleeve. Both sides of each articulation turn back into round ends.
     kit='work'; flex=null;
     const tube=(g,rows)=>cloth(g,rows.map(([y,x,z,w,d])=>
-      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])));
-    tube(shoulder,[[1347,171,0,2,2],[1360,171,0,42,33],[1392,171,0,72,45],
+      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])),true);
+    meld='C'+s; tube(shoulder,[[1347,171,0,2,2],[1360,171,0,42,33],[1392,171,0,72,45],
       [1422,173,0,77,46],[1446,170,0,72,40],[1458,160,0,51,28],[1465,148,0,19,14],[1467,144,0,2,2]]);
-    kit='work'; flex='elbow';
+    kit='work'; flex='elbow'; meld='S'+s;
     const sleeveTop=tube(arm,[[1075,274,-16,2,2],[1080,274,-16,22,24],[1094,274,-16,40,42],[1112,274,-16,49,52],
       [1128,274,-16,51,55],[1180,266,-12,54,57],[1270,251,-4,57,60],[1360,232,0,60,62],
       [1400,225,0,61,65],[1420,219,0,60,62],[1440,211,0,55,51],[1454,203,0,44,36],[1461,193,0,27,20],[1463,182,0,2,2]]);
+    meld=null;
     const sleeveEnd=tube(lower,[[872,288,27,41,46],[903,289,24,45,48],[990,286,7,48,52],[1070,280,-9,50,54],
       [1128,274,-16,51,55],[1145,274,-16,48,51],[1163,274,-16,37,38],[1176,274,-16,21,22],[1181,274,-16,2,2]]);
     joinY(sleeveTop,sleeveEnd,1128,12);
@@ -2854,12 +2923,13 @@ function gptSoldier(){
       return [s*q[0],q[1],q[2]];
     });
     const sleeve=r=>sideRing(r,40,.92,([x,y,z],u)=>[x,y+u*6*Math.max(0,(1330-y)/70),z]);
-    ptLoft(shoulder,white,[[1353,5,5,167],[1376,61,38,171],[1410,76,51,171],
+    meld='C'+s; ptLoft(shoulder,white,[[1353,5,5,167],[1376,61,38,171],[1410,76,51,171],
       [1437,68,46,167],[1451,42,30,151],[1459,4,4,134]].map(sleeve));
-    flex='elbow';
+    flex='elbow'; meld='S'+s;
     ptLoft(arm,white,[[1266,62,70,251,-4],[1296,64,72,245,-3],[1340,68,76,236,-1],
       [1374,70,77,227],[1401,68,73,220],[1422,61,66,215],[1438,50,54,207],
       [1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);
+    meld=null;
     flex=null;
     ptLoft(arm,knit,[[1269,52,56,251,-4],[1261,60,69,252,-4],[1262,64,72,252,-4],
       [1265,65,73,252,-4],[1278,65,73,249,-4],[1281,63,71,249,-4]].map(sleeve),1);
@@ -3190,6 +3260,7 @@ function gptSoldier(){
       box(head,silk,...at(0,-10,4),5,5,2,a);
     }
   }
+  { const sets={}; root.traverse(m=>{ if(m.isMesh&&m.userData.meld){ const k=JSON.stringify(m.userData.kits||m.userData.kit), S=sets[k]=sets[k]||{}; (S[m.userData.meld]=S[m.userData.meld]||[]).push(m); } }); for(const k in sets) gpt_meld(Object.values(sets[k])); }
   root.userData.work=true;
   return root;
 }
