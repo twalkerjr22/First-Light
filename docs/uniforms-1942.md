@@ -118,9 +118,35 @@ What the game does now (`kitWant` and `kitStep` in `src/js/09-men.js`):
 | Any man with a rifle in his hands (the guard) | Working suit and a plain steel helmet |
 
 - A man changes when the call changes while you are not looking at him, never in front of you.
-- Every enlisted man in camp follows the same clock, other platoons included. Officers and the cadre are not on it yet: that is the next piece, with rank on the collar.
+- Every enlisted man in camp follows the same clock, other platoons and the cadre's sergeants and corporal included. The officers follow their own (next section).
 - Look test: the Clothes button now starts at "by the clock" and then steps through jump suit, working suit, working suit and helmet, PT kit. The Wounded scenes are a fight, so they stay in the jump suit and field kit.
 - Checked 29 Dec: the count of outfits at every call through a day and a night; the game's start (63 men in PT kit); a man seated at the mess in the working suit, from behind and both sides (the seat holds, nothing tears; from straight behind the belt sits close to the bench).
+
+## Officers: rank and the clock (built 29 Dec)
+
+Looked up first:
+
+- Where an officer's rank went in 1942: on a shirt, until September 1942, the "U.S." pin was on the right collar point, the branch pin on the left and the rank on the shoulder loops; after September 1942 the rank went on the right collar point (worldwar2inreview, "Viewing Photographs", 24 Nov 2024; the same in Wikipedia, United States Army uniforms in World War II). The garrison cap carried the officer's rank on its left front (Wikipedia, same article).
+- On working clothes: rank was rarely shown on fatigues at all, though sergeants' stripes were sometimes inked on the sleeves (elmc.co, "HBTs"). The coverall has no shoulder loops.
+- Not found: a photograph of an officer's coveralls at Toccoa close enough to see a collar.
+
+So, for the game: an officer in the working suit has his rank pinned to the right collar point and nothing on the left. That is the Army's rule from September 1942, two months into the regiment's time at Toccoa, and the only place a coverall can carry it. The sergeants' working suits carry no stripes.
+
+What is built:
+
+- **Rank on the working suit's right collar point:** one gold bar (Lt. Mercer), two silver bars (Capt. Rourke). Drawn a little bold.
+- **The garrison cap** stays on an officer's head with the working suit; the men are bare-headed. The cap's rank is now each officer's own: it had been a captain's two silver bars on both officers, so Lt. Mercer was wearing a captain's cap. His is one gold bar.
+- **The parachute patch on the cap** is a qualified jumper's. Capt. Rourke has it. Lt. Mercer does not, until he has made his five jumps (the officers' jump day).
+- **Capt. Rourke's clock:** the jump coat at roll call, at an inspection and in the evening; the working suit while the company is out at its training and at meals (exercise, range, drill). He does not turn out in PT kit. This is a reading of "he wears it when he is out with the company", not a source.
+- **Lt. Mercer's clock:** what his platoon wears, PT kit included; the jump coat for an inspection. He is seen on the player screen, which now shows him as he is dressed at that hour.
+- In the code: marks `rank` and `wings` on the pieces in `08-gpt-soldier.js` (made by `tools/gpt-fit-05.py`, step M10); four officer outfits baked in `08-soldier-figure.js` (`gptcap`, `gptcaplt`, `gptworkcapt`, `gptworklt`); `capWant` and `kitWear` in `09-men.js`.
+- Checked 29 Dec: every outfit that existed before is identical point for point (`node tests/fingerprint.mjs`, which now lists each outfit by name); close pictures of both collars and both caps; what the men, Rourke, Mercer and Hale wear at each call through a day and a night.
+
+Known and left:
+
+- Lt. Mercer still wears jump boots with his trousers bloused in the jump coat, which a man who has not yet qualified would not. Changing that is part of the officers' jump day.
+- No rank on the jump coat itself (it belongs on the coat's shoulder straps). The cap carries it there.
+- No branch pin (crossed rifles) anywhere.
 
 ## The working suit as built now (28 Dec, late)
 
@@ -149,4 +175,4 @@ For the game:
 
 - White spades on helmets at Toccoa.
 - After retreat the men should be in the service uniform (khaki shirt and trousers, garrison cap); they are in the working suit until it is built.
-- Officers and the cadre are not on the clothes timetable yet.
+- No rank on the officers' jump coats (shoulder straps); Lt. Mercer in jump boots before he has qualified.

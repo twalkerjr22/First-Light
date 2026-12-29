@@ -10,6 +10,7 @@ text, and the run stops if one is not found exactly once. It takes the soldier's
   M3  each new piece marked for the bones it bends with, as 08-soldier-figure.js reads the marks
   M4  our shoulder patch on the working suit's left sleeve
   M6  closer rows wherever a bending piece's rows were more than 28 mm apart, and pockets given the rows of the cloth under them
+  M10 officers' rank: the cap's bars and patch marked for who wears them, a lieutenant's gold bar, and rank on the working suit's right collar point
 The rule for the seat and legs ('leg': legFx) was added to src/js/08-soldier-figure.js by hand."""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -220,6 +221,44 @@ rep("    kit=K_TOP;   // (the seat is the jump trousers' as well as the working 
     kit=K_TOP;   // (the seat is the jump trousers' as well as the working suit's)\n""")
 rep("    const trouserTop=cloth(thigh,thighRows);","    const trouserTop=cloth(thigh,thighRows.map(groove));")
 rep("    joinY(waist,cloth(thigh,jumpRows),918);","    joinY(waist,cloth(thigh,jumpRows.map(groove)),918);")
+# ---- M10 (29 Dec): officers' rank. The cap's two silver bars are a captain's: marked so, a lieutenant's one gold bar added beside them, and the parachute patch marked as a
+# qualified jumper's. On the working suit the rank is pinned to the wearer's right collar point. 08-soldier-figure.js picks the pieces for each officer by these marks.
+rep("""    if(s===1){
+      for(const u of [-6,6]){
+        box(head,0x767979,...at(u,0,1),8,24,3,a);
+        box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
+      }
+    }else{
+""","""    if(s===1){
+      const r0=head.children.length;
+      for(const u of [-6,6]){
+        box(head,0x767979,...at(u,0,1),8,24,3,a);
+        box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
+      }
+      head.children.slice(r0).forEach(m=>m.userData.rank='capt');   // (29 Dec) two silver bars: a captain
+      const r1=head.children.length;
+      box(head,0x8a6a2a,...at(0,0,1),10,25,3,a);
+      box(head,0xdcb44e,...at(0,0,3),9,24,3,a);
+      head.children.slice(r1).forEach(m=>m.userData.rank='lt');   // one gold bar: a second lieutenant
+    }else{
+      const w0=head.children.length;
+""")
+rep("""      box(head,silk,...at(0,-10,4),5,5,2,a);
+    }
+""","""      box(head,silk,...at(0,-10,4),5,5,2,a);
+      head.children.slice(w0).forEach(m=>m.userData.wings=true);   // (29 Dec) the parachute patch is a qualified jumper's: Capt. Rourke has it, Lt. Mercer not until he has made his jumps
+    }
+""")
+rep("""    panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+""","""    panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+    if(s===-1){   // (29 Dec) an officer's rank on the right collar point of the working suit, which has no shoulder loops to carry it (docs/uniforms-1942.md). Drawn a little bold, as small things are here.
+      kit='work';
+      const zc=(x,y)=>1089.4-.1093*x-.686*y+8.6, bar=(x0,x1,col,dz)=>panel(chest,col,[[x0,1450],[x1,1450],[x1,1476],[x0,1476]].map(([x,y])=>[-x,y,zc(x,y)+dz]),[0,0,1.6]);
+      let r0=chest.children.length; bar(36.5,48.5,0x8a6a2a,0); bar(37.3,47.7,0xdcb44e,1.4); chest.children.slice(r0).forEach(m=>m.userData.rank='lt');
+      r0=chest.children.length; for(const x0 of [32,44]){bar(x0,x0+9,0x767979,0);bar(x0+.7,x0+8.3,0xdde3e7,1.4);} chest.children.slice(r0).forEach(m=>m.userData.rank='capt');
+      kit=K_TOP;
+    }
+""")
 # ---- M5: the notes at the head
 rep("// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.",
     "// Drafted by ChatGPT from our prompts (docs/chatgpt). Since 27 Dec it is changed by hand as well, so a new draft is never brought in whole: its new pieces are fitted in here (docs/chatgpt/README.md).\n// (28 Dec, late: the working suit and both PT outfits are ChatGPT's second drawing of them, from first-light-smooth-pt.zip. The jump suit, the officer, the web gear, the helmet, the hands and the patch are as they were.)")

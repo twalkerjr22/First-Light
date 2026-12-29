@@ -10,6 +10,7 @@ const r = await q.evaluate(() => { const g = __g; document.getElementById('go').
     out[label] = { points: P.count, tris: (ge.index ? ge.index.count : P.count) / 3, all: all.join(','), hand: hand.join(','), grip: grip.join(','), sw: sw.join(','), handPts: hand.length / 3 }; };
   for (const m of g.men) if (m.mesh) take('worn by ' + m.name, m.mesh.geometry);
   const m = g.men.find(m => m.mesh && m.name && /Marchetti/.test(m.name)) || g.men.find(m => m.mesh); for (const k of ['suit', 'work', 'workhel', 'gym']) { g.kitWear(m, k); take('kit ' + k, m.mesh.geometry); } g.kitWear(m, 'suit');
+  if (g.trooper) for (const n of ['gpt', 'gptbare', 'gptcap', 'gptcaplt', 'gptgym', 'gptwork', 'gptworkhel', 'gptworkcapt', 'gptworklt']) if (g.trooper.shapes[n]) { seen.clear(); take('shape ' + n, g.trooper.shapes[n].geometry); }   // every baked outfit by name (29 Dec), whoever happens to be wearing what
   return out; });
 if (r.err) { console.log('no shapes:', r.err.slice(0, 600)); } else for (const k in r) { const h = s => crypto.createHash('md5').update(s).digest('hex').slice(0, 10); console.log(k.padEnd(26), 'points', String(r[k].points).padStart(6), 'tris', String(Math.round(r[k].tris)).padStart(6), 'all', h(r[k].all), 'weights', h(r[k].sw), 'handPts', r[k].handPts, 'hand', h(r[k].hand), 'grip', h(r[k].grip)); }
 await b.close();
