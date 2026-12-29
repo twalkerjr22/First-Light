@@ -1,5 +1,8 @@
 Attached: first-light-soldier.html. It is the current soldier for our game, First Light: one function, gptSoldier(), drawing one man in millimetres with five outfits. Open it and press "Working suit".
 
+ALSO ATTACHED: photographs of the real suit (a faithful modern copy worn on a figure, front and back; an original; trainees wearing it at Camp Toccoa in 1942).
+They are a guide to the CUT, the FIT and the COLOUR of the suit only. Do not copy any person, face, maker's label, logo or background in them. Where a photograph and the words below differ on the suit, follow the photograph of the original. Where they differ on the man's build or the trouser front, follow the words.
+
 WHAT I WANT
 Redraw ONE outfit: the working suit (every piece marked kit 'work'). What is there now is a rough stand-in made by hand. Replace it with your own drawing, to the standard of the jump suit you drew for us. Change nothing else.
 
