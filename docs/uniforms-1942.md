@@ -72,9 +72,9 @@ To build:
 
 What Winters did (looked up 28 Dec, Troy: "Research it what did winters do?"): he reported to Toccoa in August 1942 a new second lieutenant, not yet a qualified jumper, and trained beside his men. Later at Toccoa, Col. Sink had the officers qualify there: five jumps in one day from a plane off the small local airfield, on to a cornfield; Winters won the officers' contest (the mountain, push-ups, chin-ups, the obstacle course) and so was first man out of the first plane. From that evening they could "blouse our boots". After three or four groups the plane had an accident landing, Sink stopped it, and everyone else qualified at Benning (his memoir, the Toccoa chapter; one web source puts the officers' wings in November). Note for footwear: "blouse our boots" reads as if the boots were already on their feet and only the trousers changed; check against photographs.
 
-Proposed for Lt. Mercer, for Troy's word: he does as Winters did. He arrives unqualified and wears what his men wear, with his gold bar. Late in the Toccoa chapter the officers make their jumps, and from then he has bloused boots, wings and the cap patch before his men do. Capt. Rourke is already qualified.
+Decided for Lt. Mercer (Troy, 28 Dec 19:37: "Yes"): he does as Winters did. He arrives unqualified and wears what his men wear, with his gold bar. Late in the Toccoa chapter the officers make their jumps, and from then he has bloused boots, wings and the cap patch before his men do. Capt. Rourke is already qualified.
 
-Open for Troy: the proposal above; off-duty clothes if the photographs show khakis (that would be one more outfit).
+Open for Troy: off-duty clothes if the photographs show khakis (that would be one more outfit).
 
 Also noticed, not clothing: the real camp had no rifle range; the regiment marched thirty miles to Clemson's (Wikipedia, Camp Toccoa). Ours is outside the west gate.
 
