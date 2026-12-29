@@ -65,7 +65,7 @@ function fire() {
   if (game.clip <= 0) { reload(); return; }
   const sm = shotMul(); game.clip--; game.shots++; game.cool = perk('trigger') ? 0.256 : 0.32; game.aimT = 0; updateAmmo(); sfx.shot();
   const p = player, spread = (lerp(0.03, 0.0012, game.ads) + (Math.hypot(p.vx, p.vz) > 1 ? 0.02 : 0)) * aimMul() * sm, yaw = p.yaw + (Math.random() - 0.5) * spread, pitch = p.pitch + p.recoil + (Math.random() - 0.5) * spread, cp = Math.cos(pitch);
-  rO.set(p.x, p.y + p.eye, p.z); rD.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); ray.set(rO, rD); ray.far = 400;
+  rO.set(p.x, p.y + p.eye, p.z); rD.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); ray.set(rO, rD); ray.far = 400; arenaShot(rO, rD);   /* in the combat arena the shot can meet a man or a wall (19-arena.js) */
   for (const b of targetBoards) b.updateWorldMatrix(true, false);
   const hit = ray.intersectObjects(targetBoards, false)[0];
   if (hit && hit.object.userData.target.up) { hit.object.userData.target.up = false; game.hits++; sfx.tink(); $('hit').style.opacity = 1; setTimeout(() => $('hit').style.opacity = 0, 140); }

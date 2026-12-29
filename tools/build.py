@@ -107,6 +107,11 @@ def main():
     look = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="The look test for First Light, an original WWII soldier game in a painted low-poly style. Free roam of a 3D army training camp in 1942 with a running day and night cycle, a clock, and buttons to move time on or jump to the mess and the barracks. Nothing is saved.">', look, count=1)
     write(os.path.join(dist, 'look', 'index.html'), look)
     assets_to(os.path.join(dist, 'look'))
+    # the combat arena: the look test opened straight in the arena, as a page of its own (19-arena.js)
+    arena = once(look, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>', '<title>First Light \u00b7 Combat arena</title>\n<script>window.FL_LOOK = 1; window.FL_ARENA = 1;</script>')
+    arena = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="The combat arena for First Light, an original WWII soldier game in a painted low-poly style. You stand beside a stone corner with a rifle while two squads fight from behind walls and log piles: men come up, aim, fire and get down, and can be hurt or killed. A first-person 3D test field for trying how a firefight feels, with buttons to fight again and change the numbers.">', arena)
+    write(os.path.join(dist, 'arena', 'index.html'), arena)
+    assets_to(os.path.join(dist, 'arena'))
     if '--test' in sys.argv:
         d = sys.argv[sys.argv.index('--test') + 1]
         t = page
