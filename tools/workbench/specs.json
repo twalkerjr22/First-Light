@@ -316,5 +316,65 @@
   "name": "dieRight",
   "file": "die_right",
   "fps": 20
+ },
+ {
+  "name": "balance",
+  "file": "careful_walk",
+  "fps": 30
+ },
+ {
+  "name": "wobble",
+  "file": "wobbling",
+  "fps": 30
+ },
+ {
+  "name": "rifKneelDn",
+  "file": "rifle_stand_to_kneel",
+  "fps": 30
+ },
+ {
+  "name": "rifKneel",
+  "file": "rifle_kneel_idle",
+  "fps": 30
+ },
+ {
+  "name": "rifKneelUp",
+  "file": "rifle_kneel_to_stand",
+  "fps": 30
+ },
+ {
+  "name": "rifKneelProne",
+  "file": "rifle_kneel_to_prone",
+  "fps": 30
+ },
+ {
+  "name": "rifProneKneel",
+  "file": "rifle_prone_to_kneel",
+  "fps": 30
+ },
+ {
+  "name": "rifProne",
+  "file": "prone_idle",
+  "fps": 30
+ },
+ {
+  "name": "rifProneFire",
+  "file": "prone_firing_rifle",
+  "fps": 30
+ },
+ {
+  "name": "rifProneLoad",
+  "file": "prone_reloading",
+  "fps": 30
+ },
+ {
+  "name": "rifProneHit",
+  "file": "rifle_prone_hit_reaction",
+  "fps": 30
+ },
+ {
+  "name": "rifProneDie",
+  "file": "prone_death",
+  "fps": 30
  }
 ]

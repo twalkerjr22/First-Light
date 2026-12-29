@@ -64,20 +64,35 @@ json.dump(out, open(os.path.join(ROOT, 'assets', 'sfx.json'), 'w'))
 print({k: (len(v), sum(map(len, v)) // 1000) for k, v in out.items()}, 'keys', len(keys), 'KB', sum(map(len, keys)) // 1000)
 
 
-def walk(name, hp, dn, back, long, n=7):   # single steps out of a man walking: where the loudness climbs out of the quiet between two steps
+def walk(name, hp, dn, back, long, n=7, hot=0.2):   # single steps out of a man walking
+    # (29 Dec, Troy: "It doesn't really match the steps being taken".) A step used to begin where the loudness first climbed out of the quiet, which on grass is the swish of
+    # the boot coming through it: the footfall itself came 70 to 270 ms into the clip, a different time in every clip, and some clips held the next sound as well (a toe, a
+    # scuff), sometimes louder than the step. The game starts a clip at the moment the foot lands, so the footfall has to be at its start. Now each clip begins `back`
+    # seconds before the footfall (the first moment the sound is half as loud as it gets), holds that one hit and its tail, and is cut before any second hit.
     R = 24000; raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SRC, name + '.mp3'), '-ac', '1', '-ar', str(R), '-af', f'highpass=f={hp}' + (f',afftdn=nr={dn}' if dn else ''), '-f', 'f32le', '-'], check=True, capture_output=True).stdout
     a = np.frombuffer(raw, np.float32).astype(float); e = np.convolve(loud(a, R), np.hanning(7) / np.hanning(7).sum(), 'same'); floor = np.percentile(e, 20); th = floor + 0.16 * (np.percentile(e, 97) - floor)
     at, i = [], 1
     while i < len(e):
-        if e[i] > th >= e[i - 1] and i / 200 + long < len(a) / R and i / 200 - back > 0: at.append(i / 200); i += 100   # (no two steps within half a second)
+        if e[i] > th >= e[i - 1] and i / 200 + 0.5 < len(a) / R and i / 200 - 0.05 > 0: at.append(i / 200); i += 100   # (no two steps within half a second)
         else: i += 1
-    seg = [a[int((t - back) * R):int((t - back + long) * R)] for t in at]; lv = np.array([np.sqrt((g ** 2).mean()) for g in seg])
-    pick = sorted(np.argsort(np.abs(np.log(lv / np.median(lv))))[:n]); print(name, 'steps at', [round(t, 2) for t in at], 'taken', [int(i) for i in pick], 'quiet %.4f' % floor)
-    k = 0.1 / np.median(lv); out = []   # every take to the same loudness, then nothing over the top
+    w = int(0.004 * R); fast = np.sqrt(np.convolve(a * a, np.ones(w) / w, 'same'))   # loudness over 4 ms, a value for every sample
+    seg, rep = [], []
+    for t in at:
+        i0, i1 = int((t - 0.03) * R), int((t + 0.42) * R); f = fast[i0:i1]; pk = f.max(); hit = i0 + int(np.argmax(f >= 0.5 * pk))   # the footfall: the first moment at half its loudest
+        beg = hit - int(back * R); end = beg + int(long * R)
+        g = np.convolve(fast[hit:end], np.ones(int(0.01 * R)) / int(0.01 * R), 'same'); j0 = int(0.04 * R)   # a second hit: the sound drops to under a third and then comes back to over half
+        low = np.where(g[j0:] <= 0.3 * g.max())[0]
+        if len(low):
+            dip = j0 + low[0]; again = np.where(g[dip:] >= 0.5 * g.max())[0]
+            if len(again): end = max(hit + dip + int(np.argmin(g[dip:dip + again[0] + 1])) + int(0.015 * R), beg + int(0.1 * R))   # cut in the quiet between the two (and never shorter than a tenth of a second)
+        seg.append(a[beg:end].copy()); rep.append((round(t, 2), round((hit / R - t) * 1000), round((end - beg) / R, 2)))
+    h = int(0.06 * R); lv = np.array([np.sqrt(np.convolve(g * g, np.ones(h) / h, 'valid').max()) for g in seg])   # how loud a step is: its loudest 60 ms
+    pick = sorted(np.argsort(np.abs(np.log(lv / np.median(lv))))[:n]); print(name, 'steps (at, footfall ms after the old start, length):', [rep[i] for i in pick], 'quiet %.4f' % floor)
+    out = []
     for i in pick:
-        g = seg[i] * (0.1 / lv[i]); out.append((g, min(0.95, np.abs(g).max())))
-    return [pack(g.copy(), R, p, 0.006, 0.14) for g, p in out]
+        g = seg[i] * (hot / lv[i]); g *= min(1, 0.95 / np.abs(g).max()); out.append(pack(g, R, np.abs(g).max(), 0.004, min(0.08, len(g) / R / 3)))   # every take to the same loudness (what the first cut had), then nothing over the top
+    return out
 
 
-st = {'earth': walk('steps-dirt', 50, 0, 0.012, 0.36), 'grass': walk('steps-grass', 90, 10, 0.02, 0.4), 'wood': walk('steps-boards', 40, 6, 0.012, 0.4)}
+st = {'earth': walk('steps-dirt', 50, 0, 0.008, 0.3, hot=0.21), 'grass': walk('steps-grass', 90, 10, 0.01, 0.32, hot=0.185), 'wood': walk('steps-boards', 40, 6, 0.008, 0.3, hot=0.215)}
 json.dump(st, open(os.path.join(ROOT, 'assets', 'steps.json'), 'w')); print({k: (len(v), sum(map(len, v)) // 1000) for k, v in st.items()})

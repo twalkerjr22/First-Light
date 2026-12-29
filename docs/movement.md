@@ -120,6 +120,8 @@ Fitted, not yet used: `stopWalk`.
 | talk | a man talking with his hands, upper body | two men standing near each other (`talkStep`) |
 | crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
 | dive, getUp | a running dive to the ground; getting up off the stomach | any man starting or ending a crawl (`crawlGate`) |
+| balance, wobble | a careful walk with the arms held out (Mixamo "Walking", Careful Walk); catching himself on a ledge (Mixamo "Wobbling") | any man on the log over the mud (`balGate`) |
+| rifKneelDn, rifKneel, rifKneelUp, rifKneelProne, rifProneKneel, rifProne, rifProneFire and rifProneLoad, rifProneHit, rifProneDie | Mixamo's rifle set: Rifle Stand To Kneel, Rifle Kneel Idle, Rifle Kneel To Stand, Rifle Kneel To Prone, Rifle Prone To Kneel, Prone Idle, Prone Firing Rifle (Prone Reloading, Rifle Prone Hit Reaction, Prone Death) | any man told to kneel or lie down to shoot (`stanceTo`, `stanceStep`, `stanceFire` in `09-stance.js`) |
 | jump | a running jump (Mixamo "Running Jump") | any running man (`manJump`); the course's hurdles |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
@@ -304,3 +306,132 @@ Troy, with a photograph of a man carried over the shoulders: "each leg should ex
 - **What works: the cloth over a joint belongs to both sides of it, through a half-way bone.** From the waist to the hem, his hips and coat skirt now pass from his back, through `UpLegHalf` (turns half as far as the thigh), to the thigh itself. Bent double, the coat goes round his seat in one curve from his back to the backs of his legs. The same thing fixed the shoulder (`ArmHalf`).
 - Tried and thrown out the same evening: two separate cheeks (two balls), and a wide lobed seat as wide as the coat (scalloped, like saddlebags).
 - Still stiff pieces, to be done the same way: waist, neck, wrists, ankles, and the elbow and knee where they bend sharply.
+
+## The log over the mud (29 Dec, `src/js/09-loco.js`: `BAL`, `balGate`, `logWait`, `balPose`)
+
+Troy: "In the training course when soldiers walk across the rope can we have an animation for that. How people normally walk across rope". The course has no rope; the
+thing men cross is the 16 m log over the mud pit, and they had been crossing it at 3.4 m a second on the ordinary walk.
+
+How it is really done: the Army's balancing logs are walked (or run by a practised man) with the arms out to the sides, the feet placed one ahead of the other and the eyes on
+the far end. Mixamo has no beam or tightrope walk. Two of its recordings come close and are used:
+
+- `balance` (Mixamo "Walking", Careful Walk, 4.63 s, two steps, 1.35 m): arms held out, feet placed. A quarter of the man's ordinary walk is mixed in (`BAL.plain`).
+- `wobble` (Mixamo "Wobbling", Wobbling On A Ledge, in place): a man catching himself, knees bent, arms swinging.
+
+What was wrong with the recording and what was done:
+
+- The man recorded leans back 11 degrees on average (measured hips to neck over a cycle, down to 24 at the worst), which read as creeping. `balPose` tips his body forward at
+  the hips by `BAL.up` (0.3 rad) and turns his thighs back by the same amount, so his feet stay where the recording put them. Measured afterwards: about upright on average.
+  Bringing the back forward at the spine joints instead moved the neck only half as far and would have hunched him.
+- His place in the recording is set by the ground he has covered, as with every walk, so the feet do not slide. `BAL.pace` 1.15 m a second: the log takes 13 to 15 seconds.
+
+Rules:
+
+- Every man goes over the log. In the camp routine two files in three used to run straight through the mud beside it (`15-routines.js`); their path now bends in to the log
+  and out again. The player's own platoon already did.
+- One at a time: a man does not step up, or go on, within `BAL.gap` (2.4 m) of the man ahead (`logWait`). A man held up on the log keeps his balance stance, arms out.
+- About three fresh men in ten stop once to catch themselves (2.3 s of `wobble`), more as they tire (`BAL.some`, `BAL.tired`). Which men, and where on the log, is fixed for
+  the day, so it does not flicker.
+- It is the man's own move (`m.bal`), not something only the course does: any log given the same gate gets it.
+
+Checked: side, front, above and the game's own view, in motion; 150 s of the routine (8 of 8 men in the lane crossed on the log, 3 caught themselves, at most 4 on it at once);
+`tests/run.sh first-day` unchanged (course 24.3 s, no errors). The look test has a Log stop on the course button.
+
+Not done: a man never falls off; nobody runs the log; the player's own view has no balance of its own.
+
+## Kneeling and lying to shoot (29 Dec, `src/js/09-stance.js`)
+
+Why: in the combat arena a man came up behind a waist-high wall and fired standing upright. Troy: "Ok go ahead" (kneeling and lying with a rifle, for every man); "the other
+chat will need these for combat no?" So it is the man's own move, like the crawl: nothing in it knows about a place.
+
+Looked up first:
+
+- Kneeling (the Army's FM 23-5 positions; the Marine Corps' sheet NAVMC 2550 gives them point by point; a wartime list at lonesentry.com): half-faced to the line of fire, the right
+  leg from knee to toe on the ground with most of the weight on it, sitting on the right heel, the left lower leg upright and the left foot flat and pointed at the target, the
+  left elbow under the rifle and resting on the left knee.
+- Prone (the wartime list): the body at 45 degrees to the line of aim, legs apart with the insides of the feet flat, elbows well under to raise the chest, cheek on the stock.
+  (Taught differently now: straight behind the rifle. Mixamo's man lies the modern way.)
+
+Mixamo first. Ten recordings, downloaded 26 Dec at his yes to each, fitted 29 Dec (table above). There is none of a shot fired kneeling.
+
+How to use it (this is all another part of the game needs):
+
+- `stanceTo(m, 'kneel' | 'prone' | 'stand')` tells him. He goes by way of the knee to the ground and back.
+- `stanceStep(m, dt)` every frame while `m.sn` is set. It plays what he is doing and returns true once he is down with his rifle on the line (or standing again, and then
+  `m.sn` is gone and he is the caller's to pose).
+- `stanceFire(m)` is the kick of a shot. The sound, the flash and what the bullet does belong to whoever asked for the shot. The muzzle is the rifle's own (`m.gun`), so a flash
+  put there is in the right place in any position.
+- `stanceReload(m)` is a fresh clip: lying, the recording (the left hand keeps the rifle where it is, the right goes to the belt and the receiver); kneeling there is no
+  recording, so he takes the rifle down out of his shoulder for 2.8 s and brings it back up. `stanceHit(m)` is a hit that does not put him out: lying, the recorded flinch;
+  kneeling, a jolt.
+- Killed while down, he dies where he is (`killMan` asks `stanceDead`): lying, Mixamo's Prone Death; kneeling, he pitches forward on to the ground and lies. His rifle is dropped as for any man.
+- `m.yaw` is where he aims; `m.sn.pitch` raises or lowers the rifle.
+
+What the recordings got wrong for us, and what was done:
+
+- **They wait; they do not aim.** Kneeling and lying, the recorded man holds the rifle low across his chest with his head up. Once he is settled the rifle is brought up into
+  his right shoulder and on to the true line (`rifleAimed`, as for the standing shot), his trunk turns to lead with the left shoulder and, kneeling, he leans down over his left
+  knee (`stancePose`). Both hands are laid on it by `gripRifle`, as for every hold.
+- **Between the knee and the ground his left hand leaves the rifle** to take his weight. Laid from palm to palm there, the rifle stood on end under him with its muzzle in the
+  dirt. For that stretch the right hand alone has it, muzzle forward and a little up (`STANCE.one`; `gripRifle(m, elbows, true)`).
+- **The recorded man lies straight behind his rifle.** Ours lies at 45 degrees to his line with his legs away to the left (`STANCE.pose.prone.skew`), and his head is turned
+  back on to the line.
+- **The left hand comes back along the wood** for these two positions (`fz`, a fourth argument to `gripRifle`; every other hold keeps the usual place). With the hand at
+  the fore-end the arm was too long to bend: the full 45 degrees was out of reach and no elbow could get under the rifle. Measured afterwards: kneeling, the back of his left arm
+  lies on his left knee with the elbow 14 cm past it; lying, both elbows rest on the ground (their middles 7 and 8 cm up; `STANCE.floor` keeps them out of the dirt).
+- **The recordings carry his hips** a little as he goes down. That is kept beside him while he is down and given to his place when he stands, so nothing snaps.
+- A shot kneeling is a short kick made here: the rifle back and the muzzle up for a sixth of a second, his shoulders with it. Lying, the shot is the recording.
+
+Checked: every joint within its range through the whole scene (`node tests/limits.mjs "[13]" 24`); hands 2.0 to 2.5 mm on the rifle kneeling and lying (`node tests/grip.mjs 14`);
+side, front, behind, above and his other side for each position and each way between; the lying man's legs measured to the left of his line and his rifle exactly on it.
+Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
+
+- **The kneeling man's right arm** (Troy, 29 Dec 16:24, circling it: "What's up with this elbow??"; 16:39, of a first answer with the elbow hung down: "The image you sent
+  still has the same issue"; "Research what it suppose to look like"). Looked up: *The Ordnance Soldier's Guide* (Aberdeen Proving Ground; quoted at lonesentry.com) gives the kneeling
+  position as "Right elbow above or at the height of the shoulder" and "Left arm well under the rifle, resting on left knee cap, point of elbow beyond the knee cap". The real fault
+  was not which way the elbow pointed. The butt had been put AT the shoulder joint, which is some 9 cm inside the shoulder, so the right hand was 25 cm from the joint and the arm
+  folded to 65 degrees: forearm lying on upper arm, one lump of sleeve whichever way it was turned. The butt now sits against the front of the shoulder (`fwd` 0.56). Measured: the
+  arm opens to 90 degrees; the elbow is 17 cm out to his right and 8 cm above the shoulder joint; the left elbow is 15 cm beyond the knee with the arm lying on it.
+  Lessons: look the position up before posing it, not after; take the close pictures of an arm from the side that arm is on (the first set was from his left, front and above);
+  and when a second pose of a joint still looks wrong, the fault is what feeds the joint, here where the rifle sits.
+  Not changed: the standing aim, approved on 25 Dec, puts the butt at the same place inside the shoulder; lying, the same.
+
+Not done: no sling; kneeling, the reload has no hand to the belt (there is no recording of it); the arena does not call any of this yet.
+
+### Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
+
+One control (C, the Crouch button, B on a controller). A tap is one step: standing to a crouch, a crouch to standing, lying to a crouch. Held 0.35 s it takes him on down
+to lie on his stomach; Z goes straight down and straight up; jump while lying brings him to a crouch. Lying: his eye 0.34 m off the ground, 0.85 m a second (the men's crawl),
+no sprint, no jump, no footsteps. Down and up take about half a second. Every number is in `MOVE`. Not done: his rifle and hands look the same lying as standing; no elbows or
+ground in view; nothing yet makes him harder to hit lying than crouched.
+
+## Lt. Mercer's own movement
+
+The Movement ticket's third part (Troy, 29 Dec 01:55: "Yes"): "weight when he starts and stops, his hands and rifle in view, getting over a low fence", and after those the men's own moves for him (down on his stomach, the crawl, the dive, the running jump). One piece at a time.
+
+### Weight (29 Dec, `src/js/19-update-render.js`, numbers in `MOVE` in `10-player.js`)
+
+What was wrong: he was at any speed a fifth of a second after the stick moved, a walk or a flat sprint alike, and stopped dead as fast. Backwards and sideways he went at a full jog. Nothing of his own body showed in the view but the bob.
+
+Looked up first: what gives a first-person view weight, and what makes people ill. The accessibility guides (gameaccessibilityguidelines.com; Xbox Accessibility Guideline 117) name view movement the player did not ask for as the cause: a head bob and a weapon bob out of step, camera tilts and shakes. Respawn's designers on Titanfall found that a view that springs back after a landing made landing feel real with no change to the movement itself (gamedeveloper.com interview). So: every movement of the view is small, in step with the one bob the head, rifle and boots already share, and none of it happens while aiming.
+
+What is built:
+
+| | Before | Now |
+| --- | --- | --- |
+| From a stand to a jog (5.2 m/s) | 0.22 s | 0.40 s |
+| From a stand to a sprint (7.6 m/s) | 0.22 s | 0.65 s |
+| Stopping from a jog | 0.22 s, 0.43 m | 0.28 s, 0.72 m |
+| Stopping from a sprint | 0.22 s, 0.63 m | 0.38 s, 1.46 m |
+| Backwards | 5.2 m/s | 3.2 m/s |
+| Sideways | 5.2 m/s | 4.3 m/s |
+
+- Only how FAST he goes has weight. The WAY he is heading follows the stick at once, as before, so turning and aiming do not lag and he does not skate round corners.
+- His head dips a little as he drives off (under a degree), rocks back as he checks, and tips into a sidestep (under a degree).
+- Coming down from a jump or a drop his knees take it: the view sinks a few centimetres and comes back, more from higher, and both boots are heard.
+- `MOVE.head` scales every movement of the view (1 as built, 0 holds it still). There is no setting for it on a menu yet.
+- Checked: the times and distances above (a script that holds the stick and reads his speed each frame); the first morning played through by the test runner, with the mountain in 3:25, the course in 24 s and ten hits of ten, the same as before, and no errors.
+- Not checked: how it feels in the hand. That is Troy's to say; every number is one line in `MOVE`.
+
+Still to do for him: his hands and rifle in view when he is not aiming; getting over a low fence; down on his stomach, the crawl and the dive.
+

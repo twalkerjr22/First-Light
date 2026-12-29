@@ -55,7 +55,7 @@ const ACTS = {
   course: { solo(u, j, nco, s, dt) {   // each man runs the course, jogs back along its fence and goes again, a few seconds behind the man ahead
       if (nco) { if (!keepPlace(s, 47.4, CZ + 7.6, Math.PI / 2, 0, dt, 'walk')) return; s.mode = 'hips'; return; }
       const lz = CZ + (j % 3 - 1) * 1.1; if (!s.rp) { s.rp = []; s.rw = j * 4.5; }
-      if (!s.rp.length) { if (Math.hypot(s.x - 48.4, s.z - lz) > 0.6 && !s.rq) { if (keepPlace(s, 48.4, lz, Math.PI / 2, 0, dt, 'walk')) s.rq = true; return; } if ((s.rw -= dt) > 0) { s.mode = 'stand'; s.speed = 0; turn(s, Math.PI / 2, dt); return; } s.rq = false; s.rw = 5 + (j % 3) * 2; s.rp = [[50.6, lz], [146.6, lz], [148.6, CZ + 6], [49.5, CZ + 6.2]]; }
+      if (!s.rp.length) { if (Math.hypot(s.x - 48.4, s.z - lz) > 0.6 && !s.rq) { if (keepPlace(s, 48.4, lz, Math.PI / 2, 0, dt, 'walk')) s.rq = true; return; } if ((s.rw -= dt) > 0) { s.mode = 'stand'; s.speed = 0; turn(s, Math.PI / 2, dt); return; } s.rq = false; s.rw = 5 + (j % 3) * 2; s.rp = [[50.6, lz], [117.2, lz], [119.4, CZ], [136.9, CZ], [146.6, lz], [148.6, CZ + 6], [49.5, CZ + 6.2]]; }   /* (29 Dec: every man goes over the mud by the log. Two files in three used to run straight on through the mud beside it) */
       follow(s, s.rp, dt, s.rp.length > 2 ? 6.4 : 3.1);
     } },
 };

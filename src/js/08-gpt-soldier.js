@@ -461,6 +461,13 @@ function gptSoldier(){
     // (the points stand a few millimetres proud over a darker under-edge, so that they read as a collar and not as lines on the chest)
     panel(chest,fold,leaf.map(([x,y,z])=>[x*1.04,y-4,z+.8]),[0,0,3.5]);
     panel(chest,cotton,leaf.map(([x,y,z])=>[x,y,z+4]),[0,0,3.5]);
+    if(s===-1){   // (29 Dec) an officer's rank on the right collar point of the working suit, which has no shoulder loops to carry it (docs/uniforms-1942.md). Drawn a little bold, as small things are here.
+      kit='work';
+      const zc=(x,y)=>1089.4-.1093*x-.686*y+8.6, bar=(x0,x1,col,dz)=>panel(chest,col,[[x0,1450],[x1,1450],[x1,1476],[x0,1476]].map(([x,y])=>[-x,y,zc(x,y)+dz]),[0,0,1.6]);
+      let r0=chest.children.length; bar(36.5,48.5,0x8a6a2a,0); bar(37.3,47.7,0xdcb44e,1.4); chest.children.slice(r0).forEach(m=>m.userData.rank='lt');
+      r0=chest.children.length; for(const x0 of [32,44]){bar(x0,x0+9,0x767979,0);bar(x0+.7,x0+8.3,0xdde3e7,1.4);} chest.children.slice(r0).forEach(m=>m.userData.rank='capt');
+      kit=K_TOP;
+    }
     kit=coat;
     form(shoulder,cotton,[[1386,80,76,s*159],[1425,91,80,s*160],[1450,80,67,s*159],[1460,62,53,s*156],[1466,42,36,s*153],[1469,16,14,s*151]],oval);   // (28 Dec: it stopped at 1460 in a flat lid twelve centimetres across with a square rim: from above, the top of a tin. Rounded over)
     kit=coat;
@@ -872,11 +879,18 @@ function gptSoldier(){
     const a=s*slope;
     const at=(u,v,d)=>[-4+s*32+u*Math.cos(a)+d*Math.sin(a),1735+v,102-u*Math.sin(a)+d*Math.cos(a)];
     if(s===1){
+      const r0=head.children.length;
       for(const u of [-6,6]){
         box(head,0x767979,...at(u,0,1),8,24,3,a);
         box(head,0xdde3e7,...at(u,0,3),7,23,3,a);
       }
+      head.children.slice(r0).forEach(m=>m.userData.rank='capt');   // (29 Dec) two silver bars: a captain
+      const r1=head.children.length;
+      box(head,0x8a6a2a,...at(0,0,1),10,25,3,a);
+      box(head,0xdcb44e,...at(0,0,3),9,24,3,a);
+      head.children.slice(r1).forEach(m=>m.userData.rank='lt');   // one gold bar: a second lieutenant
     }else{
+      const w0=head.children.length;
       add(head,0x264e86,new THREE.CylinderGeometry(18,18,4,16),...at(0,0,1),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,a,0,'YXZ')));
       const silk=0xf8faf7;
@@ -884,6 +898,7 @@ function gptSoldier(){
         ([u,v])=>at(u,v,3)),[Math.sin(a)*1.5,0,Math.cos(a)*1.5]);
       for(const u of [-10,0,10]) rod(head,silk,at(u,1,4),at(0,-8,4),.95);
       box(head,silk,...at(0,-10,4),5,5,2,a);
+      head.children.slice(w0).forEach(m=>m.userData.wings=true);   // (29 Dec) the parachute patch is a qualified jumper's: Capt. Rourke has it, Lt. Mercer not until he has made his jumps
     }
   }
   { const sets={}; root.traverse(m=>{ if(m.isMesh&&m.userData.meld){ const k=JSON.stringify(m.userData.kits||m.userData.kit), S=sets[k]=sets[k]||{}; (S[m.userData.meld]=S[m.userData.meld]||[]).push(m); } }); for(const k in sets) gpt_meld(Object.values(sets[k])); }

@@ -15,7 +15,7 @@ addEventListener('keydown', e => {
     return; }
   if (mode === 'cards') { if (e.code === 'Escape') cardsLeave(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); document.activeElement?.blur?.(); keys[e.code] = false; if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (e.code === 'KeyS') cardsStand(); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') cardsBet(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') cardsBet(1); return; } if (mode !== 'play') return;
   if (e.code === 'Escape') { if (bigOpen) return toggleBig(false); toMenu(); }
-  if (e.code === 'KeyC') player.crouch = !player.crouch; if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openSheet(); }
+  if (e.code === 'KeyZ') lowProne();   /* (C is read held, in lowStep: a tap is a step down or up, held it takes him to the ground) */ if (e.code === 'KeyX') $('sub').style.opacity = 0; if (e.code === 'KeyE' || e.code === 'KeyF') useFocus(); if (e.code === 'KeyM') toggleBig(); if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openSheet(); }
   if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') drink();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -48,7 +48,7 @@ if (TOUCH) {
   c.addEventListener('touchend', end); c.addEventListener('touchcancel', end);
   const tap = (id, fn) => $(id).addEventListener('touchstart', e => { e.preventDefault(); audioInit(); fn(); }, { passive: false });
   $('bJump').addEventListener('touchstart', e => { e.preventDefault(); keys.Space = true; }, { passive: false }); $('bJump').addEventListener('touchend', () => { keys.Space = false; });
-  tap('bCrouch', () => { player.crouch = !player.crouch; }); tap('bSprint', () => setSprint(!sprintOn)); tap('bUse', () => useFocus()); tap('bFire', fire); tap('bFire2', fire); tap('bAim', () => { game.wantAds = !game.wantAds; }); tap('bReload', reload); tap('bDrink', drink);
+  $('bCrouch').addEventListener('touchstart', e => { e.preventDefault(); audioInit(); LOWC.touch = true; }, { passive: false }); for (const n of ['touchend', 'touchcancel']) $('bCrouch').addEventListener(n, () => { LOWC.touch = false; }); tap('bSprint', () => setSprint(!sprintOn)); tap('bUse', () => useFocus()); tap('bFire', fire); tap('bFire2', fire); tap('bAim', () => { game.wantAds = !game.wantAds; }); tap('bReload', reload); tap('bDrink', drink);
   $('sub').addEventListener('touchstart', () => { $('sub').style.opacity = 0; });
 }
 // The controller shakes (29 Dec; Troy, of COD: "I think they use haptics? Can you research it?"). What that game shakes for is the gun and what happens to you, not a bullet landing: a
@@ -61,7 +61,7 @@ function pollPad() {
   const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected); padS.lx = padS.ly = padS.rx = padS.ry = 0; padS.run = padS.jump = padS.ads = false; if (!gp) return;
   const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84; padS.lx = dz(gp.axes[0] || 0); padS.ly = dz(gp.axes[1] || 0); padS.rx = dz(gp.axes[2] || 0); padS.ry = dz(gp.axes[3] || 0);
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4)), hit = i => { const d = down(i), was = padS.prev[i]; padS.prev[i] = d; return d && !was; };
-  padS.run = down(5); padS.jump = down(0); padS.ads = down(6); const mode0 = mode; if (padS.eatA) { if (down(0)) padS.jump = false; else padS.eatA = false; }   /* A pressed in a menu is not a jump when the menu closes: it must be let go first */
+  padS.run = down(5); padS.low = down(1); padS.jump = down(0); padS.ads = down(6); const mode0 = mode; if (padS.eatA) { if (down(0)) padS.jump = false; else padS.eatA = false; }   /* A pressed in a menu is not a jump when the menu closes: it must be let go first */
   const a = hit(0), b = hit(1), st = hit(9), xb = hit(2), yb = hit(3), lb = hit(4), rb = hit(5), rt = hit(7), bk = hit(8), ls = hit(10), dU = hit(12), dD = hit(13), dL = hit(14), dR = hit(15); if (a || b || xb || yb || Math.abs(padS.lx) + Math.abs(padS.ly) > 0.5) padS.on = true;
   // in a menu the d-pad moves the mark, and so does a push of the left stick (one push, one step)
   const flick = (k, v) => { const was = padS.prev[k]; padS.prev[k] = v; return v && !was; }, up = flick('su', padS.ly < -0.6) || dU, dn = flick('sd', padS.ly > 0.6) || dD, lf = flick('sl', padS.lx < -0.6) || dL, rg = flick('sr', padS.lx > 0.6) || dR;
@@ -72,7 +72,7 @@ function pollPad() {
   if (mode === 'sheet') { if (b) sheetBack(); else if (bk) closeSheet(); else if (up) { if (sheetList().length) sheetMove(-1); else if (dU) closeSheet(); } else if (dn) sheetMove(1); else if (rb || dR) sheetStep(1); else if (lb || dL) sheetStep(-1); else if (a) sheetAct(); return; }   /* the player screen: shoulder buttons or the d-pad's sides turn its pages; up and down move through a list (up used to close the screen, so a list could only be gone down); on a page with no list, up still closes it, as it opened it */
   if (mode === 'chest') { if (b || bk) return $('chClose').onclick(); if (up) navMove(0, -1); else if (dn) navMove(0, 1); else if (lf) navMove(-1, 0); else if (rg) navMove(1, 0); else if (a) navAct(); return; }   /* footlocker, trade, give: the d-pad moves the mark, A presses the marked button, B closes */
   if (mode === 'cards') { if (b) cardsLeave(); else if (a) { if (cg.phase === 'play') cardsHit(); else cardsDeal(); } else if (xb) cardsStand(); else if (lf) cardsBet(-1); else if (rg) cardsBet(1); return; }
-  if (mode === 'play') { if (ls) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (dU || bk) openSheet(); /* the d-pad's up, or the back button: your own page */ if (lb) drink(); if (rt) fire(); if (b) player.crouch = !player.crouch; if (st) toMenu(); }
+  if (mode === 'play') { if (ls) setSprint(!sprintOn); /* click the left stick to sprint, click again or stop to end it; the right bumper held also sprints */ if (xb) { if (focus) useFocus(); else reload(); } if (yb) toggleBig(); if (dU || bk) openSheet(); /* the d-pad's up, or the back button: your own page */ if (lb) drink(); if (rt) fire(); if (st) toMenu(); }
   else if (mode === 'menu') { if (st && !$('go').disabled) $('go').onclick(); else if (up) navMove(0, -1); else if (dn) navMove(0, 1); else if (lf) navMove(-1, 0); else if (rg) navMove(1, 0); else if (a && (!$('go').disabled || NAV.on)) navAct(true); else if (b && game.started) start(); }
   else if (mode === 'done' && a) $('dRoam').onclick();
 }
@@ -81,8 +81,8 @@ function toMenu() { orderAside(); convoAside(); if (game.started && mode !== 'me
 const canContinue = () => !!(save.stage && !save.done && STAGE_NAME[save.stage] && save.stage !== 'run');
 const slotInfo = s => used(s) ? `Day ${s.day || 1}, ${hhmm(typeof s.clock === 'number' ? s.clock : 330)} hours \u00B7 stamina ${Math.round(s.maxSt || 100)}%` : 'Empty';
 // The list of controls on the pause screen, for whatever the player is holding.
-const KEY_LIST = { keys: [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift, held', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch'], ['E', 'Use a thing, talk to a man'], ['Q', 'Drink from your canteen'], ['M', 'Map'], ['I or Tab', 'Your own page'], ['Left click', 'Fire'], ['Right click', 'Aim'], ['R', 'Reload'], ['Esc', 'This screen']],
-  pad: [['Left stick', 'Move'], ['Right stick', 'Look'], ['Click left stick', 'Sprint'], ['A', 'Jump'], ['B', 'Crouch'], ['X', 'Use a thing, talk; reload'], ['LB', 'Drink from your canteen'], ['Y', 'Map'], ['D-pad up', 'Your own page'], ['RT', 'Fire'], ['LT', 'Aim'], ['Start', 'This screen']],
+const KEY_LIST = { keys: [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift, held', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch. Held: lie down'], ['Z', 'Lie down, get up'], ['E', 'Use a thing, talk to a man'], ['Q', 'Drink from your canteen'], ['M', 'Map'], ['I or Tab', 'Your own page'], ['Left click', 'Fire'], ['Right click', 'Aim'], ['R', 'Reload'], ['Esc', 'This screen']],
+  pad: [['Left stick', 'Move'], ['Right stick', 'Look'], ['Click left stick', 'Sprint'], ['A', 'Jump'], ['B', 'Crouch. Held: lie down'], ['X', 'Use a thing, talk; reload'], ['LB', 'Drink from your canteen'], ['Y', 'Map'], ['D-pad up', 'Your own page'], ['RT', 'Fire'], ['LT', 'Aim'], ['Start', 'This screen']],
   touch: [['Left thumb', 'Move'], ['Right thumb', 'Look'], ['Sprint', 'Run flat out'], ['Amber button', 'Use a thing, talk to a man'], ['Round map', 'Tap to open it'], ['Player', 'Your own page'], ['Menu', 'This screen']] };
 function refreshMenu() {   // the title has Continue, New game and Load game; once you are playing it is a pause screen
   if ($('go').disabled) return; const l = latest(), paused = game.started;

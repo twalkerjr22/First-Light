@@ -158,7 +158,7 @@ function skinHands(sh) { sh.vertexShader = 'attribute float aHand;\nvarying floa
 function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 : 0, gp = !!(on && hd && GPT_BODY && trooper.shapes.gpt); if (!trooper.shapes.helmet3 || (!!m.fig2 === on && (m.hd3 | 0) === hd && !!m.gpt === gp && !again)) return;   /* (heads: 1, his head under the helmet; 2, bare-headed. again: paint him afresh though he is already in that figure) */ const k2 = m.key + '+2';
   if (on && !gp && !SKINS[k2]) { const pt = paintTrooper({ ...LOOKS[m.key], calm: true, flat: FIG3 }); SKINS[k2] = trooperMat(pt.tex, pt.cv, FIG3 ? 0 : 0.22, FIG3); shedSheet(pt.tex); }
   if (m.uni0 === undefined) m.uni0 = m.FL.uni || null; if (m.head3) { m.head3.parent && m.head3.parent.remove(m.head3); m.head3 = null; } if (m.lid) { m.lid.parent && m.lid.parent.remove(m.lid); m.lid = null; } m.hd3 = hd; const pick = hd ? trialPick(m) : 0;
-  m.fig2 = on; m.gpt = gp; m.gym = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? 'gptcap' : m.shape === 'bare' ? 'gptgym' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
+  m.fig2 = on; m.gpt = gp; m.gym = false; m.mesh.geometry = trooper.shapes[gp ? (m.shape === 'cap' ? (m.L.own && trooper.shapes.gptcaplt ? 'gptcaplt' : 'gptcap') : m.shape === 'bare' ? 'gptgym' : hd === 2 ? 'gptbare' : 'gpt') : !on ? m.shape : m.shape === 'cap' ? 'cap3' : m.shape === 'bare' ? 'tee3' : hd === 2 ? 'bare3' : 'helmet3'].geometry;   /* (an officer keeps his cap and a man in training kit is bare-headed, whichever way the helmets are) */ m.FL = { ...m.FL, fig2: on }; if (hd) m.FL.uni = { ...(m.uni0 || {}), skin: trialSkin(pick) }; else if (m.uni0) m.FL.uni = m.uni0; else delete m.FL.uni;   /* (a head has a complexion of its own, and his hands are painted to match it) */
   const old = m.skinMat, tex = paintTrooper(m.FL, 'skin').tex; m.skinMat = trooperMat(tex, null, 1, on && FIG3); shedSheet(tex); faceShape(m); m.mesh.material = [SKINS[on ? k2 : m.key], m.skinMat];
   if (m.gptSkin) { m.gptSkin.dispose(); m.gptSkin = null; } if (gp) { GPT_MAT = GPT_MAT || gptCloth(); m.gptSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(trialSkin(pick)).multiplyScalar(0.96), flatShading: !SMOOTH_MEN, roughness: 0.86, metalness: 0, envMapIntensity: 0.62 }); if (SMOOTH_MEN) m.gptSkin.onBeforeCompile = skinHands; m.mesh.material = [GPT_MAT, m.gptSkin]; }
   m.FL.fig2 = on; m.eyeM = null; if (old) { old.map.dispose(); old.dispose(); }
@@ -168,11 +168,30 @@ function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 
 // white socks, ankle-high shoes, nothing on his head, so his hair and his whole face show (docs/uniforms-1942.md says where that comes from). For the rest of the day he is in
 // what he wore before. The change is made while he is out of sight, or at a jump in time. A man standing guard with his rifle keeps his helmet.
 const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
-function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = (gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
-  m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
+// What a man has on, by the clock (29 Dec; Troy: "let's be accurate in terms of soldiers wearing the right clothing at camp"). What was looked up is in docs/uniforms-1942.md:
+// the PT kit at roll call, exercise and on the mountain; the one-piece working suit for the working day ("fatigues: your lounging suit, your play suit, your training suit
+// and your business suit", as a 1940s Army photograph's caption has it), with a plain steel helmet when he has a rifle in his hands (the range, the guard); and the jump suit,
+// the best uniform in camp, bare-headed, when the company stands for inspection in its barracks. After retreat the Army's own guide says the service uniform, which is not
+// built: until it is, the evening is spent in the working suit. In the look test the Clothes button overrides the clock, and the Wounded scenes are a fight, so field kit.
+function kitWant(m) { if (m.shape === 'cap') return capWant(m); if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear; if (LT.at === 'hurt' || LT.at === 'arena') return 'suit'; }   /* (the Wounded scenes and the combat arena are fights: jump suit, field kit and helmet, whatever the camp's clock says) */
+  if ((gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible))) return 'gym';
+  if (typeof game === 'undefined' || !game.started || typeof DAY === 'undefined') return 'suit';
+  if (inCamp() && DAY.block === 'drill' && typeof inspDay === 'function' && inspDay()) return 'best';
+  return (m.gun && m.gun.visible) || game.stage === 'range' || (m.mate && inCamp() && DAY.block === 'range') ? 'workhel' : 'work'; }   // (the whole platoon is under helmets for the range, not only the men whose turn it is to shoot)
+// The officers (29 Dec; looked up for Troy's "Does rourke and Mercer wear these as well at camp?", docs/uniforms-1942.md). An officer in the working suit keeps his garrison cap
+// and has his rank pinned to the right collar point. Lt. Mercer wears what his platoon wears, PT kit included. Capt. Rourke wears the working suit while the company is out at
+// its training, and the jump coat when it stands in front of him (roll call, an inspection) and in the evening.
+function capWant(m) { const own = !!m.L.own; if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear === 'gym' ? (own ? 'gym' : 'suit') : LT.wear === 'suit' ? 'suit' : 'work'; if (LT.at === 'hurt' || LT.at === 'arena') return 'suit'; }
+  if (typeof game === 'undefined' || !game.started || typeof DAY === 'undefined') return 'suit'; if (own && gymNow()) return 'gym'; if (!inCamp()) return own ? 'work' : 'suit';
+  const insp = DAY.block === 'drill' && typeof inspDay === 'function' && inspDay(); if (insp) return 'suit'; if (own) return 'work';
+  return DAY.block === 'reveille' || DAY.block === 'free' || DAY.block === 'taps' ? 'suit' : 'work'; }
+function kitStep(m, now) { if ((m.shape !== 'helmet' && m.shape !== 'cap') || !m.gpt || m.hd3 !== 1) return; const want = kitWant(m); if ((m.wear || 'suit') === want || (!now && m.seen)) return; if (!kitWear(m, want) && want !== 'suit') kitWear(m, 'suit'); }   // (a man changes when the call changes or while nobody is looking at him, never in front of you)
 // Any of his outfits put on a man at once (28 Dec; the look test's Clothes button): 'suit' the jump suit, 'work' the one-piece working suit bare-headed, 'workhel' the same
 // under a plain helmet, 'gym' the PT kit. The day's own timetable of clothes will call this too. False if he is not a man who changes (an officer, a cook) or the outfit is not built.
-function kitWear(m, what) { if (m.shape !== 'helmet' || !m.gpt || !m.head3) return false; const sh = trooper.shapes[{ suit: m.hd3 === 2 ? 'gptbare' : 'gpt', work: 'gptwork', workhel: 'gptworkhel', gym: 'gptgym' }[what]]; if (!sh) return false;
+function kitWear(m, what) { if (!m.gpt || !m.head3) return false;
+  if (m.shape === 'cap') { const lt = !!m.L.own, bare = what === 'gym', sh = trooper.shapes[bare ? (lt ? 'gptgym' : '') : what === 'work' || what === 'workhel' ? (lt ? 'gptworklt' : 'gptworkcapt') : lt ? 'gptcaplt' : 'gptcap']; if (!sh) return false;   // (an officer: the working suit with his cap and his rank on the collar, or the jump coat; only the lieutenant turns out in PT kit)
+    const hat0 = !m.gym; m.mesh.geometry = sh.geometry; m.gym = bare; m.wear = bare ? 'gym' : what === 'work' || what === 'workhel' ? 'work' : 'suit'; if (hat0 === bare) { const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !bare); at.add(m.head3); } return true; }
+  if (m.shape !== 'helmet') return false; const sh = trooper.shapes[{ suit: m.hd3 === 2 ? 'gptbare' : 'gpt', best: 'gptbare', work: 'gptwork', workhel: 'gptworkhel', gym: 'gptgym' }[what]]; if (!sh) return false;   // ('best': the jump suit bare-headed, for an inspection indoors)
   m.mesh.geometry = sh.geometry; m.gym = what === 'gym'; m.wear = what; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), what === 'workhel' || (what === 'suit' && m.hd3 === 1)); at.add(m.head3); return true; }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
@@ -265,6 +284,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   if (m.jp && md === 'run') jumpPose(m);
   if (m.sw && md === 'walk') startPose(m);
   if (pacer(m)) pacePose(m);
+  if (m.lw && (m.lw.Bal > 0 || m.lw.Wob > 0) && md === 'walk') balPose(m);
   if (LOCO.on && (m.wd || 0) > 0 && (md === 'run' || md === 'walk')) windPose(m, m.dtE || 0.016);
   if (LOCO.on && md === 'stand' && !m.easy && (m.wd > 0 || winded(m))) { windPose(m, m.dtE || 0.016); return; }
   if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (LOCO.on && ((m.wd || 0) > 0 || winded(m))) windPose(m, m.dtE || 0.016); if (m.tn) turnPose(m); if (m.gest && m.gest.w > 0.01 && REC && REC.c.talk) recPose(m, 'talk', m.gest.t % REC.c.talk.dur, m.gest.w, true, REC_UPPER); }   /* (a man stepping round to a new heading: 09-crawl.js) */
@@ -381,7 +401,8 @@ function courseStep(o, x, z) {
   const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
   if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
   o.lift = y; o.mode = x > (crawlMoves() ? 87.6 - diveSet().len : CRAWL.from) && x < 102.3 ? 'crawl' : 'run';
-  return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? 3.4 : 6.4;
+  o.onLog = onLog; o.logAt = (x - 120.1) / 15.8;   // (for the balance walk: 09-loco.js)
+  return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? (trooper.clips && trooper.clips.Bal ? BAL.pace : 3.4) : 6.4;
 }
 const inLane = s => s.x > 50 && s.x < 147.2 && Math.abs(s.z - CZ) < 3.4;
 const turn = (s, yaw, dt) => { let d = yaw - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); s.yaw += d * Math.min(1, dt * 4); };
@@ -389,7 +410,7 @@ function follow(s, path, dt, speed) {   // walk a list of waypoints; true once t
   if (!path || !path.length) return true;
   const [tx, tz] = path[0], dx = tx - s.x, dz = tz - s.z, dist = Math.hypot(dx, dz);
   let sp = Math.min(speed, 1.2 + dist * 1.5), mode = sp > 3 ? 'run' : 'walk', y = 0;
-  if (inLane(s)) { sp = Math.min(sp, courseStep(tmpO, s.x, s.z)); y = tmpO.lift; if (tmpO.mode === 'crawl') mode = 'crawl'; }
+  if (inLane(s)) { sp = Math.min(sp, courseStep(tmpO, s.x, s.z)); y = tmpO.lift; if (tmpO.mode === 'crawl') mode = 'crawl'; if (s.mesh && (balGate(s, tmpO.onLog, tmpO.logAt, dt) || logWait(s))) sp = 0; if (tmpO.onLog && mode === 'run') mode = 'walk'; } else if (s.bal) balGate(s, false, 0, dt);
   const step = Math.min(dist, sp * dt); if (dist > 1e-3) { s.x += dx / dist * step; s.z += dz / dist * step; s.yaw = Math.atan2(dx, dz); }
   s.lift = y; s.mode = mode; s.speed = sp; s.ph += dt * 6;
   if (dist < 0.35) path.shift();
@@ -422,7 +443,7 @@ function mateCtrl(m, dt) {
   if (st === 'course' && game.cp >= 1 && !m.extra) {   // on the course with you (the rest of the platoon stand by at the start and take it after): each man holds a place ahead of or behind you and takes every obstacle
     m.path = null; const lz = CZ + [-2.3, -0.8, 0.8, 2.3][k % 4], xt = clamp(player.x + LANE_OFF[k], 46, 148.6 + (k % 6) * 1.3);
     if (m.x < 49.8) { const tx = Math.min(Math.max(xt, m.x), 50), dx = tx - m.x, dz = lz - m.z, dist = Math.hypot(dx, dz); if (dist > 0.15 && xt > 47) { const step = Math.min(dist, 5.8 * dt); m.x += dx / dist * step; m.z += dz / dist * step; m.yaw = Math.atan2(dx, dz); m.mode = 'run'; m.speed = 5.8; } else { m.mode = 'stand'; m.speed = 0; } m.lift = 0; }
-    else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }
+    else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z) * (balGate(m, m.onLog, m.logAt, dt) || logWait(m) ? 0 : 1), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 && !m.onLog ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = m.wob || (m.bal && m.onLog) ? 'walk' : v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }   /* (a man catching his balance on the log is not standing easy) */
     return;
   }
   if (m.path && m.path.length) { follow(m, m.path, dt, 5.8); return; }
@@ -516,7 +537,7 @@ function updateMen(dt) {
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = pacer(m) ? 1 : 0; m.dtE = dt; m.nr = d2 < SW.near * SW.near;
     if (LOCO.on) { if (!far && (md === 'walk' || md === 'run') && m.cur === 'Loco' && m.lf > 0.6) gait(m, m.ld); }
     else if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'pt' || md === 'act' || md === 'dragged' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+    if (((ease && !far) || md === 'pt' || md === 'act' || md === 'dragged' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || m.bal || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     if (m.ptF > 0 && d2 < 120 * 120) ptEase(m);
     if (md === 'act' || md === 'dragged' || ezBusy(m)) EZ.list.push(m); ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */
