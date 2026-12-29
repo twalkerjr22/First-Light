@@ -395,7 +395,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
 const FLAG_MEN = (() => { let kept = ''; try { kept = sessionStorage.getItem('fl_flag') || ''; } catch (e) {} return LOOK && (new URLSearchParams(location.search).has('flag') || kept === 'on'); })();   // the look test's Flag button: every man built with the 1944 flag on his right sleeve, to look at. Never in the game itself: it was worn for a combat jump (08-gpt-patch.js)
-const BUILT = '29 Dec 01:43' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '29 Dec 02:02' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -6196,6 +6196,11 @@ function armCradle(m, sd) { const B = m.B, S = sd < 0 ? 'Left' : 'Right', O = sd
   turn(B.Spine1, 1, 0, 0, -0.1); turn(B.Spine2, 1, 0, 0, -0.1); turn(B.Spine2, 0, 1, 0, sd * -0.1); turn(B[O + 'Shoulder'], 0, 1, 0, sd * -0.16); m.o.updateMatrixWorld(true);
   point(m, B[S + 'Arm'], B[S + 'ForeArm'], -sd * 0.2, -0.86, 0.47, B[S + 'Hand']); point(m, B[S + 'ForeArm'], B[S + 'Hand'], -sd * 0.26, -0.88, 0.4); m.o.updateMatrixWorld(true); }
 // ---------- you ----------
+// How Lt. Mercer's own body gathers and loses speed (29 Dec). gain: metres a second he adds each second from a stand (so a jog of 5.2 takes 0.4 s); gainFast: the same
+// once he is past a jog, on the way up to a sprint; gainLow: crouched; stop: what he loses each second when he checks (a jog stops in about a quarter of a second and
+// two thirds of a metre, a sprint in under half a second and about a metre and a half); back, side: how fast he can go backwards and sideways, against forwards;
+// head: how much his view moves with his body (1 as built; 0 holds it still).
+const MOVE = { gain: 13, gainFast: 7, gainLow: 9, stop: 20, jog: 5.0, back: 0.62, side: 0.82, head: 1 };
 const player = { x: 0, z: -22, y: 0, vy: 0, yaw: 0, pitch: -0.03, bob: 0, vx: 0, vz: 0, eye: 1.68, crouch: false, grounded: true, stamina: 100, maxSt: 100, regenMul: 1, red: 0, down: 0, sinceSprint: 9, sprinting: false, recoil: 0 };
 const game = { stage: 'roam', cp: 0, running: false, t: 0, pass: 224, legClean: true, collapses: 0, spentCount: 0, started: false, results: {}, retry: {}, penalty: null, brief: 0, briefAt: 0, demoStep: 0, courseOpen: false, mud: 0, seq: 0, water: 3, drinkT: 0, rifle: false, clip: 8, reserve: 16, shots: 0, hits: 0, reload: 0, cool: 0, ads: 0, wantAds: false, rangeDone: false, time: 0 };
 // saves: kept on this device and, when you are signed in, in your account so they follow you between devices
@@ -9038,8 +9043,18 @@ function update(dt) {
     if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'Get up, sir. Take it slow from here.', 3.5); } }
     if (p.red > 0.04 && (hbT -= dt) <= 0) { hbT = lerp(0.78, 0.34, p.red); tone(62, 0.1, 0.18 + 0.4 * p.red); tone(52, 0.13, 0.12 + 0.3 * p.red, 'sine', 0.13); if (p.red > 0.3) burst(520, 0.7, 0.28, 0.1 * p.red, 'bandpass', 0.2); }
     if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + (game.drinkRate || 38) * dt); p.red = Math.max(0, p.red - dt * 0.5); }
-    const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2));
-    p.vx = lerp(p.vx, moving ? dx * speed : 0, acc); p.vz = lerp(p.vz, moving ? dz * speed : 0, acc);
+    // Weight (29 Dec; the Movement ticket: "Lt. Mercer: weight when he starts and stops"). He used to be at any speed a fifth of a second after the stick moved and stopped
+    // dead as fast, from a walk or a flat sprint alike: a camera on a rail. A man gathers speed over a few steps, more slowly the faster he is already going, and takes a
+    // step or two to stop. The WAY he is heading still follows the stick at once (that is aim and control, and must not lag); only how FAST he is going has weight.
+    // Backing up and stepping sideways are slower than going forward, as they are on legs. The numbers are in MOVE (10-player.js).
+    if (moving && p.grounded) speed *= fz < -0.3 ? lerp(MOVE.side, MOVE.back, clamp((-fz - 0.3) / 0.6, 0, 1)) : lerp(1, MOVE.side, clamp(Math.abs(fx) * 1.4 - 0.4, 0, 1));
+    { const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2)), v0 = Math.hypot(p.vx, p.vz); let ex = lerp(p.vx, moving ? dx * speed : 0, acc), ez = lerp(p.vz, moving ? dz * speed : 0, acc);
+      if (p.grounded) { const vE = Math.hypot(ex, ez), v1 = clamp(vE, v0 - MOVE.stop * dt, v0 + (v0 > MOVE.jog ? MOVE.gainFast : low ? MOVE.gainLow : MOVE.gain) * dt); if (vE > 1e-5) { ex *= v1 / vE; ez *= v1 / vE; } }
+      p.vx = ex; p.vz = ez; }
+    // What his head does with it: it dips a little as he drives off, rocks back as he checks, tips a little into a sidestep. All of it small, in time with the body, and
+    // none of it while he aims (looked up first: view movement the player did not ask for is what makes people ill, so it is slight and can be scaled by MOVE.head).
+    { const fs = -p.vx * sn - p.vz * cs, ls = p.vx * cs - p.vz * sn, af = dt > 0 ? (fs - (p.fs0 || 0)) / dt : 0, calm = (1 - game.ads) * MOVE.head * (downed || p.seat ? 0 : 1); p.fs0 = fs;
+      p.lean = lerp(p.lean || 0, clamp(-af * 0.0011, -0.016, 0.018) * calm, 1 - Math.exp(-dt * 9)); p.roll = lerp(p.roll || 0, clamp(-ls / 5.2, -1, 1) * 0.013 * calm, 1 - Math.exp(-dt * 7)); }
     if ((keys.Space || padS.jump) && p.grounded && !low && !downed && !p.seat && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
     let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     const gx = (nx / 6) | 0, gz = (nz / 6) | 0, r = 0.36;   // bump into trunks and boulders
@@ -9053,7 +9068,8 @@ function update(dt) {
     p.x = nx; p.z = nz; const hs = Math.hypot(p.vx, p.vz), bob0 = p.bob; p.bob += dt * Math.PI * stepRate(hs);   // half a turn of the bob is one step: the head, the rifle and the sound of the boot all keep the one time
     const gy = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z), topAt(p.x, p.z, p.y + 0.02));
     if (p.grounded) { if (gy < p.y - 0.45) p.grounded = false; else p.y = lerp(p.y, gy, 1 - Math.exp(-dt * 14)); }
-    if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { p.y = gy; p.vy = 0; p.grounded = true; } }
+    if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { const hit = -p.vy; p.y = gy; p.vy = 0; p.grounded = true; if (hit > 2) { p.dipV = (p.dipV || 0) - clamp(hit * 0.2, 0, 2) * MOVE.head; (inside ? sfx.board : sfx.step)(true); } } }   // (29 Dec: coming down, his knees take it: the view sinks and comes back up, more from higher, and both boots are heard)
+    { const k = 130, c = 15; p.dipV = (p.dipV || 0) + (-k * (p.dip || 0) - c * (p.dipV || 0)) * dt; p.dip = clamp((p.dip || 0) + p.dipV * dt, -0.16, 0.03); }
     if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5);   // the boot lands just as the head comes to the bottom of its bob
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
@@ -9105,7 +9121,7 @@ function render() {
   if (mode === 'sheet') return sheetRender();   /* the player screen: the world waits, and Lt. Mercer stands in its place */
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
-  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, ((p.downT || 4.2) - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
+  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, ((p.downT || 4.2) - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k + (p.dip || 0), p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil + (p.lean || 0)) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + (p.roll || 0) * (1 - dn) + 0.5 * dn); }   /* (lean, roll, dip: the weight of his own body, see MOVE) */
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, perk('eye') ? 27.7 : 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;
