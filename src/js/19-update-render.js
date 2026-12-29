@@ -99,7 +99,7 @@ function update(dt) {
     if (p.grounded) { if (gy < p.y - 0.45) p.grounded = false; else p.y = lerp(p.y, gy, 1 - Math.exp(-dt * 14)); }
     if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { const hit = -p.vy; p.y = gy; p.vy = 0; p.grounded = true; if (hit > 2) { p.dipV = (p.dipV || 0) - clamp(hit * 0.2, 0, 2) * MOVE.head; (inside ? sfx.board : sfx.step)(true); } } }   // (29 Dec: coming down, his knees take it: the view sinks and comes back up, more from higher, and both boots are heard)
     { const k = 130, c = 15; p.dipV = (p.dipV || 0) + (-k * (p.dip || 0) - c * (p.dipV || 0)) * dt; p.dip = clamp((p.dip || 0) + p.dipV * dt, -0.16, 0.03); }
-    if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5);   // the boot lands just as the head comes to the bottom of its bob
+    if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5, hs);   // the boot lands just as the head comes to the bottom of its bob
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
     if (game.reload > 0) { game.reload -= dt; if (game.reload <= 0) { const n = Math.min(8 - game.clip, game.reserve); game.clip += n; game.reserve -= n; updateAmmo(); } }

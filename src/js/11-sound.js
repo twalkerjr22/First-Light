@@ -28,12 +28,12 @@ const sfx = {
   shot() { if (sfxRec('shot', SFXV.shot)) return; burst(1400, 0.4, 0.22, 1.1, 'lowpass'); burst(5200, 0.6, 0.07, 0.6, 'highpass'); tone(130, 0.2, 0.9, 'sine', 0, 42); burst(600, 0.3, 0.9, 0.16, 'lowpass', 0.07); },
   ping() { if (sfxRec('ping', SFXV.ping, { delay: 0.05 })) return; tone(2637, 0.7, 0.16, 'sine', 0.03); tone(3520, 0.5, 0.09, 'sine', 0.03); burst(3000, 3, 0.05, 0.3); },
   tink() { tone(1850, 0.18, 0.2, 'triangle', 0.12); burst(2400, 6, 0.08, 0.35, 'bandpass', 0.12); },
-  step(run) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish
-    if (stepRec(clayAt(player.x, player.z) > 0.45 ? 'earth' : 'grass', run)) return;   // a recording when there is one; what follows is the old code-made step
+  step(run, hs) {   // your own boots: packed earth has grit in it, grass is a softer tread with a swish (hs: how fast you are going, when this is a step of your stride)
+    if (stepRec(clayAt(player.x, player.z) > 0.45 ? 'earth' : 'grass', run, 1, 0, hs ? { next: 1 / stepRate(hs) } : {})) return;   // a recording when there is one; what follows is the old code-made step
     const j = 0.93 + Math.random() * 0.14;
     if (clayAt(player.x, player.z) > 0.45) { burst((run ? 260 : 190) * j, 0.8, 0.09, run ? 0.34 : 0.2, 'lowpass'); burst(2700 * j, 1.3, 0.05, AMB.grit * (run ? 1.5 : 1), 'bandpass', 0.012); }
     else { burst((run ? 215 : 160) * j, 0.7, 0.1, run ? 0.25 : 0.15, 'lowpass'); burst(4600 * j, 0.8, 0.12, AMB.swish * (run ? 1.5 : 1), 'bandpass', 0.02); } },
-  board(run) { if (stepRec('wood', run)) return; burst(420, 1.2, 0.07, 0.3, 'bandpass'); tone(95, 0.08, 0.2, 'sine'); },
+  board(run, hs) { if (stepRec('wood', run, 1, 0, hs ? { next: 1 / stepRate(hs) } : {})) return; burst(420, 1.2, 0.07, 0.3, 'bandpass'); tone(95, 0.08, 0.2, 'sine'); },
   whistle() { tone(2300, 0.5, 0.12, 'square'); tone(2360, 0.5, 0.08, 'square'); },
   bolt() { burst(2600, 2, 0.04, 0.3); burst(1500, 2, 0.06, 0.35, 'bandpass', 0.16); },
   good() { tone(660, 0.14, 0.12, 'triangle'); tone(880, 0.3, 0.12, 'triangle', 0.13); },
@@ -63,9 +63,9 @@ const STEP = {
   men: 0.5,        // another man's boots right beside you, against your own
   key: 0.16,       // a typewriter key under typed text (it comes many times a second, so under your own step)
   hear: 11,        // metres: beyond this another man's boots are not heard
-  gap: 0.07,       // seconds: at most one other man's step this often, so a platoon on the march is a tramp and not a roar
+  most: 3,         // other men whose boots are heard at one time: the nearest ones, and every step of theirs (see menSteps)
 };
-const stepBuf = {}, stepLast = {}; let menStepT = 0;
+const stepBuf = {}, stepLast = {};
 // How many steps you take a second at a given speed. Troy, 23 Dec: the sound ran slower than the steps, and should be quicker still at a sprint. Before, the sound and the
 // bob of the head each kept their own time (the bob about 2.1 a second at a jog, the sound about 3); now both come from this, so they cannot drift apart.
 // A stroll (3.4 m/s) is 2.7 steps a second, the jog (5.2) 3.5, a sprint (7.6) 4.5, a crouch (1.9) 2.0.
@@ -76,13 +76,14 @@ function stepsInit() {
   for (const kind in STEPDATA) { stepBuf[kind] = []; for (const b64 of STEPDATA[kind]) { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     ac.decodeAudioData(u.buffer, b => stepBuf[kind].push(b), () => {}); } catch (e) {} } }
 }
-function stepRec(kind, run, vol = 1, pan = 0) {   // true when a recording was played
+function stepRec(kind, run, vol = 1, pan = 0, o = {}) {   // true when a recording was played. o.tune: this man's own pitch; o.low: a far step is duller; o.next: seconds to his next step, before which this one dies away
   const set = stepBuf[kind]; if (!ac || !set || !set.length) return false;
   let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === stepLast[kind]) i = (i + 1 + Math.floor(Math.random() * (set.length - 1))) % set.length; stepLast[kind] = i;
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = (run ? STEP.runRate : 1) * (1 + (Math.random() * 2 - 1) * STEP.vary);
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = (run ? STEP.runRate : 1) * (o.tune || 1) * (1 + (Math.random() * 2 - 1) * STEP.vary);
   g.gain.value = (STEP[kind] ?? 0.5) * (run ? STEP.run : 1) * vol * (0.88 + Math.random() * 0.24);
-  if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = pan; s.connect(g).connect(sp).connect(master); } else s.connect(g).connect(master);
-  if (run) { const t = ac.currentTime, v = g.gain.value; g.gain.setValueAtTime(v, t + 0.12); g.gain.linearRampToValueAtTime(v * 0.25, t + 0.26); }   /* at a run the heel and toe come down together and the next step is close behind */
+  let n = s; if (o.low) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.low; n.connect(f); n = f; } n.connect(g); n = g; if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = pan; n.connect(sp); n = sp; } n.connect(master);
+  if (o.next) { const t = ac.currentTime, v = g.gain.value; g.gain.setValueAtTime(v, t + o.next * 0.55); g.gain.linearRampToValueAtTime(v * 0.12, t + o.next * 0.92); }   /* (29 Dec) one step is out of the way before the next lands, at any pace: a walking step's tail ran on under the next step of a jog and blurred the beat */
+  else if (run) { const t = ac.currentTime, v = g.gain.value; g.gain.setValueAtTime(v, t + 0.12); g.gain.linearRampToValueAtTime(v * 0.25, t + 0.26); }   /* at a run the heel and toe come down together and the next step is close behind */
   s.start(); return true;
 }
 // The typewriter under typed text: key strikes cut from a recording, packed in by the build as assets/keys.json when it is here. Until then sfx.key plays its tick of noise.
@@ -107,18 +108,28 @@ function trampStep() {
   if (n < 6) return; TRAMP.on = true; if (!beat) return; const d = Math.sqrt(bd), e = camera.matrixWorld.elements, q = 1 - d / SFXV.trampFar;
   sfxRec('tramp', SFXV.tramp * q * q * Math.min(1, n / 14) * (floorAt(player.x, player.z) > -1e8 ? 0.4 : 1), { rate: 0.97 + Math.random() * 0.06, low: 900 + 9000 * q * q, pan: d > 1 ? clamp(((b.x - player.x) * e[0] + (b.z - player.z) * e[2]) / d, -1, 1) * 0.6 : 0 }); }
 function groundKind(x, z) { return floorAt(x, z) > -1e8 ? 'wood' : clayAt(x, z) > 0.45 ? 'earth' : 'grass'; }
+// (29 Dec, Troy: "It doesn't really match the steps being taken and it sounds awful for other soldiers".) Measured with a dozen men walking about off duty: their feet came
+// down 30 times a second, and the rule then was one step at most every 0.07 s, whoever's foot happened to land next. So 30% of footfalls were heard, picked by chance:
+// about nine a second from no man in particular, which is a patter and matches nobody. What games do is give the few nearest men every one of their steps and the rest
+// none (a limit on voices, by nearness). So: the STEP.most nearest walking men are heard, each foot of theirs, each man at his own pitch, duller with distance.
+const stepNear = [];
 function menSteps(dt) {   // the boots of the men near you, each heard as his own foot comes down
-  if (ac) trampStep(); menStepT -= dt; if (!STEPDATA || !ac || ac.state !== 'running') return;
+  if (ac) trampStep(); if (!STEPDATA || !ac || ac.state !== 'running') return;
   const p = player, R = STEP.hear, e = camera.matrixWorld.elements;   // e[0], e[2]: which way is to your right
+  stepNear.length = 0;
   for (const m of men) { const md = m.mode; if (!(m.speed > 0.4) || (md !== 'walk' && md !== 'run' && md !== 'march') || m.asleep || !m.o.visible || (TRAMP.on && md === 'march')) { if (m.ft) m.ft = null; continue; }   /* (a platoon marching is heard as one: trampStep) */
-    const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) { if (m.ft) m.ft = null; continue; }
+    const dx = m.x - p.x, dz = m.z - p.z, d2 = dx * dx + dz * dz; if (d2 > R * R) { if (m.ft) m.ft = null; continue; } m.stepD2 = d2; stepNear.push(m); }
+  let far2 = Infinity; if (stepNear.length > STEP.most) { stepNear.sort((a, b) => a.stepD2 - b.stepD2); far2 = stepNear[STEP.most - 1].stepD2 * 1.0001; }
+  for (const m of stepNear) { const md = m.mode, dx = m.x - p.x, dz = m.z - p.z, d2 = m.stepD2;
     const L = m.B.LeftFoot, Rt = m.B.RightFoot; if (!L || !Rt) continue; L.updateWorldMatrix(true, false); Rt.updateWorldMatrix(true, false);   // where his feet are this frame (the legs only)
     const base = m.o.position.y, y0 = L.matrixWorld.elements[13] - base, y1 = Rt.matrixWorld.elements[13] - base; if (Math.min(y0, y1) < -0.3 || Math.min(y0, y1) > 1) continue;   // a man only just shown has not been placed yet
     const f = m.ft || (m.ft = { lo: Math.min(y0, y1), up: [false, false] }); let land = false;
     f.lo = Math.min(f.lo + dt * 0.1, y0, y1);   // how high his ankle sits with the foot flat, found as he goes
     for (let i = 0; i < 2; i++) { const y = i ? y1 : y0; if (f.up[i] && y < f.lo + FOOT_DOWN) { f.up[i] = false; land = true; } else if (!f.up[i] && y > f.lo + FOOT_UP) f.up[i] = true; }
-    if (!land || menStepT > 0) continue;
-    const d = Math.sqrt(d2), k = 1 - d / R; menStepT = STEP.gap; stepRec(groundKind(m.x, m.z), md === 'run', STEP.men * k * k, d > 0.3 ? clamp((dx * e[0] + dz * e[2]) / d, -1, 1) * 0.7 : 0); }
+    if (!land || d2 > far2) continue;   // (every man's feet are followed, so that one who comes nearest is picked up on his very next step)
+    const d = Math.sqrt(d2), k = 1 - d / R; if (m.stepTune == null) m.stepTune = 0.93 + ((men.indexOf(m) * 37) % 15) / 100;   // his own boots: a pitch that is his, between 0.93 and 1.07
+    if (STEP.log) STEP.log.push(m);   // (for tests/steps.mjs: whose step this was)
+    stepRec(groundKind(m.x, m.z), md === 'run', STEP.men * k * k, d > 0.3 ? clamp((dx * e[0] + dz * e[2]) / d, -1, 1) * 0.7 : 0, { tune: m.stepTune, low: 1400 + 9000 * k * k }); }
 }
 const FOOT_UP = 0.07, FOOT_DOWN = 0.03;   // metres above flat: a foot has to lift this far to count as a step, and is heard when it is back within this much of the ground
 // ---------- the sound of the place ----------
