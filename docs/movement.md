@@ -400,7 +400,25 @@ Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
 
 Not done: no sling; kneeling, the reload has no hand to the belt (there is no recording of it); the arena does not call any of this yet.
 
-### Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
+#
+
+### The right hand and the forearm (29 Dec, 17:12)
+
+Troy, of the kneeling man: "The hand needs to be in line with the elbow."
+
+What was wrong, measured: the right hand took the small of the stock the way the standing aim does, palm on the right side with the palm itself pointing 49 degrees down. That puts the wrist joint 9 cm above the shoulder, over the comb, and the forearm can only reach it from below. The wrist was bent 81 degrees kneeling and 104 lying, and had been for three builds. Moving the elbow (the two rounds before this) could not have cured it: the elbow would have had to be 27 cm above the shoulder.
+
+Why nothing caught it: `tests/limits.mjs` measured shoulders, elbows, hips and knees and never the wrist. It does now (`wrist bend`, 0 to 70). On all thirteen Wounded scenes it also finds the standing aim at 72, the crouched carry at 73 to 77 and one man at 157 in scene 10: the same hold, not yet changed.
+
+What it is now: `STANCE.el.kneel.grip` and `STANCE.el.prone.grip` give the right hand its own hold (`at` across the stock, `f` the way the palm runs, `n` the way it faces), which `gripRifle` uses in place of the usual one. The palm runs on from the forearm and closes over the small of the stock. Wrist 12 degrees kneeling, 13 lying; hand 0 to 2 mm on the wood for all five men.
+
+What is not true to life: on a real rifle the thumb goes over the small of the stock and the fingers under, to the trigger. Our hand is one closed shape whose fingers wrap square across the palm, so it can lie in line with the forearm or reach under the stock, not both. A hand shape of its own for the trigger hold would give both.
+
+Lesson: a joint is not right until the one after it is measured too. Shoulder, elbow, wrist and hand are one chain: where the butt sits places the hand, the hand places the wrist, the wrist decides where the elbow can be.
+
+Tool kept from this: `tests/arm.mjs` measures, for any trial hold, the wrist from the side and from above, the elbow's height and how deep the hand sat in the wood, about eighteen holds a minute. Searching by number first and looking second is what found it.
+
+## Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
 
 One control (C, the Crouch button, B on a controller). A tap is one step: standing to a crouch, a crouch to standing, lying to a crouch. Held 0.35 s it takes him on down
 to lie on his stomach; Z goes straight down and straight up; jump while lying brings him to a crouch. Lying: his eye 0.34 m off the ground, 0.85 m a second (the men's crawl),
