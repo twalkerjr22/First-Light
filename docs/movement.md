@@ -121,6 +121,7 @@ Fitted, not yet used: `stopWalk`.
 | crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
 | dive, getUp | a running dive to the ground; getting up off the stomach | any man starting or ending a crawl (`crawlGate`) |
 | balance, wobble | a careful walk with the arms held out (Mixamo "Walking", Careful Walk); catching himself on a ledge (Mixamo "Wobbling") | any man on the log over the mud (`balGate`) |
+| rifKneelDn, rifKneel, rifKneelUp, rifKneelProne, rifProneKneel, rifProne, rifProneFire (and rifProneLoad, rifProneHit, rifProneDie, fitted and not yet used) | Mixamo's rifle set: Rifle Stand To Kneel, Rifle Kneel Idle, Rifle Kneel To Stand, Rifle Kneel To Prone, Rifle Prone To Kneel, Prone Idle, Prone Firing Rifle (Prone Reloading, Rifle Prone Hit Reaction, Prone Death) | any man told to kneel or lie down to shoot (`stanceTo`, `stanceStep`, `stanceFire` in `09-stance.js`) |
 | jump | a running jump (Mixamo "Running Jump") | any running man (`manJump`); the course's hurdles |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
@@ -337,6 +338,49 @@ Checked: side, front, above and the game's own view, in motion; 150 s of the rou
 `tests/run.sh first-day` unchanged (course 24.3 s, no errors). The look test has a Log stop on the course button.
 
 Not done: a man never falls off; nobody runs the log; the player's own view has no balance of its own.
+
+## Kneeling and lying to shoot (29 Dec, `src/js/09-stance.js`)
+
+Why: in the combat arena a man came up behind a waist-high wall and fired standing upright. Troy: "Ok go ahead" (kneeling and lying with a rifle, for every man); "the other
+chat will need these for combat no?" So it is the man's own move, like the crawl: nothing in it knows about a place.
+
+Looked up first:
+
+- Kneeling (the Army's FM 23-5 positions; the Marine Corps' sheet NAVMC 2550 gives them point by point; a wartime list at lonesentry.com): half-faced to the line of fire, the right
+  leg from knee to toe on the ground with most of the weight on it, sitting on the right heel, the left lower leg upright and the left foot flat and pointed at the target, the
+  left elbow under the rifle and resting on the left knee.
+- Prone (the wartime list): the body at 45 degrees to the line of aim, legs apart with the insides of the feet flat, elbows well under to raise the chest, cheek on the stock.
+  (Taught differently now: straight behind the rifle. Mixamo's man lies the modern way.)
+
+Mixamo first. Ten recordings, downloaded 26 Dec at his yes to each, fitted 29 Dec (table above). There is none of a shot fired kneeling.
+
+How to use it (this is all another part of the game needs):
+
+- `stanceTo(m, 'kneel' | 'prone' | 'stand')` tells him. He goes by way of the knee to the ground and back.
+- `stanceStep(m, dt)` every frame while `m.sn` is set. It plays what he is doing and returns true once he is down with his rifle on the line (or standing again, and then
+  `m.sn` is gone and he is the caller's to pose).
+- `stanceFire(m)` is the kick of a shot. The sound, the flash and what the bullet does belong to whoever asked for the shot. The muzzle is the rifle's own (`m.gun`), so a flash
+  put there is in the right place in any position.
+- `m.yaw` is where he aims; `m.sn.pitch` raises or lowers the rifle.
+
+What the recordings got wrong for us, and what was done:
+
+- **They wait; they do not aim.** Kneeling and lying, the recorded man holds the rifle low across his chest with his head up. Once he is settled the rifle is brought up into
+  his right shoulder and on to the true line (`rifleAimed`, as for the standing shot), his trunk turns to lead with the left shoulder and, kneeling, he leans down over his left
+  knee (`stancePose`). Both hands are laid on it by `gripRifle`, as for every hold.
+- **Between the knee and the ground his left hand leaves the rifle** to take his weight. Laid from palm to palm there, the rifle stood on end under him with its muzzle in the
+  dirt. For that stretch the right hand alone has it, muzzle forward and a little up (`STANCE.one`; `gripRifle(m, elbows, true)`).
+- **The recorded man lies straight behind his rifle.** Ours lies at an angle with his legs away to the left (`STANCE.pose.prone.skew`, 0.6 rad, about 34 degrees: the full 45
+  put the fore-end past his left hand's reach), and his head is turned back on to the line.
+- **The recordings carry his hips** a little as he goes down. That is kept beside him while he is down and given to his place when he stands, so nothing snaps.
+- A shot kneeling is a short kick made here: the rifle back and the muzzle up for a sixth of a second, his shoulders with it. Lying, the shot is the recording.
+
+Checked: every joint within its range through the whole scene (`node tests/limits.mjs "[13]" 24`); hands 2.0 to 2.5 mm on the rifle kneeling and lying (`node tests/grip.mjs 14`);
+side, front, behind, above and his other side for each position and each way between; the lying man's legs measured to the left of his line and his rifle exactly on it.
+Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
+
+Not done: kneeling, his left elbow is near his knee but not on it (the left hand is held at the fore-end for every hold, which keeps that arm long); lying, his elbows are a
+hand's breadth off the ground; reloading, being hit and dying while prone are fitted and not wired; no sling; Lt. Mercer's own view has none of it yet.
 
 ## Lt. Mercer's own movement
 
