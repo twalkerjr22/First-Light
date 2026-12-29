@@ -395,7 +395,7 @@ const LOOK = !!window.FL_LOOK || new URLSearchParams(location.search).has('look'
 const SMOOTH_MEN = (() => { const q = new URLSearchParams(location.search); let kept = ''; try { kept = sessionStorage.getItem('fl_men') || ''; } catch (e) {}   // (the look test's Men button keeps its choice here and loads the page again: the two soldiers are two builds of every man, not a switch that can be thrown while the camp runs)
   return !q.has('faceted') && !(LOOK && kept === 'faceted'); })();
 const FLAG_MEN = (() => { let kept = ''; try { kept = sessionStorage.getItem('fl_flag') || ''; } catch (e) {} return LOOK && (new URLSearchParams(location.search).has('flag') || kept === 'on'); })();   // the look test's Flag button: every man built with the 1944 flag on his right sleeve, to look at. Never in the game itself: it was worn for a combat jump (08-gpt-patch.js)
-const BUILT = '28 Dec 23:24' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
+const BUILT = '29 Dec 00:45' + '';   // when this build was made, by Troy's clock (tools/build.py writes it in): the look test shows it beside the frame rate
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // There is one quality now (Troy, 23 Dec: "the high performance version runs much better than the phone version... just scrap the phone version and just always use the
@@ -2594,7 +2594,7 @@ function gptSoldier(){
   const hips=joint('Hips',0,940), spine=joint('Spine',0,1050), mid=joint('Spine1',0,1170),
     chest=joint('Spine2',0,1320), neck=joint('Neck',0,1485), head=joint('Head',0,1560,-7);
   const torso=[[0,1],[.66,.94],[.91,.68],[1,.1],[.93,-.64],[.64,-.96],[0,-1],[-.64,-.96],[-.93,-.64],[-1,.1],[-.91,.68],[-.66,.94]];
-  kit=coat; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);
+  kit=coat;   // (29 Dec: the jump trousers had a block here for the hips, two leg tubes pushed up into it, and a wedge between the legs. They are a pair of trousers now, drawn with the working suit's: see 'the jump trousers as a pair' below)
   // His seat (28 Dec; Troy, of a man lying with his legs toward us and of a man carried bent double: "looks boxy... more naturally like a part of the body instead of the bottom of a box"). His hips ended in a flat
   // lid, and so did the skirt of his coat over them: hidden while he stands, the whole of what you saw of him from below or behind once his thighs came forward. Under the lid there is now a round seat,
   // which is what shows when he bends; and the coat's hem turns in under itself to his hips (below).
@@ -2610,7 +2610,7 @@ function gptSoldier(){
   // the top of each thigh is drawn with a flat front and a flat inner side (thighTop below), so that the two legs close on each other and leave only a seam between them.)
   const FORK=[[772,30,18,8],[790,62,40,28],[800,100,56,56],[812,130,66,72],[830,165,92,80]];   // height, half width, depth behind, depth in front
   const fork=(top,k=1,drop=0)=>[...FORK.map(([y,w,d,f])=>[y-drop,w,d,f*k]),...top].map(([y,w,d,front=d])=>forkP.map(([u,f])=>[w*u,y,(f>0?front:d)*f]));
-  flex='seat'; loft(hips,cotton,fork([[857,170,80,90],[874,176,86,100]])); flex=null;
+  flex=null;
   kit=coat;
   form(spine,cotton,[[910,176,108],[885,197,128],[914,201,130],[1020,174,108],[1097,163,104]],torso);   // (the hem turns in and up to his hips: it had been the flat underside of a box)
   form(mid,cotton,[[1070,160,103],[1130,179,120],[1156,173,112],[1250,197,126],[1324,212,134]],torso);
@@ -2969,8 +2969,6 @@ function gptSoldier(){
     flex='knee';   // (27 Dec: the knee and the elbow of the uniform bend as one cloth as well; as stiff pieces they gaped a little at a sharp bend)
     const flatP=[[0,1.02],[.67,.93],[1,.28],[.94,-.54],[.54,-.94],[-.54,-.94],[-.98,-.5],[-1,.55],[-.9,.98]];   // the top of a trouser leg: the outer half as it was; the inner half flat across the front and square down the inside (the profile is turned over for the right leg), so that the two legs close on each other and only a seam is left between them
     const thighTop=rows=>loft(thigh,cotton,rows.map(([y,w,d,x,z])=>{const t=Math.min(1,Math.max(0,(y-600)/140)),k=t*t*(3-2*t);return crease.map(([u,f],i)=>[x*s+s*w*(u+(flatP[i][0]-u)*k),y,z+d*(f+(flatP[i][1]-f)*k)]);}),5,-16);
-    thighTop([[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
-      [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]]);
     limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
@@ -2986,7 +2984,13 @@ function gptSoldier(){
       section(918,181,97,110),section(944,180,97,110),section(983,172,97,104),
       ...[1029,1051].map(y=>section(y,y===1029?161:155,96,97).map(([x,h,z],i)=>
         [x,h,[94,96,96,91,81,56,24,-24,-60,-83,-93,-96,-97,-97,-47,48][i]]))];
+    // (29 Dec: below the fork the inside front of each leg was a square corner, so the two legs made one flat front right down to mid thigh. With the legs apart the cloth that
+    // joins them stood between the thighs as a flat tab at the very front. A thigh is round: from 0.87 m down the inside front of each leg now turns back, so the join lies
+    // back in the fork between the thighs, and a man standing shows two legs parting below the fly as a pair of trousers does.)
+    const groove=ring=>{const y=ring[0][1],g=(t=>t<=0?0:t>=1?1:t*t*(3-2*t))((870-y)/60)*(t=>t<=0?0:t>=1?1:t*t*(3-2*t))((y-640)/80);if(g>0){ring[0]=[ring[0][0]+s*7*g,y,ring[0][2]*(1-.42*g)];ring[1]=[ring[1][0],y,ring[1][2]*(1-.12*g)];ring[15]=[ring[15][0],y,ring[15][2]*(1-.5*g)];}return ring;};
+    kit=K_TOP;   // (the seat is the jump trousers' as well as the working suit's)
     const waist=cloth(hips,seatRows);
+    kit='work';
     // Rear pockets and flush slant openings use the same surface as the seat.
     function sample(rows,y,j){
       let i=1;
@@ -3023,7 +3027,7 @@ function gptSoldier(){
       section(937,179,96,109),section(970,180,97,109,0,.93),section(999,180,97,109,0,.73),
       section(1020,180,97,109,0,.44),section(1031,180,97,109,0,.03));
     flex='leg';   // (this piece runs from below the knee to the belt: it bends at the knee, goes with the thigh, and from the fork up passes to the hips exactly as the seat beside it does)
-    const trouserTop=cloth(thigh,thighRows);
+    const trouserTop=cloth(thigh,thighRows.map(groove));
     flex='knee';
     joinY(waist,trouserTop,918,16);
     // Turn the hem up on the inside, around the boot shaft.
@@ -3032,6 +3036,23 @@ function gptSoldier(){
       [531,88,9,64,68],[555,88,9,49,52],[570,88,9,28,29],[576,88,9,2,2]];
     const trouserEnd=cloth(leg,shin.map(r=>roundLeg(...r)));
     joinY(trouserTop,trouserEnd,503,16);
+    // The jump trousers as a pair (29 Dec; Troy, with two wounded men lying with a knee up and a wedge of cloth standing between their legs, and a photograph of a plain pair of
+    // trousers: "Why can't they be a full pair of pants like the attached image"). Each leg now runs from the knee to the belt in one piece and the two meet on a seam, as the
+    // working suit's do; the seat above is the same piece of cloth the working suit has. Up to mid thigh the leg keeps the jump trousers' own cut, crease and fullness (its old
+    // outline, read off at sixteen points round); from there it turns into the seat. It bends by the legs' rule ('leg'), so nothing is left behind between the legs.
+    kit=coat; flex='leg';
+    const cutAt=([y,w,d,x,z])=>{
+      const t=Math.min(1,Math.max(0,(y-600)/140)),k=t*t*(3-2*t),poly=gpt_spline(crease.map(([u,f],i)=>[w*(u+(flatP[i][0]-u)*k),d*(f+(flatP[i][1]-f)*k)]),2,true);
+      return hipLine.map((_,i)=>{const a=(i-2)*Math.PI/8,su=Math.sin(a),cf=Math.cos(a);let far=0;
+        for(let q=0;q<poly.length;q++){const [ax,ay]=poly[q],[bx,by]=poly[(q+1)%poly.length],ex=bx-ax,ey=by-ay,den=su*ey-cf*ex;if(Math.abs(den)<1e-9)continue;const kk=(ax*ey-ay*ex)/den,tt=(ax*cf-ay*su)/den;if(kk>0&&tt>=-1e-6&&tt<=1+1e-6)far=Math.max(far,kk);}
+        return [s*(x+su*far),y,z+cf*far];});
+    };
+    const jumpRows=[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],[652,84,93.5,94,4],[740,93,106,98,0]].map(cutAt);
+    for(const y of [764,788,812]){const t=(y-740)/94,e=t*t*(3-2*t),a=cutAt([y,93+4*t,106+5*t,98+t,0]),b=section(y,181,97,105,.25);jumpRows.push(a.map((p,i)=>p.map((q,c)=>q+(b[i][c]-q)*e)));}
+    jumpRows.push(section(834,181,97,105,.25),section(865,181,97,108),section(918,181,97,110),
+      section(937,179,96,109),section(970,180,97,109,0,.93),section(999,180,97,109,0,.73),
+      section(1020,180,97,109,0,.44),section(1031,180,97,109,0,.03));
+    joinY(waist,cloth(thigh,jumpRows.map(groove)),918);
     kit='work'; flex=null;
     // Buttoned adjustment tab around the outer ankle.
     loft(leg,cotton,[-.66,-.38,0,.38,.65].map(a=>[[141,0],[141,4],[165,4],[165,0]].map(
