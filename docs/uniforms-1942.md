@@ -53,7 +53,16 @@ What the sources give so far:
 - The Army's ordinary footwear was the ankle-high russet service shoe, worn with canvas leggings (Wikipedia, M1943 uniform and Jump boot).
 - Helmets: plain. The spades came in 1944.
 
-Still to look up from period photographs before building (not found in writing):
+Looked at in photographs (28 Dec, evening; the pictures in Joe Muccia's "Jump training at Camp Toccoa"; a manner only, nothing of them is kept or copied):
+
+- The suspended-harness trainer: the trainees are in pale one-piece suits, bare-headed, their steel helmets put down on the platform; dark boots, with the trouser legs hanging loose over them. No leggings. The instructor is in trunks and boots.
+- Walter Gordon at the tower: the same suit, open at the collar, and a plain helmet on his head.
+- Winters at a mock-up's door: a padded training helmet of the football kind, a harness and reserve, trousers loose over his boots, a round patch on his left shoulder (the GHQ Reserve patch fits).
+- So: boots, not shoes and leggings, with the legs worn loose; a plain helmet at the tower and the mock-ups, nothing on the head otherwise.
+
+Built (28 Dec, awaiting Troy's look): the working suit as a fifth outfit, `work` in `src/js/08-gpt-soldier.js`. Sage green (`SAGE` in `08-soldier-figure.js`), the coat's upper body and sleeves, its own cloth belt on a plain slide buckle, a flat pocket with a buttoned flap on each breast, a round seat of its own cloth, legs that hang loose to the ankle over the boots, no shoulder patch. Bare-headed (`gptwork`) or under a helmet with no spade (`gptworkhel`). `kitWear(m, 'suit' | 'work' | 'workhel' | 'gym')` in `09-men.js` puts an outfit on a man; the look test's Clothes button steps every man through the four. Not built yet: the day's timetable of clothes, the other platoons, the guard and cooks, the slanted side pockets, the padded training helmet.
+
+Still to look up before the timetable (not found in writing):
 
 - What was on their feet with the coveralls: service shoes alone, with leggings, or boots.
 - What was on their heads at training: helmet, liner, a cloth hat or nothing.

@@ -170,6 +170,10 @@ function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 
 const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
 function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = (gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
   m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
+// Any of his outfits put on a man at once (28 Dec; the look test's Clothes button): 'suit' the jump suit, 'work' the one-piece working suit bare-headed, 'workhel' the same
+// under a plain helmet, 'gym' the PT kit. The day's own timetable of clothes will call this too. False if he is not a man who changes (an officer, a cook) or the outfit is not built.
+function kitWear(m, what) { if (m.shape !== 'helmet' || !m.gpt || !m.head3) return false; const sh = trooper.shapes[{ suit: m.hd3 === 2 ? 'gptbare' : 'gpt', work: 'gptwork', workhel: 'gptworkhel', gym: 'gptgym' }[what]]; if (!sh) return false;
+  m.mesh.geometry = sh.geometry; m.gym = what === 'gym'; m.wear = what; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), what === 'workhel' || (what === 'suit' && m.hd3 === 1)); at.add(m.head3); return true; }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
   if (!SKINS[key]) makeSkin(key);
