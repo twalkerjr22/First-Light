@@ -64,3 +64,27 @@ Troy, asked which way the game should tell you a shot landed: "I like what cod d
 - **The three sounds were taken out the same hour** (15:09; Troy: "I don't think we need any of those sounds except the rifle shooting which we already have"). A hit is known by the X, the blood and what the man does; the only sound of shooting is the M1's own shot and its clip. Five ElevenLabs sounds made at 15:07 for the same job were never put in.
 - **Not checked:** nobody has felt the shake. The workspace browser has no sound out and no controller. Checked there: a one-minute fight, the wounded run, and a shot from mid-field landing with no errors.
 
+## The wounded, as it was really done (29 Dec, 16:28 on; this replaces "The wounded" above)
+
+Troy, of the first way: "Did they bring stretchers right out in the middle of the battlefield? Did people just grab men right in the middle? Right now it just looks weird or something. Research how this all works." Then: "build it like real Combat... AS CLOSE TO REAL BATTLE AS POSSIBLE."
+
+Looked up first (sources in the project doc `claude/first-light-combat-arena.md`): riflemen were told to stop for nothing; the aid man went to the man where he fell, did quick work and dragged or carried him off; the wounded were gathered in protected places; litter squads came forward to those places from the battalion aid station; crossing open ground under fire was the costly exception.
+
+What the arena does now, both sides alike:
+
+- **Nobody leaves his rifle.** The rifleman who knelt to press on a wound is gone.
+- **A man shot at his wall goes over backward** and lies as he fell, boots to the enemy, head to the rear, 1.5 m behind the wall and under its cover. (He lay along the wall before, head to foot with the man beside him.)
+- **The aid man is with his squad**, bent low under cover behind the building at one end of the line (ours at the south end, beside the player; theirs at the north). He runs to a man low (the recorded low run), round the end of the building's wall and along behind the line.
+- **He works where the man fell, quickly:** a look, a tourniquet for a lost limb, sulfa, a bandage, morphine. No tag: that is for when there is time.
+- **Then he drags him off the line** (the game's drag): straight back from the wall, round toward the nearer end of the line, and down behind the building there. Three places at each end (`AR_POST.slots`).
+- **There the wounded wait.** No rifleman on the other line can see those places: the check counts it for every place.
+- **The litter comes only when the other side has not fired for 5 seconds (`AR.lull`) or the fight is over**, and only to that place: in by the gateway in the hedge behind the building, turn round on the spot, out the same way. Rearmost man first.
+- **A man who can walk** goes straight back from the line and out by the nearer gateway.
+- A building corner 2.7 m high now stands at both ends of both lines, and the gateway behind each is 10 m wide.
+
+Every state is still said in words: "Pruitt is going to Hollis", "Pruitt is dragging Hollis off the line", "Hollis is under cover behind the farmhouse, waiting for a litter", "Their fire has slackened. The litter is coming up for Hollis", "Hollis is off the field, on a litter".
+
+Check: `tests/run.sh arena-aid <name>` (one of each side and an arm wound; the firing is stopped at 60 s), and `tests/run.sh arena-aid <name> 310 multi` (three of ours down at one end). Both count, every frame, a rifleman off his post and a litter starting while the other side is firing: both must stay 0.
+
+**Not real yet, said to him:** two bearers, not the manual's four (the game has the two-man carry); the dragging man walks upright (as Troy asked of the drag on 27 Dec), where under fire he would keep lower; the aid man and the bearers are never shot at or hit; nobody dies of his wound while he waits.
+
