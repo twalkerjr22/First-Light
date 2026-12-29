@@ -37,6 +37,43 @@ What the game does: our own patch on the left shoulder of the jump coat (src/js/
 
 Who wore the flag when (looked up 28 Dec, second pass): for Normandy the small gauze flag, loosely sewn or pinned on the right sleeve, went to the 82nd only; the 101st wore a gas detection brassard on the shoulder instead ("flag = 82nd; gas detection brassard = 101st", paratrooper.be/articles/invasion-arm-flags). For Holland the flag armband was worn by everybody in the 101st (paratrooper.fr). So our men: a brassard and no flag for the Normandy jump, the flag armband for Holland.
 
+The flag in Normandy, sources disagree (found 28 Dec, later the same evening): Ambrose's Band of Brothers has Easy Company's men given a flag to sew on the right sleeve of the jump jacket before D-Day. The insignia collectors' page above says the Normandy flag was the 82nd's. Not settled; settle it from photographs when the Normandy mission is built.
+
+## Camp clothing: the plan (28 Dec)
+
+Troy, 28 Dec 18:28: "let's be accurate in terms of soldiers wearing the right clothing at camp."
+
+What the sources give so far:
+
+- The 506th was at Toccoa from 20 July to 15 November 1942 (camptoccoaatcurrahee.org).
+- Working and training clothes: one-piece herringbone twill coveralls, first pattern (the table above; the photograph of Easy Company men at the exit trainer).
+- That cloth was a light sage green, not the jump suit's tan (atthefront.com on the first-pattern HBT uniform).
+- The jump coat: a 501st sergeant issued one at Toccoa in late 1942 "wore it only at formations and special occasions" (Bando, uniforms3.html). So the suit is the best uniform in camp, not the working one.
+- Jump boots, bloused trousers, wings and the cap patch: after qualifying. Winters and the other officers made their five jumps at Toccoa and could then "blouse our boots" (his memoir); the enlisted men qualified at Benning in December.
+- The Army's ordinary footwear was the ankle-high russet service shoe, worn with canvas leggings (Wikipedia, M1943 uniform and Jump boot).
+- Helmets: plain. The spades came in 1944.
+
+Still to look up from period photographs before building (not found in writing):
+
+- What was on their feet with the coveralls: service shoes alone, with leggings, or boots.
+- What was on their heads at training: helmet, liner, a cloth hat or nothing.
+- The coverall's own details: pockets, belt, collar, how it closes.
+- What a company stood in off duty and at meals in a Georgia summer (the jump suit, or khaki shirt and trousers).
+
+To build:
+
+1. The coveralls as a fifth outfit on the soldier, in the right green, with no shoulder patch.
+2. Shoes (the PT kit's service shoe is already made) and whatever the photographs show with them.
+3. A plain helmet for camp; the spade stays for the later war.
+4. The day's timetable of clothes (`kitStep`): PT kit at reveille, exercise and the mountain (built); coveralls for the working day; the jump suit, no helmet or web gear, for formations and inspection; web gear and rifle only where they are used.
+5. The same for the other platoons, the guard and the cooks.
+6. A look-test button that steps one man through each outfit.
+7. Left alone: the Wounded scenes, which are the later war.
+
+Open for Troy: whether Lt. Mercer has made his jumps (boots and cap patch, as Rourke has) or wears what his men wear; off-duty clothes if the photographs show khakis (that would be one more outfit).
+
+Also noticed, not clothing: the real camp had no rifle range; the regiment marched thirty miles to Clemson's (Wikipedia, Camp Toccoa). Ours is outside the west gate.
+
 ## Known wrong, not yet changed
 
 - White spades on helmets at Toccoa.
