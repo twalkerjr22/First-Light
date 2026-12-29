@@ -72,8 +72,18 @@ function update(dt) {
     if (downed) { p.down -= dt; p.vx = p.vz = 0; if (p.down <= 0) { p.stamina = p.maxSt * (perk('up') ? 0.6 : 0.4); say('Sgt. Whitlock', 'Get up, sir. Take it slow from here.', 3.5); } }
     if (p.red > 0.04 && (hbT -= dt) <= 0) { hbT = lerp(0.78, 0.34, p.red); tone(62, 0.1, 0.18 + 0.4 * p.red); tone(52, 0.13, 0.12 + 0.3 * p.red, 'sine', 0.13); if (p.red > 0.3) burst(520, 0.7, 0.28, 0.1 * p.red, 'bandpass', 0.2); }
     if (game.drinkT > 0) { game.drinkT -= dt; p.stamina = Math.min(p.maxSt, p.stamina + (game.drinkRate || 38) * dt); p.red = Math.max(0, p.red - dt * 0.5); }
-    const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2));
-    p.vx = lerp(p.vx, moving ? dx * speed : 0, acc); p.vz = lerp(p.vz, moving ? dz * speed : 0, acc);
+    // Weight (29 Dec; the Movement ticket: "Lt. Mercer: weight when he starts and stops"). He used to be at any speed a fifth of a second after the stick moved and stopped
+    // dead as fast, from a walk or a flat sprint alike: a camera on a rail. A man gathers speed over a few steps, more slowly the faster he is already going, and takes a
+    // step or two to stop. The WAY he is heading still follows the stick at once (that is aim and control, and must not lag); only how FAST he is going has weight.
+    // Backing up and stepping sideways are slower than going forward, as they are on legs. The numbers are in MOVE (10-player.js).
+    if (moving && p.grounded) speed *= fz < -0.3 ? lerp(MOVE.side, MOVE.back, clamp((-fz - 0.3) / 0.6, 0, 1)) : lerp(1, MOVE.side, clamp(Math.abs(fx) * 1.4 - 0.4, 0, 1));
+    { const acc = 1 - Math.exp(-dt * (p.grounded ? 11 : 2)), v0 = Math.hypot(p.vx, p.vz); let ex = lerp(p.vx, moving ? dx * speed : 0, acc), ez = lerp(p.vz, moving ? dz * speed : 0, acc);
+      if (p.grounded) { const vE = Math.hypot(ex, ez), v1 = clamp(vE, v0 - MOVE.stop * dt, v0 + (v0 > MOVE.jog ? MOVE.gainFast : low ? MOVE.gainLow : MOVE.gain) * dt); if (vE > 1e-5) { ex *= v1 / vE; ez *= v1 / vE; } }
+      p.vx = ex; p.vz = ez; }
+    // What his head does with it: it dips a little as he drives off, rocks back as he checks, tips a little into a sidestep. All of it small, in time with the body, and
+    // none of it while he aims (looked up first: view movement the player did not ask for is what makes people ill, so it is slight and can be scaled by MOVE.head).
+    { const fs = -p.vx * sn - p.vz * cs, ls = p.vx * cs - p.vz * sn, af = dt > 0 ? (fs - (p.fs0 || 0)) / dt : 0, calm = (1 - game.ads) * MOVE.head * (downed || p.seat ? 0 : 1); p.fs0 = fs;
+      p.lean = lerp(p.lean || 0, clamp(-af * 0.0011, -0.016, 0.018) * calm, 1 - Math.exp(-dt * 9)); p.roll = lerp(p.roll || 0, clamp(-ls / 5.2, -1, 1) * 0.013 * calm, 1 - Math.exp(-dt * 7)); }
     if ((keys.Space || padS.jump) && p.grounded && !low && !downed && !p.seat && p.stamina > 4) { p.vy = 5.3; p.grounded = false; p.stamina -= 4; p.sinceSprint = 0; }
     let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     const gx = (nx / 6) | 0, gz = (nz / 6) | 0, r = 0.36;   // bump into trunks and boulders
@@ -87,7 +97,8 @@ function update(dt) {
     p.x = nx; p.z = nz; const hs = Math.hypot(p.vx, p.vz), bob0 = p.bob; p.bob += dt * Math.PI * stepRate(hs);   // half a turn of the bob is one step: the head, the rifle and the sound of the boot all keep the one time
     const gy = Math.max(heightAt(p.x, p.z), floorAt(p.x, p.z), topAt(p.x, p.z, p.y + 0.02));
     if (p.grounded) { if (gy < p.y - 0.45) p.grounded = false; else p.y = lerp(p.y, gy, 1 - Math.exp(-dt * 14)); }
-    if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { p.y = gy; p.vy = 0; p.grounded = true; } }
+    if (!p.grounded) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= gy) { const hit = -p.vy; p.y = gy; p.vy = 0; p.grounded = true; if (hit > 2) { p.dipV = (p.dipV || 0) - clamp(hit * 0.2, 0, 2) * MOVE.head; (inside ? sfx.board : sfx.step)(true); } } }   // (29 Dec: coming down, his knees take it: the view sinks and comes back up, more from higher, and both boots are heard)
+    { const k = 130, c = 15; p.dipV = (p.dipV || 0) + (-k * (p.dip || 0) - c * (p.dipV || 0)) * dt; p.dip = clamp((p.dip || 0) + p.dipV * dt, -0.16, 0.03); }
     if (p.grounded && hs > 0.6 && Math.floor(bob0 / Math.PI - STEP_AT) !== Math.floor(p.bob / Math.PI - STEP_AT)) (inside ? sfx.board : sfx.step)(hs > 5.5);   // the boot lands just as the head comes to the bottom of its bob
     // the rifle
     game.cool = Math.max(0, game.cool - dt);
@@ -139,7 +150,7 @@ function render() {
   if (mode === 'sheet') return sheetRender();   /* the player screen: the world waits, and Lt. Mercer stands in its place */
   const p = player, hs = Math.hypot(p.vx, p.vz);
   if (mode === 'menu' && !TEST) { const a = time.value * 0.05; camera.position.set(-7 + Math.sin(a) * 2.5, 2.3, -14); camera.rotation.set(0.07, -0.32 + Math.sin(a * 1.3) * 0.1, 0); }
-  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, ((p.downT || 4.2) - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k, p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + 0.5 * dn); }
+  else { const k = Math.min(1, hs / 3) * (p.grounded ? 1 : 0) * (1 - game.ads * 0.7), dn = p.down > 0 ? Math.min(1, ((p.downT || 4.2) - p.down) * 2.5, p.down * 2.5) : 0; const ge = smooth(0, 1, glide.k); camera.position.set(p.x + glide.x * ge, p.y + p.eye + Math.sin(p.bob * 2) * 0.03 * k + (p.dip || 0), p.z + glide.z * ge); camera.rotation.set((p.pitch + p.recoil + (p.lean || 0)) * (1 - dn) + 0.5 * dn, p.yaw + glide.yaw * ge, Math.sin(p.bob) * 0.005 * k + (p.roll || 0) * (1 - dn) + 0.5 * dn); }   /* (lean, roll, dip: the weight of his own body, see MOVE) */
   const sprinting = p.sprinting && hs > 4, fov = lerp(sprinting ? 73 : 68, perk('eye') ? 27.7 : 36, game.ads); if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = lerp(camera.fov, fov, 0.16); camera.updateProjectionMatrix(); }
   if (gun) { gun.visible = game.rifle && mode !== 'menu';   // the rifle: at the hip, up to the eye, kicking, reloading
     const rl = game.reload > 0 ? Math.sin(Math.min(1, ((game.reloadT || 2.1) - game.reload) / (game.reloadT || 2.1)) * Math.PI) : 0, bobAmp = p.grounded ? Math.min(hs, 8) * 0.0075 : 0, sway = 1 - game.ads * 0.85;

@@ -304,3 +304,34 @@ Troy, with a photograph of a man carried over the shoulders: "each leg should ex
 - **What works: the cloth over a joint belongs to both sides of it, through a half-way bone.** From the waist to the hem, his hips and coat skirt now pass from his back, through `UpLegHalf` (turns half as far as the thigh), to the thigh itself. Bent double, the coat goes round his seat in one curve from his back to the backs of his legs. The same thing fixed the shoulder (`ArmHalf`).
 - Tried and thrown out the same evening: two separate cheeks (two balls), and a wide lobed seat as wide as the coat (scalloped, like saddlebags).
 - Still stiff pieces, to be done the same way: waist, neck, wrists, ankles, and the elbow and knee where they bend sharply.
+
+## Lt. Mercer's own movement
+
+The Movement ticket's third part (Troy, 29 Dec 01:55: "Yes"): "weight when he starts and stops, his hands and rifle in view, getting over a low fence", and after those the men's own moves for him (down on his stomach, the crawl, the dive, the running jump). One piece at a time.
+
+### Weight (29 Dec, `src/js/19-update-render.js`, numbers in `MOVE` in `10-player.js`)
+
+What was wrong: he was at any speed a fifth of a second after the stick moved, a walk or a flat sprint alike, and stopped dead as fast. Backwards and sideways he went at a full jog. Nothing of his own body showed in the view but the bob.
+
+Looked up first: what gives a first-person view weight, and what makes people ill. The accessibility guides (gameaccessibilityguidelines.com; Xbox Accessibility Guideline 117) name view movement the player did not ask for as the cause: a head bob and a weapon bob out of step, camera tilts and shakes. Respawn's designers on Titanfall found that a view that springs back after a landing made landing feel real with no change to the movement itself (gamedeveloper.com interview). So: every movement of the view is small, in step with the one bob the head, rifle and boots already share, and none of it happens while aiming.
+
+What is built:
+
+| | Before | Now |
+| --- | --- | --- |
+| From a stand to a jog (5.2 m/s) | 0.22 s | 0.40 s |
+| From a stand to a sprint (7.6 m/s) | 0.22 s | 0.65 s |
+| Stopping from a jog | 0.22 s, 0.43 m | 0.28 s, 0.72 m |
+| Stopping from a sprint | 0.22 s, 0.63 m | 0.38 s, 1.46 m |
+| Backwards | 5.2 m/s | 3.2 m/s |
+| Sideways | 5.2 m/s | 4.3 m/s |
+
+- Only how FAST he goes has weight. The WAY he is heading follows the stick at once, as before, so turning and aiming do not lag and he does not skate round corners.
+- His head dips a little as he drives off (under a degree), rocks back as he checks, and tips into a sidestep (under a degree).
+- Coming down from a jump or a drop his knees take it: the view sinks a few centimetres and comes back, more from higher, and both boots are heard.
+- `MOVE.head` scales every movement of the view (1 as built, 0 holds it still). There is no setting for it on a menu yet.
+- Checked: the times and distances above (a script that holds the stick and reads his speed each frame); the first morning played through by the test runner, with the mountain in 3:25, the course in 24 s and ten hits of ten, the same as before, and no errors.
+- Not checked: how it feels in the hand. That is Troy's to say; every number is one line in `MOVE`.
+
+Still to do for him: his hands and rifle in view when he is not aiming; getting over a low fence; down on his stomach, the crawl and the dive.
+
