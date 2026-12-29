@@ -97,6 +97,31 @@ Open for Troy: off-duty clothes if the photographs show khakis (that would be on
 
 Also noticed, not clothing: the real camp had no rifle range; the regiment marched thirty miles to Clemson's (Wikipedia, Camp Toccoa). Ours is outside the west gate.
 
+## The day's timetable of clothes (built 29 Dec)
+
+Looked up first (Troy's rule), for the two things the plan above had left open:
+
+- Off duty and at meals. Nothing found that is about Toccoa itself. The Army in general, 1942: a wartime Army guide to the uniform says the service uniform, its "A", is the one worn after retreat, on Sundays and holidays, on pass and furlough and at formal ceremonies (lonesentry.com, blog post 11777). A recruit at Camp Croft, South Carolina, in March 1942 wrote on his photograph that the fatigue clothes are worn "every day on duty" (schistory.net, Camp Croft uniforms). An Army photograph's caption of the time calls fatigues the soldier's lounging, play, training and business suit (National Library of Medicine, image 101584939X29). AR 600-40 (1941) has the commanding officer prescribe the cotton uniform when the weather calls for it. Winters wore his best dress uniform to church on Sundays (his memoir).
+- So: working suit through the working day, meals included; the service uniform (khaki shirt and trousers in a Georgia summer) after retreat and on Sundays. The service uniform is not built, so the evening is spent in the working suit for now. That is the one known gap.
+- Heads at training: the photographs already looked at (above) are all there is. A plain steel helmet where there is a rifle or a tower, nothing otherwise.
+
+What the game does now (`kitWant` and `kitStep` in `src/js/09-men.js`):
+
+| When | What the men have on |
+| --- | --- |
+| Reveille, PT, the mountain run | PT kit |
+| Breakfast, dinner, supper | Working suit, bare-headed |
+| Rifle range | Working suit and a plain steel helmet, the whole platoon |
+| Close-order drill | Working suit, bare-headed |
+| Drill on an inspection day (days two and four) | Jump suit, bare-headed: the best uniform in camp |
+| Off duty, lights out | Working suit (until the service uniform is built) |
+| Any man with a rifle in his hands (the guard) | Working suit and a plain steel helmet |
+
+- A man changes when the call changes while you are not looking at him, never in front of you.
+- Every enlisted man in camp follows the same clock, other platoons included. Officers and the cadre are not on it yet: that is the next piece, with rank on the collar.
+- Look test: the Clothes button now starts at "by the clock" and then steps through jump suit, working suit, working suit and helmet, PT kit. The Wounded scenes are a fight, so they stay in the jump suit and field kit.
+- Checked 29 Dec: the count of outfits at every call through a day and a night; the game's start (63 men in PT kit); a man seated at the mess in the working suit, from behind and both sides (the seat holds, nothing tears; from straight behind the belt sits close to the bench).
+
 ## The working suit as built now (28 Dec, late)
 
 The working suit in the game is ChatGPT's drawing from `docs/chatgpt/prompt-05-working-suit.txt`, fitted by hand (docs/chatgpt/README.md, the last section). It replaces the stand-in Claude built that evening. What it has: the buttoned front, a patch pocket on each breast with a flap on the wearer's right only, the cloth belt with a slide, slanted side openings, two rear pockets, the gusset pocket behind the right thigh, straight legs over the boots with a buttoned tab at the ankle, and our patch on the left sleeve. The PT kit (undershirt, trunks, service shoes) is ChatGPT's second drawing of it from the same return; what is worn is the same, only drawn smoother.
@@ -123,4 +148,5 @@ For the game:
 ## Known wrong, not yet changed
 
 - White spades on helmets at Toccoa.
-- Jump suits, jump boots and full web gear on trainees through the training day: coveralls and service shoes belong there.
+- After retreat the men should be in the service uniform (khaki shirt and trousers, garrison cap); they are in the working suit until it is built.
+- Officers and the cadre are not on the clothes timetable yet.

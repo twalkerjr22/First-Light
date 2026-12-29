@@ -168,11 +168,20 @@ function figSet(m, on, again, heads) { const hd = on && FIG3 ? (heads | 0) || 1 
 // white socks, ankle-high shoes, nothing on his head, so his hair and his whole face show (docs/uniforms-1942.md says where that comes from). For the rest of the day he is in
 // what he wore before. The change is made while he is out of sight, or at a jump in time. A man standing guard with his rifle keeps his helmet.
 const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 'reveille' || DAY.block === 'pt')) || (game.started && game.stage === 'run'));
-function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = (gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible)); if (!!m.gym === want || !trooper.shapes.gptgym || (!now && m.seen)) return;
-  m.gym = want; m.mesh.geometry = trooper.shapes[want ? 'gptgym' : 'gpt'].geometry; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), !want); at.add(m.head3); }
+// What a man has on, by the clock (29 Dec; Troy: "let's be accurate in terms of soldiers wearing the right clothing at camp"). What was looked up is in docs/uniforms-1942.md:
+// the PT kit at roll call, exercise and on the mountain; the one-piece working suit for the working day ("fatigues: your lounging suit, your play suit, your training suit
+// and your business suit", as a 1940s Army photograph's caption has it), with a plain steel helmet when he has a rifle in his hands (the range, the guard); and the jump suit,
+// the best uniform in camp, bare-headed, when the company stands for inspection in its barracks. After retreat the Army's own guide says the service uniform, which is not
+// built: until it is, the evening is spent in the working suit. In the look test the Clothes button overrides the clock, and the Wounded scenes are a fight, so field kit.
+function kitWant(m) { if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear; if (LT.at === 'hurt') return 'suit'; }
+  if ((gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible))) return 'gym';
+  if (typeof game === 'undefined' || !game.started || typeof DAY === 'undefined') return 'suit';
+  if (inCamp() && DAY.block === 'drill' && typeof inspDay === 'function' && inspDay()) return 'best';
+  return (m.gun && m.gun.visible) || game.stage === 'range' || (m.mate && inCamp() && DAY.block === 'range') ? 'workhel' : 'work'; }   // (the whole platoon is under helmets for the range, not only the men whose turn it is to shoot)
+function kitStep(m, now) { if (m.shape !== 'helmet' || !m.gpt || m.hd3 !== 1) return; const want = kitWant(m); if ((m.wear || 'suit') === want || (!now && m.seen)) return; if (!kitWear(m, want) && want !== 'suit') kitWear(m, 'suit'); }   // (a man changes when the call changes or while nobody is looking at him, never in front of you)
 // Any of his outfits put on a man at once (28 Dec; the look test's Clothes button): 'suit' the jump suit, 'work' the one-piece working suit bare-headed, 'workhel' the same
 // under a plain helmet, 'gym' the PT kit. The day's own timetable of clothes will call this too. False if he is not a man who changes (an officer, a cook) or the outfit is not built.
-function kitWear(m, what) { if (m.shape !== 'helmet' || !m.gpt || !m.head3) return false; const sh = trooper.shapes[{ suit: m.hd3 === 2 ? 'gptbare' : 'gpt', work: 'gptwork', workhel: 'gptworkhel', gym: 'gptgym' }[what]]; if (!sh) return false;
+function kitWear(m, what) { if (m.shape !== 'helmet' || !m.gpt || !m.head3) return false; const sh = trooper.shapes[{ suit: m.hd3 === 2 ? 'gptbare' : 'gpt', best: 'gptbare', work: 'gptwork', workhel: 'gptworkhel', gym: 'gptgym' }[what]]; if (!sh) return false;   // ('best': the jump suit bare-headed, for an inspection indoors)
   m.mesh.geometry = sh.geometry; m.gym = what === 'gym'; m.wear = what; const at = m.head3.parent; at.remove(m.head3); m.head3 = gptHead(m, trialPick(m), what === 'workhel' || (what === 'suit' && m.hd3 === 1)); at.add(m.head3); return true; }
 function makeMan(look, x, z, yaw, mode, ctrl) {
   const L = LOOKS[look], key = Object.keys(LOOKS).find(k => LOOKS[k] === L), shape = L.cap ? 'cap' : L.bare ? 'bare' : 'helmet';
