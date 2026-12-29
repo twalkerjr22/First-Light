@@ -188,6 +188,38 @@ rep("    flex='elbow';\n    ptLoft(arm,white,[[1266,62,70,251,-4],","    flex='e
 rep("[1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);","[1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);\n    meld=null;")
 rep("  root.userData.work=true;","  { const sets={}; root.traverse(m=>{ if(m.isMesh&&m.userData.meld){ const k=JSON.stringify(m.userData.kits||m.userData.kit), S=sets[k]=sets[k]||{}; (S[m.userData.meld]=S[m.userData.meld]||[]).push(m); } }); for(const k in sets) gpt_meld(Object.values(sets[k])); }\n  root.userData.work=true;")
 rep("function gptSoldier(){",MELD+"function gptSoldier(){")
+# ---- M8 (29 Dec): the jump trousers as one pair of trousers
+rep("  kit=coat; form(hips,cotton,[[854,141,84],[904,185,110],[990,174,104]],torso);","  kit=coat;   // (29 Dec: the jump trousers had a block here for the hips, two leg tubes pushed up into it, and a wedge between the legs. They are a pair of trousers now, drawn with the working suit's: see 'the jump trousers as a pair' below)")
+i=s.index("  flex='seat'; loft(hips,cotton,fork([[857,170,80,90],[874,176,86,100]]));"); j=s.index("\n",i); s=s[:i]+"  flex=null;"+s[j:]
+rep("    thighTop([[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],\n      [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]]);\n","")
+rep("    const waist=cloth(hips,seatRows);","    kit=K_TOP;   // (the seat is the jump trousers' as well as the working suit's)\n    const waist=cloth(hips,seatRows);\n    kit='work';")
+i=s.index("    joinY(trouserTop,trouserEnd,503"); j=s.index("\n",i)+1
+s=s[:j]+"""    // The jump trousers as a pair (29 Dec; Troy, with two wounded men lying with a knee up and a wedge of cloth standing between their legs, and a photograph of a plain pair of
+    // trousers: "Why can't they be a full pair of pants like the attached image"). Each leg now runs from the knee to the belt in one piece and the two meet on a seam, as the
+    // working suit's do; the seat above is the same piece of cloth the working suit has. Up to mid thigh the leg keeps the jump trousers' own cut, crease and fullness (its old
+    // outline, read off at sixteen points round); from there it turns into the seat. It bends by the legs' rule ('leg'), so nothing is left behind between the legs.
+    kit=coat; flex='leg';
+    const cutAt=([y,w,d,x,z])=>{
+      const t=Math.min(1,Math.max(0,(y-600)/140)),k=t*t*(3-2*t),poly=gpt_spline(crease.map(([u,f],i)=>[w*(u+(flatP[i][0]-u)*k),d*(f+(flatP[i][1]-f)*k)]),2,true);
+      return hipLine.map((_,i)=>{const a=(i-2)*Math.PI/8,su=Math.sin(a),cf=Math.cos(a);let far=0;
+        for(let q=0;q<poly.length;q++){const [ax,ay]=poly[q],[bx,by]=poly[(q+1)%poly.length],ex=bx-ax,ey=by-ay,den=su*ey-cf*ex;if(Math.abs(den)<1e-9)continue;const kk=(ax*ey-ay*ex)/den,tt=(ax*cf-ay*su)/den;if(kk>0&&tt>=-1e-6&&tt<=1+1e-6)far=Math.max(far,kk);}
+        return [s*(x+su*far),y,z+cf*far];});
+    };
+    const jumpRows=[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],[652,84,93.5,94,4],[740,93,106,98,0]].map(cutAt);
+    for(const y of [764,788,812]){const t=(y-740)/94,e=t*t*(3-2*t),a=cutAt([y,93+4*t,106+5*t,98+t,0]),b=section(y,181,97,105,.25);jumpRows.push(a.map((p,i)=>p.map((q,c)=>q+(b[i][c]-q)*e)));}
+    jumpRows.push(section(834,181,97,105,.25),section(865,181,97,108),section(918,181,97,110),
+      section(937,179,96,109),section(970,180,97,109,0,.93),section(999,180,97,109,0,.73),
+      section(1020,180,97,109,0,.44),section(1031,180,97,109,0,.03));
+    joinY(waist,cloth(thigh,jumpRows),918);
+"""+s[j:]
+# ---- M9 (29 Dec): the legs are round where they part, so the cloth between them lies back in the fork
+rep("    kit=K_TOP;   // (the seat is the jump trousers' as well as the working suit's)\n","""    // (29 Dec: below the fork the inside front of each leg was a square corner, so the two legs made one flat front right down to mid thigh. With the legs apart the cloth that
+    // joins them stood between the thighs as a flat tab at the very front. A thigh is round: from 0.87 m down the inside front of each leg now turns back, so the join lies
+    // back in the fork between the thighs, and a man standing shows two legs parting below the fly as a pair of trousers does.)
+    const groove=ring=>{const y=ring[0][1],g=(t=>t<=0?0:t>=1?1:t*t*(3-2*t))((870-y)/60)*(t=>t<=0?0:t>=1?1:t*t*(3-2*t))((y-640)/80);if(g>0){ring[0]=[ring[0][0]+s*7*g,y,ring[0][2]*(1-.42*g)];ring[1]=[ring[1][0],y,ring[1][2]*(1-.12*g)];ring[15]=[ring[15][0],y,ring[15][2]*(1-.5*g)];}return ring;};
+    kit=K_TOP;   // (the seat is the jump trousers' as well as the working suit's)\n""")
+rep("    const trouserTop=cloth(thigh,thighRows);","    const trouserTop=cloth(thigh,thighRows.map(groove));")
+rep("    joinY(waist,cloth(thigh,jumpRows),918);","    joinY(waist,cloth(thigh,jumpRows.map(groove)),918);")
 # ---- M5: the notes at the head
 rep("// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.",
     "// Drafted by ChatGPT from our prompts (docs/chatgpt). Since 27 Dec it is changed by hand as well, so a new draft is never brought in whole: its new pieces are fitted in here (docs/chatgpt/README.md).\n// (28 Dec, late: the working suit and both PT outfits are ChatGPT's second drawing of them, from first-light-smooth-pt.zip. The jump suit, the officer, the web gear, the helmet, the hands and the patch are as they were.)")
