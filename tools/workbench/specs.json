@@ -316,5 +316,15 @@
   "name": "dieRight",
   "file": "die_right",
   "fps": 20
+ },
+ {
+  "name": "balance",
+  "file": "careful_walk",
+  "fps": 30
+ },
+ {
+  "name": "wobble",
+  "file": "wobbling",
+  "fps": 30
  }
 ]

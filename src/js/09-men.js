@@ -284,6 +284,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
   if (m.jp && md === 'run') jumpPose(m);
   if (m.sw && md === 'walk') startPose(m);
   if (pacer(m)) pacePose(m);
+  if (m.lw && (m.lw.Bal > 0 || m.lw.Wob > 0) && md === 'walk') balPose(m);
   if (LOCO.on && (m.wd || 0) > 0 && (md === 'run' || md === 'walk')) windPose(m, m.dtE || 0.016);
   if (LOCO.on && md === 'stand' && !m.easy && (m.wd > 0 || winded(m))) { windPose(m, m.dtE || 0.016); return; }
   if (md === 'hips' || md === 'stand') { atEase(m, m.dtE || 0.016); if (LOCO.on && ((m.wd || 0) > 0 || winded(m))) windPose(m, m.dtE || 0.016); if (m.tn) turnPose(m); if (m.gest && m.gest.w > 0.01 && REC && REC.c.talk) recPose(m, 'talk', m.gest.t % REC.c.talk.dur, m.gest.w, true, REC_UPPER); }   /* (a man stepping round to a new heading: 09-crawl.js) */
@@ -400,7 +401,8 @@ function courseStep(o, x, z) {
   const onLog = x > 119.2 && x < 136.8 && Math.abs(z - CZ) < 0.6;
   if (onLog) y = Math.max(y, 0.76 * smooth(119.2, 120.1, x) * (1 - smooth(135.9, 136.8, x)));
   o.lift = y; o.mode = x > (crawlMoves() ? 87.6 - diveSet().len : CRAWL.from) && x < 102.3 ? 'crawl' : 'run';
-  return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? 3.4 : 6.4;
+  o.onLog = onLog; o.logAt = (x - 120.1) / 15.8;   // (for the balance walk: 09-loco.js)
+  return o.mode === 'crawl' ? (crawlRec() ? CRAWL.recPace : CRAWL.pace) : onLog ? (trooper.clips && trooper.clips.Bal ? BAL.pace : 3.4) : 6.4;
 }
 const inLane = s => s.x > 50 && s.x < 147.2 && Math.abs(s.z - CZ) < 3.4;
 const turn = (s, yaw, dt) => { let d = yaw - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); s.yaw += d * Math.min(1, dt * 4); };
@@ -408,7 +410,7 @@ function follow(s, path, dt, speed) {   // walk a list of waypoints; true once t
   if (!path || !path.length) return true;
   const [tx, tz] = path[0], dx = tx - s.x, dz = tz - s.z, dist = Math.hypot(dx, dz);
   let sp = Math.min(speed, 1.2 + dist * 1.5), mode = sp > 3 ? 'run' : 'walk', y = 0;
-  if (inLane(s)) { sp = Math.min(sp, courseStep(tmpO, s.x, s.z)); y = tmpO.lift; if (tmpO.mode === 'crawl') mode = 'crawl'; }
+  if (inLane(s)) { sp = Math.min(sp, courseStep(tmpO, s.x, s.z)); y = tmpO.lift; if (tmpO.mode === 'crawl') mode = 'crawl'; if (s.mesh && (balGate(s, tmpO.onLog, tmpO.logAt, dt) || logWait(s))) sp = 0; if (tmpO.onLog && mode === 'run') mode = 'walk'; } else if (s.bal) balGate(s, false, 0, dt);
   const step = Math.min(dist, sp * dt); if (dist > 1e-3) { s.x += dx / dist * step; s.z += dz / dist * step; s.yaw = Math.atan2(dx, dz); }
   s.lift = y; s.mode = mode; s.speed = sp; s.ph += dt * 6;
   if (dist < 0.35) path.shift();
@@ -441,7 +443,7 @@ function mateCtrl(m, dt) {
   if (st === 'course' && game.cp >= 1 && !m.extra) {   // on the course with you (the rest of the platoon stand by at the start and take it after): each man holds a place ahead of or behind you and takes every obstacle
     m.path = null; const lz = CZ + [-2.3, -0.8, 0.8, 2.3][k % 4], xt = clamp(player.x + LANE_OFF[k], 46, 148.6 + (k % 6) * 1.3);
     if (m.x < 49.8) { const tx = Math.min(Math.max(xt, m.x), 50), dx = tx - m.x, dz = lz - m.z, dist = Math.hypot(dx, dz); if (dist > 0.15 && xt > 47) { const step = Math.min(dist, 5.8 * dt); m.x += dx / dist * step; m.z += dz / dist * step; m.yaw = Math.atan2(dx, dz); m.mode = 'run'; m.speed = 5.8; } else { m.mode = 'stand'; m.speed = 0; } m.lift = 0; }
-    else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }
+    else { const zt = m.x > 112 && m.x < 138 ? CZ : lz, pace = courseStep(m, m.x, m.z) * (balGate(m, m.onLog, m.logAt, dt) || logWait(m) ? 0 : 1), v = clamp((xt - m.x) * 2.2, 0, pace * (xt - m.x > 3 && !m.onLog ? 1.3 : 1)); m.x += v * dt; m.z += clamp(zt - m.z, -3 * dt, 3 * dt); m.yaw = Math.PI / 2; if (m.mode !== 'crawl') m.mode = m.wob || (m.bal && m.onLog) ? 'walk' : v < 0.25 ? 'stand' : v < 3.6 ? 'walk' : 'run'; m.speed = v; if (v > 0.2) m.ph += dt * 6; }   /* (a man catching his balance on the log is not standing easy) */
     return;
   }
   if (m.path && m.path.length) { follow(m, m.path, dt, 5.8); return; }
@@ -535,7 +537,7 @@ function updateMen(dt) {
     const ease = (md === 'hips' || (md === 'stand' && m.easy)) && !m.aim && m.sitK <= 0; if (!ease) m.stK = pacer(m) ? 1 : 0; m.dtE = dt; m.nr = d2 < SW.near * SW.near;
     if (LOCO.on) { if (!far && (md === 'walk' || md === 'run') && m.cur === 'Loco' && m.lf > 0.6) gait(m, m.ld); }
     else if (!far && (md === 'walk' || md === 'run') && m.acts[md === 'run' ? 'Run' : 'Walk'].getEffectiveWeight() > 0.6) gait(m, md === 'run' ? 'Run' : 'Walk');   /* marching is the one walk every man does alike */
-    if (((ease && !far) || md === 'pt' || md === 'act' || md === 'dragged' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
+    if (((ease && !far) || md === 'pt' || md === 'act' || md === 'dragged' || md === 'aim' || md === 'crawl' || md === 'sit' || m.sitK > 0 || m.jp || m.tn || m.sw || m.bal || pacer(m) || (LOCO.on && (m.wd > 0 || winded(m)))) && d2 < 120 * 120) { if (!(REC && m.rs && m.sitK > 0)) o.updateMatrixWorld(true);   /* a man sitting in recorded movement is laid out bone by bone and worked out in recSit, so doing it here as well was done twice */
       overlay(m); }
     if (m.ptF > 0 && d2 < 120 * 120) ptEase(m);
     if (md === 'act' || md === 'dragged' || ezBusy(m)) EZ.list.push(m); ankleClamp(m);   /* no boot is bent off its leg, whatever he is doing (09-crawl.js) */

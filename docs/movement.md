@@ -120,6 +120,7 @@ Fitted, not yet used: `stopWalk`.
 | talk | a man talking with his hands, upper body | two men standing near each other (`talkStep`) |
 | crawl | a man flat on his stomach pulling himself forward (Mixamo "Prone Forward") | men under the wire (`09-crawl.js`) |
 | dive, getUp | a running dive to the ground; getting up off the stomach | any man starting or ending a crawl (`crawlGate`) |
+| balance, wobble | a careful walk with the arms held out (Mixamo "Walking", Careful Walk); catching himself on a ledge (Mixamo "Wobbling") | any man on the log over the mud (`balGate`) |
 | jump | a running jump (Mixamo "Running Jump") | any running man (`manJump`); the course's hurdles |
 
 Downloaded, not used: `drinking` (a standing drink; it needs a canteen in the hand first).
@@ -304,6 +305,38 @@ Troy, with a photograph of a man carried over the shoulders: "each leg should ex
 - **What works: the cloth over a joint belongs to both sides of it, through a half-way bone.** From the waist to the hem, his hips and coat skirt now pass from his back, through `UpLegHalf` (turns half as far as the thigh), to the thigh itself. Bent double, the coat goes round his seat in one curve from his back to the backs of his legs. The same thing fixed the shoulder (`ArmHalf`).
 - Tried and thrown out the same evening: two separate cheeks (two balls), and a wide lobed seat as wide as the coat (scalloped, like saddlebags).
 - Still stiff pieces, to be done the same way: waist, neck, wrists, ankles, and the elbow and knee where they bend sharply.
+
+## The log over the mud (29 Dec, `src/js/09-loco.js`: `BAL`, `balGate`, `logWait`, `balPose`)
+
+Troy: "In the training course when soldiers walk across the rope can we have an animation for that. How people normally walk across rope". The course has no rope; the
+thing men cross is the 16 m log over the mud pit, and they had been crossing it at 3.4 m a second on the ordinary walk.
+
+How it is really done: the Army's balancing logs are walked (or run by a practised man) with the arms out to the sides, the feet placed one ahead of the other and the eyes on
+the far end. Mixamo has no beam or tightrope walk. Two of its recordings come close and are used:
+
+- `balance` (Mixamo "Walking", Careful Walk, 4.63 s, two steps, 1.35 m): arms held out, feet placed. A quarter of the man's ordinary walk is mixed in (`BAL.plain`).
+- `wobble` (Mixamo "Wobbling", Wobbling On A Ledge, in place): a man catching himself, knees bent, arms swinging.
+
+What was wrong with the recording and what was done:
+
+- The man recorded leans back 11 degrees on average (measured hips to neck over a cycle, down to 24 at the worst), which read as creeping. `balPose` tips his body forward at
+  the hips by `BAL.up` (0.3 rad) and turns his thighs back by the same amount, so his feet stay where the recording put them. Measured afterwards: about upright on average.
+  Bringing the back forward at the spine joints instead moved the neck only half as far and would have hunched him.
+- His place in the recording is set by the ground he has covered, as with every walk, so the feet do not slide. `BAL.pace` 1.15 m a second: the log takes 13 to 15 seconds.
+
+Rules:
+
+- Every man goes over the log. In the camp routine two files in three used to run straight through the mud beside it (`15-routines.js`); their path now bends in to the log
+  and out again. The player's own platoon already did.
+- One at a time: a man does not step up, or go on, within `BAL.gap` (2.4 m) of the man ahead (`logWait`). A man held up on the log keeps his balance stance, arms out.
+- About three fresh men in ten stop once to catch themselves (2.3 s of `wobble`), more as they tire (`BAL.some`, `BAL.tired`). Which men, and where on the log, is fixed for
+  the day, so it does not flicker.
+- It is the man's own move (`m.bal`), not something only the course does: any log given the same gate gets it.
+
+Checked: side, front, above and the game's own view, in motion; 150 s of the routine (8 of 8 men in the lane crossed on the log, 3 caught themselves, at most 4 on it at once);
+`tests/run.sh first-day` unchanged (course 24.3 s, no errors). The look test has a Log stop on the course button.
+
+Not done: a man never falls off; nobody runs the log; the player's own view has no balance of its own.
 
 ## Lt. Mercer's own movement
 
