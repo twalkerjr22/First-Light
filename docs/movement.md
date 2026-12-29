@@ -386,6 +386,11 @@ Checked: every joint within its range through the whole scene (`node tests/limit
 side, front, behind, above and his other side for each position and each way between; the lying man's legs measured to the left of his line and his rifle exactly on it.
 Look test: Wounded, the fourteenth scene, "Kneeling and lying to shoot".
 
+- **The kneeling man's right elbow** (Troy, 29 Dec 16:24, circling it: "What's up with this elbow??"). It was sent out to his right at shoulder height. His right hand is only 25 cm
+  from that shoulder, so the arm was folded tight and from his right the elbow stood out in front of his face as a lump of sleeve. It hangs down now, a little out
+  (`STANCE.el.kneel.R`), and the butt sits 4 cm further out in the shoulder (`fwd` 0.51), which opens the arm. Measured: the elbow 7 cm right of the shoulder, 14 below, 19 ahead.
+  Lesson: the close pictures of an arm are taken from the side that arm is on; I had looked at this man from his left, in front and above.
+
 Not done: no sling; kneeling, the reload has no hand to the belt (there is no recording of it); the arena does not call any of this yet.
 
 ### Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
