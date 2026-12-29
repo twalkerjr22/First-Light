@@ -42,7 +42,7 @@ function update(dt) {
   if (mapCv && (mode === 'play' || mode === 'chest') && (miniT -= dt) <= 0) { miniT = 0.07; drawMap($('mini').getContext('2d'), 280, player.x, player.z, 62, true); if (bigOpen) drawMap($('big').getContext('2d'), 900, 0, -112, 262, false); }
   if (mode === 'play') findFocus(); else if (focus) { focus = null; $('prompt').style.opacity = 0; }
   if (mode === 'play') {
-    const p = player, downed = p.down > 0, aimK = lerp(1, 0.42, game.ads);
+    const p = player, downed = p.down > 0, aimK = lerp(1, 0.42, game.ads) * arenaAimK();   /* (in the combat arena the look slows as the sights cross a man: 19-arena.js) */
     if (!downed) { p.yaw -= (look.x * Math.abs(look.x) * 2.6 + padS.rx * Math.abs(padS.rx) * 3.0) * aimK * dt; p.pitch = clamp(p.pitch - (look.y * Math.abs(look.y) * 1.7 + padS.ry * Math.abs(padS.ry) * 2.0) * aimK * dt, -1.3, 1.3); }
     // under the wire you stay down whether you mean to or not
     let under = false; for (const s of solids) if (s[4] > 0.5 && p.x > s[0] - 0.34 && p.x < s[1] + 0.34 && p.z > s[2] - 0.34 && p.z < s[3] + 0.34 && p.y + 1.78 > s[4] && p.y + 1.0 <= s[4]) under = true;

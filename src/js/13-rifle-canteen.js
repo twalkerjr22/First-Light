@@ -47,8 +47,13 @@ function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard
   m.castShadow = false; return m;
 }
 const gunKick = { z: 0, rot: 0 }; let gun = null, flash = null, flashLight = null, rifleProp = null, mflash = null, mflashT = 0, mfireT = 1;
+// Lt. Mercer's hands on his rifle (29 Dec; Troy: "you would be able to see Mercers' hands on the gun right now it just floats. We may already have code for this so look for the code
+// first"). The code was there: fpHand (16-wash.js), the first-person hand built for the wash basin and kept for holding things. Two of them, closed, ride on the rifle: the left under the
+// fore-end with the fingers up its far side, the right round the wrist of the stock behind the trigger guard, each with its forearm in the jump coat's sleeve running off the foot of the picture.
+const GUN_HANDS = { L: { p: [-0.006, -0.058, -0.2], r: [0.5, -0.95, 0.0] }, R: { p: [0.043, -0.086, 0.153], r: [0.35, 0.93, 0.3] } };
+function gunHands(g) { const mk = (s, H) => { const o = new THREE.Group(), h = fpHand(s, 1); o.add(h); o.position.set(...H.p); o.rotation.set(H.r[0], H.r[1], H.r[2], 'YXZ'); o.traverse(c => { c.frustumCulled = false; if (c.isMesh) c.material.flatShading = false, c.material.needsUpdate = true; }); g.add(o); return o; }; g.userData.hands = [mk(-1, GUN_HANDS.L), mk(1, GUN_HANDS.R)]; }
 function buildGuns() {
-  gun = garand(); gun.receiveShadow = false; gun.scale.setScalar(0.9); gun.visible = false; gun.frustumCulled = false; camera.add(gun);
+  gun = garand(); gun.receiveShadow = false; gun.scale.setScalar(0.9); gun.visible = false; gun.frustumCulled = false; camera.add(gun); gunHands(gun);
   const ft = glowTex([[0, 'rgba(255,246,214,1)'], [0.3, 'rgba(255,190,90,.75)'], [1, 'rgba(255,120,20,0)']]);
   flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, color: new THREE.Color(5, 4, 2.6) })); flash.position.set(0, 0.03, -0.78); flash.visible = false; gun.add(flash);
   if (!LOW) { flashLight = new THREE.PointLight(0xffb060, 0, 14); flashLight.position.set(0, 0.05, -0.85); gun.add(flashLight); }
