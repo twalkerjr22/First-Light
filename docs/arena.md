@@ -22,6 +22,22 @@ A place to find out what a fight should feel like before any fight is in the gam
 
 Every number is in `AR` at the top of the file.
 
+## The wounded (29 Dec; looked up first, and built only from what the game already had)
+
+How it was really done is written up in the project's `claude/first-light-combat-arena.md` with its sources. In the arena, on both sides:
+
+- **Light wound:** he ducks, and after a few seconds behind cover has a dressing on it by his own hand (`bandOn`), and fights on.
+- **A bad wound in the arm:** out of the fight. He gets down, dresses it himself, then walks back on his own feet holding the arm (`limpArm`, then the standing hold with `armCradle`) to where the wounded are gathered at the rear.
+- **Down** (a grave wound, or a bad one in the leg, stomach or chest): he goes down behind his cover and lies along it (`hurtWrithe`, `hurtMoan`, hands on the place), and the line at the bottom says he is calling.
+- **The man beside him** may leave his rifle, go to him and press on the wound with both hands (`tendDo`), if the medic is not there yet, he is not badly pinned himself and he is within 6 m. He goes back when the medic arrives. That is a rifle out of the line.
+- **The medic** (T/5 Pruitt on our side) keeps low behind the line, goes to the man who has waited longest and does his whole job where the man lies (`careNew`, `careStep`: look, powder, bandage, morphine, tag).
+- **Two bearers** then bring a litter along behind the line, lift him on and carry him to the rear (`litterNew`, `litterStep`), and walk back to their place.
+- Riflemen never aim at a medic, a bearer or a man who is out of it.
+
+`arenaAid` decides who goes to whom four times a second; `arenaDown` is the hurt man's own turn, which runs the medic's job and the litter. `tests/run.sh arena-aid <name>` puts a man of each side down and photographs what follows.
+
+Not built: the drag and the shoulder carry (kept for when men cross open ground and one falls in it), the medic, bearers or a helping man being hit, a man dying of his wound, a second medic, the four-man litter team of the manual. The medic's things in his hands (tin, bandage, syrette) are one set shared by the game, so when both medics work at once only one shows them.
+
 ## Not in it yet
 
 Moving up or back, flanking, grenades (the player's and the men's), the order wheel, the medic and the drags and carries, a hurt man who crawls or calls, kneeling or lying to shoot, your own wounds, the real rifle sounds, a German uniform and rifle, a lane, a ditch and a gate in the field; German squad tactics round a machine gun (to be researched first).
