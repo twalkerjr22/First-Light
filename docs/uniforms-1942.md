@@ -64,6 +64,13 @@ Built (28 Dec, awaiting Troy's look): the working suit as a fifth outfit, `work`
 
 After Troy's first look (28 Dec, 19:54 to 19:58): the men looked "way too thick", and the fork of both suits was "poking out". The heavy builds were reined in (docs/builds.md). The working suit got legs of its own: straight, a little slimmer than the jump trousers, with none of their gathers. The trousers of every suit got one fork piece, level with the front of the thighs where the legs part and drawing back out of sight below (`FORK` in `08-gpt-soldier.js`): before, the hips ended in a flat lid there and its edge showed as a lump.
 
+Second look (28 Dec, 20:06 to 20:10): "Why is the private part area pointy? In both uniforms? RESEARCH how did the pants look? MAKE IT LOOK LIKE THAT"; "the arms are still way too big"; "LETS LET CHATGPT DO THE NEW UNFORMS".
+
+- Looked at: a maker's faithful copy of the 1938 working suit on a figure (wwiiimpressions.com; a manner only). The front is flat from the belt down and the legs simply part, with no wedge and no point; sleeves and legs are straight and fairly close; the maker calls the crotch low hanging. Its pockets: two on the breast, two hidden side-entry pockets at the hips, two patch pockets behind, one tool pocket on the side.
+- Trousers of every suit: the top of each thigh is flat across the front and square down the inside, turned over for the right leg (`flatP`, `thighTop`), so the legs close on each other and leave a seam; the fork behind them is set back out of sight (`FORK`). No lump, no point.
+- The working suit's own upper body and sleeves: about a tenth narrower and shallower than the coat, a plain straight sleeve.
+- Decided by Troy: new uniforms are drafted by ChatGPT, as the soldier was. The hand-built working suit stands in until its draft comes back. Prompt and the file to attach: `docs/chatgpt/prompt-05-working-suit.txt`.
+
 Still to look up before the timetable (not found in writing):
 
 - What was on their feet with the coveralls: service shoes alone, with leggings, or boots.

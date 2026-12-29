@@ -24,6 +24,6 @@ Troy, seeing the men in the plain working suit: "Why do some of the soldiers loo
 
 The heavy end of each slider had been drawn for a weightlifter: at full, arms 27% thicker on a sleeve that is already loose, a chest 23% deeper. Web gear and suspenders had hidden it; one plain cloth showed it. The Army's limit was 185 pounds, so a big man is solid, not huge.
 
-`BUILD_FULL` in `09-build.js` now shows only part of a man's extra girth: half of the waist and shoulders, two fifths of the chest and limbs. The lean end is untouched, and so are the heights. The men's own numbers in `BUILDS` are unchanged, so who is the biggest and who the slightest stays the same.
+`BUILD_FULL` in `09-build.js` shows only part of a man's extra girth. First set at about a half; Troy, the same evening, of Marchetti: "the arms are still way too big!", "Why is his arms and chest so large?!! FIX IT NOW AND FIX ANY OTHER MEN WITH THE SAME ISSUE". Now: three tenths of the waist, a quarter of the shoulders, 15% of the chest, a tenth of the limbs. A heavy man's arms are about 2% thicker than an ordinary man's, where they had been 20%. The lean end is untouched, and so are the heights. The men's own numbers in `BUILDS` are unchanged, so who is the biggest and who the slightest stays the same.
 
 Rule: differences of build must read as different men, never as padding. Judge them in the plain working suit, which hides nothing.
