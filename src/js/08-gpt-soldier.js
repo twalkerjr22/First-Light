@@ -140,6 +140,14 @@ function gptSoldier(){
   // lid, and so did the skirt of his coat over them: hidden while he stands, the whole of what you saw of him from below or behind once his thighs came forward. Under the lid there is now a round seat,
   // which is what shows when he bends; and the coat's hem turns in under itself to his hips (below).
   loft(hips,cotton,[-138,-124,-106,-88,-70,-52,-34,-17,0,17,34,52,70,88,106,124,138].map(x=>{const e=Math.sqrt(Math.max(0,1-(x/143)**2)),D=(20+26*Math.exp(-(((Math.abs(x)-72)/38)**2)))*e,zf=84*e+2,zb=-88*e-8,low=[0,1,2,3,4,5,6,7,8].map(k=>{const q=k/8;return [x,872-16*Math.sin(Math.PI*q)**.6-D*Math.sin(Math.PI*q**1.6)**1.3,zf+(zb-zf)*q];});return [...low,[x,880,zb*.6],[x,884,0],[x,880,zf*.6]];}),1,1);   // (drawn in slices from one hip to the other, so that it is one smooth seat: nothing of it at the front, fullest at the back)
+  // The fork of the trousers (28 Dec; Troy, with the place ringed on the jump suit and on the working suit: "why is this poking out so much?"). The hips had ended in a flat
+  // lid between the legs, and what showed in front was that lid's edge: a lump set back between the thighs, with a hard outline. Above the place where the legs part, the
+  // front of a pair of trousers is one cloth, level with the front of the thighs; below it there are two legs. So: one piece, level with the thighs at the top, drawing back
+  // and narrowing as it goes down until it is out of sight between them.
+  const forkP=[[0,1],[.2,.985],[.54,.96],[.87,.76],[1,.22],[.96,-.53],[.75,-.89],[.25,-1],[0,-1],[-.25,-1],[-.75,-.89],[-.96,-.53],[-1,.22],[-.87,.76],[-.54,.96],[-.2,.985]];
+  const FORK=[[748,24,18,20],[764,60,30,50],[784,108,46,78],[806,140,62,96],[830,165,92,106]];   // height, half width, depth behind, depth in front
+  const fork=top=>[...FORK,...top].map(([y,w,d,front=d])=>forkP.map(([u,f])=>[w*u,y,(f>0?front:d)*f]));
+  flex='seat'; loft(hips,cotton,fork([[857,170,80,112],[874,176,86,112]])); flex=null;
   kit=coat;
   form(spine,cotton,[[910,176,108],[885,197,128],[914,201,130],[1020,174,108],[1097,163,104]],torso);   // (the hem turns in and up to his hips: it had been the flat underside of a box)
   kit=K_TOP;
@@ -208,8 +216,7 @@ function gptSoldier(){
   // Toccoa: the Army's one-piece herringbone twill suit of 1938, a light sage green, with its own cloth belt on a plain metal slide buckle and a pocket on each breast; the legs
   // hang loose over the boots (photographs of the suspended-harness trainer and the tower: docs/uniforms-1942.md). Above the belt it is the coat's own upper body; below, the trousers.
   kit='work'; flex='seat';   // its seat is the round seat of the trunks, in the suit's own cloth: nothing below the belt is a separate piece
-  loft(hips,cotton,[[806,96,62,84],[830,160,92,103],[855,192,111,114],[888,196,118],[920,193,119],[950,188,116],[976,182,113],[1032,168,104]].map(
-      ([y,w,d,front=d])=>waist.map(([u,f])=>[w*u,y,(f>0?front:d)*f])));   // (fuller in front low down than the trunks: the cloth hangs straight between the legs, as loose coveralls do, and does not draw in to a pouch)
+  loft(hips,cotton,fork([[857,192,111,114],[888,196,118],[920,193,119],[950,188,116],[976,182,113],[1032,168,104]]));   // (28 Dec; Troy, with the fork of both suits ringed: "why is this poking out so much?" The seat had stopped in a flat underside between the legs, which showed in front as a pouch. It now draws back and narrows as it goes down until it is out of sight between the thighs: the fork of a pair of trousers)
   flex=null;
   form(spine,cotton,[[1026,171,109],[1060,169,108]],torso);
   form(spine,cotton,[[1054,170,109],[1080,177,114],[1102,168,107]],torso);
@@ -342,18 +349,17 @@ function gptSoldier(){
     }
     limb(hand,skin,[[749,10,10,261,74],[769,16,15,263,77],[807,19,19,275,68],[832,14,18,285,49]]);
     // A central ridge runs down the front of each trouser leg.
-    kit=K_LEGS;
+    kit=long;
     const crease=[[0,1.12],[.67,.81],[1,.24],[.94,-.54],[.54,-.94],[-.54,-.94],[-.94,-.54],[-1,.24],[-.67,.81]];
     flex='knee';   // (27 Dec: the knee and the elbow of the uniform bend as one cloth as well; as stiff pieces they gaped a little at a sharp bend)
     limb(thigh,cotton,[[482,74,80,88,8],[520,79,86,88,10],[565,75,81,90,8],
       [740,93,106,98,0],[855,97,111,99,0],[945,90,98,95,0]],crease);
-    kit=long;
     limb(leg,cotton,[[262,59,65,74,-3],[283,80,85,75,-3],[319,87,86,75,-5],
       [344,75,77,77,-9],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
       [490,71,75,88,8],[523,75,80,88,9]],crease);
-    kit='work';   // the working suit's leg is not tucked in: it hangs straight to the ankle, loose over the leg of the boot, with its hem turned in
-    limb(leg,cotton,[[180,56,66,73.5,3],[150,70,84,73.5,4],[186,72,85,74,4],[283,74,84,75,1],[344,75,79,77,-8],[363,80,84,78,-7],[451,71,74,84,5],[473,77,82,86,2],
-      [490,71,75,88,8],[523,75,80,88,9]],crease);
+    kit='work';   // the working suit's own legs: cut straight, a little slimmer than the jump trousers, with none of their gathers; not tucked in, but hanging to the ankle loose over the leg of the boot, the hem turned in
+    limb(thigh,cotton,[[482,70,76,88,8],[565,74,82,90,8],[740,88,100,97,1],[855,93,100,98,0],[945,88,96,95,0]],crease);
+    limb(leg,cotton,[[182,52,62,73.5,3],[150,63,77,73.5,4],[190,64,79,74,3],[330,67,78,77,-1],[440,70,76,84,4],[523,73,79,88,9]],crease);
     kit=long;
     flex=null;
     bellows(thigh,s*177,711,5,s*1.39,150,173,40);

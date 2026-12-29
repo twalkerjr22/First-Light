@@ -17,3 +17,13 @@ One body, four sliders on it, and a height. `buildAt` in `08-soldier-figure.js` 
 - `setBuild(m)`: his size, the four sliders, his shoulder joints out or in. His head grows and shrinks with his height; the sliders leave it alone.
 
 The numbers are drafts for Troy. To look: `node tests/builds.mjs` (a row from the front and the side), `node tests/builds-hands.mjs` (rifles, hands on knees and sitting on the most extreme men).
+
+## Too thick (28 Dec)
+
+Troy, seeing the men in the plain working suit: "Why do some of the soldiers look way to thick?"; "We want body size and height differences but you went too far they look too clunky and bulky for soldiers"; "their chest stick out way too far. Arms and legs way too thick."
+
+The heavy end of each slider had been drawn for a weightlifter: at full, arms 27% thicker on a sleeve that is already loose, a chest 23% deeper. Web gear and suspenders had hidden it; one plain cloth showed it. The Army's limit was 185 pounds, so a big man is solid, not huge.
+
+`BUILD_FULL` in `09-build.js` now shows only part of a man's extra girth: half of the waist and shoulders, two fifths of the chest and limbs. The lean end is untouched, and so are the heights. The men's own numbers in `BUILDS` are unchanged, so who is the biggest and who the slightest stays the same.
+
+Rule: differences of build must read as different men, never as padding. Judge them in the plain working suit, which hides nothing.

@@ -62,6 +62,8 @@ Looked at in photographs (28 Dec, evening; the pictures in Joe Muccia's "Jump tr
 
 Built (28 Dec, awaiting Troy's look): the working suit as a fifth outfit, `work` in `src/js/08-gpt-soldier.js`. Sage green (`SAGE` in `08-soldier-figure.js`), the coat's upper body and sleeves, its own cloth belt on a plain slide buckle, a flat pocket with a buttoned flap on each breast, a round seat of its own cloth, legs that hang loose to the ankle over the boots, no shoulder patch. Bare-headed (`gptwork`) or under a helmet with no spade (`gptworkhel`). `kitWear(m, 'suit' | 'work' | 'workhel' | 'gym')` in `09-men.js` puts an outfit on a man; the look test's Clothes button steps every man through the four. Not built yet: the day's timetable of clothes, the other platoons, the guard and cooks, the slanted side pockets, the padded training helmet.
 
+After Troy's first look (28 Dec, 19:54 to 19:58): the men looked "way too thick", and the fork of both suits was "poking out". The heavy builds were reined in (docs/builds.md). The working suit got legs of its own: straight, a little slimmer than the jump trousers, with none of their gathers. The trousers of every suit got one fork piece, level with the front of the thighs where the legs part and drawing back out of sight below (`FORK` in `08-gpt-soldier.js`): before, the hips ended in a flat lid there and its edge showed as a lump.
+
 Still to look up before the timetable (not found in writing):
 
 - What was on their feet with the coveralls: service shoes alone, with leggings, or boots.
