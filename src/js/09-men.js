@@ -173,7 +173,7 @@ const gymNow = () => typeof DAY !== 'undefined' && ((inCamp() && (DAY.block === 
 // and your business suit", as a 1940s Army photograph's caption has it), with a plain steel helmet when he has a rifle in his hands (the range, the guard); and the jump suit,
 // the best uniform in camp, bare-headed, when the company stands for inspection in its barracks. After retreat the Army's own guide says the service uniform, which is not
 // built: until it is, the evening is spent in the working suit. In the look test the Clothes button overrides the clock, and the Wounded scenes are a fight, so field kit.
-function kitWant(m) { if (m.shape === 'cap') return capWant(m); if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear; if (LT.at === 'hurt') return 'suit'; }
+function kitWant(m) { if (m.shape === 'cap') return capWant(m); if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear; if (LT.at === 'hurt' || LT.at === 'arena') return 'suit'; }   /* (the Wounded scenes and the combat arena are fights: jump suit, field kit and helmet, whatever the camp's clock says) */
   if ((gymNow() || m.lookRun) && (m.mate || !(m.gun && m.gun.visible))) return 'gym';
   if (typeof game === 'undefined' || !game.started || typeof DAY === 'undefined') return 'suit';
   if (inCamp() && DAY.block === 'drill' && typeof inspDay === 'function' && inspDay()) return 'best';
@@ -181,7 +181,7 @@ function kitWant(m) { if (m.shape === 'cap') return capWant(m); if (LOOK && type
 // The officers (29 Dec; looked up for Troy's "Does rourke and Mercer wear these as well at camp?", docs/uniforms-1942.md). An officer in the working suit keeps his garrison cap
 // and has his rank pinned to the right collar point. Lt. Mercer wears what his platoon wears, PT kit included. Capt. Rourke wears the working suit while the company is out at
 // its training, and the jump coat when it stands in front of him (roll call, an inspection) and in the evening.
-function capWant(m) { const own = !!m.L.own; if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear === 'gym' ? (own ? 'gym' : 'suit') : LT.wear === 'suit' ? 'suit' : 'work'; if (LT.at === 'hurt') return 'suit'; }
+function capWant(m) { const own = !!m.L.own; if (LOOK && typeof LT !== 'undefined') { if (LT.wear) return LT.wear === 'gym' ? (own ? 'gym' : 'suit') : LT.wear === 'suit' ? 'suit' : 'work'; if (LT.at === 'hurt' || LT.at === 'arena') return 'suit'; }
   if (typeof game === 'undefined' || !game.started || typeof DAY === 'undefined') return 'suit'; if (own && gymNow()) return 'gym'; if (!inCamp()) return own ? 'work' : 'suit';
   const insp = DAY.block === 'drill' && typeof inspDay === 'function' && inspDay(); if (insp) return 'suit'; if (own) return 'work';
   return DAY.block === 'reveille' || DAY.block === 'free' || DAY.block === 'taps' ? 'suit' : 'work'; }
