@@ -20,6 +20,69 @@ b = page.index('// -------------------------------------------------------------
 code = page[a:b]
 assert code.startswith(patch), 'the patch file in the returned page is not ours'
 s = code[len(patch) + 1:].rstrip('\n') + '\n'
+MELD = r"""// ---- One skin where a sleeve leaves the body ----
+// (28 Dec, late; Troy, of the working suit and the PT kit: "Instead of the arms looking like separate part of the body can it just be one part of the body so no line of
+// separation just smooth from chest shoulder arm with no line".) The body, the cap of each shoulder and each sleeve are separate closed shapes pushed into one another. Each
+// was lit by its own facing, so where two crossed the light jumped, and that jump is the line. Here every point of one shape that lies near another shape is given a facing
+// between its own and the other's: half and half exactly where the two cross, and its own again 10 cm away. A point buried more than 3 cm inside the other shape keeps its own
+// facing and its own place (first it took the other's: the side of the chest under the arm then faced INTO the chest, and showed as a dark patch as soon as a man raised his arm).
+// Two surfaces that FACE each other are left alone (`face`): the inside of the arm and the side of the chest under it do not cross, they lie against one another, and melting them
+// left a lump in the armpit when the arm went up. The light then
+// runs across the crossing without a step. Each point is also moved outward near the crossing (`lift`: a quarter of that reach at the crossing itself, none 10 cm away), which is what two shapes melted into one would do there: it fills the groove between them.
+// Nothing here changes which bones a point goes with, so nothing about how a man bends is touched. bodies: [[mesh, ...], ...]; pieces of one body are never melded together.
+function gpt_meld(bodies,R=.1,lift=.024,RIN=.03){
+  const D=bodies.map(ms=>ms.map(m=>{
+    const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,o=m.parent.position,n=P.count,p=new Float64Array(n*3),nr=new Float64Array(n*3);
+    for(let i=0;i<n;i++){p[i*3]=P.getX(i)+o.x;p[i*3+1]=P.getY(i)+o.y;p[i*3+2]=P.getZ(i)+o.z;nr[i*3]=N.getX(i);nr[i*3+1]=N.getY(i);nr[i*3+2]=N.getZ(i);}
+    const ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i),c=[0,0,0];for(let i=0;i<n*3;i++)c[i%3]+=p[i]/n;
+    let vol=0;const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],tb=new Float64Array(ix.length*2);
+    for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,d=ix[t+2]*3,ax=p[a]-c[0],ay=p[a+1]-c[1],az=p[a+2]-c[2],bx=p[b]-c[0],by=p[b+1]-c[1],bz=p[b+2]-c[2],dx=p[d]-c[0],dy=p[d+1]-c[1],dz=p[d+2]-c[2];
+      vol+=ax*(by*dz-bz*dy)+ay*(bz*dx-bx*dz)+az*(bx*dy-by*dx);
+      for(let k=0;k<3;k++){const l=Math.min(p[a+k],p[b+k],p[d+k]),h=Math.max(p[a+k],p[b+k],p[d+k]);tb[t*2+k]=l;tb[t*2+3+k]=h;lo[k]=Math.min(lo[k],l);hi[k]=Math.max(hi[k],h);}}
+    const sg=vol<0?-1:1;if(sg<0)for(let i=0;i<n*3;i++)nr[i]=-nr[i];   // (a piece may be drawn inside out; the body builder turns it later. Here every facing is taken as outward)
+    return {m,P,N,p,nr,ix,tb,lo,hi,sg,n,out:Float64Array.from(nr),mv:new Float64Array(n*3)};
+  }));
+  const q=[0,0,0],w3=[0,0,0];
+  // the nearest point of triangle (a,b,c) to p, and how much of each corner it is
+  function near(p,x,y,z,a,b,c){
+    const abx=p[b]-p[a],aby=p[b+1]-p[a+1],abz=p[b+2]-p[a+2],acx=p[c]-p[a],acy=p[c+1]-p[a+1],acz=p[c+2]-p[a+2],apx=x-p[a],apy=y-p[a+1],apz=z-p[a+2];
+    const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;let u,v,w;
+    if(d1<=0&&d2<=0){u=1;v=0;w=0;}else{
+      const bpx=x-p[b],bpy=y-p[b+1],bpz=z-p[b+2],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+      if(d3>=0&&d4<=d3){u=0;v=1;w=0;}else{
+        const vc=d1*d4-d3*d2;
+        if(vc<=0&&d1>=0&&d3<=0){v=d1/(d1-d3);u=1-v;w=0;}else{
+          const cpx=x-p[c],cpy=y-p[c+1],cpz=z-p[c+2],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+          if(d6>=0&&d5<=d6){u=0;v=0;w=1;}else{
+            const vb=d5*d2-d1*d6;
+            if(vb<=0&&d2>=0&&d6<=0){w=d2/(d2-d6);u=1-w;v=0;}else{
+              const va=d3*d6-d5*d4;
+              if(va<=0&&d4-d3>=0&&d5-d6>=0){w=(d4-d3)/((d4-d3)+(d5-d6));v=1-w;u=0;}else{const dn=1/(va+vb+vc);v=vb*dn;w=vc*dn;u=1-v-w;}}}}}}
+    w3[0]=u;w3[1]=v;w3[2]=w;for(let k=0;k<3;k++)q[k]=u*p[a+k]+v*p[b+k]+w*p[c+k];
+    return (x-q[0])**2+(y-q[1])**2+(z-q[2])**2;
+  }
+  const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  for(let A=0;A<D.length;A++)for(const a of D[A])for(let i=0;i<a.n;i++){
+    const x=a.p[i*3],y=a.p[i*3+1],z=a.p[i*3+2];let best=R*R,bn=null,bs=1;
+    for(let B=0;B<D.length;B++)if(B!==A)for(const b of D[B]){
+      if(x<b.lo[0]-R||x>b.hi[0]+R||y<b.lo[1]-R||y>b.hi[1]+R||z<b.lo[2]-R||z>b.hi[2]+R)continue;
+      const r=Math.sqrt(best);
+      for(let t=0;t<b.ix.length;t+=3){
+        if(x<b.tb[t*2]-r||x>b.tb[t*2+3]+r||y<b.tb[t*2+1]-r||y>b.tb[t*2+4]+r||z<b.tb[t*2+2]-r||z>b.tb[t*2+5]+r)continue;
+        const ia=b.ix[t]*3,ib=b.ix[t+1]*3,ic=b.ix[t+2]*3,d=near(b.p,x,y,z,ia,ib,ic);
+        if(d<best){best=d;const nx=w3[0]*b.nr[ia]+w3[1]*b.nr[ib]+w3[2]*b.nr[ic],ny=w3[0]*b.nr[ia+1]+w3[1]*b.nr[ib+1]+w3[2]*b.nr[ic+1],nz=w3[0]*b.nr[ia+2]+w3[1]*b.nr[ib+2]+w3[2]*b.nr[ic+2],l=Math.hypot(nx,ny,nz)||1;
+          bn=[nx/l,ny/l,nz/l];bs=(x-q[0])*bn[0]+(y-q[1])*bn[1]+(z-q[2])*bn[2]<0?-1:1;}
+      }
+    }
+    if(!bn)continue;
+    const o=i*3,d=Math.sqrt(best)*bs,face=ease((a.nr[o]*bn[0]+a.nr[o+1]*bn[1]+a.nr[o+2]*bn[2]+.6)/.6),deep=(d<0?1-ease(-d/RIN):1)*face,w=d<0?.5*deep:.5*face*(1-ease(d/R));   // a half where the two cross, none far outside the other shape, and none again 3 cm inside it
+    let nx=a.nr[o]*(1-w)+bn[0]*w,ny=a.nr[o+1]*(1-w)+bn[1]*w,nz=a.nr[o+2]*(1-w)+bn[2]*w;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    a.out[o]=nx;a.out[o+1]=ny;a.out[o+2]=nz;
+    const h=lift*deep*(1-Math.min(1,Math.abs(d)/R))**2;a.mv[o]=nx*h;a.mv[o+1]=ny*h;a.mv[o+2]=nz*h;
+  }
+  for(const body of D)for(const a of body){for(let i=0;i<a.n;i++){const o=i*3;a.N.setXYZ(i,a.sg*a.out[o],a.sg*a.out[o+1],a.sg*a.out[o+2]);a.P.setXYZ(i,a.P.getX(i)+a.mv[o],a.P.getY(i)+a.mv[o+1],a.P.getZ(i)+a.mv[o+2]);}a.N.needsUpdate=a.P.needsUpdate=true;}
+}
+"""
 def rep(a,b,n=1):
     global s
     c=s.count(a)
@@ -93,15 +156,16 @@ s=s[:i]+"""  // (28 Dec, Claude: ChatGPT's rows are up to 8 cm apart, which is r
   // wherever its rows are more than 28 mm apart. The new rows lie exactly on the old surface, so the man standing is ChatGPT's drawing to the millimetre. Each piece keeps its
   // rows, so that two pieces are joined at a height and not at a row number.)
   const fine=(rings,gap=28)=>{const out=[rings[0]];for(let i=1;i<rings.length;i++){const a=rings[i-1],b=rings[i],n=Math.ceil(Math.abs(b[0][1]-a[0][1])/gap);for(let k=1;k<n;k++)out.push(a.map((p,j)=>p.map((q,c)=>q+(b[j][c]-q)*k/n)));out.push(b);}return out;};
-  const cloth=(g,rings)=>{const R=fine(rings),m=loft(g,cotton,R,1,1);m.rings=R;return m;};
+  const twice=r=>r.flatMap((p,i)=>[p,p.map((q,c)=>(q+r[(i+1)%r.length][c])/2)]);   // (a ring with a point added half way along each side: the same outline, cut twice as finely, for the pieces that meet at the shoulder)
+  const cloth=(g,rings,x2=false)=>{const R=fine(x2?rings.map(twice):rings),m=loft(g,cotton,R,1,1);m.rings=R;return m;};
   const rowAt=(m,y)=>{const i=m.rings.findIndex(r=>Math.abs(r[0][1]-y)<.01);if(i<0)throw new Error('no row at '+y);return i;};
-  const joinY=(a,b,y,n)=>joinCloth(a,rowAt(a,y),b,rowAt(b,y),n);
+  const joinY=(a,b,y)=>{if(a.rings[0].length!==b.rings[0].length)throw new Error('rings differ');joinCloth(a,rowAt(a,y),b,rowAt(b,y),a.rings[0].length);};
 """+s[i:]
-rep("  const shirtBody=(g,rows)=>loft(g,cotton,rows.map(shirtRing),1,1);","  const shirtBody=(g,rows)=>cloth(g,rows.map(shirtRing));")
+rep("  const shirtBody=(g,rows)=>loft(g,cotton,rows.map(shirtRing),1,1);","  const shirtBody=(g,rows)=>cloth(g,rows.map(shirtRing),true);")
 rep("  joinCloth(lowerShirt,6,upperShirt,2,16);","  joinY(lowerShirt,upperShirt,1320,16);")
 rep("  const facing=(g,rows)=>loft(g,cotton,rows.map(([y,z])=>[[-11,y,z-4],[11,y,z-4],[11,y,z+3],[-11,y,z+3]]),-1,1);","  const facing=(g,rows)=>loft(g,cotton,fine(rows.map(([y,z])=>[[-11,y,z-4],[11,y,z-4],[11,y,z+3],[-11,y,z+3]])),-1,1);")
 rep("    patch(mid,cotton,breast,[[1202,42,3],[1212,53,4],[1323,53,5]]);","    patch(mid,cotton,breast,[[1202,42,3],[1212,53,4],[1240,53,4.3],[1268,53,4.5],[1296,53,4.8],[1323,53,5]]);")
-rep("    const tube=(g,rows)=>loft(g,cotton,rows.map(([y,x,z,w,d])=>\n      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])),1,1);","    const tube=(g,rows)=>cloth(g,rows.map(([y,x,z,w,d])=>\n      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])));")
+rep("    const tube=(g,rows)=>loft(g,cotton,rows.map(([y,x,z,w,d])=>\n      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])),1,1);","    const tube=(g,rows)=>cloth(g,rows.map(([y,x,z,w,d])=>\n      oval.map(([u,f])=>[s*x+u*w,y,z+f*d])),true);")
 rep("    joinCloth(sleeveTop,4,sleeveEnd,4,12);","    joinY(sleeveTop,sleeveEnd,1128,12);")
 rep("    const waist=loft(hips,cotton,seatRows,1,1);","    const waist=cloth(hips,seatRows);")
 rep("    const trouserTop=loft(thigh,cotton,thighRows,1,1);","    const trouserTop=cloth(thigh,thighRows);")
@@ -109,6 +173,21 @@ rep("    joinCloth(waist,4,trouserTop,12,16);","    joinY(waist,trouserTop,918,1
 rep("    const trouserEnd=loft(leg,cotton,shin.map(r=>roundLeg(...r)),1,1);","    const trouserEnd=cloth(leg,shin.map(r=>roundLeg(...r)));")
 rep("    joinCloth(trouserTop,4,trouserEnd,7,16);","    joinY(trouserTop,trouserEnd,503,16);")
 rep("    patch(hips,cotton,rear,[[897,40,4],[909,54,5],[1005,54,5]]);","    patch(hips,cotton,rear,[[897,40,4],[909,54,5],[918,54,5],[931,54,5],[944,54,5],[963.5,54,5],[983,54,5],[1005,54,5]]);   // (rows at the seat's own rows, so the pocket bends as the seat under it does)")
+# ---- M7: the sleeve, the cap of the shoulder and the body shaded as one surface where they meet
+rep("  let kit=null, flex=null;","  let kit=null, flex=null, meld=null;")
+rep("    if(flex) m.userData.flex=flex;","    if(flex) m.userData.flex=flex;\n    if(meld) m.userData.meld=meld;   // (a part of the body's one skin of cloth: see gpt_meld)")
+rep("  const lowerShirt=shirtBody(","  meld='T';\n  const lowerShirt=shirtBody(")
+rep("  joinY(lowerShirt,upperShirt,1320,16);","  joinY(lowerShirt,upperShirt,1320,16);\n  meld=null;")
+rep("    tube(shoulder,[[1347,171,0,2,2],","    meld='C'+s; tube(shoulder,[[1347,171,0,2,2],")
+rep("    kit='work'; flex='elbow';\n    const sleeveTop=tube(arm,","    kit='work'; flex='elbow'; meld='S'+s;\n    const sleeveTop=tube(arm,")
+rep("    const sleeveEnd=tube(lower,","    meld=null;\n    const sleeveEnd=tube(lower,")
+rep("  ptSplit(white,yoke(jersey),[","  meld='T';\n  ptSplit(white,yoke(jersey),[")
+rep("  ]);\n  ptLoft(neck,knit,","  ]);\n  meld=null;\n  ptLoft(neck,knit,")
+rep("    ptLoft(shoulder,white,[[1353,5,5,167],","    meld='C'+s; ptLoft(shoulder,white,[[1353,5,5,167],")
+rep("    flex='elbow';\n    ptLoft(arm,white,[[1266,62,70,251,-4],","    flex='elbow'; meld='S'+s;\n    ptLoft(arm,white,[[1266,62,70,251,-4],")
+rep("[1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);","[1449,35,40,196],[1455,23,27,184],[1458,2,3,175]].map(sleeve),2);\n    meld=null;")
+rep("  root.userData.work=true;","  { const sets={}; root.traverse(m=>{ if(m.isMesh&&m.userData.meld){ const k=JSON.stringify(m.userData.kits||m.userData.kit), S=sets[k]=sets[k]||{}; (S[m.userData.meld]=S[m.userData.meld]||[]).push(m); } }); for(const k in sets) gpt_meld(Object.values(sets[k])); }\n  root.userData.work=true;")
+rep("function gptSoldier(){",MELD+"function gptSoldier(){")
 # ---- M5: the notes at the head
 rep("// Drafted by ChatGPT from our prompts (docs/chatgpt) and brought in by tools/gpt-import.py: do not edit by hand, bring in a new draft instead, or the next import undoes it.",
     "// Drafted by ChatGPT from our prompts (docs/chatgpt). Since 27 Dec it is changed by hand as well, so a new draft is never brought in whole: its new pieces are fitted in here (docs/chatgpt/README.md).\n// (28 Dec, late: the working suit and both PT outfits are ChatGPT's second drawing of them, from first-light-smooth-pt.zip. The jump suit, the officer, the web gear, the helmet, the hands and the patch are as they were.)")
