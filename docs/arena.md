@@ -41,3 +41,15 @@ Not built: the drag and the shoulder carry (kept for when men cross open ground 
 ## Not in it yet
 
 Moving up or back, flanking, grenades (the player's and the men's), the order wheel, the medic and the drags and carries, a hurt man who crawls or calls, kneeling or lying to shoot, your own wounds, the real rifle sounds, a German uniform and rifle, a lane, a ditch and a gate in the field; German squad tactics round a machine gun (to be researched first).
+
+## The rifle in Lt. Mercer's hands (29 Dec, 10:40 on)
+
+Troy, with a first-person picture from a WWII shooter: "Look how the gun is held. The hand position. Look how not much of the arm is showing. Look at the angle of the gun. All of it. MATCH THIS EXACTLY". The same hour ChatGPT's M1 came back and went in (`docs/chatgpt/README.md`, "The rifle").
+
+- **Measured, not judged by eye.** The method: lay the same grid over his picture and ours and read off the rear ring, the front sight, the thumb tip, the cuff and the two edges of the sleeve at the foot of the picture.
+- **The lens.** Shooters draw the rifle through a narrower view than the world (about 75 degrees across; ours is 100). Without that our rifle, put at the same places, was long and thin. `GUN_HIP.vm` (1.6) draws the rifle and hands that much larger across and up; it eases to 1 as the rifle comes to the eye, so the sight picture is as it was.
+- **Where things are** (`GUN_HIP`, `GUN_HANDS` in `13-rifle-canteen.js`): rear ring 78% across and 58% down, front sight 57% and 54%; the rifle nearly straight ahead. The left hand comes under the wood from the left, thumb up the near side to the handguard; the forearm runs back at the eye, so only the cuff and a short wide piece of sleeve show. The right hand is out of the picture.
+- `fpHand` (16-wash.js) takes a third argument for a thumb laid along something. `window.__arena.hold` lets a test change the hold and rebuild the hand without reloading.
+- **Not matched, and why:** the hand is our own simple hand (smooth, one skin colour, no hair or knuckles) and the scene has our lighting, so it will never look like their painted one; the reference rifle carries a bayonet and ours does not.
+- Checked in the workspace browser only: hip and eye pictures at 16:9, a 30-second fight with every rifle within 0.58 m of its man's right hand on every frame, and the usual arena run.
+

@@ -1,6 +1,20 @@
 // ---------- the M1 rifle: the one in your hands, the one waiting on the sandbags, the ones your men carry ----------
 const SIGHT_Y = 0.088;   // height of the sight line above the rifle's own origin
-function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard rifle. 43.6 in long with a 24 in barrel; walnut stock and two handguards; the gas cylinder under the muzzle;
+// The rifle every man carries. Its shape is ChatGPT's buildRifle() (13-rifle-model.js); here it is made the game's own: metres, one mesh, the wood and leather dull and the steel with a
+// little shine, and the colours brought to the game's (ChatGPT's walnut was a bright red-brown beside our men and huts). Built once: every rifle shares the same shape.
+const RIFLE_PAINT = { walnut: 0x41251a, walnut2: 0x4a2b19, park: 0x33383a, steel: 0x5b5e5c, bolt: 0x7b8182, sling: 0x6e5636, brass: 0x9a7b3c, mark: 0xcfcab8 };
+let RIFLE = null;
+function rifleShape() { if (RIFLE) return RIFLE; const src = buildRifle(), pos = [], nor = [], col = [], idx = [[], []], c = new THREE.Color();
+  // The rear sight's two ears. ChatGPT drew them low, so the ring stood up alone above them; on the M1, and in the sight Troy approved on 25 Dec ("a thick ring on a short stem, standing
+  // between two ears with rounded tops"), they stand nearly as high as the ring, one each side. These are those ears, on ChatGPT's sight.
+  for (const sd of [-1, 1]) for (const g of [new THREE.BoxGeometry(5.5, 18, 21).translate(sd * 17.75, 73, 78), new THREE.CylinderGeometry(10.5, 10.5, 5.5, 18).rotateZ(Math.PI / 2).translate(sd * 17.75, 82, 78)]) { const e = new THREE.Mesh(g, src.children[0].material); e.name = 'steel'; src.add(e); }
+  for (const m of src.children) { const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, o = pos.length / 3, to = idx[['park', 'steel', 'bolt', 'brass'].includes(m.name) ? 1 : 0]; c.set(RIFLE_PAINT[m.name] ?? m.material.color.getHex());
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) * 0.001, p.getY(i) * 0.001, p.getZ(i) * 0.001); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); } for (let i = 0; i < g.index.count; i++) to.push(o + g.index.getX(i)); g.dispose(); m.material.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex([...idx[0], ...idx[1]]); g.addGroup(0, idx[0].length, 0); g.addGroup(idx[0].length, idx[1].length, 1);
+  RIFLE = { g, mats: [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 })] }; return RIFLE; }
+function garand() { const R = rifleShape(), m = new THREE.Mesh(R.g, R.mats); m.castShadow = false; return m; }
+// The rifle as it was until 29 Dec, kept until Troy has seen the new one in his own hands: nothing calls it.
+function garandOld() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard rifle. 43.6 in long with a 24 in barrel; walnut stock and two handguards; the gas cylinder under the muzzle;
   // a blade front sight between two wings and an aperture rear sight between two knobs; the operating rod's handle on the right. (25 Dec; Troy: "it looks..blocky and chunky. Can you
   // do research on what guns the paratroopers used in ww2 and improve the way our gun looks". It was a row of plain boxes. The wood is now shaped along its length: a deep butt
   // rising to a slim wrist, a fore-end that tapers to the lower band, and round-topped handguards. Its middle, its sight line and where the hands take it are where they were.)
@@ -47,18 +61,33 @@ function garand() {   // U.S. Rifle, Caliber .30, M1: the paratrooper's standard
   m.castShadow = false; return m;
 }
 const gunKick = { z: 0, rot: 0 }; let gun = null, flash = null, flashLight = null, rifleProp = null, mflash = null, mflashT = 0, mfireT = 1;
-// Lt. Mercer's hands on his rifle (29 Dec; Troy: "you would be able to see Mercers' hands on the gun right now it just floats. We may already have code for this so look for the code
-// first"). The code was there: fpHand (16-wash.js), the first-person hand built for the wash basin and kept for holding things. Two of them, closed, ride on the rifle: the left under the
-// fore-end with the fingers up its far side, the right round the wrist of the stock behind the trigger guard, each with its forearm in the jump coat's sleeve running off the foot of the picture.
-// How the rifle is held when it is not at the eye (29 Dec; Troy, with a picture from a WWII shooter: "our gun holding should be like COD... Look how the gun is"). Taken as a manner: the rifle
-// comes up from the lower right corner, close enough that the receiver and rear sight are large, turned in so the muzzle points at the middle of the picture, with the left hand under the
-// fore-end, thumb along its near side, and the left forearm in its sleeve coming up from the foot of the picture. The right hand is out of the picture. (It was held small, level and far off.)
-const GUN_HIP = { x: 0.165, y: -0.148, z: -0.31, yaw: 0.22, up: 0.035, roll: 0.05 };
-const GUN_HANDS = { L: { p: [-0.012, -0.06, -0.33], r: [0.78, -0.5, -0.35] }, R: { p: [0.043, -0.086, 0.153], r: [0.35, 0.93, 0.3] } };
-function gunHandsPose() { const H = gun && gun.userData.hands; if (!H) return; H[1].visible = game.ads < 0.5; }   // (at the eye the right hand is under the stock and behind the picture)
-function gunHands(g) { const mk = (s, H) => { const o = new THREE.Group(), h = fpHand(s, 1); o.add(h); o.position.set(...H.p); o.rotation.set(H.r[0], H.r[1], H.r[2], 'YXZ'); o.traverse(c => { c.frustumCulled = false; if (c.isMesh) c.material.flatShading = false, c.material.needsUpdate = true; }); g.add(o); return o; }; g.userData.hands = [mk(-1, GUN_HANDS.L), mk(1, GUN_HANDS.R)]; }
+// Lt. Mercer's hands on his rifle, and how he holds it when it is not at the eye (29 Dec; Troy: "you would be able to see Mercers' hands on the gun right now it just floats. We may already
+// have code for this so look for the code first"; then, with a picture from a first-person WWII shooter: "Look how the gun is held. The hand position. Look how not much of the arm is showing.
+// Look at the angle of the gun. All of it. MATCH THIS EXACTLY"). The hand was there: fpHand (16-wash.js), built for the wash basin and kept for holding things.
+// The hold was measured off his picture, point by point. What the measuring showed first is that such games draw the rifle through a NARROWER lens than the world (about 75 degrees across
+// against our 100): that is why their rifle looks thick and close and ours, set at the same places, looked long and thin. GUN_HIP.vm is that lens: the rifle and hands are drawn 1.6 times
+// larger across and up, which is the same thing as a narrower view for them alone. It eases back to 1 as the rifle comes to the eye, so the sight picture is untouched.
+// Through that lens, the picture puts things here:
+// - the rear aperture 78% of the way across and 58% down: 30 cm from the eye, 12.6 cm to the right, 2 cm below;
+// - the front sight 57% across and 53.5% down: the rifle turned in a little over two degrees and its muzzle down under one, so nearly straight ahead;
+// - the left hand under the wood from the left, not out at arm's length: the wrist 24 cm ahead of the rear sight, just below the stock and to its left, the palm turned up under the
+//   wood with the fingers gone round the far side, and the thumb laid forward and up the near side with its tip at the top of the handguard. What shows is the thumb, the ball of
+//   the thumb and the edge of the wrist;
+// - the forearm running almost straight back at the eye, so all that shows of it is the cuff and a short, wide piece of sleeve at the foot of the picture;
+// - the right hand not in the picture at all.
+const GUN_HIP = { vm: 1.6, x: 0.123, y: -0.1, z: -0.366, yaw: 0.04, up: -0.013, roll: 0 };
+const GUN_HANDS = { L: { wrist: [-0.053, -0.06, -0.15], size: 1.15, hand: [0.2, -0.6, -0.8], thumb: { out: 0.38, up: 0.3, bend: 0.08, len: 0.082, at: 0.05, r: 0.017 }, arm: [-0.22, 0, 0.975], cuff: 0.037, sleeve: 0.061 } };
+function gunHands(g) { const H = GUN_HANDS.L, o = new THREE.Group(), h = fpHand(-1, 1, H.thumb), arm = new THREE.Group(), cloth = h.children[0].material, seam = cloth.clone(); seam.color.multiplyScalar(0.62);
+  if (g.userData.hands) for (const q of g.userData.hands) g.remove(q);
+  h.remove(h.children[1]); h.remove(h.children[0]);   /* (the basin's sleeve comes off: this one leaves the wrist its own way, as a forearm does when the hand is turned on it) */
+  const tube = (r0, r1, L, z, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 14).rotateX(Math.PI / 2), m); q.position.z = z + L / 2; arm.add(q); };   /* r0 at the wrist end */
+  tube(H.cuff, H.cuff + 0.003, 0.05, 0.012, cloth); tube(H.cuff + 0.0035, H.cuff + 0.0035, 0.004, 0.06, seam); tube(H.cuff + 0.002, H.sleeve, 0.2, 0.064, cloth); tube(H.sleeve, H.sleeve + 0.012, 0.36, 0.264, cloth);   /* the cuff, its seam, the sleeve widening up the forearm */
+  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...H.arm).normalize()); h.scale.setScalar(H.size); h.rotation.set(H.hand[0], H.hand[1], H.hand[2], 'YXZ'); o.add(h, arm); o.position.set(...H.wrist);
+  o.traverse(c => { c.frustumCulled = false; if (c.isMesh) { c.material.flatShading = false; c.material.needsUpdate = true; } }); g.add(o); g.userData.hands = [o]; }
+let gunRig = null;
+function gunHandsPose() { if (gunRig) { const k = lerp(GUN_HIP.vm, 1, game.ads); gunRig.scale.set(k, k, 1); } }
 function buildGuns() {
-  gun = garand(); gun.receiveShadow = false; gun.scale.setScalar(0.9); gun.visible = false; gun.frustumCulled = false; camera.add(gun); gunHands(gun);
+  gun = garand(); gun.receiveShadow = false; gun.scale.setScalar(0.9); gun.visible = false; gun.frustumCulled = false; gunRig = new THREE.Group(); camera.add(gunRig); gunRig.add(gun); gunHands(gun);
   const ft = glowTex([[0, 'rgba(255,246,214,1)'], [0.3, 'rgba(255,190,90,.75)'], [1, 'rgba(255,120,20,0)']]);
   flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, color: new THREE.Color(5, 4, 2.6) })); flash.position.set(0, 0.03, -0.78); flash.visible = false; gun.add(flash);
   if (!LOW) { flashLight = new THREE.PointLight(0xffb060, 0, 14); flashLight.position.set(0, 0.05, -0.85); gun.add(flashLight); }

@@ -13,7 +13,8 @@ function washBasin(x, y, z) {   // called as each basin is built: its water
   const water = new THREE.Mesh(new THREE.CircleGeometry(0.168, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: washTex(), roughness: 0.1, metalness: 0, transparent: true, opacity: 0.93 })); water.position.set(x, y, z); water.receiveShadow = true; scene.add(water);
   const b = { x, y, z, water, ph: x * 3.1 }; WASH.basins.push(b); return b;
 }
-function fpHand(s, grip = 0) {   // grip (0 to 1): the fingers closed round something, as on a rifle (29 Dec, for Lt. Mercer's hands on his M1); 0 is the cupped hand it was built as
+function fpHand(s, grip = 0, thumb = null) {   // thumb: { out, up, bend, len, at, r } for a thumb laid along something instead of wrapped round it: how far it stands out sideways from the fingers, how far it lifts toward the palm, the bend of its tip, its length, how far up the hand from the wrist it starts, and how thick it is
+   // grip (0 to 1): the fingers closed round something, as on a rifle (29 Dec, for Lt. Mercer's hands on his M1); 0 is the cupped hand it was built as
    // Your own hand, for things done in first person: a forearm in its sleeve and a hand built about the wrist (palm, the heel of the thumb, four jointed fingers, a jointed thumb), cupped.
   // Built for washing your face at a basin, which Troy then dropped in favour of the showers; kept, unused for now, for eating, cards and holding things.
   const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: 0x7d7248, roughness: 0.95, flatShading: true }), skin = new THREE.MeshStandardMaterial({ color: SK.light, roughness: 0.78, flatShading: true }), shade = new THREE.MeshStandardMaterial({ color: new THREE.Color(SK.light).multiplyScalar(0.86), roughness: 0.8, flatShading: true });
@@ -26,7 +27,8 @@ function fpHand(s, grip = 0) {   // grip (0 to 1): the fingers closed round some
   add(g, new THREE.BoxGeometry(0.082, 0.026, 0.094), skin, 0, 0, -0.047); add(g, new THREE.BoxGeometry(0.086, 0.024, 0.03), skin, 0, 0.003, -0.082);   /* the palm, a little wider across the knuckles */
   add(g, new THREE.SphereGeometry(0.023, 7, 5), shade, s * 0.026, 0.008, -0.026).scale.set(1, 0.6, 1.35);   /* the heel of the thumb */
   [[0.031, 0.07, 0.0098], [0.0105, 0.078, 0.0102], [-0.0105, 0.073, 0.0098], [-0.031, 0.058, 0.0088]].forEach(([x, L, r], n) => digit(s * x, 0.004, -0.096, L, r, s * (0.1 - n * 0.07) * (1 - grip * 0.7), lerp(0.3 + n * 0.03, 0.95 + n * 0.05, grip), lerp(0.42, 1.0, grip), [0.45, 0.3, 0.25]));   /* index to little finger, fanned a touch and curled up */
-  digit(s * 0.043, 0.004, -0.022, 0.062, 0.0115, -s * lerp(0.72, 0.5, grip), lerp(0.22, 0.75, grip), lerp(0.3, 0.55, grip), [0.55, 0.45]);   /* the thumb, on the outside of the cup */
+  if (thumb) { const tr = thumb.r || 0.0125; digit(s * 0.04, 0.006, -thumb.at, thumb.len, tr, -s * thumb.out, thumb.up, thumb.bend, [0.55, 0.45]); add(g, new THREE.SphereGeometry(tr * 1.35, 8, 6), skin, s * 0.03, 0.005, -thumb.at * 0.6).scale.set(1, 0.8, 2.1); }   /* (with the ball of the thumb behind it, from the wrist) */
+  else digit(s * 0.043, 0.004, -0.022, 0.062, 0.0115, -s * lerp(0.72, 0.5, grip), lerp(0.22, 0.75, grip), lerp(0.3, 0.55, grip), [0.55, 0.45]);   /* the thumb, on the outside of the cup */
   if (grip) return g;   /* (whoever asked for a gripping hand puts it where the thing is) */
   g.position.x = s * 0.047; g.rotation.set(0, s * 0.32, s * 0.42); return g;   /* the two hands lie edge to edge, little fingers together, tilted in to make a bowl */
 }

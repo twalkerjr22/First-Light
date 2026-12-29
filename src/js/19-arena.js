@@ -261,4 +261,4 @@ function arenaStep(dt) { if (!LT.bar) return;
   if ((ARENA.hudT -= dt) < 0) { ARENA.hudT = 0.2; const line = (n, c) => `${n} <b>${c[0]}</b> fighting \u00B7 <b>${c[1]}</b> hurt \u00B7 <b>${c[2]}</b> killed`, s = Math.round(ARENA.over || ARENA.t), clock = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     const said = ARENA.say && ARENA.t - ARENA.say.at < 5 ? `<span class="say">${ARENA.say.t}</span>` : '';
     ARENA.hud.innerHTML = said + (ARENA.over ? `<span class="big">${ARENA.won ? 'Their line is broken' : 'Your squad is out of the fight'} \u00B7 ${clock}</span>` : '') + line('Dog Co.', U) + ' &nbsp;|&nbsp; ' + line('Enemy', F) + (ARENA.atYou || ARENA.youHit ? ` &nbsp;|&nbsp; You: hit <b>${ARENA.youHit}</b>` : '') + (ARENA.over ? '' : ' &nbsp;|&nbsp; ' + clock); } }
-window.__arena = { A: ARENA, AR, go: arenaGo, end: arenaEnd, shot: arenaShot, hit: arenaHit };
+window.__arena = { hold: { HIP: GUN_HIP, HANDS: GUN_HANDS, redo: () => gunHands(gun) }, A: ARENA, AR, go: arenaGo, end: arenaEnd, shot: arenaShot, hit: arenaHit };

@@ -122,3 +122,11 @@ Tried and undone that night, so nobody tries them again: passing the skirt's and
 ## The rifle (29 Dec 2026)
 
 Troy, with a picture of a rifle held in first person in a WWII shooter: "we need to make our guns look better. Can you generate a ChatGPT prompt for it?" `prompt-06-m1-rifle.txt` asks ChatGPT for `buildRifle()`: the M1 as it left the factory in 1942, in millimetres, on the game's own axes (barrel along -Z, the operating rod handle on +X), with the points the game depends on fixed: the sight line at Y = 88, the rear aperture at Z = +78, the front blade at Z = -668, the butt plate at Z = +446, and where each hand takes it. The rear sight Troy approved on 25 Dec is described in words and must come back unchanged; check every return for it from the shooter's eye, as the collar and the belt are checked on the soldier. Not sent yet, and nothing has come back. When it does: bring it in beside `garand()` in `src/js/13-rifle-canteen.js`, scaled from millimetres, and look at it at the hip, at the eye and in the men's hands before it replaces the rifle.
+
+**It came back the same morning** (`return-06-m1-rifle.html`, about 7,600 triangles) and is in the game on the `combat-arena` branch as the rifle every man carries.
+- `src/js/13-rifle-model.js` is ChatGPT's `buildRifle()` exactly as returned. `garand()` in `13-rifle-canteen.js` turns it into one mesh in metres, built once and shared, with the wood and leather dull and the steel a little shiny.
+- *Colours.* ChatGPT's walnut was a bright red-brown beside our men; the wood is darker (`RIFLE_PAINT`).
+- *The rear sight's ears.* ChatGPT drew them low, with the ring standing alone above them. Two taller ears with rounded tops were added, as on the M1 and in the sight approved on 25 Dec.
+- Every fixed point came back where it was asked for (sight line, aperture, front blade, butt, muzzle, both holds), so the men's hands and the view through the sight needed no change.
+- The rifle as it was is still in the file as `garandOld()`, unused, until Troy has seen the new one.
+
