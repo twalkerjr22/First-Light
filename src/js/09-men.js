@@ -298,13 +298,13 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
     const c = Math.cos(m.yaw), s = Math.sin(m.yaw), tw = 0.2, spine = [B.Spine, B.Spine1, B.Spine2].filter(Boolean); let sg = 1;
     for (const b of spine) b.rotateY(tw); if (spine[0]) spine[0].updateMatrixWorld(true); rS.setFromMatrixPosition(B.LeftArm.matrixWorld); rT.setFromMatrixPosition(B.RightArm.matrixWorld);
     if ((rS.x - rT.x) * s + (rS.z - rT.z) * c < 0) { sg = -1; for (const b of spine) b.rotateY(-2 * tw); spine[0].updateMatrixWorld(true); rT.setFromMatrixPosition(B.RightArm.matrixWorld); }   // (whichever way round this skeleton turns: the left shoulder goes forward)
-    if (B.Neck) { B.Neck.rotateY(-sg * tw * 1.5); if (B.Head) B.Head.rotateY(-sg * tw * 1.5); B.Neck.updateMatrixWorld(true); }   // his face stays downrange
-    const gp = m.gunP || (m.gunP = new THREE.Vector3()); gp.set(rT.x + s * 0.47 + c * 0.04, rT.y + 0.075, rT.z + c * 0.47 - s * 0.04);   // the rifle's middle, from where its butt sits: just inside and in front of the shoulder joint
+    if (B.Neck) { B.Neck.rotateY(-sg * tw * 1.5); if (B.Head) { B.Head.rotateY(-sg * tw * 1.5); B.Neck.rotateX(AIM_NOD * 0.4); B.Head.rotateX(AIM_NOD * 0.6); B.Head.rotateZ(sg * AIM_TILT); } B.Neck.updateMatrixWorld(true); }   // his face stays downrange
+    const gp = m.gunP || (m.gunP = new THREE.Vector3()); gp.set(rT.x + s * AIM_FWD + c * 0.04, rT.y + AIM_UP, rT.z + c * AIM_FWD - s * 0.04);   // the rifle's middle, from where its butt sits: just inside and in front of the shoulder joint
     // The hands are laid ON the rifle the right way round (Troy, with photographs of riflemen and his own screenshot of two fists held beside the rifle: "hands still wrong").
     // Right: the palm against the right side of the small of the stock, fingers running down and forward to close under it, thumb over the top, elbow out. Left: under the wood, palm up, lying slantwise along it, fingers
     // closing up the far side, thumb along the near side. (man(): a direction given as right, up, forward of the way he faces.)
     const man = (v, r, u, f) => v.set(-c * r + s * f, u, s * r + c * f);
-    gripAt(m, 'Right', gp.x - s * SMALL.z - c * SMALL.x, gp.y + SMALL.y, gp.z - c * SMALL.z + s * SMALL.x, man(hgA, 0, -0.755, 0.656), man(hgB, -1, 0, 0), 0.9, 0.1);   /* (28 Dec: round the small of the stock, as it is when he carries it. It had been 11 cm further forward, with the fingers through the trigger housing) */
+    m.trigT = 1; { const [ar, au, af] = TRIG.at; gripAt(m, 'Right', gp.x + s * af - c * ar, gp.y + au, gp.z + c * af + s * ar, man(hgA, ...TRIG.f), man(hgB, ...TRIG.n), ...AIM_EL); }   /* (29 Dec: the firing hand, three fingers under, one along the side, the thumb over: TRIG) */   /* (28 Dec: round the small of the stock, as it is when he carries it. It had been 11 cm further forward, with the fingers through the trigger housing) */
     // (25 Dec, later; Troy, with a 1942 photograph of a rifleman: "Why can the hand placement look just like the example image. Just the front hand placement". The hand had lain
     // far along the wood, a thick block beside it. It now lies across it from below, a little slantwise: the palm flat under the fore-end, the knuckles at its far edge so that the fingers stand up its far side, the thumb up
     // the near side. The place worked from is the far lower edge of the wood at the little finger's knuckle.)
@@ -328,6 +328,7 @@ function overlay(m) {   // what the walk, run and stand animations cannot do: ha
 // Where the hands take the rifle, measured on the rifle itself (to its right, up, and along it: metres). FORE: the line the left hand's fingers bend on, at the lower right edge of the fore-end; the wood there is
 // 49 mm wide and its underside is 37 mm below the bore line. (28 Dec; Troy, of a man down on his haunches: "the fingers are still inside the wood of the rifle". Measured, every point of the hand against the
 // rifle: 9 mm deep. The line had been 2 mm inside the wood's side and 8 mm above its underside, and the fingers leaned in over it.) SMALL: the middle of the right palm, on the right face of the small of the stock.
+const AIM_UP = 0.1, AIM_NOD = 0.3, AIM_TILT = 0.3, AIM_FWD = 0.55, AIM_EL = [0.9, -0.38, -0.1];   // standing to aim: how far the rifle's middle is above and in front of his right shoulder joint, how far his head goes forward and over on to the stock, and which way his right elbow goes (29 Dec: as the kneeling man has it)
 const FORE = { x: 0.0258, y: -0.0355, z: 0.19 }, SMALL = { x: 0.0228, y: -0.0303, z: 0.21 };
 const rcT = new THREE.Vector3(), rcM = new THREE.Vector3(), rcP = new THREE.Vector3(), rcA = new THREE.Vector3(), rcE = new THREE.Vector3(), rcD = new THREE.Vector3(), rcV = new THREE.Vector3();
 // Bring a hand to a place in the world, by the reach() below (hr, hu: which way the elbow goes, to his right and up).
