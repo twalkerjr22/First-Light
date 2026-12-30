@@ -450,7 +450,8 @@ A closed hand cannot do that whichever way it is turned, so the right hand has a
 - Middle, ring and little fingers go under the stock and up its far side; the first finger lies along the right side with its tip at the trigger guard; the thumb goes over the top behind the receiver.
 - The hand is 5 to 8 cm further forward than before, at the narrow part of the stock, as in the photograph.
 - Any hold asks for it with `grip: TRIG` (in `STANCE.el`); `gripRifle` then sets `m.trigT`. Kneeling and lying have it. The standing aim (approved 25 Dec) and the crouched carry do not yet.
-- Kneeling: wrist 15 degrees, elbow 7 cm below the shoulder, forearm rising gently to the hand. Lying: wrist 19. Right hands 3.7 to 5.4 mm at the deepest, a few points each; joints in range.
+- Kneeling: wrist 15 degrees, elbow 7 cm below the shoulder, forearm rising gently to the hand. Lying: wrist 19. Right hands 4.6 to 6.7 mm at the deepest, a few points each; joints in range.
+- **22:48, Troy, a ring drawn round the root of the thumb: "the thumb looks detached from the hand or something".** Two causes. A finger has more rings than the rows it was drawn from, and each was sent to the nearest row, which made steps: the thumb was a cup stood on the hand. Every ring now goes to its own place between the rows. And the thumb's root stayed where it hangs while the rest moved; it is now the first place on the thumb's own line, inside the palm. The fingers are also turned a little at a time along their lines, so one that goes under and up again is bent and not wrung.
 - Not so in life: his sling runs close under the stock, so it passes through his closed fingers; fingertips are flat-ended.
 
 ## Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
