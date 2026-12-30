@@ -3,3 +3,4 @@ tests/.root/
 tests/.out/
 node_modules/
 assets/clips.json
+game/moves.bin

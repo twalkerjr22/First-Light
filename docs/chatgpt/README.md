@@ -1,5 +1,7 @@
 # Character models drafted with ChatGPT
 
+> **30 December 2026:** the game's soldier is now the painted one (`painted/make/`), so models from ChatGPT are no longer the way men are made. The research on kit and the rules for checking a return still hold. See [../painted-style.md](../painted-style.md).
+
 Troy's decision, 24 Dec 2026: "I think doing the characters via ChatGPT is a winner." and "I like our heads... Everything [else] I like ChatGPT's, including the helmet."
 
 So: the body, uniform, web gear, boots and helmet of a character are drafted by ChatGPT from a prompt. The heads stay ours: the eight approved heads, built as `docs/faces.md` says. Claude keeps the prompts, makes small corrections straight in the returned file, and fits the model to the game's skeleton.

@@ -1,5 +1,7 @@
 # First Light
 
+> **30 December 2026: the game is being rebuilt in the painted look.** The new game is in `game/` on this branch and its look is written down, with pictures, in [docs/painted-style.md](docs/painted-style.md). Everything below describes the first build (`src/`), which is in the old look; its systems move across piece by piece.
+
 An original first-person World War II soldier RPG for the browser. You live the war as Lt. Daniel Mercer, a paratrooper platoon leader, starting at Camp Toccoa in 1942. Own characters and script, built on the real history of the American airborne.
 
 Play it: https://twalkerjr22.github.io/First-Light/ (on an iPhone, Add to Home Screen gives it its own icon and full screen).

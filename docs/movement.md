@@ -1,5 +1,7 @@
 # How the men move
 
+> **30 December 2026:** the painted soldier has a skeleton of his own, so the old code below does not run him. All 75 recordings are fitted to him by `painted/make/moves.py`, and `game/actor.js` plays them. What Troy approved and the rules learned here still hold. How it works now: `game/README.md`, "the soldier at the gate".
+
 Troy, 21 Dec 2026: "The walking. The blinking. The hands. All the same." And on 26 Dec, of Defilade, a game sold on how its soldiers act: "it feels like really
 there. That's exactly what we are aiming for." Order agreed that day: the men first, then Lt. Mercer.
 

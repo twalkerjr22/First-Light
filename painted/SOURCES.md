@@ -14,6 +14,8 @@ Everything here is either made by our own scripts (`painted/make/`) or free to u
 | Sky | Poly Haven "evening_road_01_puresky", painted over by `assets.py` | CC0 |
 | Far trees and the woods all round | Rendered by `far.py` from the models above | ours |
 | Footsteps in the street test | First Light's own `assets/sfx-src` | see `assets/steps.SOURCES.md` |
-| Idle and walk in the street test only (`men.bin`) | three.js example `Soldier.glb` (Mixamo recordings), refitted by `export.py` | Adobe's Mixamo terms; not used in the game, which has its own movement |
+| Idle and walk of the men in the street (`men.bin`) | three.js example `Soldier.glb` (Mixamo recordings), refitted by `export.py` | Adobe's Mixamo terms |
+| Every other movement (`game/moves.bin`, 75 recordings) | First Light's own Mixamo downloads (`assets/clips.json`), refitted by `moves.py` | Adobe's Mixamo terms. Like `clips.json`, the file is kept out of this public repository; it is on the game's private page |
+| M1 shot and clip (`game/s/m1-*.mp3`) | First Light's own `assets/sfx-src`, made with ElevenLabs | ours |
 
 `street-test/` is the page Troy judged the look on (29 Dec 2026). `make/work/` holds the half-way results, so that a part can be changed without running the whole chain again.

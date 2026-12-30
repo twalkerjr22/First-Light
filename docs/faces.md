@@ -1,5 +1,7 @@
 # First Light: how we make faces
 
+> **Retired on 30 December 2026.** This is the old look's face style. The game is now painted: see [painted-style.md](painted-style.md), "Soldiers". Do not make a new face from this page. Still true from it: complexions run from fair to olive tan, no freckles, no comedy, a mouth shut and level, no unnamed man wears a named man's face, and which man has which features.
+
 This is the guide to the approved face style. The pictures it shows are in the game's repository (github.com/twalkerjr22/First-Light) under `docs/faces/`; this text is `docs/faces.md` there. Read it before you make or change any soldier's face.
 It is written so that you can make a new face that fits, first time, without asking Troy to judge the style again.
 

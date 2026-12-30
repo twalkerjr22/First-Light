@@ -19,3 +19,12 @@ Troy: standing still, the shadows jumped about once a second. One shadow picture
 ## 30 Dec 2026: a different sky each day, and the flicker on tents and far buildings
 - Nine skies (`SKIES` in `main.js`): clear, nearly clear, painted (the first approved one), scattered, towers, mackerel, tails, banks, bars. Each game day is dealt one from a shuffled pack, about one in four clear; it changes over between 1 and 4:30 AM. A visit starts on a random one. The new clouds are painted by `painted/make/clouds2.py`. "Next sky" (or K) is for testing, like "+1 hour" and "Fast time".
 - Flicker: the near side of the view was at 2.5 cm, for the sake of the rifle, which left too few steps of depth far off, so surfaces a finger apart fought. It is now 16 cm, the hands and rifle have a depth range of their own, and tent canvas draws each skin from its own side only. Pixels in dispute in five still views fell from 0.04-0.11% to 0.01-0.02%.
+
+## 30 Dec 2026: the soldier at the gate
+Troy: put a soldier at the front entrance with buttons, to see the animations we already have from Mixamo.
+- The Soldier button (top of the screen) opens the panel and stands you in front of him. Six tabs: Stance, Rifle, Move, Camp, Exercise, Hurt. "Go to him" finds him again; "Slow motion" runs him at 30%. The line in the panel names the recording that is playing.
+- `moves.bin` is made by `painted/make/moves.py game assets moves.bin`: 75 recordings from `assets/clips.json`, fitted to the painted skeleton, with his own mesh used to set hands, back, knees and feet on the ground. **It is not in this repository** (Adobe's terms, as with `clips.json`) and the page will not load without it. A copy is on the game's private page.
+- `actor.js` is the soldier's own code: what stance he is in, how he gets from it to the next, where the rifle is and where each hand goes on it. `cmd('kneel')` is all another part of the game needs to call.
+- Made by hand, because Mixamo has nothing for it: the rifle off the shoulder and back, reloading standing and kneeling, leaning the rifle on the crate and taking it up.
+- When he is put down in a new place after a recording, the rifle and elbows are told too. Without that the hands jumped about a meter for one frame after the dive. An elbow swings to its place and never jumps.
+- Checked in the workspace browser: every button in turn, frame by frame, for any hand, foot or elbow that jumps; pictures of the moves; the panel at 1280x720, 844x390 and 390x844. Not checked: a real phone, and how the shot and footsteps sound.

@@ -48,7 +48,7 @@ P('crateb',74.9,2.2,.3); P('barrel',74.2,7.6); P('barrel',74.8,7.4,1); P('barrel
 for x,z,q in((-22,57.1,0),(20,82.6,0),(34.5,83.0,0),(-72.5,57.1,0),(62.5,83.0,0)): P('barrel',x+5,z); P('barrel',x+5.62,z+.1,1); P('crate',x+6.6,z,.1)
 for x in XS: P('fire',x-4.75,60.2,-1.5708)
 # the way in: the arch, the police house, the striped pole, the board out on the highway, the two bare plinths
-P('gate',104,20.1); P('barrier',102.6,25.9,PI/2); P('esign',125.6,29.4,0); P('plinth',113.5,30.4,PI/2); P('plinth',113.5,9.8,PI/2); P('bags',100.6,26.6,0)
+P('crate',112.12,24.2,1.571,.84); P('gate',104,20.1); P('barrier',102.6,25.9,PI/2); P('esign',125.6,29.4,0); P('plinth',113.5,30.4,PI/2); P('plinth',113.5,9.8,PI/2); P('bags',100.6,26.6,0)
 for z in range(6): P('fence',104,29.1+3*z,PI/2); P('fence',104,14.1-3*z,PI/2)
 for x in np.arange(-101,152,28): P('pole',float(x),25.3)
 for x in np.arange(-99,109,3):
