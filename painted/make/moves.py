@@ -78,12 +78,13 @@ for name,c in C['clips'].items():
         def settle(): 
             global dy; dy=0.; dy=min(cS[x] for x in cS if not arm(x))-min(cN(x) for x in cS if not arm(x))
         settle(); cs=min(cS.values()); down=np.clip((.62-h[k,1]+OFF[name])/.2,0,1)
-        if down>0:   # near the ground: his back and neck bend until his shoulders and head are as high as the recorded man's, then his hands go where they were
+        tr=(M[sn('LeftArm')][:3,3]+M[sn('RightArm')][:3,3])/2-hs; flat=down*np.clip((.75-tr[1]/np.linalg.norm(tr))/.25,0,1)   # his trunk is down too, not only his hips: a kneeling man is not lying
+        if flat>0:   # lying: his back bends until his shoulders are as high as the recorded man's. His head goes on facing where the recorded man's does
             for _ in range(4):
-                for a_,b_,want in(('Spine','ARMS',(cS['LeftArm']+cS['RightArm'])/2),('Neck','Head',cS['Head'])):
+                for a_,b_,want in(('Spine','ARMS',(cS['LeftArm']+cS['RightArm'])/2),):
                     P1=(W['LeftArm']+W['RightArm'])/2 if b_=='ARMS' else W['Head']; now=P1[1]+dy-rn('LeftArm' if b_=='ARMS' else 'Head'); v=P1-W[a_]; ln=np.linalg.norm(v); hz_=np.array([v[0],0,v[2]]); 
                     if np.linalg.norm(hz_)<.3*ln: continue
-                    ax=np.cross(v,[0,1.,0]); ax/=np.linalg.norm(ax); an=np.clip((max(want,-.01)-now)/ln,-.35,.35)*down
+                    ax=np.cross(v,[0,1.,0]); ax/=np.linalg.norm(ax); an=np.clip((max(want,-.01)-now)/ln,-.35,.35)*flat
                     for q_,t_ in((a_,.5),({'Spine':'Spine1','Neck':'Head'}[a_],.5)):
                         D=qm(np.array([*(ax*np.sin(an*t_/2)),np.cos(an*t_/2)]))
                         for i,x in enumerate(BN):
@@ -91,6 +92,8 @@ for name,c in C['clips'].items():
                             while z>=0 and BN[z]!=q_: z=PAR[z]
                             if z>=0: R_[x]=D@R_[x]
                     stand_()
+                for x in('Head','Jaw','LeftEye','RightEye'): R_[x]=G_['Head']
+                a_=G_['Neck']@R_['Neck'].T; ax_=mq(a_); ax_=ax_*np.sign(ax_[3] or 1); hf_=np.array([*(ax_[:3]*.5),1-.5*(1-ax_[3])]); R_['Neck']=qm(hf_/np.linalg.norm(hf_))@R_['Neck']; stand_()
                 settle()
         for it in range(3):   # now by the man himself, clothes and all: his lowest point to where the recorded man's was, his head up off the ground, his hands and elbows on it and not in it
             Y=skin_y(R_,W); core=min(cS[x] for x in cS if not arm(x)); dy=max(core,-.02*0+OFFY.get(name,-9))-Y[VCORE].min()
