@@ -91,7 +91,8 @@ Movement is recorded from real people. Mixamo is checked first, and a move is ma
 ![Twelve of the moves the soldier at the gate can do](painted/moves.jpg)
 
 - All 75 recordings we have are fitted to the painted soldier.
-- Made by hand: taking the rifle off the shoulder and putting it back, reloading while standing or kneeling, and leaning the rifle on the crate.
+- The rifle hangs on a strap, so it never comes over the shoulder: he pulls the strap, the rifle swings round his right side, and his left hand catches it. The strap moves with it. His body in this move is a stand-in until a recording drives it.
+- Still made by hand, to be replaced from recordings: reloading while standing or kneeling, and leaning the rifle on the crate.
 - Hands stay on the rifle and feet stay on the ground in every move.
 - To look at any of them, tap Soldier at the top of the game.
 
