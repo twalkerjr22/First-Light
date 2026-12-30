@@ -1,0 +1,4 @@
+# The last line of trees before the mountain was painted almost black. This lets the sky into its shade, more the darker it is; the mountain is left as it was. python3 farwoods.py IN OUT
+import cv2,numpy as np,sys
+for i in(0,1):
+    a=cv2.imread(f'{sys.argv[1]}/far_p{i}.webp',-1); l=(a[...,:3][...,::-1]/255.)**2.2*4; L=l@[.3,.59,.11]; sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); w=(1-sm(.16,.30,cv2.GaussianBlur(L,(0,0),5)))*(a[...,3]>40); n=l/np.maximum(L,.012)[...,None]; n=n*.45+.55*np.array([.92,1.12,.62]); L2=.115+2.1*L; q=n*L2[...,None]*np.array([1.02,1.,.95])+np.array([.018,.034,.036]); l=l*(1-w[...,None])+q*w[...,None]; o=a.copy(); o[...,:3]=np.clip((l/4)**(1/2.2)*255,0,255)[...,::-1]; cv2.imwrite(f'{sys.argv[2]}/far_p{i}.webp',o,[cv2.IMWRITE_WEBP_QUALITY,90]); print(i,'line of trees was',round(float(L[w>.5].mean()),3),'now',round(float((l@[.3,.59,.11])[w>.5].mean()),3))

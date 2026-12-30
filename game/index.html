@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Toccoa street test</title>
-<meta name="claude:search" content="A walkable first-person 3D camp scene set at Camp Toccoa, Georgia, in 1942: a street of wooden barracks, squad tents, pines and Currahee mountain, with realistic soldiers to walk up to. It switches between a realistic look like mid-2000s World War II shooters and a hand-painted look. Played with keyboard and mouse, a gamepad or on-screen joysticks. Also called a graphics test or art style comparison for a World War II game.">
+<html lang="en"><head><meta charset="utf-8"><title>First Light, painted</title>
+<meta name="claude:search" content="First Light, the painted version being built piece by piece: a first-person walk through Camp Toccoa, Georgia, 1942. A company street of wooden barracks, squad tents, soldiers and Currahee mountain in a hand-painted look. Keyboard and mouse, gamepad or on-screen joysticks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Saira+Stencil+One&display=swap">
 <style>
@@ -31,10 +31,10 @@ button:focus-visible{outline:3px solid #f1c35a;outline-offset:2px}
 #run{display:none;position:absolute;right:166px;bottom:26px}.touch #run{display:block}
 </style></head><body>
 <canvas id="c" aria-label="Camp Toccoa, seen through your eyes"></canvas>
-<div id="hud" class="off"><div id="top"><button id="look">Look: painted</button><button id="gun">Rifle</button></div>
+<div id="hud" class="off"><div id="top"><button id="look" hidden>Look: painted</button><button id="gun">Rifle</button></div>
 <canvas id="dial" width="184" height="184" aria-label="Compass"></canvas><button id="talk" class="off">Talk</button><div id="say" class="off" role="status"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div><button id="run">Run</button></div>
-<div id="start"><h1>Camp Toccoa</h1><p>Georgia, 1942. One company street, the men on it, and Currahee at the end. A look test: painted first, with a realistic version one button away.</p><button id="go" disabled>Loading</button><p id="keys"></p></div>
+<div id="start"><h1>Camp Toccoa</h1><p>Georgia, 1942. One company street, the men on it, and Currahee at the end.</p><button id="go" disabled>Loading</button><p id="keys"></p></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module" src="main.js"></script>
 </body></html>
