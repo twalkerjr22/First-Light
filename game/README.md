@@ -12,3 +12,6 @@ Troy, 30 Dec 2026: build the game from the painted street he approved, not by co
 - The white board on the highway copies the lettering of the 1942 entrance sign. The CAMP TOCCOA arch follows the present-day gate; the wartime photographs found so far do not show one.
 - The game opens outside the gate. The approved street is the middle lane, moved 68 m south with its men and props.
 - Trees are models within 95 to 130 m and pictures beyond. Only the nearest 10 to 16 door lamps throw light at a time. The large shadow picture goes along with the player.
+
+## 30 Dec 2026: shadows that do not tick
+Troy: standing still, the shadows jumped about once a second. One shadow picture was being swapped for the next as the sun moved. Now the ground blends from one picture to the next in step with the clock, and the picture after that is drawn a few objects a frame (`STILL` in `main.js`). Filmed standing still for 2.4 s: before, one frame in which 2.2% of the ground changed at once; after, none.

@@ -34,7 +34,7 @@ function lightAt(h) {
   for (const k in LK) { if (k === 'e') continue; const a = pm && PM[k]?.[i] || LK[k][i], b = pm && PM[k]?.[i + 1] || LK[k][i + 1]; for (let n = 0; n < a.length; n++) LIGHT[k][n] = lerp(a[n], b[n], u); }
   const L = LIGHT, day = el > -5.5, mi = day ? 0 : 1.15 * smooth(-7, -13, el) * smooth(-.02, .16, MOON.y); L.el = el; L.day = day; KEYL.copy(day ? SUN : MOON); L.I = day ? L.sunI[0] * smooth(-.6, 1.2, el) : mi; L.C = day ? L.sunC : [.46, .62, 1]; L.star = smooth(-5, -12, el); L.sv = smooth(-1.2, .6, el); L.lamp = smooth(3, -3, el); const hh = ((h % 24) + 24) % 24; L.win = L.lamp * (hh > 12 ? smooth(22.05, 21.95, hh) : smooth(5.95, 6.05, hh)); return L;
 }
-const U = { uStyle: { value: 0 }, uT: { value: 0 }, uL: { value: V(.83, .50, .30).normalize() }, uSunK: { value: V(1, 1, 1) }, uAmb: { value: V(1, 1, 1) }, uHzS: { value: V(1.75, 1.38, .98) }, uLamp: { value: 0 }, uWin: { value: 0 }, uLp: { value: [] }, uBake: { value: 0 } };
+const U = { uStyle: { value: 0 }, uT: { value: 0 }, uL: { value: V(.83, .50, .30).normalize() }, uSunK: { value: V(1, 1, 1) }, uAmb: { value: V(1, 1, 1) }, uHzS: { value: V(1.75, 1.38, .98) }, uLamp: { value: 0 }, uWin: { value: 0 }, uLp: { value: [] }, uBake: { value: 0 }, uSA: { value: null }, uSB: { value: null }, uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uSK: { value: 0 } };
 
 // ---------- renderer ----------
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
@@ -43,26 +43,26 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .025, 
 scene.fog = new THREE.Fog(0xffffff, 1, 1000);
 
 // ---------- changes to three's own shaders ----------
-// 1. Haze that thickens with distance and glows toward the sun. 2. Two shadow pictures for one sun: a big one drawn once for everything that stands still, a small one drawn every frame for the men.
+// 1. Haze that thickens with distance and glows toward the sun. 2. The shadow of everything that stands still comes from two pictures at once, one a moment old and one a moment ahead, and slides from the first to the second (see STILL); the men have a small one of their own, drawn every frame.
 const SC = THREE.ShaderChunk;
 SC.fog_pars_vertex = 'varying vec3 vFogW;'; SC.fog_vertex = 'vFogW = transpose(mat3(viewMatrix)) * mvPosition.xyz;';
 SC.fog_pars_fragment = `uniform vec3 fogColor,uL,uSunK,uAmb,uHzS; varying vec3 vFogW;
 vec3 haze(vec3 c, vec3 w){ float d=length(w); float f=1.-exp(-max(d-8.,0.)/1900.); float s=pow(max(dot(w/max(d,.001),${sunGLSL}),0.),5.); return mix(c, mix(fogColor, uHzS, s*.75), f); }`;
 SC.fog_fragment = 'gl_FragColor.rgb = haze(gl_FragColor.rgb, vFogW);';
+const SHS = LOW ? 88 : 100, SHN = LOW ? 3072 : 4096;   // how far the shadow picture reaches each way, and how fine it is
+SC.shadowmap_pars_fragment = `uniform highp sampler2DShadow uSA, uSB; uniform mat4 uMA, uMB; uniform float uSK;
+float still1(highp sampler2DShadow t, vec3 p){ vec2 e=abs(p.xy-.5)*2.; float ed=max(e.x,e.y); if(ed>=1.||p.z>=1.) return 1.; const float o=${(1 / SHN).toFixed(8)}; float s=texture(t,vec3(p.xy+vec2(.5,1.3)*o,p.z))+texture(t,vec3(p.xy+vec2(-1.3,.5)*o,p.z))+texture(t,vec3(p.xy+vec2(-.5,-1.3)*o,p.z))+texture(t,vec3(p.xy+vec2(1.3,-.5)*o,p.z)); return mix(s*.25,1.,smoothstep(.90,1.,ed)); }
+float still(vec3 w, vec3 n){ vec4 p=vec4(w+n*.035,1.); return mix(still1(uSA,(uMA*p).xyz),still1(uSB,(uMB*p).xyz),uSK); }
+` + SC.shadowmap_pars_fragment;
 SC.lights_fragment_begin = SC.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', `float gSun = 1.;
-#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
-  if (receiveShadow) { DirectionalLightShadow ds = directionalLightShadows[1]; gSun = getShadow( directionalShadowMap[1], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[1] ); }
+#if defined( USE_SHADOWMAP )
+  if (receiveShadow) gSun = still(cameraPosition + vFogW, normalize(transpose(mat3(viewMatrix)) * vNormal));
 #endif
-#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`).replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[\s\S]*?: 1\.0;)/, `#if UNROLLED_LOOP_INDEX == 0
-    gSun *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
-    directLight.color *= gSun;
-  #else
-    directLight.color *= 0.;
-  #endif`);
+#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`).replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[\s\S]*?: 1\.0;)/, `gSun *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+    directLight.color *= gSun;`);
 SC.lights_fragment_end += '\nreflectedLight.indirectDiffuse *= uAmb; reflectedLight.indirectSpecular *= uAmb;';   // the light of the whole sky, by the hour
-const sun = new THREE.DirectionalLight(new THREE.Color(1, .85, .66), 5.6), sun2 = new THREE.DirectionalLight(0xffffff, .0001);
-for (const [l, s, m] of [[sun, LOW ? 88 : 100, LOW ? 3072 : 4096], [sun2, 13, LOW ? 1024 : 2048]]) { l.castShadow = true; l.shadow.mapSize.set(m, m); const c = l.shadow.camera; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.near = 1; c.far = l === sun ? 330 : 260; l.shadow.normalBias = l === sun ? .035 : .012; l.shadow.bias = l === sun ? -.0004 : -.0003; l.shadow.radius = l === sun ? 1.4 : 1.2; scene.add(l, l.target); }
-sun.target.position.set(0, 0, 130); sun.position.copy(sun.target.position).addScaledVector(SUN, 170); sun.shadow.autoUpdate = false;
+const sun = new THREE.DirectionalLight(new THREE.Color(1, .85, .66), 5.6);
+{ const l = sun, s = 13, m = LOW ? 1024 : 2048; l.castShadow = true; l.shadow.mapSize.set(m, m); const c = l.shadow.camera; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.near = 1; c.far = 140; l.shadow.normalBias = .012; l.shadow.bias = -.0003; l.shadow.radius = 1.2; scene.add(l, l.target); }
 const statics = [], movers = [], BAKE = new URLSearchParams(location.search).has('bake');   // ?bake: before the pictures of the far woods exist, for painted/make/woods.py
 
 // ---------- loading ----------
@@ -429,14 +429,35 @@ function frame(now) {
   // sharpness comes first: only when it is truly crawling (under about 14 frames a second) is the picture drawn one small step coarser, once
   if (playing && document.visibilityState === 'visible') { frames++; slow += raw > 70 ? 1 : 0; if (frames > 90) { if (slow > 60 && !window.__scale) { window.__scale = .85; size(); } frames = slow = 0; } }
 }
-let shH = 1e9; const shL = V(0, -1, 0), tmpL = V();
 function setHour() {
   const L = lightAt(DAY.h), kc = [1 * 6.2, .84 * 6.2, .60 * 6.2]; U.uL.value.copy(KEYL); sun.color.setRGB(...L.C); sun.intensity = L.I; U.uSunK.value.set(L.C[0] * L.I / kc[0], L.C[1] * L.I / kc[1], L.C[2] * L.I / kc[2]); U.uAmb.value.set(...L.amb); U.uHzS.value.set(...L.hzs); scene.fog.color.setRGB(...L.fog); U.uLamp.value = L.lamp; U.uWin.value = L.win; SKY.sv.value = L.sv; SKY.star.value = L.star; last.uniforms.uExp.value = L.exp[0]; if (bulbs) bulbs.uniforms.k.value = L.lamp; if (bulbs) bulbs.uniforms.w.value = L.win;
   scene.environmentRotation.y = Math.atan2(SUN.x, SUN.z) - Math.atan2(.83, .30);   // the warm side of the sky goes round with the sun
 }
-// The still world's shadow lies round you, a hundred yards each way, and is drawn again each time the light has moved an eighth of a degree or you have gone a dozen steps. In that one frame the men sit out: they have the small moving shadow to themselves.
-const DEG = Math.cos((LOW ? .3 : .12) * Math.PI / 180);
-function shadowsDue() { tmpL.copy(KEYL); if (tmpL.y < .075) { tmpL.y = .075; tmpL.normalize(); } const C = sun.target.position, e = cam.position; if (LIGHT.I <= 0 || tmpL.dot(shL) > DEG && Math.hypot(C.x - e.x, C.z - e.z) < 12) return false; shL.copy(tmpL); C.set(e.x, 0, e.z); sun.position.copy(C).addScaledVector(shL, 170); return true; }
+// The shadow of the still world. The sun never stops, but a shadow picture is of one moment, and swapping one for the next made every edge on the ground jump. So there are three: the ground shows a blend that slides from
+// one (A) to the next (B) exactly as the clock goes from A's moment to B's, and meanwhile the third is drawn for the moment after, a few objects a frame so that no single frame is slow. Each lies round you, SHS each way.
+const STILL = { a: null, b: null, c: null, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-SHS, SHS, SHS, -SHS, 1, 330), list: [], at: -1 }, STEP = LOW ? .0170 : .0135;
+const shL = V(0, 1, 0), tS = V(), tM = V(), HALF_ = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5 - .10 / 329, 0, 0, 0, 1);
+const lightDir = (h, o) => { orb(h, 2, tS); if (tS.y > Math.sin(-5.5 * Math.PI / 180)) o.copy(tS); else orb(h + 11.4, 14, o); if (o.y < .075) o.y = .075; return o.normalize(); };
+function makeStill() {
+  for (const k of 'abc') { const d = new THREE.DepthTexture(SHN, SHN, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; STILL[k] = { rt: new THREE.WebGLRenderTarget(SHN, SHN, { format: THREE.RedFormat, depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), m: new THREE.Matrix4(), h: 0, x: 0, z: 0 }; }
+  const mats = new Map(); for (const o of statics) { const src = o.material, key = src.alphaTest ? src.map : 0; if (!mats.has(key)) mats.set(key, new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false, map: key || null, alphaTest: key ? src.alphaTest : 0 }));
+    let q; if (o.isInstancedMesh) { q = new THREE.InstancedMesh(o.geometry, mats.get(key), 1); q.instanceMatrix = o.instanceMatrix; q.boundingSphere = o.boundingSphere; } else { q = new THREE.Mesh(o.geometry, mats.get(key)); q.position.copy(o.position); q.quaternion.copy(o.quaternion); }
+    q.frustumCulled = o.frustumCulled; q.visible = false; STILL.scene.add(q); STILL.list.push([q, o]); o.castShadow = false; }
+}
+const cost = ([, o]) => (o.geometry.index?.count || 0) * (o.isInstancedMesh ? o.count : 1);
+function drawStill(s, share) {   // draws the next share of the picture s; true once it is whole
+  const L = STILL.list, C = STILL.cam, auto = R.autoClear, sh = R.shadowMap.enabled; let sum = 0; if (STILL.at < 0) STILL.at = 0; const first = STILL.at === 0, all = first ? STILL.all = L.reduce((t, e) => t + cost(e), 0) : STILL.all;
+  if (first) { lightDir(s.h, tM); s.x = cam.position.x; s.z = cam.position.z; C.position.set(s.x, 0, s.z).addScaledVector(tM, 170); C.lookAt(s.x, 0, s.z); C.updateMatrixWorld(); s.m.copy(HALF_).multiply(C.projectionMatrix).multiply(C.matrixWorldInverse); }
+  const on = []; while (STILL.at < L.length && (!on.length || sum < all * share)) { const e = L[STILL.at++]; sum += cost(e); if (e[1].isInstancedMesh) { e[0].count = e[1].count; if (!e[0].count) continue; } e[0].visible = true; on.push(e[0]); }
+  R.shadowMap.enabled = false; R.setRenderTarget(s.rt); R.autoClear = false; if (first) R.clear(); R.render(STILL.scene, C); R.setRenderTarget(null); R.autoClear = auto; R.shadowMap.enabled = sh; for (const q of on) q.visible = false; if (STILL.at < L.length) return false; STILL.at = -1; return true;
+}
+const hourNow = () => DAY.day * 24 + DAY.h; let cReady = false;
+function stillTick() {
+  const H = hourNow(), quick = DAY.fast || DAY.skip > 0, step = quick ? .16 : STEP, S = STILL, e = cam.position;
+  if (S.b.h - S.a.h <= 0 || H < S.a.h - .001 || H > S.b.h + (quick ? 1.2 : .4) || Math.hypot(e.x - S.b.x, e.z - S.b.z) > 40) { S.at = -1; cReady = false; S.a.h = H; drawStill(S.a, 9); S.b.h = H + step; drawStill(S.b, 9); }
+  else { if (H >= S.b.h && cReady) { [S.a, S.b, S.c] = [S.b, S.c, S.a]; cReady = false; } if (!cReady) { if (S.at < 0) S.c.h = Math.max(S.b.h, H) + step; cReady = drawStill(S.c, quick ? .34 : .09); } }
+  U.uSA.value = S.a.rt.depthTexture; U.uSB.value = S.b.rt.depthTexture; U.uMA.value.copy(S.a.m); U.uMB.value.copy(S.b.m); U.uSK.value = clamp((H - S.a.h) / (S.b.h - S.a.h), 0, 1); lightDir(DAY.h, shL);
+}
 function clockTick(dt) { const rate = 1 / DAY.SEC; let dh = dt * rate * (DAY.fast ? 40 : 1); if (DAY.skip > 0) { const k = Math.min(DAY.skip, dt * .8); DAY.skip -= k; dh += k; } DAY.h += dh; if (DAY.h >= 24) { DAY.h -= 24; DAY.day++; } setHour(); clockFace(); }
 let faceT = ''; function clockFace() { const m = Math.floor(DAY.h * 60) % 1440, h = Math.floor(m / 60), t = `${(h + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; if (t === faceT) return; faceT = t; $('time').textContent = t; const e = LIGHT.el, k = e > 9 ? 'sun' : e > -7 ? (h < 12 ? 'rise' : 'set') : 'moon'; if ($('clock').dataset.k !== k) { $('clock').dataset.k = k; for (const i of $('clock').querySelectorAll('svg')) i.toggleAttribute('hidden', i.dataset.i !== k); } }
 let bulbs = null;
@@ -450,17 +471,16 @@ function buildLamps() {
 }
 function shareLight() { scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!m || m.isShaderMaterial || m.userData.hooked || m.userData.lit) continue; m.userData.lit = 1; const f = m.onBeforeCompile, key = f.toString(); m.onBeforeCompile = (s, r) => { f.call(m, s, r); Object.assign(s.uniforms, U); }; m.customProgramCacheKey = () => 'lit' + key; m.needsUpdate = true; } }); }
 function advance(dt) { U.uT.value += dt; if (playing) clockTick(dt); else setHour(); if (playing) stepMe(dt); else { const t = U.uT.value * .05; cam.position.set(START[0] + Math.sin(t) * .25, 1.72, START[1]); cam.rotation.set(.04, START[2] + Math.sin(t * .7) * .03, 0); vm.visible = false; me.x = START[0]; me.z = START[1]; }
-  const eye = cam.position; drift(U.uT.value); stepMen(dt, eye); grassStep(eye); thinOut(eye); lampsNear(eye); sun2.target.position.set(eye.x - Math.sin(me.yaw) * 6, 0, eye.z - Math.cos(me.yaw) * 6); const tx = 26 / sun2.shadow.mapSize.x * 4; sun2.target.position.x = Math.round(sun2.target.position.x / tx) * tx; sun2.target.position.z = Math.round(sun2.target.position.z / tx) * tx; sun2.position.copy(sun2.target.position).addScaledVector(shL.y > 0 ? shL : SUN, 60);
+  const eye = cam.position; drift(U.uT.value); stepMen(dt, eye); grassStep(eye); thinOut(eye); lampsNear(eye); stillTick(); sun.target.position.set(eye.x - Math.sin(me.yaw) * 6, 0, eye.z - Math.cos(me.yaw) * 6); const tx = 26 / sun.shadow.mapSize.x * 4; sun.target.position.x = Math.round(sun.target.position.x / tx) * tx; sun.target.position.z = Math.round(sun.target.position.z / tx) * tx; sun.position.copy(sun.target.position).addScaledVector(shL, 60);
   cam.updateMatrixWorld(); const d = V(); cam.getWorldDirection(d); last.uniforms.uGlare.value = Math.pow(Math.max(0, d.dot(SUN)), 7) * .8 * LIGHT.sv * clamp(LIGHT.I / 6.2, .2, 1) * lerp(.35, 1, smooth(5, 28, LIGHT.el)); if (sayT > 0) { sayT -= dt; if (sayT <= 0) $('say').classList.add('off'); } if (playing) dial(); R.info.reset(); if (bulbs) bulbs.uniforms.H.value = RT.height / 2 / Math.tan(cam.fov * Math.PI / 360) * .5;
-  if (ready && shadowsDue()) { for (const s of statics) s.castShadow = true; for (const m of movers) m.castShadow = false; sun.shadow.needsUpdate = true; sun2.shadow.autoUpdate = false; draw(); for (const s of statics) s.castShadow = false; for (const m of movers) m.castShadow = true; sun2.shadow.autoUpdate = true; } else draw(); }
+  draw(); }
 async function boot() {
   const cn = ['siding', 'planks', 'roof', 'canvas', 'block', 'grass', 'dirt', 'needles'], js = [track(fetch('layout.json').then(r => r.json())), bin('camp.bin'), bin('trees.bin'), bin('men.bin')], P = [];
   for (const n of cn) P.push(pic(n + '.jpg'), pic(n + '_p.jpg'), pic(n + '_n.jpg', { srgb: false })); for (const k of 'ABCD') P.push(pic(`skin${k}.jpg`), pic(`skin${k}_p.jpg`), pic(`skin${k}_n.jpg`, { srgb: false }), pic(`eye${k}.png`));
   P.push(pic('paint.jpg'), pic('paint_n.jpg', { srgb: false }), pic('twill.jpg'), pic('twill_n.jpg', { srgb: false }), pic('walnut.jpg'), pic('walnut_n.jpg', { srgb: false }), pic('cloud.jpg', { srgb: false }), pic('mask.jpg', { srgb: false, clamp: true }), pic('sky.jpg', { srgb: false, nomip: true }), pic('sky_p.jpg', { srgb: false, nomip: true }), ...(BAKE ? [] : [pic('woods.webp', { srgb: false, clamp: true }), pic('woodn.webp', { srgb: false, clamp: true })]), pic('leaves.webp', { flipY: false, clamp: true }), pic('lawn.jpg'), pic('clouds.webp', { srgb: false, clamp: true }), pic('skydab.jpg', { srgb: false }), pic('litter_p.jpg'), pic('trunk_p.jpg', { flipY: false }), pic('trunk_n.jpg', { srgb: false, flipY: false })); for (const n of ['far0', 'far1', 'far_p0', 'far_p1']) P.push(pic(n + '.webp', { srgb: false, nomip: true, clamp: true }));
-  const [lay, cf, tf, mf] = await Promise.all(js); await Promise.all(P); try { await document.fonts.load('40px "Saira Stencil One"'); } catch { } LAY = lay; buildLamps(); lightAt(DAY.h); size(); envs = buildSky(); buildGround(); buildCamp(cf); grassStep = buildGreen(tf); prepMen(mf); placeMen(); buildHands(); setStyle(1); shareLight(); setHour(); shadowsDue();
-  // draw the still world's shadow once, without the men, then let only the men cast into the small moving one
-  for (const m of movers) m.castShadow = false; sun.shadow.needsUpdate = true; sun2.shadow.autoUpdate = false; advance(.016); for (const s of statics) s.castShadow = false; ready = true; for (const m of movers) m.castShadow = true; sun2.shadow.autoUpdate = true; advance(.016);
+  const [lay, cf, tf, mf] = await Promise.all(js); await Promise.all(P); try { await document.fonts.load('40px "Saira Stencil One"'); } catch { } LAY = lay; buildLamps(); lightAt(DAY.h); size(); envs = buildSky(); buildGround(); buildCamp(cf); grassStep = buildGreen(tf); prepMen(mf); placeMen(); buildHands(); setStyle(1); shareLight(); setHour(); makeStill();
+  ready = true; advance(.016);
   $('go').disabled = false; $('go').textContent = 'Walk in'; addEventListener('resize', size); requestAnimationFrame(frame);
 }
 boot().catch(e => { console.error(e); $('go').textContent = 'It didn’t load. Reload to try again.'; });
-window.__t = { draw, stepMe, DAY, LIGHT, setHour, sun, shL, SUN, KEYL, me, cam, men, scene, R, advance, setStyle, start: () => $('go').click(), U, vm, talk: () => talk(), set gun(v) { gunOn = v; gunK = v; } };
+window.__t = { STILL, draw, stepMe, DAY, LIGHT, setHour, sun, shL, SUN, KEYL, me, cam, men, scene, R, advance, setStyle, start: () => $('go').click(), U, vm, talk: () => talk(), set gun(v) { gunOn = v; gunK = v; } };
