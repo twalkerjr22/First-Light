@@ -53,7 +53,7 @@ $('scSkip').onclick = () => sceneSkip(); $('scSkip').addEventListener('touchstar
 // slip comes up, and "Understood" gives the player control. The look test's Scene 1 button plays the same thing.
 const OPEN = { fired: true, lidK: 1 };
 function mercerAsleep(on) {   // the lieutenant in his own bunk, for the camera to find (he is the one man of the hut who is never seen from outside otherwise)
-  if (!home.post) return; if (!home.me && on) { if (!SKINS.mercer) makeSkin('mercer'); const m = home.me = piece(() => sleeper(home.post, 0, 'mercer')); sleepHeadMeshes(m); m.castShadow = false; scene.add(m); } if (home.me) home.me.visible = !!on; }
+  if (!home.post) return; if (!home.me && on) { if (!SKINS.mercer) makeSkin('mercer'); const m = home.me = piece(() => sleeper(home.post, 0, 'mercer', PNT.heads ? 'Lt. Mercer' : undefined)); sleepHeadMeshes(m); m.castShadow = false; scene.add(m); } if (home.me) home.me.visible = !!on; }
 function sceneOpening() {
   const air = (x, z, up, s) => [x, Math.max(heightAt(x, z), 0) + up, z, s], b = home.post, fy = b.fy, e = b.e, hx = b.x, hy = b.y + 0.205, hz = b.z - e * 0.71, gz = GATE.z;
   sceneStart({ black: 5.4, early: 0.9,

@@ -40,7 +40,7 @@ function eyeMan(m, dt, d) {   // one man's face for this frame; called for men c
   EYE.n++;
 }
 // A blink on one of the approved heads: his two lids, made the first time he blinks near you and hung on his head bone where his head is hung, shown while the blink lasts.
-function lidShow(m, on) {
+function lidShow(m, on) { if (m.head3 && m.head3.userData.painted) { const inf = m.head3.morphTargetInfluences; if (inf) { const to = on ? 1 : 0; inf[5] = Math.abs(to - inf[5]) < 0.05 ? to : inf[5] + (to - inf[5]) * 0.55; } return; }
   if (on && !m.lid && m.head3) { const o = m.lid = new THREE.Mesh(trialLids(trialPick(m)), TRIAL.mat); o.matrixAutoUpdate = false; o.matrix.copy(m.head3.isSkinnedMesh ? trooper.gptHeadM : m.head3.matrix); o.frustumCulled = false; o.receiveShadow = true;   /* (or a lid stands lit by the low sun on a face that is in the shade of its helmet: it showed as two bright orange blocks) */ m.B.Head.add(o); }
   if (m.lid && m.lid.visible !== on) m.lid.visible = on; }
 function eyesDone() { eyeLids.count = EYE.n * 2; eyeLids.instanceMatrix.needsUpdate = eyeLids.instanceColor.needsUpdate = true; EYE.n = 0; }

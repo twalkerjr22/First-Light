@@ -242,7 +242,7 @@ function trialLids(id) { TRIAL.lid = TRIAL.lid || {}; if (TRIAL.lid[id]) return 
 function headShadow(o, unit = 1) { if (!SMOOTH_MEN) return o; const k = (20 * unit).toFixed(6); TRIAL.depth = TRIAL.depth || {};   // (unit: how long one of the heads' units is in the space this head's points are kept in)
   if (!TRIAL.depth[k]) { const d = TRIAL.depth[k] = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed -= normal * ' + k + ';'); }; d.customProgramCacheKey = () => 'headShadow' + k; } o.customDepthMaterial = TRIAL.depth[k]; return o; }
 function trialHead(i, hat) {   // one of the eight, ready to hang on a man's head bone: its eyes at the height of our own head's eyes, looking the way our head looks
-  if (!TRIAL.mat) TRIAL.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.7, metalness: 0, envMapIntensity: 0.95 });
+  if (!TRIAL.mat) TRIAL.mat = PNT.heads ? headMat() : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !SMOOTH_MEN, roughness: 0.7, metalness: 0, envMapIntensity: 0.95 });
   const o = new THREE.Mesh(trialHeadGeo(i, hat), TRIAL.mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false;
   o.matrix.copy(trooper.headM).multiply(new THREE.Matrix4().makeTranslation(0, TRIAL.eye - 244 * TRIAL.s, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(TRIAL.s, TRIAL.s, TRIAL.s)); return headShadow(o);
 }

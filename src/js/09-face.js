@@ -20,7 +20,7 @@ function faceFor(m) { const t = m.fxT, n = m.mode === 'act' && m.ac ? m.ac.n : '
   if (job && m.ac.part === 'lift') return fxRound(t, [[1.6, 'effort'], [0.7, 'tight']]); if (job && m.ac.part === 'raise') return m.lit && m.lit.t > 3.2 && m.lit.t < 8.6 ? FX.effort : FX.work;
   if (n === 'walkStd' && m.ac.o && m.ac.o.pose === carryBend) return fxRound(t, [[1.3, 'effort'], [0.9, 'tight']]); if (m.lit && m.mode === 'act') return m.lit.on ? fxRound(t, [[2, 'tight'], [0.8, 'effort']]) : FX.work;
   if (/^crouch/.test(n)) return FX.alert; return FX.none; }
-const fxReady = m => { const h = m.head3; if (!h || !h.isSkinnedMesh || !h.userData.pick) return false; if (h.morphTargetInfluences && h.morphTargetInfluences.length > 4) return true; const was = h.morphTargetInfluences ? h.morphTargetInfluences[0] : 0; h.geometry = gptHead(m, h.userData.pick, h.userData.hat, true).geometry; h.updateMorphTargets(); h.morphTargetInfluences[0] = was; return true; };
+const fxReady = m => { const h = m.head3; if (!h || !h.isSkinnedMesh || !h.userData.pick) return false; if (h.userData.painted || (h.morphTargetInfluences && h.morphTargetInfluences.length > 4)) return true; const was = h.morphTargetInfluences ? h.morphTargetInfluences[0] : 0; h.geometry = gptHead(m, h.userData.pick, h.userData.hat, true).geometry; h.updateMorphTargets(); h.morphTargetInfluences[0] = was; return true; };
 // his own face again, at once: for a man out of sight
 function fxOff(m) { const inf = m.head3 && m.head3.morphTargetInfluences; if (inf) for (let i = 1; i < inf.length; i++) inf[i] = 0; if (inf && m.fxTalk) inf[0] = 0; m.fx = null; m.fxTalk = 0; if (m.fxShut && m.lid) m.lid.visible = false; m.fxShut = false; }
 // every frame, for a man near enough for his face to be seen
