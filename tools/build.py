@@ -13,11 +13,10 @@ in src/ is what ships.
 import re, glob, hashlib, json, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS = ['sky_rgb.png', 'sky_e.png', 'soldier.json']
+ASSETS = ['soldier.json']
 ICONS = ['icon-180.png', 'icon-192.png', 'icon-512.png']
 CDN = [('https://cdn.jsdelivr.net/npm/three@0.170.0/build/', './node_modules/three/build/'),
-       ('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/', './node_modules/three/examples/jsm/'),
-       ('https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/', './node_modules/@dgreenheck/ez-tree/build/')]
+       ('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/', './node_modules/three/examples/jsm/')]
 APP_HEAD = '''<title>First Light</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="First Light">
@@ -31,6 +30,7 @@ def assets_to(d):
         shutil.copy(os.path.join(ROOT, 'assets', f), os.path.join(d, f))
     for f in glob.glob(os.path.join(ROOT, 'assets', 'voices', '*.mp3')):
         shutil.copy(f, d)
+    shutil.copytree(os.path.join(ROOT, 'assets', 'painted'), os.path.join(d, 'painted'), dirs_exist_ok=True)   # the painted style's pictures and models
 
 
 def read(*p):
@@ -100,7 +100,7 @@ def main():
         shutil.copy(os.path.join(ROOT, 'app', f), os.path.join(app, f))
     for out in ('claude', 'app'):
         assets_to(os.path.join(dist, out))
-    version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'])).hexdigest()[:10]
+    version = hashlib.sha1(b''.join(open(os.path.join(app, f), 'rb').read() for f in ASSETS + ['index.html'] + sorted('painted/' + n for n in os.listdir(os.path.join(ROOT, 'assets', 'painted'))))).hexdigest()[:10]
     write(os.path.join(app, 'sw.js'), once(read('app', 'sw.js'), '__VERSION__', version))
     # the look test: the same game with the flag set, under its own title
     look = once(page, TITLE, '<title>First Light \u00b7 Look test</title>\n<script>window.FL_LOOK = 1;</script>')
@@ -115,6 +115,7 @@ def main():
         write(os.path.join(d, 'test.html'), t)
         for f in glob.glob(os.path.join(ROOT, 'assets', 'voices', '*.mp3')):
             shutil.copy(f, d)
+        shutil.copytree(os.path.join(ROOT, 'assets', 'painted'), os.path.join(d, 'painted'), dirs_exist_ok=True)
     print(f'built {n} parts, {len(page):,} characters, {status}; web app cache {version}')
 
 

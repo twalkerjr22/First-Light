@@ -18,7 +18,7 @@ set -e
 while :; do for L in /tmp/fl-test.lock /tmp/fl-test.lock.2; do exec 9>"$L"; if flock -n 9; then break 2; fi; done; sleep 4; done   # two test browsers at most, across every copy
 cd "$(dirname "$0")/.."; ROOT=$(pwd); TR="$ROOT/tests/.root"; mkdir -p "$TR" "$ROOT/tests/.out"
 [ -e "$TR/node_modules" ] || ln -s "${FL_NODE_MODULES:-/home/claude/real/node_modules}" "$TR/node_modules"
-for f in sky_rgb.png sky_e.png soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
+for f in soldier.json; do [ -e "$TR/$f" ] || ln -s "$ROOT/assets/$f" "$TR/$f"; done
 python3 tools/build.py --test "$TR"
 (cd "$TR" && exec python3 -m http.server ${FL_PORT:-8767} >/dev/null 2>&1 9>&-) & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT; sleep 1.5

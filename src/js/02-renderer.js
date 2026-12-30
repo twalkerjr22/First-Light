@@ -119,7 +119,17 @@ if (!LOW) {
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.8, 0.95));
-  composer.addPass(new OutputPass());
+  // The film the painted style is shot on (after the street test Troy approved, 29 Dec): warm lights over clean blue shade, colours a little fuller than life, and each edge of paint drawn a touch crisper.
+  // It takes the light as it was worked out and gives the finished colours, so it stands where three's own output pass did.
+  composer.film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExp: { value: 1 }, uPx: { value: new THREE.Vector2(1 / (innerWidth * PR), 1 / (innerHeight * PR)) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uExp; uniform vec2 uPx; varying vec2 vUv;
+      vec3 filmic(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+      vec3 at(vec2 o){ return clamp(texture2D(tDiffuse, vUv + o).rgb, 0.0, 6.0); }
+      void main(){ vec3 c = max(texture2D(tDiffuse, vUv).rgb, 0.0), s = min(c, 6.0), n = at(vec2(0.0, uPx.y)) + at(vec2(0.0, -uPx.y)) + at(vec2(uPx.x, 0.0)) + at(vec2(-uPx.x, 0.0)); c = max(vec3(0.0), s + (s - n * 0.25) * 0.22);
+        c = filmic(c * uExp); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.16); c = mix(c * vec3(0.93, 0.98, 1.10), c * vec3(1.07, 1.01, 0.90), smoothstep(0.06, 0.60, l)); c = clamp(mix(c, c * c * (3.0 - 2.0 * c), 0.22), 0.0, 1.0);
+        gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 1.0); }` });
+  composer.addPass(composer.film);
   // Edges are smoothed a second time over the finished picture (Troy, 22 Dec, high quality on his phone: "a shimmer look especially edges... pixelated some especially at distance").
   // The first smoothing is done by the graphics chip as it draws, and not every phone does it for this kind of picture; this one is done by the game, so it is there on every device.
   // It only touches edges: the paint inside a surface stays as sharp as it was.
@@ -130,9 +140,8 @@ if (!LOW) {
     fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
       void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; vec2 d = vUv - 0.5;
-        c *= 1.0 - dot(d, d) * 0.55; c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
-        c *= vec3(1.03, 1.02, 0.93); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, ${SCULPT ? '1.12' : '1.0'}); c += (h(vUv * 1000.0 + uTime) - 0.5) * ${SCULPT ? '0.008' : '0.022'}; gl_FragColor = vec4(c, 1.0); }` });
+        c *= 1.0 - 0.34 * smoothstep(0.20, 0.95, dot(d, d) * 2.4);  c += (h(vUv * 1000.0 + uTime) - 0.5) * ${SCULPT ? '0.008' : '0.022'}; gl_FragColor = vec4(c, 1.0); }` });
   composer.addPass(grade);
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); composer?.film.uniforms.uPx.value.set(1 / (innerWidth * PR), 1 / (innerHeight * PR)); });
 

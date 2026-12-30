@@ -187,12 +187,6 @@ function render() {
 }
 
 // the dawn sky is a high-dynamic-range photograph, stored as two ordinary images: colour and brightness exponent
-async function loadSky() {
-  const px = async (url) => { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load ' + url)); i.src = url; }); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height); };
-  const [a, e] = await Promise.all([px('sky_rgb.png'), px('sky_e.png')]), w = a.width, h = a.height, data = new Float32Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const s = Math.pow(2, e.data[i * 4] - 128) / 255; data[i * 4] = a.data[i * 4] * s; data[i * 4 + 1] = a.data[i * 4 + 1] * s; data[i * 4 + 2] = a.data[i * 4 + 2] * s; data[i * 4 + 3] = 1; }
-  return { image: { data, width: w, height: h } };
-}
 
 // models ship as glTF JSON; the geometry inside is unpacked here and handed to the loader in one piece
 async function loadModel(gl, url) {

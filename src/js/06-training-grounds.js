@@ -5,22 +5,10 @@ const topAt = (x, z, feet) => { let t = -1e9; for (const s of solids) if (x > s[
 let lseed = 9731; const lrnd = () => { lseed = (lseed * 1664525 + 1013904223) >>> 0; return lseed / 4294967296; };
 let mud = null, birds = null, birdData = [];
 // painted floorboards: long planks with dark seams, grain, a knot here and there and nail heads at the joints
-function plankTexture() {
-  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), N = 12, pw = S / N; let sd = 77; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-  for (let i = 0; i < N; i++) {
-    const y = i * pw, col = new THREE.Color(0x9c7c52).multiplyScalar(0.84 + r() * 0.3); col.g *= 0.97 + r() * 0.06; g.fillStyle = '#' + col.getHexString(); g.fillRect(0, y, S, pw);
-    for (let k = 0; k < 10; k++) { const gy = y + 5 + r() * (pw - 10), a = 1 + r() * 3, f = (1 + (r() * 3 | 0)) * 6.2832 / S, ph = r() * 6; g.strokeStyle = r() < 0.55 ? `rgba(58,36,18,${0.1 + r() * 0.14})` : `rgba(255,232,186,${0.06 + r() * 0.1})`; g.lineWidth = 1 + r() * 2.4; g.beginPath(); for (let x = 0; x <= S; x += 32) { const yy = gy + Math.sin(x * f + ph) * a; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); }
-    const j0 = r() * S; for (const jx of [j0, (j0 + S * (0.42 + r() * 0.16)) % S]) { g.fillStyle = 'rgba(36,24,13,.62)'; g.fillRect(jx, y, 2.5, pw); g.fillStyle = 'rgba(255,236,196,.16)'; g.fillRect(jx + 2.5, y, 1.5, pw); for (const dx of [-9, 10]) for (const ny of [0.26, 0.74]) { g.fillStyle = 'rgba(28,20,14,.75)'; g.beginPath(); g.ellipse(jx + dx, y + pw * ny, 1.6, 3, 0, 0, 7); g.fill(); } }
-    if (r() < 0.5) { const kx = r() * S, ky = y + pw * (0.32 + r() * 0.36); for (let q = 3; q >= 1; q--) { g.strokeStyle = `rgba(58,36,18,${0.42 - q * 0.09})`; g.lineWidth = 1.6; g.beginPath(); g.ellipse(kx, ky, 3 + q * 4.5, 4 + q * 3.4, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(52,31,16,.8)'; g.beginPath(); g.ellipse(kx, ky, 3.2, 5, 0, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(28,18,10,.78)'; g.fillRect(0, y, S, 3); g.fillStyle = 'rgba(255,236,196,.15)'; g.fillRect(0, y + 3, S, 2); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, y + pw - 5, S, 5);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
-}
 function buildFloors() {   // one sheet of boards per hut, the planks running the length of the building
-  const pos = [], uv = [], nor = [];
-  for (const [x0, x1, z0, z1, y] of plankFloors) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z0], [x0, z1], [x1, z1]]) { pos.push(x, y, z); nor.push(0, 1, 0); uv.push(x / 4.4, z / 2); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: plankTexture(), roughness: 0.8, metalness: 0, envMapIntensity: 0.7 })); m.receiveShadow = true; scene.add(m);
+  const L = { pos: [], col: [], nor: [], srf: [] }, c = new THREE.Color(0x7a6040);
+  for (const [x0, x1, z0, z1, y] of plankFloors) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z0], [x0, z1], [x1, z1]]) { L.pos.push(x, y, z); L.nor.push(0, 1, 0); L.srf.push(x / 2, z / 2, SRF.wood); L.col.push(c.r, c.g, c.b); }
+  const m = new THREE.Mesh(partsGeo(L), campMat); m.receiveShadow = true; scene.add(m);
 }
 function textPlane(text, w = 1.6, h = 0.4) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#e4dcc4'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#22231b'; g.lineWidth = 6; g.strokeRect(5, 5, 502, 118); g.fillStyle = '#22231b'; g.font = '600 62px Oswald, Impact, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68, 460);
@@ -80,7 +68,7 @@ function weather(mesh, dust = 0.34, top = 1.25) {   // paint in what the sun wou
   c.needsUpdate = true; return mesh;
 }
 const V = { od: 0x5a5e3a, odD: 0x444829, odL: 0x6a6e46, steel: 0x2a2c2b, tyre: 0x1e1e1f, canvas: 0x8d8559, canvasD: 0x6f6a45, wood: 0x76603f, seat: 0x4a3a28, lens: 0xfff2c8, red: 0x8a2a20 };
-function moved(fn, to) { const k = campParts.pos.length, kt = thinParts.pos.length, kw = texParts.wood.pos.length, kb = texParts.block.pos.length; fn(); for (const [q, k0] of [[campParts.pos, k], [thinParts.pos, kt], [texParts.wood.pos, kw], [texParts.block.pos, kb]]) for (let i = k0; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; } }   /* the thin parts too (a tyre's tread, a hub's nuts): outside a moving piece they are kept on their own list, and were left behind at the middle of the map */   // build something at the origin, then carry it to where it belongs
+function moved(fn, to) { const k0 = LISTS().map(L => L.pos.length); fn(); const o = to(0, 0, 0); LISTS().forEach((L, k) => { const q = L.pos, n = L.nor; for (let i = k0[k]; i < q.length; i += 3) { const t = to(q[i], q[i + 1], q[i + 2]), u = to(n[i], n[i + 1], n[i + 2]); q[i] = t[0]; q[i + 1] = t[1]; q[i + 2] = t[2]; n[i] = u[0] - o[0]; n[i + 1] = u[1] - o[1]; n[i + 2] = u[2] - o[2]; } }); }   /* the thin parts too (a tyre's tread, a hub's nuts) */   // build something at the origin, then carry it to where it belongs
 function wheel(cx, cy, cz, R = 0.52, w = 0.34, ph = 0) {   // a chunky tyre on a dished hub; the axle runs across the vehicle
   // Evenly spaced lugs strobe: at phone frame rates they seem to crawl or run backwards. So the tread is fine and quiet,
   // and what catches the eye is on the hub: the valve and five nuts. Those can only be read turning the right way.

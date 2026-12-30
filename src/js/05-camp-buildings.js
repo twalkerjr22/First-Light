@@ -4,78 +4,48 @@ let XF = null;   // set while a building is being put up turned about its middle
 const xfP = (x, z) => { if (!XF) return [x, z]; const dx = x - XF.cx, dz = z - XF.cz, c = Math.cos(XF.a), s = Math.sin(XF.a); return [XF.cx + dx * c + dz * s, XF.cz - dx * s + dz * c]; };
 const xfR = r => { if (!XF) return r; const [ax, az] = xfP(r[0], r[2]), [cx, cz] = xfP(r[1], r[3]); return [Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), ...r.slice(4)]; };
 const addBox = (x0, x1, z0, z1) => boxes.push(xfR([x0, x1, z0, z1]));
-const campParts = { pos: [], col: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
-const calmParts = { pos: [], col: [], nor: [] }; let calmOn = false;
-const thinParts = { pos: [], col: [] };   // wires and ropes: drawn like everything else, but they cast no shadow
-function putCalm(geo, hex, x, y, z, ry, opt) {   // the same piece in the calmer look: no flicker from facet to facet, round things shaded round, a gentler fall of light
-  const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = lerp(opt.lo ?? 0.76, 1, 0.3), hi = lerp(opt.hi ?? 1.06, 1, 0.3);
-  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex);
-  for (let i = 0; i < p.count; i++) { const t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t); cv3.fromBufferAttribute(p, i).applyMatrix4(cm); calmParts.pos.push(cv3.x, cv3.y, cv3.z); cv3.fromBufferAttribute(n, i).applyQuaternion(cq); calmParts.nor.push(cv3.x, cv3.y, cv3.z); calmParts.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
-}
-// Painted pieces that also carry a drawn surface: opt.tex 'wood' (grain, running the long way of each face) or 'block' (courses of cinder block, the top edge on a course line).
-// Troy's rule (2026-12-20): a wooden surface is never a plain brown block; it shows its grain.
-const texParts = { wood: { pos: [], col: [], uv: [] }, block: { pos: [], col: [], uv: [] } }; let texHold = false; let texPiece = false, woodMatC = null;
-const woodMat = () => woodMatC || (woodMatC = new THREE.MeshStandardMaterial({ map: grainTexture(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));   // one material for all grained wood, fixed or moving
-function putTex(geo, hex, x, y, z, ry, opt) {
-  const T = texParts[opt.tex], blk = opt.tex === 'block', g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const bb = g.boundingBox, y0 = bb.min.y, y1 = bb.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06, ext = [bb.max.x - bb.min.x, y1 - y0, bb.max.z - bb.min.z], jit = opt.jit ?? 0.04;
-  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = T.pos.length, ou = blk ? 0 : hash(seed, 7), ov = blk ? 0 : hash(seed, 13), V = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  for (let i = 0; i < p.count; i += 3) {
-    for (let k = 0; k < 3; k++) { V[k][0] = p.getX(i + k); V[k][1] = p.getY(i + k); V[k][2] = p.getZ(i + k); }
-    const e1 = [V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]], e2 = [V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]], n = [Math.abs(e1[1] * e2[2] - e1[2] * e2[1]), Math.abs(e1[2] * e2[0] - e1[0] * e2[2]), Math.abs(e1[0] * e2[1] - e1[1] * e2[0])], k = n[0] >= n[1] && n[0] >= n[2] ? 0 : n[1] >= n[2] ? 1 : 2;
-    let a = (k + 1) % 3, b = (k + 2) % 3; if (blk) { if (k !== 1) { a = k === 0 ? 2 : 0; b = 1; } } else if (ext[a] < ext[b]) [a, b] = [b, a];   /* blocks: courses level. Wood: grain the long way */
-    const f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023);
-    for (let q = 0; q < 3; q++) { const t = y1 > y0 ? (V[q][1] - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.set(V[q][0], V[q][1], V[q][2]).applyMatrix4(cm); T.pos.push(cv3.x, cv3.y, cv3.z); T.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); if (blk) T.uv.push(V[q][a] / 1.6, b === 1 ? (V[q][1] - y1) / 0.8 : V[q][b] / 0.8); else T.uv.push(V[q][a] / 1.2 + ou, V[q][b] / 0.3 + ov); }
-  }
-}
-function texRng(seed) { let a = seed; return () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function grainTexture() {   // pale sawn wood, the grain running across the picture; the piece's own colour is laid over it. One picture is 1.2 m of board by 0.3 m
-  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = texRng(4217); g.fillStyle = '#f1eadb'; g.fillRect(0, 0, W, H);
-  for (let k = 0; k < 7; k++) { const y = r() * H, h = 14 + r() * 40; g.fillStyle = r() < 0.5 ? `rgba(120,84,44,${0.05 + r() * 0.07})` : `rgba(255,250,236,${0.1 + r() * 0.12})`; for (const o of [-H, 0, H]) g.fillRect(0, y + o, W, h); }   // broad bands of tone
-  for (let k = 0; k < 44; k++) { const gy = r() * H, a = 0.6 + r() * 3.2, f = (1 + (r() * 3 | 0)) * 6.2832 / W, ph = r() * 6; g.strokeStyle = r() < 0.68 ? `rgba(84,52,24,${0.1 + r() * 0.22})` : `rgba(255,246,224,${0.12 + r() * 0.2})`; g.lineWidth = 0.8 + r() * 2.2; for (const o of [-H, 0, H]) { g.beginPath(); for (let x = 0; x <= W; x += 16) { const yy = gy + o + Math.sin(x * f + ph) * a; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); } }   // the grain
-  for (let k = 0; k < 2; k++) { const kx = 60 + r() * (W - 120), ky = 40 + r() * (H - 80); for (let q = 4; q >= 1; q--) { g.strokeStyle = `rgba(84,52,24,${0.3 - q * 0.05})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(kx, ky, 5 + q * 7, 2.5 + q * 3.2, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(70,42,20,.6)'; g.beginPath(); g.ellipse(kx, ky, 5, 3, 0, 0, 7); g.fill(); }   // a knot or two
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
-}
-function blockTexture() {   // cinder block laid in running bond: four courses of 0.2 m, blocks 0.4 m long. One picture is 1.6 m by 0.8 m
-  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = texRng(977); g.fillStyle = '#6f6c64'; g.fillRect(0, 0, W, H);
-  for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) { const bx0 = i * 128 + (j & 1) * 64, by = j * 64, l = 172 + r() * 30; for (const o of [0, W]) { const X = bx0 + o;
-    g.fillStyle = `rgb(${l | 0},${l - 3 | 0},${l - 11 | 0})`; g.fillRect(X + 2.5, by + 2.5, 123, 59);
-    for (let q = 0; q < 3; q++) { g.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.05 + r() * 0.07})` : `rgba(60,56,48,${0.04 + r() * 0.06})`; g.fillRect(X + 4 + r() * 70, by + 5 + r() * 36, 26 + r() * 46, 6 + r() * 14); }   /* brush marks */
-    for (let q = 0; q < 16; q++) { g.fillStyle = `rgba(50,46,40,${0.1 + r() * 0.16})`; g.fillRect(X + 5 + r() * 116, by + 5 + r() * 52, 1.5 + r() * 2, 1.5 + r() * 2); }   /* pits */
-    g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(X + 2.5, by + 2.5, 123, 2.5); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(X + 2.5, by + 58, 123, 3.5); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
-}
-function buildTexParts() {   // one mesh for all the grained wood and one for all the blockwork
-  for (const [kind, tex] of [['wood', grainTexture], ['block', blockTexture]]) { const T = texParts[kind]; if (!T.pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, kind === 'wood' ? woodMat() : new THREE.MeshStandardMaterial({ map: tex(), vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); stats.texTris = (stats.texTris || 0) + T.pos.length / 9; }
-}
+const campParts = { pos: [], col: [], nor: [], srf: [] }, cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv3 = new THREE.Vector3(), cone1 = new THREE.Vector3(1, 1, 1), ccol = new THREE.Color(), ceul = new THREE.Euler();
+const thinParts = { pos: [], col: [], nor: [], srf: [] };   // wires and ropes: drawn like everything else, but they cast no shadow
+const LISTS = () => [campParts, thinParts]; let calmOn = false, texHold = false, INNER = null;   // INNER, while a hut's walls go up: its middle [x, z]. A wall's face that looks toward it is bare boards, not painted siding
 function stoop(cx, cz, turned) {   // the step at a hut's door, built of boards on a closed frame that stands on the ground (turned: its width runs along z)
   const B = (w, h, d, dx, y, dz, hex, o) => turned ? put(bx(d, h, w), hex, cx + dz, y, cz + dx, 0, o) : put(bx(w, h, d), hex, cx + dx, y, cz + dz, 0, o);
   B(1.8, 0.45, 0.93, 0, 0.025, 0, C.wood, { tex: 'wood', lo: 0.6, hi: 0.86 });   // the frame, boarded in, from below the turf to under the treads
   for (let i = 0; i < 4; i++) { const k = 0.94 + 0.16 * hash(i * 7 + (cx | 0), cz | 0); B(1.9, 0.05, 0.236, 0, 0.275, i * 0.25 - 0.375, C.wood, { tex: 'wood', lo: k, hi: k + 0.06 }); }   // four treads with a gap between
 }
-function put(geo, hex, x, y, z, ry = 0, opt = {}) {   // paint one piece (darker at the foot, lighter on top) and add it to the camp
-  if (opt.tex === undefined && (hex === C.wood || hex === C.crate || hex === 0x8b6f48 || hex === 0x9a7c52) && !calmOn) { if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox; if (Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) >= 0.02) opt = Object.assign({}, opt, { tex: 'wood' }); }   /* bare timber shows its grain without being asked (Troy's rule; 22 Dec: footlockers, benches, tables and fences were still flat brown). tex: false keeps a piece plain */
-  if (opt.tex && (!texHold || (texPiece && opt.tex === 'wood'))) return putTex(geo, hex, x, y, z, ry, opt);
-  let dst = campParts; if (!texHold) { if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox, e = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((p, q) => p - q); if (e[1] < 0.05) dst = thinParts; }   // wire, rope, cord
-  if (calmOn) return putCalm(geo, hex, x, y, z, ry, opt);
-  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, lo = opt.lo ?? 0.76, hi = opt.hi ?? 1.06;
-  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = dst.pos.length;
-  for (let i = 0; i < p.count; i++) { const jit = opt.jit ?? 0.09, f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), t = y1 > y0 ? (p.getY(i) - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f; cv3.fromBufferAttribute(p, i).applyMatrix4(cm); dst.pos.push(cv3.x, cv3.y, cv3.z); dst.col.push(ccol.r * sh, ccol.g * sh, ccol.b * sh); }
+// put: paint one piece and add it to the camp. Its colour is hex; what it is made of comes from the colour (srfOf) or from opt.tex ('wood', 'block', 'siding', 'roof', 'canvas', 'cloth', 'paint');
+// lo and hi darken its foot and lighten its top. Bare wood runs its grain the long way of the piece; everything else is laid level, as siding, block and felt are.
+const pN = new THREE.Vector3(), pT = new THREE.Vector3(), pB = new THREE.Vector3(), pV = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], bareC = new THREE.Color(0x8a673f);
+function put(geo, hex, x, y, z, ry = 0, opt = {}) {
+  let g = geo.index ? geo.toNonIndexed() : geo;
+  if (geo.type === 'IcosahedronGeometry' && geo.parameters.detail === 0) g = new THREE.IcosahedronGeometry(geo.parameters.radius, 1);   // a pebble or a ball is round
+  if (!g.attributes.normal) g = easedNormals(g); else if ((geo.type === 'ConeGeometry' || geo.type === 'CylinderGeometry') && geo.parameters.radialSegments < 6) { g = g.clone(); g.computeVertexNormals(); }
+  const p = g.attributes.position, nn = g.attributes.normal; g.computeBoundingBox(); const bb = g.boundingBox, ext = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z], y0 = bb.min.y, y1 = bb.max.y, lo = opt.lo ?? 0.8, hi = opt.hi ?? 1.05, L = opt.tex === undefined ? srfOf(hex) : opt.tex === false ? 0 : SRF[opt.tex];
+  let dst = campParts; if (!texHold && ext.slice().sort((a, b) => a - b)[1] < 0.05) dst = thinParts;   // wire, rope, cord
+  cq.setFromEuler(ceul.set(opt.rx || 0, ry, opt.rz || 0)); if (XF) { [x, z] = xfP(x, z); cq.premultiply(XF.q); } cm.compose(cv3.set(x, y, z), cq, cone1); ccol.set(hex); const seed = dst.pos.length, jit = (opt.jit ?? 0.08) * 0.6, S = 1 / SRF_M[L], ou = hash(seed, 7), ov = Math.floor(hash(seed, 13) * 10), round = geo.type === 'CylinderGeometry' || geo.type === 'LatheGeometry';
+  const inn = INNER && L === SRF.siding ? xfP(INNER[0], INNER[1]) : null;
+  for (let i = 0; i < p.count; i += 3) {
+    for (let k = 0; k < 3; k++) pV[k].fromBufferAttribute(p, i + k);
+    pT.subVectors(pV[1], pV[0]); pB.subVectors(pV[2], pV[0]); pN.crossVectors(pT, pB); const ax = Math.abs(pN.x), ay = Math.abs(pN.y), az = Math.abs(pN.z), K = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2; let l = L, wood = L === SRF.wood, ka = 0, kb = 0, vs = 1, tint = ccol;
+    if (inn) { cv3.copy(pN).applyQuaternion(cq).normalize(); const mx = pV[0].clone().add(pV[1]).add(pV[2]).multiplyScalar(1 / 3).applyMatrix4(cm); if (Math.abs(cv3.y) < 0.5 && cv3.x * (inn[0] - mx.x) + cv3.z * (inn[1] - mx.z) > 0.3) { l = SRF.wood; tint = bareC; wood = false; } }
+    if (wood) { ka = (K + 1) % 3; kb = (K + 2) % 3; if (ext[ka] < ext[kb]) [ka, kb] = [kb, ka]; if (round) { ka = 1; kb = K === 0 ? 2 : 0; if (geo.type === 'LatheGeometry' || ext[1] < Math.max(ext[0], ext[2])) { ka = ext[0] > ext[2] ? 0 : 2; kb = 1; } } vs = ext[kb] < 0.36 ? Math.min(1, 0.17 / Math.max(ext[kb], 0.001)) : 1; }
+    else { pN.applyQuaternion(cq).normalize(); if (Math.abs(pN.y) > 0.96) { pT.set(1, 0, 0); if (l === SRF.wood) pT.set(1, 0, 0); } else pT.set(pN.z, 0, -pN.x).normalize(); pB.crossVectors(pN, pT); if (Math.abs(pN.y) > 0.96) pB.set(0, 0, -1); }
+    const s2 = 1 / SRF_M[l], f = 1 - jit / 2 + jit * hash((i / 6 | 0) * 31 + seed, hex & 1023), mid = wood ? [bb.min.x + bb.max.x, bb.min.y + bb.max.y, bb.min.z + bb.max.z][kb] / 2 : 0;
+    for (let k = 0; k < 3; k++) { const q = pV[k], t = y1 > y0 ? (q.y - y0) / (y1 - y0) : 1, sh = lerp(lo, hi, t) * f, a = wood ? q.getComponent(ka) : 0, b = wood ? q.getComponent(kb) : 0; cv3.copy(q).applyMatrix4(cm); dst.pos.push(cv3.x, cv3.y, cv3.z); dst.col.push(tint.r * sh, tint.g * sh, tint.b * sh);
+      if (wood) dst.srf.push(a * S + ou, vs < 1 || ext[kb] < 0.2 ? -((b - mid) * vs * S + (ov + 0.5) / 10) : -((b - mid + ext[kb] / 2) * S + ov / 10), l); else dst.srf.push((cv3.x * pT.x + cv3.y * pT.y + cv3.z * pT.z) * s2, -(cv3.x * pB.x + cv3.y * pB.y + cv3.z * pB.z) * s2, l);
+      cv3.fromBufferAttribute(nn, i + k).applyQuaternion(cq); dst.nor.push(cv3.x, cv3.y, cv3.z); }
+  }
 }
-const campMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
-function piece(fn, grain) {   // build a few painted parts as their own object, for things that move (doors, lids). With grain, its wooden parts (opt.tex 'wood') carry the drawn grain too, as a second mesh riding on the first
-  const kp = campParts.pos, kc = campParts.col, kx = XF, kt = texHold, kw = texParts.wood, kg = texPiece; campParts.pos = []; campParts.col = []; XF = null; texHold = true; texPiece = !!grain; if (grain) texParts.wood = { pos: [], col: [], uv: [] }; fn(); XF = kx; texHold = kt; texPiece = kg; const W = texParts.wood; texParts.wood = kw;   /* a moving part is built about its own hinge, never turned with its building */
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(campParts.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(campParts.col, 3)); g.computeVertexNormals(); campParts.pos = kp; campParts.col = kc;
-  const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true;
-  if (grain && W.pos.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(W.pos, 3)); gw.setAttribute('color', new THREE.Float32BufferAttribute(W.col, 3)); gw.setAttribute('uv', new THREE.Float32BufferAttribute(W.uv, 2)); gw.computeVertexNormals(); const mw = new THREE.Mesh(gw, woodMat()); mw.castShadow = mw.receiveShadow = true; m.add(mw); stats.texTris = (stats.texTris || 0) + W.pos.length / 9; }
-  return m;
+function partsGeo(L) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.nor, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(L.srf, 3)); return g; }
+function piece(fn) {   // build a few painted parts as their own object, for things that move (doors, lids)
+  const keep = { ...campParts }, kx = XF, kt = texHold, ki = INNER; Object.assign(campParts, { pos: [], col: [], nor: [], srf: [] }); XF = null; texHold = true; INNER = null; fn(); XF = kx; texHold = kt; INNER = ki;   /* a moving part is built about its own hinge, never turned with its building */
+  const g = partsGeo(campParts); Object.assign(campParts, keep); const m = new THREE.Mesh(g, campMat); m.castShadow = m.receiveShadow = true; return m;
 }
 const doors = [], usables = [], OFF = [1e9, 1e9, 1e9, 1e9], home = { bed: null, chest: null, lid: null, wake: null, post: null }, huts = [];
 let HUT = null;   // the barracks hut being furnished: its middle, a point just inside its door, one on the street outside it, and the far end of its aisle. Every bunk in it remembers it, so a man knows the way to his bed   // things you can use; where your own bunk and footlocker are
 function setDoor(d, open) { d.open = open; d.closed.splice(0, 4, ...(open ? OFF : d.closedRect)); d.openB.splice(0, 4, ...(open ? d.openRect : OFF)); }   // the leaf and the thing that blocks your way move together, always
 function toggleDoor(d) { setDoor(d, !d.open); sfx.door(); }
-const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 7) => new THREE.CylinderGeometry(r0, r1, h, n);
-const C = { wall: 0x8a7658, wallD: 0x6f5e45, trim: 0xd9d0b4, roof: 0x3b3a36, foot: 0x5a5146, glass: 0x26323a, canvas: 0xa59a72, wood: 0x7a6245, pole: 0xe6e2d4, drab: 0x4f5632, steel: 0x3c3f42, crate: 0x8b7146 };
+const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 7) => new THREE.CylinderGeometry(r0, r1, h, n < 5 ? n : Math.max(12, n));
+const C = { wall: 0xaea17e, wallD: 0xa39674, trim: 0x86653d, roof: 0x30332c, foot: 0x6b6255, glass: 0x26323a, canvas: 0x757046, wood: 0x7d5f3c, pole: 0xe0dac6, drab: 0x4c5230, steel: 0x33363a, crate: 0x8a6d43 };   // the painted style's own colours, taken from the street test
 const floors = [], footprints = [];   // raised floors you can stand on [x0, x1, z0, z1, y]; ground where no grass grows [x0, x1, z0, z1]
 const floorAt = (x, z) => { for (const f of floors) if (x > f[0] && x < f[1] && z > f[2] && z < f[3]) return f[4]; return -1e9; };
 const inFootprint = (x, z) => { for (const f of footprints) if (x > f[0] && x < f[1] && z > f[2] && z < f[3]) return true; return false; };
@@ -147,10 +117,10 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
   put(bx(L + 0.3, 0.5, W + 0.3), 0xc6c7c4, x, 0.05, z, 0, { tex: 'block', lo: 0.86, hi: 1.0, jit: 0.02 });   /* the footing: courses of cinder block, as the camp's huts stood on */ put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
   floors.push(xfR([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy]), xfR(ED ? [x - L / 2 - 1.0, x - L / 2, z - 0.95, z + 0.95, 0.3] : [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3])); footprints.push(xfR(ED ? [x - L / 2 - 1.3, x + L / 2 + 0.7, z - W / 2 - 0.7, z + W / 2 + 0.7] : [x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]));
   const wins = sd => { const o = []; for (let i = -nW; i < nW; i++) { const wx = x + i * 2.2 + 1.1; if ((!ED && sd === s && Math.abs(wx - door) < 0.2) || (blind && blind(sd === s, wx - x))) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
-  wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, ED ? wins(s) : [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
+  INNER = [x, z]; wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, ED ? wins(s) : [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
   for (const sd of [-1, 1]) { if (ED && sd < 0) { const g = (W - 1.3) / 2; for (const k of [-1, 1]) { put(bx(T, H, g), WALL, xe, yb + H / 2, z + k * (0.65 + g / 2), 0, flat(0.93)); addBox(xe - T / 2, xe + T / 2, Math.min(z + k * 0.65, z + k * W / 2), Math.max(z + k * 0.65, z + k * W / 2)); } put(bx(T, yb + H - 2.45, 1.3), WALL, xe, (2.45 + yb + H) / 2, z, 0, flat(0.96)); }   /* the gable end with the doorway in it */
-    else { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); } for (const k of [-1, 1]) put(bx(0.07, H, 0.16), WALLD, x + sd * (L / 2 + 0.03), yb + H / 2, z + k * W / 4); }
-  for (let i = -nW; i <= nW; i++) for (const sd of [-1, 1]) put(bx(0.16, H, 0.07), WALLD, x + i * 2.2, yb + H / 2, z + sd * (W / 2 + 0.03));   // battens over the board joints
+    else { put(bx(T, H, W), WALL, x + sd * (L / 2 - T / 2), yb + H / 2, z, 0, flat(0.93)); addBox(x + sd * (L / 2 - T / 2) - T / 2, x + sd * (L / 2 - T / 2) + T / 2, z - W / 2, z + W / 2); } }
+  INNER = null; for (const sx of [-1, 1]) for (const sd of [-1, 1]) { put(bx(0.16, H + 0.04, 0.035), C.trim, x + sx * (L / 2 - 0.05), yb + H / 2, z + sd * (W / 2 + 0.012)); put(bx(0.035, H + 0.04, 0.16), C.trim, x + sx * (L / 2 + 0.012), yb + H / 2, z + sd * (W / 2 - 0.05)); }   // corner boards: lap siding wants no battens
   for (const sd of [-1, 1]) for (const o of wins(sd)) { const wz = z + sd * (W / 2 - T / 2); put(bx(1.3, 0.1, 0.3), C.trim, o.cx, 1.45, wz); put(bx(1.3, 0.1, 0.24), C.trim, o.cx, 2.7, wz); put(bx(0.07, 1.15, 0.08), C.trim, o.cx, 2.075, wz); put(bx(1.05, 0.06, 0.08), C.trim, o.cx, 2.075, wz); }
   if (ED) { put(bx(0.24, 0.12, 1.54), C.trim, xe, 2.5, z); stoop(x - L / 2 - 0.62, z, true); for (const k of [-1, 1]) put(bx(0.2, 2.2, 0.13), C.trim, xe, yb + 1.1, z + k * 0.685, 0, flat(0.95)); }   /* the jambs lap over the wall's cut edge: two faces must never lie in one plane, or they flicker */ else { put(bx(1.54, 0.12, 0.24), C.trim, door, 2.5, zf); stoop(door, z + s * (W / 2 + 0.62), false); }
   { // a plank door on its hinge: it opens inward, and blocks the way when shut
