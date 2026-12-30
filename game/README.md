@@ -5,3 +5,10 @@ Troy, 30 Dec 2026: build the game from the painted street he approved, not by co
 - `game/` began as an exact copy of `painted/street-test/`. The sky, sun, haze, dirt, buildings, color and soldier are approved and are not to change.
 - Work goes one step at a time. Each step is shown to Troy and approved before the next begins.
 - The live game (`gh-pages`, `main`) is left alone until he says otherwise. The set-aside conversion is on `painted-style`.
+
+## 30 Dec 2026: the camp to its real plan
+- Laid out from the 1942 aerial picture (Currahee Scrapbook, on airborne506.org): drill field with the tents and the long halls, main road, headquarters with its round drive and parking, mess halls, sheds, then the hut rows. Drawn smaller: six rows of eight huts.
+- Made by `painted/make/camp.py` (models), `camp_layout.py` (places and the ground picture `t/mask.jpg`), `relayout.py` (trees and plants). Changes to the game itself are made straight in `main.js`.
+- The white board on the highway copies the lettering of the 1942 entrance sign. The CAMP TOCCOA arch follows the present-day gate; the wartime photographs found so far do not show one.
+- The game opens outside the gate. The approved street is the middle lane, moved 68 m south with its men and props.
+- Trees are models within 95 to 130 m and pictures beyond. Only the nearest 10 to 16 door lamps throw light at a time. The large shadow picture goes along with the player.

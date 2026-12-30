@@ -3,6 +3,7 @@ from mathutils import noise,Euler
 R=np.random.default_rng(4)
 TX=dict(siding=2.4,planks=2.0,roof=2.0,canvas=2.0,block=1.6,paint=1.5,web=.5,glass=1)
 class Pre:
+    coarse=False
     def __init__(s): s.p=[]; s.F=[]; s.u=[]; s.t=[]; s.c=[]; s.X=None
     def add(s,P,F,U,tex,col=(1,1,1)):
         P=np.asarray(P,float); 
@@ -17,6 +18,7 @@ class Pre:
             for i in range(nx): k=j*(nx+1)+i; F.append((k,k+1,k+nx+2,k+nx+1)); U.append([f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1)])
         s.add(P,F,U,tex,col)
     def box(s,c,sz,tex='planks',col=(1,1,1),rot=(0,0,0),cut=.8,b=0):
+        cut=max(cut,3.) if s.coarse else cut
         w,h,d=[v/2 for v in sz]; M=np.array(Euler(rot,'YXZ').to_matrix()); c=np.array(c,float); q=lambda x,y,z:M@np.array([x*w,y*h,z*d])+c; ax=int(np.argmax(sz))
         for f in range(6):
             A=[((-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1),0,1),((1,-1,-1),(-1,-1,-1),(-1,1,-1),(1,1,-1),0,1),((1,-1,1),(1,-1,-1),(1,1,-1),(1,1,1),2,1),((-1,-1,-1),(-1,-1,1),(-1,1,1),(-1,1,-1),2,1),((-1,1,1),(1,1,1),(1,1,-1),(-1,1,-1),0,2),((-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1),0,2)][f]
@@ -53,21 +55,21 @@ def wallpanel(p,o,ux,L,y0,y1,ops,tex,col,flip,step=.7,uv=(0,0)):   # a wall from
             P=lambda x,y:o+ux*x+np.array([0,y,0]); n=(max(1,round((x1-x0)/step)),max(1,round((b-a)/step))); T=TX[tex]
             if not flip: p.quad(P(x0,a),P(x1,a),P(x1,b),P(x0,b),tex,col,n,(uv[0]+x0/T,a/T))
             else: p.quad(P(x1,a),P(x0,a),P(x0,b),P(x1,b),tex,col,n,(uv[0]-x1/T,a/T))
-def hut():
-    p=Pre(); L,Wd,H,yb,T=18.,7.6,3.,.32,.13; hx,hz=L/2,Wd/2; rise=1.95
+def hut(L=18.,Wd=7.6,H=3.,rise=1.95,inside=True,SD=W,back=False,porch=False,vents=0):
+    p=Pre(); p.coarse=not inside; yb,T=.32,.13; hx,hz=L/2,Wd/2; nw=int((L-.4)/2.2); X0=-(nw-1)*1.1
     p.box((0,.10,0),(L-.08,.46,Wd-.08),'block',W,cut=1.2)
-    win=[i*2.2+1.1 for i in range(-4,4)]; ops=[(w+hx-.5,w+hx+.5,1.42,2.62) for w in win]; door=[(hz-.55,hz+.55,yb,2.42)]
+    win=[i*2.2+1.1 for i in range(-4,4)] if L==18. else [X0+i*2.2 for i in range(nw)]; ops=[(w+hx-.5,w+hx+.5,1.42,2.62) for w in win]; door=[(hz-.55,hz+.55,yb,2.42)]
     for sg in(1,-1):   # long walls
-        wallpanel(p,(-hx,0,sg*hz),(1,0,0),L,yb-.04,yb+H,ops,'siding',W,sg<0); wallpanel(p,(-hx,0,sg*(hz-T)),(1,0,0),L,yb,yb+H,ops,'planks',(1.05,1.05,1),sg>0,uv=(.3,0))
-    wallpanel(p,(-hx,0,-hz),(0,0,1),Wd,yb-.04,yb+H,door,'siding',W,False,uv=(.2,0)); wallpanel(p,(-hx+T,0,-hz),(0,0,1),Wd,yb,yb+H,door,'planks',(1.05,1.05,1),True); eo=[(hz-.5,hz+.5,1.42,2.62)]
-    wallpanel(p,(hx,0,-hz),(0,0,1),Wd,yb-.04,yb+H,eo,'siding',W,True,uv=(.6,0)); wallpanel(p,(hx-T,0,-hz),(0,0,1),Wd,yb,yb+H,eo,'planks',(1.05,1.05,1),False)
+        wallpanel(p,(-hx,0,sg*hz),(1,0,0),L,yb-.04,yb+H,ops,'siding',SD,sg<0); wallpanel(p,(-hx,0,sg*(hz-T)),(1,0,0),L,yb,yb+H,ops,'planks',(1.05,1.05,1),sg>0,uv=(.3,0))
+    wallpanel(p,(-hx,0,-hz),(0,0,1),Wd,yb-.04,yb+H,door,'siding',SD,False,uv=(.2,0)); wallpanel(p,(-hx+T,0,-hz),(0,0,1),Wd,yb,yb+H,door,'planks',(1.05,1.05,1),True); eo=[(hz-.5,hz+.5,1.42,2.62)]
+    wallpanel(p,(hx,0,-hz),(0,0,1),Wd,yb-.04,yb+H,door if back else eo,'siding',SD,True,uv=(.6,0)); wallpanel(p,(hx-T,0,-hz),(0,0,1),Wd,yb,yb+H,eo,'planks',(1.05,1.05,1),False)
     for sx in(1,-1):   # gables
         for (off,tex,fl) in((0,'siding',sx>0),(-T,'planks',sx<0)):
             x=sx*(hx+off); y0=yb+H; T_=TX[tex]; N_=5
             for sd in(1,-1):
                 for k in range(N_):
                     a,b=k/N_*hz,(k+1)/N_*hz; ya,yb_=y0+rise*(1-a/hz),y0+rise*(1-b/hz); P=[(x,y0,sd*a),(x,y0,sd*b),(x,yb_,sd*b),(x,ya,sd*a)]; U=[(sd*q[2]/T_*1.0+.1,q[1]/T_) for q in P]; ok=(sd>0)==(not fl); 
-                    p.add(P if ok else P[::-1],[(0,1,2,3)],[U if ok else U[::-1]],tex,W if tex=='siding' else (1.05,1.05,1))
+                    p.add(P if ok else P[::-1],[(0,1,2,3)],[U if ok else U[::-1]],tex,SD if tex=='siding' else (1.05,1.05,1))
         p.box((sx*(hx+.02),yb+H+.95,0),(.05,.62,.66),'planks',TRIM); 
         for k in range(6): p.box((sx*(hx+.045),yb+H+.72+k*.09,0),(.03,.055,.5),'planks',(.35,.33,.28),(0,0,-sx*.6))
     # corner boards, belt course, sill
@@ -89,7 +91,7 @@ def hut():
         p.quad(*a,'glass',W); p.quad(*a[::-1],'glass',W)
         p.box(M(0,-.6,-.13),D(1.06,.04,.12),'planks',W)
     for w in win: window((w,2.02,hz),'x',1); window((w,2.02,-hz),'x',-1)
-    window((hx,2.02,0),'z',1)
+    if not back: window((hx,2.02,0),'z',1)
     # door frame and steps
     for s_ in(1,-1): p.box((-hx,yb+1.05,s_*.60),(.2,2.14,.12),'planks',TRIM)
     p.box((-hx,2.48,0),(.2,.13,1.32),'planks',TRIM); p.box((-hx-.06,2.56,0),(.24,.035,1.44),'planks',TRIM); p.box((-hx,yb+.01,0),(.22,.05,1.1),'planks',W)
@@ -105,8 +107,22 @@ def hut():
         ang=math.atan2(rise,hz); m=(a+a+th)/2
         p.box((0,m[1]-.035,m[2]+sd*.012),(2*X,.15,.03),'planks',TRIM)
         for sx in(1,-1): c=(top+a)/2+up*f*-.02; p.box((sx*(X+.012),c[1],c[2]),(.03,.17,Le+.02),'planks',TRIM,(sd*ang,0,0))
-        for i in range(-8,9): c=top+ux*f*(sl*.5+oh*.45)-up*f*.075; p.box((i*1.12,c[1],c[2]),(.05,.13,sl+oh*.85),'planks',(.85,.85,.85),(sd*ang,0,0),cut=1.2)
+        for i in (range(-8,9) if L==18. else np.arange(-int(X/1.12),int(X/1.12)+1)): c=top+ux*f*(sl*.5+oh*.45)-up*f*.075; p.box((i*1.12,c[1],c[2]),(.05,.13,sl+oh*.85),'planks',(.85,.85,.85),(sd*ang,0,0),cut=1.2)
     p.box((0,yb+H+rise+.155,0),(2*X,.03,.36),'roof',(1.25,1.25,1.25),cut=1.5)
+    if not inside:
+        q=hx-.3; w_=hz-.3; dk=(.045,.045,.04)   # a closed building: dark behind its glass
+        for a,b,c_,d in(((-q,0,w_),(q,0,w_),(q,3.2,w_),(-q,3.2,w_)),((q,0,-w_),(-q,0,-w_),(-q,3.2,-w_),(q,3.2,-w_))): p.quad(a,b,c_,d,'paint',dk,(4,1))
+        for sx in((-1,1) if back else (-1,)):   # its own doors, shut: two leaves on the halls
+            for sd in(1,-1): p.box((sx*(hx-.05),1.36,sd*.27),(.05,2.06,.53),'planks',(.62,.66,.46)); p.box((sx*(hx-.015),1.05,sd*.27),(.03,.12,.5),'planks',(.55,.59,.40)); p.box((sx*(hx-.015),1.95,sd*.27),(.03,.12,.5),'planks',(.55,.59,.40))
+        if back:
+            for s_ in(1,-1): p.box((hx,yb+1.05,s_*.60),(.2,2.14,.12),'planks',TRIM)
+            p.box((hx,2.48,0),(.2,.13,1.32),'planks',TRIM)
+            for k,(y,x,d) in enumerate(((.285,.42,.62),(.12,.88,.34))): p.box((hx+x,y,0),(.6 if k==0 else .38,.05,1.7),'planks',(.92,.92,.92)); p.box((hx+x,y/2-.02,0),(.5 if k==0 else .3,y,1.5),'planks',(.7,.7,.7))
+        for k in range(vents): x=(k-(vents-1)/2)*(L/(vents)); y=yb+H+rise; p.box((x,y+.32,0),(1.5,.62,.85),'planks',TRIM); p.box((x,y+.68,0),(1.8,.08,1.15),'roof',W); [p.box((x,y+.16+j*.11,sd*.44),(1.3,.03,.05),'planks',(.35,.33,.28)) for j in range(4) for sd in(1,-1)]
+        if porch:
+            for sd in(1,-1): p.box((-hx-1.9,1.45,sd*1.55),(.13,2.75,.13),'planks',TRIM); p.box((-hx-1.0,2.86,sd*1.55),(2.0,.12,.10),'planks',TRIM); p.box((-hx-1.0,1.05,sd*1.55),(1.8,.08,.06),'planks',TRIM)
+            p.box((-hx-1.0,.20,0),(2.1,.24,3.4),'planks',(.9,.9,.9)); p.box((-hx-1.05,3.02,0),(2.4,.07,3.7),'roof',W,(0,0,.13)); p.box((-hx-2.25,.08,0),(.5,.14,2.0),'planks',(.85,.85,.85))
+        return p
     # stove pipe through the roof
     pz=1.35; ry=yb+H+rise*(1-pz/hz)+.1; p.cyl((4.8,.95,pz),(4.8,ry+1.35,pz),.075,tex='paint',col=(.16,.155,.15),seg=6); p.lathe((4.8,ry+1.4,pz),[(.005,.16),(.17,.04),(.175,.02),(.02,.03)],'paint',(.13,.125,.12),12); p.lathe((4.8,ry-.02,pz),[(.26,-.12),(.1,.09),(.078,.1)],'paint',(.2,.19,.18),12)
     # inside: floor, ties, stove, bunks
@@ -325,9 +341,40 @@ def jeep():
     p.box((0,.42,-.05),(.7,.12,2.5),'paint',(.05,.05,.04)); 
     for z in(.98,-1.05): p.cyl((-.6,.375,z),(.6,.375,z),.045,tex='paint',col=(.05,.05,.04),n=8)
     return p
+def gate():   # the arch over the main road: two boarded pillars and an iron bow between them, its letters are cut by the game
+    p=Pre(); G=(.25,.30,.17); 
+    for sd in(1,-1):
+        z=sd*5.2; p.box((0,.18,z),(1.25,.44,1.25),'block',W); p.box((0,2.62,z),(1.0,4.40,1.0),'paint',(.17,.21,.10),cut=.55)
+        p.box((0,4.92,z),(1.24,.14,1.24),'planks',TRIM); p.box((0,5.05,z),(1.0,.14,1.0),'paint',(.17,.21,.10))
+    a=np.linspace(-1,1,25); f=lambda t,o:np.array([0,5.15+o+1.15*(1-t*t),t*5.25])
+    for o in(0.,.92):
+        for u,v in zip(a[:-1],a[1:]): p.cyl(f(u,o),f(v,o),.045,tex='paint',col=(.06,.065,.05),n=6,cap=False)
+    for t in a[::3]: p.cyl(f(t,0),f(t,.92),.028,tex='paint',col=(.06,.065,.05),n=5,cap=False)
+    return p
+def esign():   # the signboard on the highway: white, black-framed, on two posts
+    p=Pre()
+    for x in(-1.15,1.15): p.box((x,1.05,-.05),(.13,2.5,.13),'planks',(.8,.76,.66))
+    p.box((0,1.85,0),(2.7,1.7,.05),'planks',(1.25,1.25,1.2))
+    for y in(1.0,2.7): p.box((0,y,.01),(2.84,.10,.09),'paint',(.045,.045,.045))
+    for x in(-1.37,1.37): p.box((x,1.85,.01),(.10,1.8,.09),'paint',(.045,.045,.045))
+    return p
+def hsign():   # headquarters' own board, with a curved head
+    p=Pre()
+    for x in(-1.05,1.05): p.box((x,.75,-.05),(.12,1.6,.12),'planks',TRIM)
+    p.box((0,1.45,0),(2.4,1.3,.05),'paint',(.90,.89,.83)); p.box((0,2.18,0),(1.7,.16,.05),'paint',(.90,.89,.83)); p.box((0,2.35,0),(1.1,.18,.05),'paint',(.90,.89,.83)); p.box((0,.78,.02),(2.5,.07,.08),'planks',TRIM)
+    return p
+def barrier():   # the striped pole at the gate, standing open, and its counterweight
+    p=Pre(); p.box((0,.5,0),(.22,1.0,.22),'paint',(.5,.5,.46)); a=np.array([0,1.02,0]); d=np.array([.17,.985,0])
+    for i in range(12): p.cyl(a+d*(i*.42-.5),a+d*(i*.42-.08),.05,tex='paint',col=(.85,.84,.78) if i%2 else (.42,.05,.035),n=8,cap=i in(0,11))
+    p.box(tuple(a-d*.62),(.26,.34,.26),'paint',(.12,.12,.11),(0,0,-.17)); return p
+def plinth():   # where one of the two old tanks stood until the colonel had them hauled off
+    p=Pre(); p.box((0,.22,0),(5.0,.50,2.5),'block',(1.1,1.08,1.0)); p.box((0,.50,0),(4.7,.10,2.2),'block',(1.2,1.18,1.1)); return p
+def whitepost():
+    p=Pre(); p.box((0,.38,0),(.13,.80,.13),'paint',(.86,.86,.80)); return p
+WH=(1.46,1.48,1.50); TAR=(.42,.41,.40)
 def lampshade():
     p=Pre(); p.cyl((0,0,0),(0,0,.32),.012,tex='paint',col=BLK,n=6); p.cyl((0,0,.32),(0,-.1,.36),.012,tex='paint',col=BLK,n=6); p.lathe((0,-.1,.36),[(.03,.03),(.04,.0),(.17,-.07),(.175,-.085),(.15,-.075),(.0,-.02)],'paint',(.2,.26,.16),14); return p
-ALL=dict(hut=(hut,1.1),door=(door,.12),tent=(tent,.9),crate=(crate,.3),crateb=(lambda:crate((.62,.68,.42),(.62,.36,.36)),.3),barrel=(barrel,.3),bags=(sandbags,.25),pole=(pole,.4),fence=(fence,.3),table=(table,.5),lyster=(lyster,.4),fire=(fire,.3),board=(board,.4),flag=(flag,.4),pullup=(pullup,.4),line=(line,.3),jeep=(jeep,.55),lamp=(lampshade,.15))
+ALL=dict(hut=(hut,1.1),door=(door,.12),tent=(tent,.9),crate=(crate,.3),crateb=(lambda:crate((.62,.68,.42),(.62,.36,.36)),.3),barrel=(barrel,.3),bags=(sandbags,.25),pole=(pole,.4),fence=(fence,.3),table=(table,.5),lyster=(lyster,.4),fire=(fire,.3),board=(board,.4),flag=(flag,.4),pullup=(pullup,.4),line=(line,.3),jeep=(jeep,.55),lamp=(lampshade,.15),hutb=(lambda:hut(inside=False),1.1),hutd=(lambda:hut(inside=False,SD=TAR),1.1),mess=(lambda:hut(24.4,8.6,3.2,2.2,False,WH,True,False,3),1.1),hq=(lambda:hut(24.6,8.6,3.2,2.2,False,WH,True,True,1),1.1),ware=(lambda:hut(26.8,7.2,3.0,1.8,False,TAR,True),1.1),shed=(lambda:hut(9.2,5.4,2.7,1.5,False,WH),.9),mp=(lambda:hut(6.9,5.0,2.7,1.5,False,WH,False,True),.9),gate=(gate,.5),esign=(esign,.4),hsign=(hsign,.4),barrier=(barrier,.3),post=(whitepost,.2),plinth=(plinth,.4))
 if __name__=='__main__':
     from pk import bake,pack,srgbpack
     buf=bytearray(); hdr={}
@@ -343,6 +390,7 @@ if __name__=='__main__':
         ao=bake(o,dist,40 if nm=='hut' else 64); g=pack(o,ao,None); 
         q=g['p']; ins=np.zeros(len(q),bool)
         if nm=='hut': ins=(np.abs(q[:,0])<8.9)&(np.abs(q[:,2])<3.69)&(q[:,1]>.31)&(q[:,1]<3.27+1.95*(1-np.abs(q[:,2])/3.8)); g['ao']=np.where(ins,g['ao']*.66,g['ao'])
+        if nm in('hutb','hutd','mess','hq','ware','shed','mp'): g['ao']=.42+.58*g['ao']
         if nm=='tent': ins=(np.maximum(np.abs(q[:,0]),np.abs(q[:,2]))<2.42)&(q[:,1]<1.3); g['ao']=np.where(ins,g['ao']*.7,g['ao'])
         me=o.data; nl=len(me.loops); lp=np.empty(nl,int); 
         ls=np.empty(len(me.polygons),int); lt=np.empty(len(me.polygons),int); me.polygons.foreach_get('loop_start',ls); me.polygons.foreach_get('loop_total',lt); lpf=np.repeat(np.arange(len(lt)),lt); col=np.array(p.c)[lpf][g['first']]; tx=np.array(p.t)
