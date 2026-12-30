@@ -183,7 +183,7 @@ def tent():
         # scalloped lip
         P=[];F=[];U=[]
         for i in range(33):
-            u=i/32*2-1; hf=a+ex*.55; x_,z_=rot(u*hf,hf); y=h+.05-.05*(1+.5*math.sin(u*9)); P+=[(x_,y,z_),(x_*1.004,y-.17-.02*abs(math.sin(i*.9)),z_*1.004)]
+            u=i/32*2-1; hf=a+ex*.55; x_,z_=rot(u*hf,hf); y=h+.05-.05*(1+.5*math.sin(u*9)); P+=[(x_*.999,y+.022,z_*.999),(x_*1.004,y-.17-.02*abs(math.sin(i*.9)),z_*1.004)]
         for i in range(32): k=i*2; F.append((k+1,k+3,k+2,k)); U.append([(i/16,.08),((i+1)/16,.08),((i+1)/16,0),(i/16,0)])
         p.add(P,F,U,'canvas',(.95,.95,.95)); p.add([(x*.996,y,z*.996) for x,y,z in P],[f[::-1] for f in F],[u[::-1] for u in U],'canvas',(.6,.6,.6))
     # walls hang from the eave; the front one (toward -z) is drawn back either side of the door
@@ -191,7 +191,7 @@ def tent():
         P=[];F=[];U=[]; d=np.array([x1-x0,z1-z0]); L=np.hypot(*d); nn=np.array([-d[1],d[0]])/L; M_=8
         for j in range(M_+1):
             for i in range(n+1):
-                t=i/n; v=j/M_; w=amp*math.sin(t*L*7+s)*(.4+.6*(1-v))+.03*nz(t*L*1.5,v*2,s)+(.10*gather*math.sin(t*22)*1.0 if gather else 0); P.append((x0+d[0]*t+nn[0]*w,v*y1+.01,z0+d[1]*t+nn[1]*w))
+                t=i/n; v=j/M_; w=amp*math.sin(t*L*7+s)*(.4+.6*(1-v))+.03*nz(t*L*1.5,v*2,s)+(.10*gather*math.sin(t*22)*1.0 if gather else 0); w*=1 if gather else min(1,9*min(t,1-t)); P.append((x0+d[0]*t+nn[0]*w,v*y1+.01,z0+d[1]*t+nn[1]*w))
         for j in range(M_):
             for i in range(n): k=j*(n+1)+i; F.append((k,k+1,k+n+2,k+n+1)); U.append([(ii/n*L*(2.6 if gather else 1)/2,jj/M_*y1/2) for ii,jj in((i,j),(i+1,j),(i+1,j+1),(i,j+1))])
         sg_=-1; p.add(P,F,U,'canvas',(.95,.95,.93)); p.add([(q[0]-nn[0]*.012*OUTW(x0,z0,x1,z1,nn),q[1],q[2]-nn[1]*.012*OUTW(x0,z0,x1,z1,nn)) for q in P],[f[::-1] for f in F],[u[::-1] for u in U],'canvas',(.6,.6,.58))

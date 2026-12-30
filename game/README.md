@@ -15,3 +15,7 @@ Troy, 30 Dec 2026: build the game from the painted street he approved, not by co
 
 ## 30 Dec 2026: shadows that do not tick
 Troy: standing still, the shadows jumped about once a second. One shadow picture was being swapped for the next as the sun moved. Now the ground blends from one picture to the next in step with the clock, and the picture after that is drawn a few objects a frame (`STILL` in `main.js`). Filmed standing still for 2.4 s: before, one frame in which 2.2% of the ground changed at once; after, none.
+
+## 30 Dec 2026: a different sky each day, and the flicker on tents and far buildings
+- Nine skies (`SKIES` in `main.js`): clear, nearly clear, painted (the first approved one), scattered, towers, mackerel, tails, banks, bars. Each game day is dealt one from a shuffled pack, about one in four clear; it changes over between 1 and 4:30 AM. A visit starts on a random one. The new clouds are painted by `painted/make/clouds2.py`. "Next sky" (or K) is for testing, like "+1 hour" and "Fast time".
+- Flicker: the near side of the view was at 2.5 cm, for the sake of the rifle, which left too few steps of depth far off, so surfaces a finger apart fought. It is now 16 cm, the hands and rifle have a depth range of their own, and tent canvas draws each skin from its own side only. Pixels in dispute in five still views fell from 0.04-0.11% to 0.01-0.02%.
