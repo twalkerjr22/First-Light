@@ -124,6 +124,9 @@ Not done: nobody reloads in view (the lying reload recording exists, `stanceRelo
 
 ## The town: the church square of Sainte-Marie-du-Mont (29 Dec, evening)
 
+> **Out of date in part.** The straight-block plan described under "How the fight sits in it" and "What is true to the place" was replaced the same night by the real map: see
+> "The town on the real map" and "Every soldier thinks for himself" at the end of this file. What was looked at, below, still stands.
+
 Troy: "maybe use a European town for our combat area since that's what will be happening"; "We really need the town because it will give us the proper environment"; "Make sure you
 understand the art style. Look at the camp first to see it"; "Make sure the town is accurate as possible. Use Birds Eye view photos too to get a look at the layout".
 
@@ -207,3 +210,74 @@ Not checked: frame rate on a real machine; walking every street by hand (a gap y
 
 Not done: enemy in windows or in the tower; anything to climb; doors that open; a German vehicle or gun; rubble or damage (the village was little damaged on 6 June); the trees clipped;
 a second place to fight in the same town.
+
+## The town on the real map (29 Dec, late)
+
+Troy, of the first town: "But is the layout correct?" It was not: the houses stood in four straight rows, there were seven ways out where the real square has six, the east side was
+too built up, the church had been straightened and the small place was 7 m too deep. "Yes fix it. And I want it to match the real town."
+
+- **`src/js/19-arena-town-map.js`**: the real outlines, in metres east and north of 49.3787 N, 1.2258 W, taken from OpenStreetMap: the green round the church, the small place, 13
+  roads with their widths, about 140 buildings, the war memorial, the Mairie. Small garden sheds are left out.
+- **`src/js/19-arena-town.js`** builds from it. Each building outline is cut into rectangles at its inside corners (`twSplit`), each rectangle becomes a house on its own ground and at
+  its own angle (`twObb`, `twHouse`), and the sides that face a road get the doors and windows. The roads and the place are gravel; the green is grass with the wall round it.
+- **The fight** is put where it would be: the enemy along the north-west edge of the churchyard, ours 20 m off in the small place by the war memorial. `TWN_O`, `TWN_D` turn the map so
+  that this line runs along the game's z.
+- **Checked**: a straight-down picture with north at the top, set beside the air photograph: the tilted church in its oval, the ring road, the six streets and the blocks of houses
+  agree. (My reading of two pictures, not a measurement.)
+
+**OpenStreetMap's licence.** The outlines are OpenStreetMap data, which is free to use under the Open Database Licence on one condition: wherever the game shows credits it must say
+**"Map data (c) OpenStreetMap contributors"**. The game has no credits screen yet; when it has one, this line goes in it.
+
+True to the place: where every building stands, its outline and its angle; the roads, their widths and where they leave; the green, the small place, the memorial's spot, the church's
+position, length and tilt. Not from the place: the faces of the houses (of the kind the 1944 photographs show, but no house is copied); the heights (judged from photographs); the
+churchyard wall (a guess; the enemy's 23 m of it is drawn straight where the real kerb bows by up to 2 m); the sandbags, our crates, barrels, sacks and logs (mine, as cover to fight
+from); and the map is of the village today, not 1944. No building can be entered.
+
+## Every soldier thinks for himself (29 Dec, late)
+
+Troy, on hearing that the ways the aid man and the litter take were being written out by hand for the new streets: "You're doing pathing? Our characters should have their own ai...
+This is war. It can't be staged pathing... Battles will be chaotic... Our soldiers. The enemy soldiers. Everything need its own ai... The ai should respond based on what's happening...
+It needs to be reactive and make sense."
+
+So nothing in the fight names a place any more. `src/js/19-arena-brain.js` is the same for every man of both sides and knows nothing of this town:
+
+- **The ground** (`navBuild`, `ANAV`): a map in half-metre squares, 170 m across, made from whatever is built: where a man can walk (`walk`; `fat`, with room for a dragged man or a
+  litter), how high everything stands (`top`), and what hides what (`sight`). The inside of a house and any yard shut in all round are not ground.
+- **His eyes** (`navSee`): a straight line from an eye to a point, stopped by anything higher than the line where it crosses. A wall hides a man lying behind it and not a man standing.
+- **His way** (`navPath`): the cheapest way round what is built, where ground the enemy can see costs three times as much, pulled straight only where there is room beside it.
+- **Cover** (`navCover`): the places near him where he is hidden when down and can shoot when up. Behind something breast-high he crouches and stands to fire; behind something low he
+  lies and kneels; behind the corner of something tall he keeps back and steps out to fire. Nearer is better, a place another man has is not his.
+- **Shelter** (`navShelter`, `navRefuge`): the nearest ground nobody on the other side can see at all, on his own side; or, if that is too far, the nearest where a man lying at full
+  length cannot be seen. The place he settles on is checked a last time along the true line from each enemy.
+- **What he does** (`arenaBrain`, every second or two while he is down behind his cover): he moves when *his cover no longer hides him* (somebody has got to where they can see him,
+  and he is under fire); when *he has nobody to shoot at* for a while; forward when *they are weakening* (his side well ahead and their fire slack), right in to their own cover if they
+  are nearly finished; back when *his side is breaking*. Otherwise he stays. Men differ in nerve (`A.nerve`), so they do not all go at once, and no more than a third of a side is on
+  its feet together unless it must be. Every move and its reason goes in `ARENA.log`; for our men it is shown in words.
+- **Shooting**: he fires only at a man he can see from where he is, or at the cover of one he knows is there. A hit needs a clear line to the man as he is at that moment: down behind a
+  wall he cannot be hit from in front and can from the side; on his feet in the open he is the first man anyone shoots at.
+- **At the start** nobody is given a post. The two sides are strung along the two edges of the square and each man takes the nearest cover he can find.
+- **The wounded**: the rules are the same as before (the riflemen fight on; the aid man goes to the man, works on him where he lies, gets him to cover; the litter comes only when the
+  firing lets it; a man who can walk goes back by himself). But where each of them goes is found, not given: the aid man waits on the nearest hidden ground, finds his own way to the
+  man, and drags him to the nearest shelter from where he fell; the bearers wait on hidden ground farther back, bring the litter up by their own way, and carry him to hidden ground
+  well to the rear. If there is no cover to be had, the man stays where he is and the words say so.
+
+### Checked (in the test browser only)
+
+- `tests/run.sh arena b4 30`: no errors, your shot lands, leaving puts everything back.
+- `tests/run.sh arena-aid r7 120`: one of ours and one of theirs down, one of ours hit in the arm. Both were treated, dragged to cover and carried off; the walking man went back by
+  himself. No rifleman left his rifle; the litter did not start under fire; from the other side's eyes nobody could see either wounded man where he was left, or either aid man.
+  One of our two bearers could be seen by one enemy where they waited. For a fifth of a second one bearer, stepping round the litter in the narrow Rue des Mannevilles, was in a wall.
+- `/tmp/react.mjs` (not kept in the repo): two of theirs put round the end of our line: the man they could see moved, and the rest turned their fire on them. Four of theirs killed:
+  ours went in across the square two at a time. Four of ours killed and the rest pinned: one of ours fell back, and theirs came across. One of ours put down in the middle of the square
+  under fire: he ran for the nearest cover within four seconds.
+- `/tmp/brain.mjs`: 8 against 8 for 150 s: nobody inside anything solid after the corner fix; the slowest single step of the game was 0.15 s, once, at the start.
+
+### Known limits
+
+- **On this square the lines mostly stay where they are.** There is nothing to hide behind between the churchyard and the small place, so nobody goes forward until the other side is
+  nearly finished. That is the ground, not a rule. Nobody yet goes round by the side streets to take the enemy from the flank on his own: that is for the order wheel (Flank).
+- A man at a corner slides a step out to fire and back; there is no recorded sidestep.
+- The men judge sight on the half-metre map, so now and then a head shows that its owner thinks is hidden; the place a wounded man is left is the one thing checked exactly.
+- Men pass through each other (nothing stops one man walking through another), as everywhere in the game.
+- You are counted among their enemies when they choose cover; your own men do not yet take account of where you are.
+

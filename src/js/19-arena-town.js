@@ -4,12 +4,11 @@
 //
 // The place is the church square of Sainte-Marie-du-Mont, behind Utah Beach, where men of the 506th fought on D-Day. Laid out from the map and the air photograph of the square as it
 // stands, and dressed from the Signal Corps photographs of 7 to 12 June 1944. What is true to the place and what was moved to fit the fight is written in docs/arena.md.
-// Everything is measured from the middle of the fight in (u, v): u toward our side (the real west), v toward the real north. The church is on the enemy's side.
+// Every building stands on its real outline (19-arena-town-map.js), at its real angle. Everything is measured from the middle of the fight in (u, v); see TWN_O below.
 //
 // The look is the camp's own (05-camp-buildings.js): big plain shapes in a flat warm colour that lightens toward the top, each face a touch different from the next, crisp pale trim,
 // and surfaces the game draws for itself (courses of stone, slates, brick). Nothing here is a photograph.
 const TWN = { b: null, xf: null, signs: [], thin: null };
-const TW_YARD = { a: 43.5, b: 33, u0: -52.88 };   // the churchyard: an oval 87 m by 66 m, squared off a little, its west side straight along the enemy's line
 const TW_UV = { stone: [2.4, 2.4], slate: [1.6, 0.8], brick: [0.533, 0.267], wood: [1.2, 0.3] };   // metres to one picture
 const TW_WALL = [0xe0d9c6, 0xd6d0bf, 0xe6dec8, 0xcfc8b6, 0xdcd4c0], TW_RENDER = [0xdcd3b8, 0xcfc4a6, 0xe2d9c0, 0xc9bda0], TW_SHUT = [0xe9e4d3, 0x8f9da8, 0x7f9076, 0x6e4c38, 0xe9e4d3, null, 0x8b3a31], TW_DOOR = [0x5d4632, 0x47604f, 0x4f5d6b, 0x6b4a34, 0x7a2f28];
 const TW_SLATE = 0x646a75, TW_TRIM = 0xe3dbc4, TW_BRICK = 0xb06a52;
@@ -31,12 +30,34 @@ function twPut(geo, hex, x, y, z, ry = 0, o = {}) {
 function twRot(X, Z, ry, fn) { const k = TWN.xf; TWN.xf = { X, Z, ry, c: Math.cos(ry), s: Math.sin(ry) }; fn(); TWN.xf = k; }   // what fn puts up is turned about (X, Z): its own +z faces the way ry says
 const twGeo = a => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; };
 const twQuad = (a, b, c, d) => twGeo([...a, ...b, ...c, ...a, ...c, ...d]), twTri = (a, b, c) => twGeo([...a, ...b, ...c]);
-function twSolid(x0, x1, z0, z1, h, y0 = 0) { if (TWN.xf) { const F = TWN.xf, P = [[x0, z0], [x1, z1]].map(([x, z]) => [F.X + x * F.c + z * F.s, F.Z - x * F.s + z * F.c]); [x0, z0] = P[0]; [x1, z1] = P[1]; } ARENA.cover.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), y0, h]); }   // it stops a man and a bullet
+// It stops a man and a bullet. The game stops you with boxes that lie square to the world, so a thing that stands at an angle (nearly every real house does) is ringed with a chain of
+// small ones along its walls.
+function twSolid(x0, x1, z0, z1, h, y0 = 0) { const F = TWN.xf || { X: 0, Z: 0, c: 1, s: 0, ry: 0 }, W = (x, z) => [F.X + x * F.c + z * F.s, F.Z - x * F.s + z * F.c];
+  if (Math.abs(Math.sin(2 * F.ry)) < 0.03) { const a = W(x0, z0), b = W(x1, z1); ARENA.cover.push([Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), y0, h]); return; }
+  const g = Math.min(0.28, Math.abs(x1 - x0) / 2 - 0.02, Math.abs(z1 - z0) / 2 - 0.02), C = [W(x0 + g, z0 + g), W(x1 - g, z0 + g), W(x1 - g, z1 - g), W(x0 + g, z1 - g)];
+  for (let k = 0; k < 4; k++) { const a = C[k], b = C[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.5)); for (let i = 0; i < n; i++) { const x = lerp(a[0], b[0], (i + 0.5) / n), z = lerp(a[1], b[1], (i + 0.5) / n); ARENA.cover.push([x - 0.3, x + 0.3, z - 0.3, z + 0.3, y0, h]); } } }
 function twArch(w, h) {   // a pointed opening, as the church's are: straight sides, then two arcs meeting at the top
   const s = new THREE.Shape(), hs = h - 0.866 * w; s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, hs);
   for (let i = 1; i <= 8; i++) { const a = (i / 8) * Math.PI / 3; s.lineTo(-w / 2 + w * Math.cos(a), hs + w * Math.sin(a)); }
   for (let i = 7; i >= 0; i--) { const a = Math.PI - (i / 8) * Math.PI / 3; s.lineTo(w / 2 + w * Math.cos(a), hs + w * Math.sin(a)); } return new THREE.ShapeGeometry(s); }
-
+// ---- the map, turned into the fight's own measure ----
+// The fight is set where the real ground gives it: the enemy along the north-west edge of the churchyard, our men 20 m off in the small place by the war memorial. (u, v) are metres
+// from the middle of that: u toward our side (north-west on the map), v along the lines (north-east). Nothing is mirrored.
+const TWN_O = [-20.44, 14.18], TWN_D = [0.4386, 0.8988];
+const twR = (x, y) => { const rx = x - TWN_O[0], ry = y - TWN_O[1]; return [-rx * TWN_D[1] + ry * TWN_D[0], rx * TWN_D[0] + ry * TWN_D[1]]; };
+const twPts = s => { const a = s.split(' ').map(Number), P = []; for (let i = 0; i < a.length; i += 2) P.push(twR(a[i], a[i + 1])); return P; };
+const twArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+const twIn = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const twSegD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+function twObb(P) { let best = null;   // the smallest rectangle that holds an outline, lying along one of its own walls
+  for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1.2) continue; const ex = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], ey = [-ex[1], ex[0]]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const r of P) { const a = r[0] * ex[0] + r[1] * ex[1], b = r[0] * ey[0] + r[1] * ey[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); } const A = (a1 - a0) * (b1 - b0); if (!best || A < best.A) best = { A, ex, ey, a0, a1, b0, b1 }; } return best; }
+function twSplit(P, depth = 0) {   // an L or a T is cut into plain blocks: at an inside corner, the wall that runs into it is carried on until it meets the far side
+  if (twArea(P) < 0) P = P.slice().reverse(); const O = twObb(P), n = P.length; if (!O) return []; if (twArea(P) / O.A > 0.8 || depth > 3 || n < 5) return [P];
+  for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -0.05) continue; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.8) continue; const ux = dx / L, uy = dy / L; let bt = 1e9, bj = -1;
+    for (let j = 0; j < n; j++) { if (j === i || j === (i + n - 1) % n) continue; const p = P[j], q = P[(j + 1) % n], ex = q[0] - p[0], ey = q[1] - p[1], den = ux * ey - uy * ex; if (Math.abs(den) < 1e-6) continue; const t = ((p[0] - b[0]) * ey - (p[1] - b[1]) * ex) / den, k = ((p[0] - b[0]) * uy - (p[1] - b[1]) * ux) / den; if (t > 0.05 && k >= 0 && k <= 1 && t < bt) { bt = t; bj = j; } }
+    if (bj < 0) continue; const h = [b[0] + ux * bt, b[1] + uy * bt], A1 = [], A2 = [h]; for (let k = i; ; k = (k + 1) % n) { A1.push(P[k]); if (k === bj) break; } A1.push(h); for (let k = (bj + 1) % n; k !== i; k = (k + 1) % n) A2.push(P[k]); A2.push(b);
+    return [...twSplit(A1, depth + 1), ...twSplit(A2, depth + 1)]; } return [P]; }
 // ---- the surfaces the town draws for itself ----
 function townStoneTex() {   // limestone rubble brought to courses, as the Plain builds: rows of uneven height, stones of uneven length with rounded corners, set in pale lime mortar that is lighter
   // than the stone (dark joints round even blocks read as brick; Troy had said the arena's first stone did). One picture is 2.4 m square
@@ -68,175 +89,153 @@ function twEnd(G) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0 })); m.position.set(s.x, s.y, s.z); m.rotation.y = s.ry; G.add(m); }
   TWN.b = null; TWN.signs = []; }
 
-// ---- a house of the bourg: two floors of limestone rubble (or rendered), dressed stone round the openings, a steep slate roof with its ridge along the street, a chimney on a gable,
-// shutters, sometimes a dormer or a shop front. It is built facing its own +z and turned to its street. ----
+// ---- a house of the bourg: limestone rubble (or rendered), dressed stone round the openings, a steep slate roof with its ridge along its length, chimneys on the gables, shutters,
+// sometimes a dormer or a shop front. o.faces says what each of its four sides gets (the long side its own +z looks along, the other long side, the two gable ends): 'door', 'win'
+// or nothing, which is how a side built against a neighbour or looking on nothing is left. ----
 function twHouse(X, Z, w, d, ry, o = {}) {
-  const sd = o.seed ?? Math.round(X * 7.3 + Z * 13.7), R = k => hash(sd, k), pick = (L, k) => L[Math.min(L.length - 1, (R(k) * L.length) | 0)], hw = w / 2, hd = d / 2, zf = hd;
-  const eave = o.eave ?? 5.5 + R(1) * 1.3, rise = Math.min(hd * (1.05 + R(2) * 0.15), 5.4), ridge = eave + rise, render = o.render ?? R(4) < 0.26, wall = render ? pick(TW_RENDER, 7) : (o.wall ?? pick(TW_WALL, 3)), wt = render ? undefined : 'stone';
-  const trim = o.trim ?? TW_TRIM, shut = o.shut === undefined ? pick(TW_SHUT, 5) : o.shut, doorC = pick(TW_DOOR, 6), n = o.bays ?? Math.max(2, Math.round(w / 2.9)), bw = w / n, shop = o.shop, door = shop ? (R(20) < 0.5 ? 0 : n - 1) : (o.door ?? Math.min(n - 1, (R(20) * n) | 0));
+  const sd = o.seed ?? Math.round(X * 7.3 + Z * 13.7), R = k => hash(sd, k), pick = (L, k) => L[Math.min(L.length - 1, (R(k) * L.length) | 0)], hw = w / 2, hd = d / 2, small = d < 5.2 || w * d < 34;
+  const eave = o.eave ?? (small ? 2.7 + R(1) * 0.7 : 5.5 + R(1) * 1.3), rise = Math.min(hd * (1.05 + R(2) * 0.15), small ? 2.6 : 5.4), ridge = eave + rise, render = o.render ?? (!small && R(4) < 0.26), wall = render ? pick(TW_RENDER, 7) : (o.wall ?? pick(TW_WALL, 3)), wt = render ? undefined : 'stone';
+  const trim = o.trim ?? TW_TRIM, shut = o.shut === undefined ? pick(TW_SHUT, 5) : o.shut, doorC = pick(TW_DOOR, 6), slate = o.slate ?? TW_SLATE, faces = o.faces || ['door', null, null, null], m = rise / hd;
   twRot(X, Z, ry, () => {
-    twPut(bx(w, eave, d), wall, 0, eave / 2, 0, 0, { tex: wt, lo: 0.84, hi: 1.03 });
-    twPut(bx(w + 0.1, 0.42, d + 0.1), wall, 0, 0.21, 0, 0, { tex: wt, lo: 0.7, hi: 0.78 });   // the foot of the wall, darker
+    twPut(bx(w, eave, d), wall, 0, eave / 2, 0, 0, { tex: wt, lo: 0.84, hi: 1.03 }); twPut(bx(w + 0.1, 0.42, d + 0.1), wall, 0, 0.21, 0, 0, { tex: wt, lo: 0.7, hi: 0.78 });
     for (const sx of [-1, 1]) twPut(twTri([sx * hw, eave, -hd], [sx * hw, eave, hd], [sx * hw, ridge, 0]), wall, 0, 0, 0, 0, { tex: wt, lo: 1.03, hi: 1.06 });
-    for (const sx of [-1, 1]) for (let q = 0; q * 0.46 < eave - 0.5; q++) { const l = q % 2 ? 0.52 : 0.32; twPut(bx(l, 0.36, 0.07), trim, sx * (hw - l / 2), 0.62 + q * 0.46, zf + 0.012, 0, { lo: 0.95, hi: 1.03, jit: 0.05 }); }   // dressed stones at the corners of the front, long and short by turns
-    // the roof
-    const ov = 0.3, g = 0.14, m = rise / hd, ye = eave - m * ov + 0.05, yr = ridge + 0.05;
-    for (const s of [-1, 1]) { twPut(twQuad([-hw - g, ye, s * (hd + ov)], [hw + g, ye, s * (hd + ov)], [hw + g, yr, 0], [-hw - g, yr, 0]), o.slate ?? TW_SLATE, 0, 0, 0, 0, { tex: 'slate', lo: 0.9, hi: 1.06 }); twPut(bx(w + 2 * g, 0.12, 0.1), 0x4a4338, 0, ye - 0.03, s * (hd + ov - 0.04), 0, flat(0.9)); }
+    const ov = 0.3, g = 0.14, ye = eave - m * ov + 0.05, yr = ridge + 0.05;
+    for (const s of [-1, 1]) { twPut(twQuad([-hw - g, ye, s * (hd + ov)], [hw + g, ye, s * (hd + ov)], [hw + g, yr, 0], [-hw - g, yr, 0]), slate, 0, 0, 0, 0, { tex: 'slate', lo: 0.9, hi: 1.06 }); twPut(bx(w + 2 * g, 0.12, 0.1), 0x4a4338, 0, ye - 0.03, s * (hd + ov - 0.04), 0, flat(0.9)); }
     twPut(bx(w + 2 * g + 0.04, 0.09, 0.26), 0x3f434a, 0, yr + 0.02, 0, 0, flat(1));
-    for (const sx of [-1, 1]) { if (o.chim === 0 || (o.chim === undefined && R(10 + sx) < 0.22)) continue; const brick = R(12 + sx) < 0.55, hC = 1.5 + R(14 + sx) * 0.6, cxp = sx * (hw - 0.52);
-      twPut(bx(0.72, hC + 0.9, 1.02), brick ? TW_BRICK : wall, cxp, ridge + hC / 2 - 0.45, 0, 0, { tex: brick ? 'brick' : wt, lo: 0.9, hi: 1.04 }); twPut(bx(0.86, 0.1, 1.16), trim, cxp, ridge + hC + 0.05, 0, 0, flat(1));
-      for (const pz of [-0.25, 0.25]) twPut(cyl(0.1, 0.12, 0.36, 7), 0xb5714f, cxp, ridge + hC + 0.28, pz, 0, { lo: 0.85, hi: 1.05 }); }
-    // openings
+    if (!small) for (const sx of [-1, 1]) { if (o.chim === 0 || R(10 + sx + (o.part || 0)) < 0.3) continue; const brick = R(12 + sx) < 0.55, hC = 1.5 + R(14 + sx) * 0.6, cxp = sx * (hw - 0.52);
+      twPut(bx(0.72, hC + 0.9, 1.02), brick ? TW_BRICK : wall, cxp, ridge + hC / 2 - 0.45, 0, 0, { tex: brick ? 'brick' : wt, lo: 0.9, hi: 1.04 }); twPut(bx(0.86, 0.1, 1.16), trim, cxp, ridge + hC + 0.05, 0, 0, flat(1)); for (const pz of [-0.25, 0.25]) twPut(cyl(0.1, 0.12, 0.36, 7), 0xb5714f, cxp, ridge + hC + 0.28, pz, 0, { lo: 0.85, hi: 1.05 }); }
+    twSolid(-hw, hw, -hd, hd, ridge); });
+  // one side's openings, set out in that side's own frame (its +z is the way the side looks)
+  const side = (rot, len, zf, kind, long, fk) => twRot(X, Z, ry + rot, () => { const h2 = len / 2, n = Math.max(1, Math.round(len / 2.9)), bw = len / n, shop = kind === 'door' && long ? o.shop : null, door = kind !== 'door' ? -1 : shop ? (R(20) < 0.5 ? 0 : n - 1) : Math.min(n - 1, (R(20 + fk) * n) | 0);
     const win = (x, y0, ww, hh, sh) => { twPut(bx(ww + 0.3, hh + 0.3, 0.1), trim, x, y0 + hh / 2, zf + 0.03, 0, { lo: 0.95, hi: 1.04 }); twPut(bx(ww, hh, 0.06), C.glass, x, y0 + hh / 2, zf + 0.07, 0, { lo: 1.0, hi: 1.9, jit: 0 });
-      twPut(bx(0.05, hh, 0.03), 0xece7d6, x, y0 + hh / 2, zf + 0.11, 0, flat(1)); for (const k of [1 / 3, 2 / 3]) twPut(bx(ww, 0.045, 0.03), 0xece7d6, x, y0 + hh * k, zf + 0.11, 0, flat(1));
-      twPut(bx(ww + 0.42, 0.09, 0.22), trim, x, y0 - 0.1, zf + 0.1, 0, flat(1.03));
-      if (sh != null) for (const s of [-1, 1]) { const lw = ww / 2 + 0.02, sx = x + s * (ww / 2 + 0.17 + lw / 2); twPut(bx(lw, hh + 0.06, 0.05), sh, sx, y0 + hh / 2, zf + 0.035, 0, { lo: 0.9, hi: 1.04 }); for (const k of [0.18, 0.82]) twPut(bx(lw - 0.06, 0.07, 0.025), sh, sx, y0 + hh * k, zf + 0.07, 0, flat(0.8)); } };
-    const doorAt = x => { twPut(bx(1.3, 2.52, 0.1), trim, x, 1.26, zf + 0.03, 0, { lo: 0.95, hi: 1.04 }); twPut(bx(1.0, 2.02, 0.07), doorC, x, 1.03, zf + 0.07, 0, { tex: 'wood', up: true, lo: 0.86, hi: 1.02 }); twPut(bx(1.0, 0.3, 0.05), C.glass, x, 2.23, zf + 0.07, 0, { lo: 1, hi: 1.2, jit: 0 }); twPut(bx(0.05, 0.3, 0.03), 0xece7d6, x, 2.23, zf + 0.1, 0, flat(1)); twPut(bx(1.6, 0.16, 0.5), trim, x, 0.08, zf + 0.25, 0, flat(0.94)); twPut(bx(0.06, 0.06, 0.06), 0x2c2a26, x + 0.36, 1.05, zf + 0.12, 0, flat(1)); };
-    const up0 = eave - 2.45; for (let i = 0; i < n; i++) win(-hw + (i + 0.5) * bw, up0, 1.0, 1.4, shut);
-    if (shop) { const i0 = door === 0 ? 1 : 0, i1 = door === 0 ? n - 1 : n - 2, xa = -hw + i0 * bw + 0.3, xb = -hw + (i1 + 1) * bw - 0.3, W2 = xb - xa, xm = (xa + xb) / 2, col = shop.col || 0x4b5d4a;
+      twPut(bx(0.05, hh, 0.03), 0xece7d6, x, y0 + hh / 2, zf + 0.11, 0, flat(1)); for (const k of [1 / 3, 2 / 3]) twPut(bx(ww, 0.045, 0.03), 0xece7d6, x, y0 + hh * k, zf + 0.11, 0, flat(1)); twPut(bx(ww + 0.42, 0.09, 0.22), trim, x, y0 - 0.1, zf + 0.1, 0, flat(1.03));
+      if (sh != null && bw > 2.5) for (const s of [-1, 1]) { const lw = ww / 2 + 0.02, sx = x + s * (ww / 2 + 0.17 + lw / 2); twPut(bx(lw, hh + 0.06, 0.05), sh, sx, y0 + hh / 2, zf + 0.035, 0, { lo: 0.9, hi: 1.04 }); for (const k of [0.18, 0.82]) twPut(bx(lw - 0.06, 0.07, 0.025), sh, sx, y0 + hh * k, zf + 0.07, 0, flat(0.8)); } };
+    const doorAt = x => { twPut(bx(1.3, 2.52, 0.1), trim, x, 1.26, zf + 0.03, 0, { lo: 0.95, hi: 1.04 }); twPut(bx(1.0, 2.02, 0.07), doorC, x, 1.03, zf + 0.07, 0, { tex: 'wood', up: true, lo: 0.86, hi: 1.02 }); if (eave > 2.9) { twPut(bx(1.0, 0.3, 0.05), C.glass, x, 2.23, zf + 0.07, 0, { lo: 1, hi: 1.2, jit: 0 }); twPut(bx(0.05, 0.3, 0.03), 0xece7d6, x, 2.23, zf + 0.1, 0, flat(1)); } twPut(bx(1.6, 0.16, 0.5), trim, x, 0.08, zf + 0.25, 0, flat(0.94)); twPut(bx(0.06, 0.06, 0.06), 0x2c2a26, x + 0.36, 1.05, zf + 0.12, 0, flat(1)); };
+    if (long && !render) for (const sx of [-1, 1]) for (let q = 0; q * 0.46 < eave - 0.5; q++) { const l = q % 2 ? 0.52 : 0.32; twPut(bx(l, 0.36, 0.07), trim, sx * (h2 - l / 2), 0.62 + q * 0.46, zf + 0.012, 0, { lo: 0.95, hi: 1.03, jit: 0.05 }); }   // dressed stones at the corners, long and short by turns
+    if (eave >= 4.6) for (let i = 0; i < n; i++) win(-h2 + (i + 0.5) * bw, eave - 2.45, 1.0, 1.4, shut);
+    if (shop && n > 1) { const i0 = door === 0 ? 1 : 0, i1 = door === 0 ? n - 1 : n - 2, xa = -h2 + i0 * bw + 0.3, xb = -h2 + (i1 + 1) * bw - 0.3, W2 = xb - xa, xm = (xa + xb) / 2, col = shop.col;
       twPut(bx(W2, 2.35, 0.12), col, xm, 1.4, zf + 0.04, 0, { lo: 0.86, hi: 1.02 }); twPut(bx(W2 - 0.36, 1.45, 0.05), C.glass, xm, 1.62, zf + 0.09, 0, { lo: 1.0, hi: 1.9, jit: 0 }); for (let q = 1, nm = Math.max(2, Math.round(W2 / 1.2)); q < nm; q++) twPut(bx(0.06, 1.45, 0.04), col, xa + 0.18 + q * (W2 - 0.36) / nm, 1.62, zf + 0.12, 0, flat(0.95));
       twPut(bx(W2 + 0.2, 0.52, 0.12), col, xm, 2.86, zf + 0.06, 0, { lo: 0.78, hi: 0.86 }); twPut(bx(W2 + 0.3, 0.07, 0.2), trim, xm, 3.15, zf + 0.08, 0, flat(1));
-      const F = TWN.xf, lz = zf + 0.125; TWN.signs.push({ text: shop.text, bg: '#' + new THREE.Color(col).multiplyScalar(0.8).getHexString(), fg: '#e9dfc2', w: Math.min(W2 - 0.1, shop.text.length * 0.34 + 0.6), h: 0.4, x: F.X + xm * F.c + lz * F.s, y: 2.86, z: F.Z - xm * F.s + lz * F.c, ry: F.ry });
-      doorAt(-hw + (door + 0.5) * bw); }
-    else for (let i = 0; i < n; i++) { const x = -hw + (i + 0.5) * bw; if (i === door) doorAt(x); else win(x, 1.02, 1.0, 1.5, shut); }
-    // a dormer or two in the roof
-    const nd = o.dorm ?? (R(30) < 0.42 ? 1 + ((R(31) * 2) | 0) : 0); for (let q = 0; q < nd; q++) { const x = -hw + (((q + 0.5) / nd) * n | 0) * bw + bw / 2, by = eave + 0.18, hh = 1.15, zz = zf - 0.3, yT = by + hh, zb = hd - (yT - eave) / m, zr = hd - (yT + 0.45 - eave) / m;
-      twPut(bx(1.0, hh, 0.1), render ? wall : trim, x, by + hh / 2, zz, 0, { lo: 0.92, hi: 1.02 }); twPut(bx(0.6, 0.76, 0.05), C.glass, x, by + 0.52, zz + 0.06, 0, { lo: 0.9, hi: 1.25, jit: 0 }); twPut(bx(0.04, 0.76, 0.03), 0xece7d6, x, by + 0.52, zz + 0.09, 0, flat(1));
-      for (const s of [-1, 1]) { twPut(bx(0.08, hh, zz - zb), wall, x + s * 0.46, by + hh / 2, (zz + zb) / 2, 0, { lo: 0.9, hi: 1.0 }); twPut(twQuad([x + s * 0.64, yT - 0.06, zz + 0.14], [x, yT + 0.45, zz + 0.14], [x, yT + 0.45, zr], [x + s * 0.64, yT - 0.06, zb]), o.slate ?? TW_SLATE, 0, 0, 0, 0, { tex: 'slate', lo: 0.96, hi: 1.04 }); }
-      twPut(twTri([x - 0.5, yT, zz + 0.05], [x + 0.5, yT, zz + 0.05], [x, yT + 0.4, zz + 0.05]), render ? wall : trim, 0, 0, 0, 0, flat(1)); }
-    twPut(bx(w, 0.07, 1.15), 0xa39a86, 0, 0.035, zf + 0.575, 0, { lo: 0.95, hi: 1.0, jit: 0.05 }); twPut(bx(w, 0.11, 0.14), 0xbdb5a2, 0, 0.055, zf + 1.2, 0, flat(1));   // a strip of paving along the front and its kerb
-    twSolid(-hw, hw, -hd, hd, ridge); });
+      const F = TWN.xf, lz = zf + 0.125; TWN.signs.push({ text: shop.text, bg: '#' + new THREE.Color(col).multiplyScalar(0.8).getHexString(), fg: '#e9dfc2', w: Math.min(W2 - 0.1, shop.text.length * 0.34 + 0.6), h: 0.4, x: F.X + xm * F.c + lz * F.s, y: 2.86, z: F.Z - xm * F.s + lz * F.c, ry: F.ry }); doorAt(-h2 + (door + 0.5) * bw); }
+    else for (let i = 0; i < n; i++) { const x = -h2 + (i + 0.5) * bw; if (i === door) doorAt(x); else if (!small || kind === 'door' || i % 2 === 0) win(x, small ? 0.95 : 1.02, small ? 0.8 : 1.0, small ? 1.0 : 1.5, shut); }
+    if (long && !small && kind === 'door') { const nd = o.dorm ?? (R(30) < 0.42 ? 1 + ((R(31) * 2) | 0) : 0); for (let q = 0; q < nd; q++) { const x = -h2 + (((q + 0.5) / nd) * n | 0) * bw + bw / 2, by = eave + 0.18, hh = 1.15, zz = zf - 0.3, yT = by + hh, zb = zf - (yT - eave) / m, zr = zf - (yT + 0.45 - eave) / m;
+        twPut(bx(1.0, hh, 0.1), render ? wall : trim, x, by + hh / 2, zz, 0, { lo: 0.92, hi: 1.02 }); twPut(bx(0.6, 0.76, 0.05), C.glass, x, by + 0.52, zz + 0.06, 0, { lo: 1.0, hi: 1.6, jit: 0 }); twPut(bx(0.04, 0.76, 0.03), 0xece7d6, x, by + 0.52, zz + 0.09, 0, flat(1));
+        for (const s of [-1, 1]) { twPut(bx(0.08, hh, zz - zb), wall, x + s * 0.46, by + hh / 2, (zz + zb) / 2, 0, { lo: 0.9, hi: 1.0 }); twPut(twQuad([x + s * 0.64, yT - 0.06, zz + 0.14], [x, yT + 0.45, zz + 0.14], [x, yT + 0.45, zr], [x + s * 0.64, yT - 0.06, zb]), slate, 0, 0, 0, 0, { tex: 'slate', lo: 0.96, hi: 1.04 }); }
+        twPut(twTri([x - 0.5, yT, zz + 0.05], [x + 0.5, yT, zz + 0.05], [x, yT + 0.4, zz + 0.05]), render ? wall : trim, 0, 0, 0, 0, flat(1)); } }
+    if (kind === 'door') { twPut(bx(len, 0.07, 1.15), 0xa39a86, 0, 0.035, zf + 0.575, 0, { lo: 0.95, hi: 1.0, jit: 0.05 }); twPut(bx(len, 0.11, 0.14), 0xbdb5a2, 0, 0.055, zf + 1.2, 0, flat(1)); } });   // a strip of paving along the street front and its kerb
+  [[0, w, hd, true], [Math.PI, w, hd, true], [Math.PI / 2, d, hw, false], [-Math.PI / 2, d, hw, false]].forEach(([rot, len, zf, long], k) => { if (faces[k]) side(rot, len, zf, faces[k], long, k); });
 }
-// a run of houses wall to wall: along 'u' it runs from a0 to a1 in u and is b0..b1 deep in v; along 'v' the other way about. ry is the way their fronts look.
-function twRow(along, a0, a1, b0, b1, ry, sd, shops = {}) { const L = a1 - a0, ws = []; let sum = 0, i = 0; while (sum < L) { const w = 6.2 + hash(sd, i++) * 3.4; ws.push(w); sum += w; } if (ws.length > 1 && L - (sum - ws[ws.length - 1]) < 4.6) { sum -= ws.pop(); } const k = L / sum; let a = a0;
-  ws.forEach((w0, j) => { const w = w0 * k, am = a + w / 2, bm = (b0 + b1) / 2; twHouse(along === 'u' ? AR.cx + am : AR.cx + bm, along === 'u' ? AR.cz + bm : AR.cz + am, w, b1 - b0, ry, { seed: sd * 31 + j * 7, shop: shops[j] }); a += w; }); }
-
 // a wall of the same stone, capped. Straight along u or v it is one block; at any other angle it stops you with a chain of small ones.
 function twWall(u0, v0, u1, v1, h, th = 0.46, o = {}) { const x0 = AR.cx + u0, z0 = AR.cz + v0, x1 = AR.cx + u1, z1 = AR.cz + v1, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
   twPut(bx(L, h, th), o.col ?? 0xd6cfbd, xm, h / 2, zm, ry, { tex: 'stone', lo: 0.8, hi: 1.03 }); twPut(bx(L + 0.04, 0.09, th + 0.1), o.cap ?? 0xd9d2bd, xm, h + 0.045, zm, ry, { lo: 0.96, hi: 1.02, jit: 0.05 });
-  if (Math.abs(x1 - x0) < 0.01 || Math.abs(z1 - z0) < 0.01) ARENA.cover.push([Math.min(x0, x1) - (Math.abs(x1 - x0) < 0.01 ? th / 2 : 0), Math.max(x0, x1) + (Math.abs(x1 - x0) < 0.01 ? th / 2 : 0), Math.min(z0, z1) - (Math.abs(z1 - z0) < 0.01 ? th / 2 : 0), Math.max(z0, z1) + (Math.abs(z1 - z0) < 0.01 ? th / 2 : 0), 0, h]);
+  if (Math.abs(x1 - x0) < 0.01) ARENA.cover.push([x0 - th / 2, x0 + th / 2, Math.min(z0, z1), Math.max(z0, z1), 0, h]); else if (Math.abs(z1 - z0) < 0.01) ARENA.cover.push([Math.min(x0, x1), Math.max(x0, x1), z0 - th / 2, z0 + th / 2, 0, h]);
   else for (let i = 0, n = Math.ceil(L / 0.42); i <= n; i++) { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, i / n), r = Math.max(th / 2, 0.25); ARENA.cover.push([x - r, x + r, z - r, z + r, 0, h]); } }
+const twPier = (u, v, h = 1.5) => { twPut(bx(0.6, h, 0.6), 0xd6cfbd, AR.cx + u, h / 2, AR.cz + v, 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(0.74, 0.12, 0.74), TW_TRIM, AR.cx + u, h + 0.06, AR.cz + v, 0, flat(1)); twPut(cyl(0, 0.46, 0.34, 4), TW_TRIM, AR.cx + u, h + 0.29, AR.cz + v, Math.PI / 4, flat(1)); };
 
-// the churchyard's line, as points going round from the north-west by the east to the south-west, a few metres apart
-const twYardU = v => TW_YARD.u0 + TW_YARD.a * Math.cbrt(Math.max(0, 1 - Math.abs(v / TW_YARD.b) ** 3));
-function twYardRing(step = 4.4) { const D = [], Y = TW_YARD; for (let i = 0; i <= 1440; i++) { const t = (i / 1440) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), u = Math.min(-10, Y.u0 + Y.a * Math.sign(c) * Math.abs(c) ** (2 / 3)), v = Y.b * Math.sign(s) * Math.abs(s) ** (2 / 3); if (u > -13 && Math.abs(v) < 16.2) continue; D.push([u, v]); }
-  const P = [[-10, 15.6]]; let acc = 0, last = P[0]; for (const q of D) { acc += Math.hypot(q[0] - last[0], q[1] - last[1]); last = q; if (acc >= step) { P.push(q); acc = 0; } } P.push([-10, -15.6]); return P; }
-const twInYard = (u, v) => u < -10 && Math.abs(v) < TW_YARD.b && u < twYardU(v) && u > 2 * TW_YARD.u0 - twYardU(v);
+// the churchyard's edge: the real green, with the stretch the enemy hold drawn straight (it bows a metre and a half either way from the real kerb over those 23 m)
+function twYard() { const G = twPts(TWN_MAP.green); return [[-AR.gap, -11.4], ...G.slice(9), ...G.slice(0, 6), [-AR.gap, 11.4]]; }
+const twInYard = (u, v) => twIn(TWN.yard || (TWN.yard = twYard()), u, v);
+// the church's own frame on the map: the middle of its west front, and the way its length runs
+const TWN_CH = { at: [1.95, -4.8], ax: [0.9646, -0.2639] };
 
-// ---- the ground: packed pale gravel over the square and its streets, as the 1944 photographs show it; grass in the churchyard and behind the houses ----
-function townGravel(G) { const d = paintDirt()[0], mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), L = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+// ---- the ground: packed pale gravel over the streets and the place, as the 1944 photographs show it; grass in the churchyard, the gardens and the fields ----
+function townGravel(G, kit) { const d = paintDirt()[0], mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), L = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
   // painted the way the camp's own bare earth is (03-ground.js): brush marks at two sizes, stones with their light and shadow. A paler, greyer earth than Georgia's: limestone country.
   mat.onBeforeCompile = sh => { sh.uniforms.twDirt = { value: d }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTwW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwW = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D twDirt; varying vec2 vTwW;').replace('#include <color_fragment>', `#include <color_fragment>
  vec3 twA = texture2D(twDirt, vTwW * ${DIRT_S}).rgb; float twB = texture2D(twDirt, vec2(vTwW.y, -vTwW.x) * 0.031 + 0.2).r, twK = (twA.r * 0.55 + twB * 0.45) * 2.0;
  diffuseColor.rgb = mix(${L(0x9c8f70)}, ${L(0xac9e7e)}, smoothstep(0.42, 0.58, twB)) * mix(1.0, twK, 0.5) * mix(1.0, twA.g * 2.0, 0.85 * (1.0 - twA.b));`); };
-  const add = geo => { geo.rotateX(-Math.PI / 2); geo.translate(AR.cx, 0.006, AR.cz); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.renderOrder = 1; G.add(m); }, rect = (u0, u1, v0, v1) => { const s = new THREE.Shape(); s.moveTo(u0, -v0); s.lineTo(u1, -v0); s.lineTo(u1, -v1); s.lineTo(u0, -v1); return s; };
-  const big = rect(-105, 25, -41, 41), hole = new THREE.Path(), R = twYardRing(3); R.forEach(([u, v], i) => i ? hole.lineTo(u, -v) : hole.moveTo(u, -v)); big.holes.push(hole); add(new THREE.ShapeGeometry(big));
-  for (const [u0, u1, v0, v1] of [[15, 25, 41, 49], [15, 25, -49, -41], [-14, -8, 41, 51], [-14, -8, -51, -41], [-96, -88, 41, 51], [-96, -88, -51, -41], [25, 46, -10.5, -4.5], [-22.4, -10, -2.3, 2.3], [-47, -44, 6.5, 33]]) add(new THREE.ShapeGeometry(rect(u0, u1, v0, v1))); }
+  const pos = [], tri = (a, b, c) => pos.push(a[0], 0, a[1], b[0], 0, b[1], c[0], 0, c[1]), fan = P => { for (let i = 1; i + 1 < P.length; i++) tri(P[0], P[i], P[i + 1]); };
+  for (const [hw, s] of TWN_MAP.roads) { const P = twPts(s); for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * hw, nz = (b[0] - a[0]) / l * hw; fan([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]]); }
+    for (const p of P) fan(Array.from({ length: 12 }, (_, k) => [p[0] + Math.cos(k / 12 * 6.2832) * hw, p[1] + Math.sin(k / 12 * 6.2832) * hw])); }
+  const add = (geo, m, y, order) => { geo.translate(AR.cx, y, AR.cz); const o = new THREE.Mesh(geo, m); o.receiveShadow = true; o.renderOrder = order; G.add(o); }, shape = P => { const s = new THREE.Shape(); P.forEach(([u, v], i) => i ? s.lineTo(u, -v) : s.moveTo(u, -v)); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); };
+  const g = twGeo(pos); g.computeVertexNormals(); add(g, mat, 0.006, 1); add(shape(twPts(TWN_MAP.place)), mat, 0.006, 1);
+  // the churchyard's grass is laid back over whatever road reached into it, and the path from its west gate to the church door over that
+  const gm = kit.gm.clone(); gm.onBeforeCompile = kit.gm.onBeforeCompile; gm.depthWrite = false; gm.side = THREE.DoubleSide; gm.polygonOffset = true; gm.polygonOffsetFactor = gm.polygonOffsetUnits = -3; add(shape(twYard()), gm, 0.007, 2);
+  const c = twR(...TWN_CH.at), ax = [-0.9827, 0.1859], ay = [0.1859, 0.9827], q = (s, t) => [c[0] + ax[0] * s + ay[0] * t, c[1] + ax[1] * s + ay[1] * t], pth = twGeo([]); const pp = []; for (const [a, b, e] of [[q(-3, -2), q(-3, 2), q(-17, 2)], [q(-3, -2), q(-17, 2), q(-17, -2)]]) pp.push(a[0], 0, a[1], b[0], 0, b[1], e[0], 0, e[1]); const pg = twGeo(pp); pg.computeVertexNormals(); add(pg, mat, 0.008, 3); }
 
-// ---- the church of Notre-Dame: a long nave with its west front to the square (a gabled porch under a great pointed window), a transept, a lower choir, and on the south side the
-// square tower with its clock, its parapet, an eight-sided belfry and the stone dome with a lantern that the place is known by. Proportions from the map and the photographs. ----
-function townChurch() { const st = 0xcfcab9, tr = 0xe2dcc8, gl = 0x24313c, S = { tex: 'stone', lo: 0.8, hi: 1.04 }, SL = { tex: 'slate', lo: 0.9, hi: 1.06 }, U = u => AR.cx + u, V = v => AR.cz + v;
-  const gabled = (u0, u1, v0, v1, eave, ridge, along, ends) => { const x0 = U(u0), x1 = U(u1), z0 = V(v0), z1 = V(v1), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, ov = 0.35, e = 0.16; twPut(bx(x1 - x0, eave, z1 - z0), st, xm, eave / 2, zm, 0, S);
+// ---- the church of Notre-Dame, set on its real outline: 49 m long, lying 15 degrees off the square. A porch on the west front under a great pointed window, the nave, a north
+// transept, a lower choir, and on the south side where nave and transept meet the square tower with its clocks, pierced parapet, eight-sided belfry and stone dome with a lantern.
+// Lengths and widths are the map's; heights are judged from the 1944 photographs. Built facing its own +x and turned to where it stands. ----
+function townChurch() { const st = 0xcfcab9, tr = 0xe2dcc8, gl = 0x24313c, S = { tex: 'stone', lo: 0.8, hi: 1.04 }, SL = { tex: 'slate', lo: 0.9, hi: 1.06 }, c = twR(...TWN_CH.at);
+  const gabled = (x0, x1, z0, z1, eave, ridge, along, ends) => { const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, ov = 0.35, e = 0.16; twPut(bx(x1 - x0, eave, z1 - z0), st, xm, eave / 2, zm, 0, S);
     if (along === 'u') { const hz = (z1 - z0) / 2, m = (ridge - eave) / hz, ye = eave - m * ov; for (const s of [-1, 1]) twPut(twQuad([x0 - e, ye, zm + s * (hz + ov)], [x1 + e, ye, zm + s * (hz + ov)], [x1 + e, ridge + 0.06, zm], [x0 - e, ridge + 0.06, zm]), TW_SLATE, 0, 0, 0, 0, SL);
       [x0, x1].forEach((x, i) => { if (ends[i]) twPut(twTri([x, eave, z0], [x, eave, z1], [x, ridge, zm]), st, 0, 0, 0, 0, { tex: 'stone', lo: 1.04, hi: 1.07 }); }); twPut(bx(x1 - x0 + 2 * e, 0.1, 0.3), 0x3f434a, xm, ridge + 0.08, zm, 0, flat(1)); }
     else { const hx = (x1 - x0) / 2, m = (ridge - eave) / hx, ye = eave - m * ov; for (const s of [-1, 1]) twPut(twQuad([xm + s * (hx + ov), ye, z0 - e], [xm + s * (hx + ov), ye, z1 + e], [xm, ridge + 0.06, z1 + e], [xm, ridge + 0.06, z0 - e]), TW_SLATE, 0, 0, 0, 0, SL);
       [z0, z1].forEach((z, i) => { if (ends[i]) twPut(twTri([x0, eave, z], [x1, eave, z], [xm, ridge, z]), st, 0, 0, 0, 0, { tex: 'stone', lo: 1.04, hi: 1.07 }); }); twPut(bx(0.3, 0.1, z1 - z0 + 2 * e), 0x3f434a, xm, ridge + 0.08, zm, 0, flat(1)); }
-    ARENA.cover.push([x0, x1, z0, z1, 0, ridge]); };
-  // a pointed window on a wall that looks the way ry says: a pale surround, dark glass, stone bars
-  const lancet = (u, y, v, ry, w, h, bars = 1) => { const nx = Math.sin(ry), nz = Math.cos(ry), x = U(u), z = V(v); twPut(twArch(w + 0.44, h + 0.36), tr, x + nx * 0.03, y - 0.14, z + nz * 0.03, ry, { lo: 0.95, hi: 1.04 }); twPut(twArch(w, h), gl, x + nx * 0.06, y, z + nz * 0.06, ry, { lo: 0.9, hi: 1.7, jit: 0 });
+    twSolid(x0, x1, z0, z1, ridge); };
+  const lancet = (x, y, z, ry, w, h, bars = 1) => { const nx = Math.sin(ry), nz = Math.cos(ry); twPut(twArch(w + 0.44, h + 0.36), tr, x + nx * 0.03, y - 0.14, z + nz * 0.03, ry, { lo: 0.95, hi: 1.04 }); twPut(twArch(w, h), gl, x + nx * 0.06, y, z + nz * 0.06, ry, { lo: 0.9, hi: 1.7, jit: 0 });
     for (let q = 1; q <= bars; q++) { const o = -w / 2 + q * w / (bars + 1), hh = h - 0.866 * w + Math.sqrt(Math.max(0, w * w - (Math.abs(o) + w / 2) ** 2)) - 0.05; twPut(bx(0.09, hh, 0.07), tr, x + nx * 0.1 + nz * o, y + hh / 2, z + nz * 0.1 - nx * o, ry, flat(1)); } };
-  const butt = (u, v, h, wu = 0.9, wv = 1.0) => { twPut(bx(wu, h, wv), 0xddd7c5, U(u), h / 2, V(v), 0, S);   /* a shade lighter than the wall, so the piers read as piers */ twPut(cyl(0, Math.max(wu, wv) * 0.72, 0.7, 4), 0xd6d0bd, U(u), h + 0.35, V(v), Math.PI / 4, { lo: 0.85, hi: 1.0 }); };
-  gabled(-63, -25, -6.5, 6.5, 8.5, 15.5, 'u', [1, 1]);   // nave and crossing
-  gabled(-79, -63, -5, 5, 8, 13, 'u', [1, 0]);   // choir
-  gabled(-62.5, -55.5, 6.5, 11.5, 8.5, 12.6, 'v', [0, 1]);   // north transept
-  gabled(-25, -22.4, -2.8, 2.8, 4.0, 6.6, 'u', [0, 1]);   // the west porch
-  lancet(-22.4, 0.1, 0, Math.PI / 2, 2.5, 3.9, 0); twPut(twArch(2.3, 3.7), 0x4a3526, U(-22.4) + 0.1, 0.1, V(0), Math.PI / 2, { tex: 'wood', up: true, lo: 0.8, hi: 1.02 }); twPut(bx(0.05, 3.2, 0.06), 0x2c2118, U(-22.4) + 0.14, 1.7, V(0), 0, flat(1));   // its doors, shut
-  for (let i = 0; i < 3; i++) twPut(bx(0.45, 0.16 * (3 - i), 4.6), tr, U(-22.4 + 0.225 + 0.45 * i), 0.08 * (3 - i), V(0), 0, { lo: 0.9, hi: 1 });   // the steps
-  lancet(-25, 7.2, 0, Math.PI / 2, 4.2, 6.2, 3);   // the great west window
-  for (const s of [-1, 1]) { butt(-24.6, s * 6.9, 9.6, 1.3, 1.3); twPut(cyl(0, 0.3, 1.3, 4), tr, U(-25), 15.5 + 0.65, V(0), Math.PI / 4, flat(1)); }
-  for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) lancet(-30.2 - i * 6.2, 3.0, s * 6.5, s > 0 ? 0 : Math.PI, 1.5, 4.2, 1); for (let i = 0; i < 5; i++) butt(-27.1 - i * 6.2, s * 7.0, 7.2); }
-  for (const s of [-1, 1]) { for (const u of [-67.2, -73.2]) lancet(u, 2.8, s * 5, s > 0 ? 0 : Math.PI, 1.4, 4, 1); for (const u of [-64.4, -70.2, -76, -78.6]) butt(u, s * 5.45, 6.8); }
-  lancet(-79, 3.4, 0, -Math.PI / 2, 3.2, 5.4, 2); lancet(-59, 3.2, 11.5, 0, 2.2, 4.6, 1); for (const u of [-62.2, -55.8]) butt(u, 11.7, 7.4, 0.9, 0.9);
-  // the tower
-  const tu = -59, tv = -10.5, th = 21; twPut(bx(8, th, 8), st, U(tu), th / 2, V(tv), 0, S); ARENA.cover.push([U(tu - 4), U(tu + 4), V(tv - 4), V(tv + 4), 0, 34]);
-  for (const y of [7.6, 14.2, 20.5]) twPut(bx(8.3, 0.24, 8.3), tr, U(tu), y, V(tv), 0, flat(1));
-  for (const [du, dv] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { twPut(bx(1.0, th - 2, 1.0), st, U(tu + du * 3.9), (th - 2) / 2, V(tv + dv * 3.9), 0, S); twPut(bx(0.7, 1.3, 0.7), tr, U(tu + du * 3.9), th + 1.5, V(tv + dv * 3.9), 0, flat(1)); twPut(cyl(0, 0.5, 1.7, 4), tr, U(tu + du * 3.9), th + 3.0, V(tv + dv * 3.9), Math.PI / 4, { lo: 0.9, hi: 1.05 }); }
-  for (const [ry, du, dv] of [[Math.PI / 2, 4, 0], [-Math.PI / 2, -4, 0], [Math.PI, 0, -4]]) { for (const o of [-1.2, 1.2]) lancet(tu + du + (dv ? o : 0), 9.4, tv + dv + (du ? o : 0), ry, 1.0, 3.6, 0);
-    const x = U(tu + du * 1.012), z = V(tv + dv * 1.012), flatX = !!du; twPut(cyl(1.12, 1.12, 0.08, 22), 0x2c2a26, x, 17.4, z, 0, flatX ? { rz: Math.PI / 2, lo: 1, hi: 1 } : { rx: Math.PI / 2, lo: 1, hi: 1 }); twPut(cyl(0.98, 0.98, 0.1, 22), 0xece8d9, x, 17.4, z, 0, flatX ? { rz: Math.PI / 2, lo: 1, hi: 1 } : { rx: Math.PI / 2, lo: 1, hi: 1 });   /* the clock */
-    twPut(bx(flatX ? 0.03 : 0.07, 0.62, flatX ? 0.07 : 0.03), 0x1e1c19, x + Math.sign(du) * 0.07, 17.66, z + Math.sign(dv) * 0.07, 0, flat(1)); twPut(bx(flatX ? 0.03 : 0.5, 0.07, flatX ? 0.5 : 0.03), 0x1e1c19, x + Math.sign(du) * 0.07 + (flatX ? 0 : 0.2), 17.4, z + Math.sign(dv) * 0.07 + (flatX ? 0.2 : 0), 0, flat(1)); }
-  for (const [du, dv, lu, lv] of [[0, 1, 8.4, 0.28], [0, -1, 8.4, 0.28], [1, 0, 0.28, 8.4], [-1, 0, 0.28, 8.4]]) { twPut(bx(lu, 0.2, lv), tr, U(tu + du * 4.05), th + 1.05, V(tv + dv * 4.05), 0, flat(1)); twPut(bx(lu, 0.16, lv), tr, U(tu + du * 4.05), th + 0.2, V(tv + dv * 4.05), 0, flat(1)); for (let q = -5; q <= 5; q++) twPut(bx(0.16, 0.75, 0.16), tr, U(tu + du * 4.05 + (dv ? q * 0.62 : 0)), th + 0.62, V(tv + dv * 4.05 + (du ? q * 0.62 : 0)), 0, flat(0.97)); }   // the pierced parapet
-  twPut(cyl(3.3, 3.45, 6.4, 8), st, U(tu), th + 3.2, V(tv), Math.PI / 8, S);   // the eight-sided belfry
-  for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, r = 3.38 * Math.cos(Math.PI / 8); lancet(tu + Math.sin(a) * r, th + 1.3, tv + Math.cos(a) * r, a, 1.05, 3.9, 0); }
-  twPut(cyl(3.75, 3.45, 0.42, 8), tr, U(tu), th + 6.6, V(tv), Math.PI / 8, flat(1));
-  const dome = new THREE.SphereGeometry(3.45, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 1.28, 1); twPut(dome, 0xb2ae9c, U(tu), th + 6.8, V(tv), Math.PI / 8, { lo: 0.84, hi: 1.08, jit: 0.05 });   // the stone dome
-  twPut(cyl(0.95, 1.08, 2.3, 8), tr, U(tu), th + 12.2, V(tv), Math.PI / 8, { lo: 0.9, hi: 1.03 }); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; twPut(bx(0.5, 1.4, 0.06), gl, U(tu) + Math.sin(a) * 0.96, th + 12.3, V(tv) + Math.cos(a) * 0.96, a, flat(1)); }   // its lantern
-  twPut(cyl(0.12, 1.2, 1.4, 8), 0xb2ae9c, U(tu), th + 14.05, V(tv), Math.PI / 8, { lo: 0.9, hi: 1.05 }); twPut(cyl(0.05, 0.05, 1.5, 5), 0x2c2a26, U(tu), th + 15.4, V(tv), 0, flat(1)); twPut(bx(0.5, 0.06, 0.06), 0x2c2a26, U(tu), th + 15.75, V(tv), 0, flat(1));
-}
+  const butt = (x, z, h, wx = 0.9, wz = 1.0) => { twPut(bx(wx, h, wz), 0xddd7c5, x, h / 2, z, 0, S); twPut(cyl(0, Math.max(wx, wz) * 0.72, 0.7, 4), 0xd6d0bd, x, h + 0.35, z, Math.PI / 4, { lo: 0.85, hi: 1.0 }); };
+  twRot(AR.cx + c[0], AR.cz + c[1], Math.atan2(0.1859, 0.9827), () => { const hn = 6.85, W = Math.PI / 2;   // its +x looks out of the west door
+    gabled(-33, 0, -hn, hn, 8.5, 15.3, 'u', [1, 1]);   // the nave, on through the crossing
+    gabled(-48.7, -33, -4.65, 3.9, 8, 12.4, 'u', [1, 0]);   // the choir
+    gabled(-30.2, -22, hn, 10.8, 8.5, 12.3, 'v', [0, 1]);   // the north transept
+    gabled(-33.5, -27.8, -10.3, -hn, 6.5, 9.2, 'v', [1, 0]);   // the chapel east of the tower
+    gabled(-35.5, -30.2, hn, 8.2, 4.2, 5.6, 'u', [1, 1]);   // the sacristy in the north angle
+    gabled(0, 3.2, -2.3, 2.3, 4.0, 6.4, 'u', [0, 1]);   // the west porch
+    lancet(3.2, 0.1, 0, W, 2.4, 3.8, 0); twPut(twArch(2.2, 3.6), 0x4a3526, 3.3, 0.1, 0, W, { tex: 'wood', up: true, lo: 0.8, hi: 1.02 }); twPut(bx(0.05, 3.1, 0.06), 0x2c2118, 3.34, 1.65, 0, 0, flat(1));   // its doors, shut
+    for (let i = 0; i < 3; i++) twPut(bx(0.45, 0.16 * (3 - i), 4.4), tr, 3.2 + 0.225 + 0.45 * i, 0.08 * (3 - i), 0, 0, { lo: 0.9, hi: 1 });
+    lancet(0, 7.2, 0, W, 4.2, 6.2, 3); twPut(cyl(0, 0.3, 1.3, 4), tr, 0, 15.95, 0, Math.PI / 4, flat(1)); for (const s of [-1, 1]) butt(0.4, s * (hn + 0.4), 9.6, 1.3, 1.3);
+    for (let i = 0; i < 3; i++) { lancet(-3.6 - i * 6.2, 3.0, hn, 0, 1.5, 4.2, 1); if (i < 3) lancet(-3.6 - i * 6.2, 3.0, -hn, Math.PI, 1.5, 4.2, 1); } for (let i = 0; i < 4; i++) for (const s of [-1, 1]) butt(-0.5 - i * 6.2, s * (hn + 0.5), 7.2);
+    for (const s of [-1, 1]) { const z = s > 0 ? 3.9 : -4.65; for (const x of [-37.5, -43.5]) lancet(x, 2.8, z, s > 0 ? 0 : Math.PI, 1.4, 4, 1); for (const x of [-40.5, -46, -48.4]) butt(x, z + s * 0.45, 6.8); }
+    lancet(-48.7, 3.4, -0.4, -W, 3.2, 5.4, 2); lancet(-26.1, 3.2, 10.8, 0, 2.2, 4.6, 1); for (const x of [-29.9, -22.3]) butt(x, 11, 7.4, 0.9, 0.9);
+    // the tower
+    const tx = -24, tz = -7, th = 21, hf = 3.8; twPut(bx(2 * hf, th, 2 * hf), st, tx, th / 2, tz, 0, S); twSolid(tx - hf, tx + hf, tz - hf, tz + hf, 34); for (const y of [7.6, 14.2, 20.5]) twPut(bx(2 * hf + 0.3, 0.24, 2 * hf + 0.3), tr, tx, y, tz, 0, flat(1));
+    for (const [dx, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { twPut(bx(1.0, th - 2, 1.0), st, tx + dx * (hf - 0.1), (th - 2) / 2, tz + dz * (hf - 0.1), 0, S); twPut(bx(0.7, 1.3, 0.7), tr, tx + dx * (hf - 0.1), th + 1.5, tz + dz * (hf - 0.1), 0, flat(1)); twPut(cyl(0, 0.5, 1.7, 4), tr, tx + dx * (hf - 0.1), th + 3.0, tz + dz * (hf - 0.1), Math.PI / 4, { lo: 0.9, hi: 1.05 }); }
+    for (const [ry, dx, dz] of [[W, 1, 0], [-W, -1, 0], [Math.PI, 0, -1], [0, 0, 1]]) { if (dz <= 0 || true) for (const o of [-1.2, 1.2]) if (dz !== 1) lancet(tx + dx * hf + (dz ? o : 0), 9.4, tz + dz * hf + (dx ? o : 0), ry, 1.0, 3.6, 0);
+      const x = tx + dx * hf * 1.012, z = tz + dz * hf * 1.012, R1 = dx ? { rz: W, lo: 1, hi: 1 } : { rx: W, lo: 1, hi: 1 }; twPut(cyl(1.12, 1.12, 0.08, 22), 0x2c2a26, x, 17.4, z, 0, R1); twPut(cyl(0.98, 0.98, 0.1, 22), 0xece8d9, x, 17.4, z, 0, R1);   /* a clock on each face */
+      twPut(bx(dx ? 0.03 : 0.07, 0.62, dx ? 0.07 : 0.03), 0x1e1c19, x + dx * 0.07, 17.66, z + dz * 0.07, 0, flat(1)); twPut(bx(dx ? 0.03 : 0.5, 0.07, dx ? 0.5 : 0.03), 0x1e1c19, x + dx * 0.07 + (dx ? 0 : 0.2), 17.4, z + dz * 0.07 + (dx ? 0.2 : 0), 0, flat(1));
+      const lx = dx ? 0.28 : 2 * hf + 0.4, lz = dx ? 2 * hf + 0.4 : 0.28, px = tx + dx * (hf + 0.05), pz = tz + dz * (hf + 0.05); twPut(bx(lx, 0.2, lz), tr, px, th + 1.05, pz, 0, flat(1)); twPut(bx(lx, 0.16, lz), tr, px, th + 0.2, pz, 0, flat(1)); for (let q = -5; q <= 5; q++) twPut(bx(0.16, 0.75, 0.16), tr, px + (dz ? q * 0.6 : 0), th + 0.62, pz + (dx ? q * 0.6 : 0), 0, flat(0.97)); }   /* and the pierced parapet above */
+    twPut(cyl(3.15, 3.3, 6.4, 8), st, tx, th + 3.2, tz, Math.PI / 8, S); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, r = 3.23 * Math.cos(Math.PI / 8); lancet(tx + Math.sin(a) * r, th + 1.3, tz + Math.cos(a) * r, a, 1.0, 3.9, 0); }   // the eight-sided belfry
+    twPut(cyl(3.6, 3.3, 0.42, 8), tr, tx, th + 6.6, tz, Math.PI / 8, flat(1)); const dome = new THREE.SphereGeometry(3.3, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 1.28, 1); twPut(dome, 0xb2ae9c, tx, th + 6.8, tz, Math.PI / 8, { lo: 0.84, hi: 1.08, jit: 0.05 });   // the stone dome
+    twPut(cyl(0.9, 1.03, 2.3, 8), tr, tx, th + 12.0, tz, Math.PI / 8, { lo: 0.9, hi: 1.03 }); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; twPut(bx(0.5, 1.4, 0.06), gl, tx + Math.sin(a) * 0.92, th + 12.1, tz + Math.cos(a) * 0.92, a, flat(1)); }   // its lantern
+    twPut(cyl(0.12, 1.15, 1.4, 8), 0xb2ae9c, tx, th + 13.85, tz, Math.PI / 8, { lo: 0.9, hi: 1.05 }); twPut(cyl(0.05, 0.05, 1.5, 5), 0x2c2a26, tx, th + 15.2, tz, 0, flat(1)); twPut(bx(0.5, 0.06, 0.06), 0x2c2a26, tx, th + 15.55, tz, 0, flat(1)); }); }
 
-// ---- small things of the square ----
-function townDress(kit) { const U = u => AR.cx + u, V = v => AR.cz + v, st = 0xcfc7ae, tr = TW_TRIM;
-  // the monument to the dead of 1914-18, on its kerbed island (it stands in the square; a man can fight from behind it)
-  { const u = 1, v = 6; twPut(bx(3.3, 0.14, 3.3), 0xbdb5a2, U(u), 0.07, V(v), 0, flat(1)); twPut(bx(2.3, 0.36, 2.3), tr, U(u), 0.32, V(v), 0, { lo: 0.92, hi: 1.02 }); twPut(bx(1.7, 0.36, 1.7), tr, U(u), 0.68, V(v), 0, { lo: 0.92, hi: 1.02 }); twPut(bx(1.2, 1.1, 1.2), st, U(u), 1.41, V(v), 0, { lo: 0.9, hi: 1.03 }); twPut(bx(1.36, 0.14, 1.36), tr, U(u), 2.03, V(v), 0, flat(1));
-    twPut(cyl(0.42, 0.56, 2.2, 4), st, U(u), 3.2, V(v), Math.PI / 4, { lo: 0.9, hi: 1.05 }); twPut(bx(0.9, 0.14, 0.9), tr, U(u), 4.37, V(v), 0, flat(1)); twPut(cyl(0, 0.52, 0.5, 4), tr, U(u), 4.69, V(v), Math.PI / 4, flat(1)); twPut(bx(0.7, 0.5, 0.03), 0x3a3833, U(u) - 0.61, 1.45, V(v), Math.PI / 2, flat(1));
-    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) twPut(cyl(0.07, 0.08, 0.8, 6), 0x3c3f42, U(u + a * 1.5), 0.4, V(v + b * 1.5), 0, flat(1)); for (const [a, b, lu, lv] of [[0, 1, 3, 0.03], [0, -1, 3, 0.03], [1, 0, 0.03, 3], [-1, 0, 0.03, 3]]) twPut(bx(lu, 0.03, lv), 0x3c3f42, U(u + a * 1.5), 0.62, V(v + b * 1.5), 0, { tex: 'thin', lo: 1, hi: 1 });
-    ARENA.cover.push([U(u) - 0.85, U(u) + 0.85, V(v) - 0.85, V(v) + 0.85, 0, 4.6]); }
-  // the fountain with its pump, against the corner house at the south end of our line (a man fought from the recess behind it on D-Day)
-  { const u = 11.2, v = -10.9; twPut(bx(1.1, 2.3, 0.9), st, U(u), 1.15, V(v), 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(1.3, 0.14, 1.1), tr, U(u), 2.37, V(v), 0, flat(1)); twPut(cyl(0, 0.8, 0.5, 4), tr, U(u), 2.69, V(v), Math.PI / 4, flat(1));
-    twPut(bx(1.3, 0.56, 0.75), tr, U(u), 0.28, V(v + 0.8), 0, { lo: 0.86, hi: 1.0 }); twPut(bx(1.06, 0.05, 0.5), 0x4a5c62, U(u), 0.52, V(v + 0.8), 0, flat(1)); twPut(cyl(0.035, 0.035, 0.4, 6), 0x3c3f42, U(u), 1.1, V(v + 0.6), 0, { rx: Math.PI / 2 }); twPut(bx(0.05, 0.05, 0.8), 0x3c3f42, U(u + 0.62), 1.5, V(v + 0.2), 0, { rx: -0.5 });
-    ARENA.cover.push([U(u) - 0.65, U(u) + 0.65, V(v) - 0.45, V(v) + 1.18, 0, 2.3]); }
-  // telegraph poles with their arms, and the wires from one to the next
-  const poles = [[22.5, -12.5], [22.5, 12.5], [-5, 28], [-5, -28], [-45, 38.5], [-85, 38.5], [-45, -38.5], [-85, -38.5], [-101, 0]];
-  for (const [u, v] of poles) { twPut(cyl(0.09, 0.13, 8.2, 7), 0x5b4a38, U(u), 4.1, V(v), 0, { tex: 'wood', up: true, lo: 0.8, hi: 1.0 }); for (const y of [7.7, 7.2, 6.7]) { twPut(bx(1.3, 0.08, 0.08), 0x5b4a38, U(u), y, V(v), 0.5, { lo: 1, hi: 1 }); for (const q of [-0.55, -0.2, 0.2, 0.55]) twPut(cyl(0.035, 0.045, 0.1, 5), 0xdfe3df, U(u) + q * Math.cos(0.5), y + 0.09, V(v) - q * Math.sin(0.5), 0, flat(1)); } }
-  for (const [i, j] of [[0, 1], [1, 2], [0, 3], [2, 4], [4, 5], [3, 6], [6, 7], [5, 8], [7, 8]]) { const a = poles[i], b = poles[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (const y of [7.78, 7.28]) twPut(bx(L, 0.02, 0.02), 0x2a2a28, U((a[0] + b[0]) / 2), y - 0.12, V((a[1] + b[1]) / 2), Math.atan2(-(b[1] - a[1]), b[0] - a[0]), { tex: 'thin', lo: 1, hi: 1 }); }
-}
-
-// ---- the two lines of cover, where they were, made of what a square has: on the enemy's side the churchyard wall, its west entrance closed with sandbags; on ours, market goods
-// (crates, cider barrels, sacks) and a stack of logs. Each stands exactly where the field's walls and log piles stood and is the same height. ----
-function townLines(G, mats, kit) { const U = u => AR.cx + u, V = v => AR.cz + v, e = AR.gap, st = 0xc9bea2;
-  for (const [a, b] of [[-9.4, -4.1], [4.6, 9.9]]) twWall(-e, a, -e, b, AR.h); for (const [a, b] of [[-11.4, -9.4], [9.9, 11.4]]) twWall(-e, a, -e, b, AR.h);
-  for (const v of [-4.1, 4.6]) { twPut(bx(0.62, 1.6, 0.62), st, U(-e), 0.8, V(v), 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(0.76, 0.12, 0.76), TW_TRIM, U(-e), 1.66, V(v), 0, flat(1)); twPut(cyl(0, 0.46, 0.34, 4), TW_TRIM, U(-e), 1.89, V(v), Math.PI / 4, flat(1)); }   // the piers of the west entrance
+// ---- the two lines of cover. The enemy's is the churchyard wall, with an opening in it closed with sandbags. Ours is what stood and what was to hand in the small place: the war
+// memorial itself, market goods (crates, cider barrels, sacks) and a stack of logs. Each piece is where the field's stood and the same height, the memorial apart. ----
+function townLines(G, mats, kit) { const U = u => AR.cx + u, V = v => AR.cz + v, e = AR.gap;
+  for (const [a, b] of [[-9.4, -4.1], [4.6, 9.9], [-11.4, -9.4], [9.9, 11.4]]) twWall(-e, a, -e, b, AR.h); twPier(-e, -4.1); twPier(-e, 4.6);
   { const bag = new THREE.CapsuleGeometry(0.15, 0.4, 2, 6).rotateX(Math.PI / 2); bag.scale(1.25, 0.9, 1); let k = 0; for (let row = 0; row < 3; row++) for (const du of [-0.21, 0.21]) for (let v = -1.6 + 0.37 + (row % 2) * 0.36; v < 2.6 - 0.3; v += 0.72) twPut(bag, 0xb3a37a, U(-e + du) + (hash(k, 3) - 0.5) * 0.05, 0.135 + row * 0.27, V(v), (hash(k++, 5) - 0.5) * 0.16, { lo: 0.76, hi: 1.08 }); ARENA.cover.push([U(-e) - 0.42, U(-e) + 0.42, V(-1.6), V(2.6), 0, AR.logs]); }
-  // at the south end of their line a walled public convenience (there was one on the square), open to the churchyard; at the north end a small stone hut
-  twWall(-e, -15.6, -e, -11.4, 2.7, 0.5); twWall(-e - 5, -11.4, -e, -11.4, 2.7, 0.5);
-  { const u0 = -e - 5, u1 = -e + 0.25, v0 = 11.4 - 0.25, v1 = 15.6, um = (u0 + u1) / 2, vm = (v0 + v1) / 2, hv = (v1 - v0) / 2; twPut(bx(u1 - u0, 2.7, v1 - v0), st, U(um), 1.35, V(vm), 0, { tex: 'stone', lo: 0.8, hi: 1.03 });
-    for (const s of [-1, 1]) twPut(twQuad([U(u0) - 0.15, 2.55, V(vm + s * (hv + 0.25))], [U(u1) + 0.15, 2.55, V(vm + s * (hv + 0.25))], [U(u1) + 0.15, 4.1, V(vm)], [U(u0) - 0.15, 4.1, V(vm)]), TW_SLATE, 0, 0, 0, 0, { tex: 'slate', lo: 0.92, hi: 1.05 });
-    for (const u of [u0, u1]) twPut(twTri([U(u), 2.7, V(v0)], [U(u), 2.7, V(v1)], [U(u), 4.0, V(vm)]), st, 0, 0, 0, 0, { tex: 'stone', lo: 1.03, hi: 1.05 }); twPut(bx(0.07, 1.95, 0.95), 0x5d4632, U(u0) - 0.04, 1.0, V(vm), 0, { tex: 'wood', up: true, lo: 0.85, hi: 1 }); ARENA.cover.push([U(u0), U(u1), V(v0), V(v1), 0, 2.7]); }
-  // ours: goods stacked in the square
   const lathe = new THREE.LatheGeometry([[0.01, 0], [0.27, 0], [0.33, 0.3], [0.35, 0.5], [0.33, 0.7], [0.27, 1.0], [0.01, 1.0]].map(p => new THREE.Vector2(p[0], p[1])), 12);
   const barrel = (u, v, s = 1) => { twPut(lathe.clone().scale(s, s * 1.02, s), 0x8a6a45, U(u), 0, V(v), hash(u * 9 | 0, v * 7 | 0) * 3, { tex: 'wood', up: true, lo: 0.78, hi: 1.02 }); for (const y of [0.14, 0.5, 0.88]) twPut(cyl((y === 0.5 ? 0.355 : 0.31) * s, (y === 0.5 ? 0.355 : 0.31) * s, 0.045, 12), 0x3c3f42, U(u), y * s * 1.02, V(v), 0, flat(1)); };
   const crate = (u, v, y, ry, c = C.crate) => { twPut(bx(0.62, 0.5, 0.64), c, U(u), y + 0.25, V(v), ry, { tex: 'wood', lo: 0.78, hi: 1.02 }); for (const s of [-1, 1]) twPut(bx(0.05, 0.5, 0.68), 0x6f5a3c, U(u) + s * 0.31 * Math.cos(ry), y + 0.25, V(v) - s * 0.31 * Math.sin(ry), ry, { tex: 'wood', up: true, lo: 0.85, hi: 0.95 }); };
   const sack = new THREE.CapsuleGeometry(0.2, 0.36, 2, 6).rotateX(Math.PI / 2); sack.scale(1.5, 0.85, 1);
   const stack = (a, b, sd) => { let v = a + 0.36, i = 0; while (v < b - 0.2) { const k = hash(sd, i++); if (k < 0.42) { crate(e, v, 0, (hash(sd, i + 40) - 0.5) * 0.2); crate(e + (hash(sd, i + 50) - 0.5) * 0.06, v, 0.52, (hash(sd, i + 60) - 0.5) * 0.3, 0x9a7c52); v += 0.74; } else if (k < 0.78) { barrel(e, v, 1.03); v += 0.76; } else { for (let q = 0; q < 3; q++) twPut(sack, 0xc4b68c, U(e) + (hash(sd, i + q) - 0.5) * 0.08, 0.17 + q * 0.33, V(v + 0.12), (hash(sd, i + q + 9) - 0.5) * 0.3, { lo: 0.78, hi: 1.06 }); v += 0.98; } } ARENA.cover.push([U(e) - 0.34, U(e) + 0.34, V(a), V(b), 0, AR.h]); };
-  stack(-9.4, -4.1, 11); stack(4.6, 9.9, 23); arenaLogs(G, mats, U(e), V(-1.6), V(2.6));
-  // the yard of the corner house at the north end of our line: the wall on the square, which the aid man keeps behind, and its far wall
-  twWall(e + 0.25, 11.4, e + 5, 11.4, 2.7, 0.5); twWall(e, 19.5, e + 4.6, 19.5, 2.4, 0.46); twPut(bx(0.6, 2.9, 0.6), st, U(e + 5), 1.45, V(11.4), 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(0.74, 0.12, 0.74), TW_TRIM, U(e + 5), 2.96, V(11.4), 0, flat(1));
-  // clipped hedges across the churchyard behind their line, with the way through that their aid man and bearers use
-  for (const s of [-1, 1]) { kit.hedge(U(-e - 4.6), V(s * 19.5), U(twYardU(19.5) - 0.3), V(s * 19.5)); kit.hedge(U(-e - 24), V(s * 19.5), U(-e - 14.4), V(s * 19.5)); }
+  stack(-9.4, -4.7, 11); stack(4.6, 9.9, 23); arenaLogs(G, mats, U(e), V(-1.6), V(2.6)); }
+
+// ---- small things of the square, each where the map or the record puts it ----
+function townDress(kit) { const st = 0xcfc7ae, tr = TW_TRIM;
+  // the monument to the dead of 1914-18, on its kerbed island with posts and chain, where it stands in the small place: it is on our line, and men fight from behind it
+  { const [u, v] = twR(...TWN_MAP.memorial), X = AR.cx + u, Z = AR.cz + v; TWN.mem = [u, v]; twPut(bx(3.3, 0.14, 3.3), 0xbdb5a2, X, 0.07, Z, 0, flat(1)); twPut(bx(2.3, 0.36, 2.3), tr, X, 0.32, Z, 0, { lo: 0.92, hi: 1.02 }); twPut(bx(1.7, 0.36, 1.7), tr, X, 0.68, Z, 0, { lo: 0.92, hi: 1.02 }); twPut(bx(1.2, 1.1, 1.2), st, X, 1.41, Z, 0, { lo: 0.9, hi: 1.03 }); twPut(bx(1.36, 0.14, 1.36), tr, X, 2.03, Z, 0, flat(1));
+    twPut(cyl(0.42, 0.56, 2.2, 4), st, X, 3.2, Z, Math.PI / 4, { lo: 0.9, hi: 1.05 }); twPut(bx(0.9, 0.14, 0.9), tr, X, 4.37, Z, 0, flat(1)); twPut(cyl(0, 0.52, 0.5, 4), tr, X, 4.69, Z, Math.PI / 4, flat(1)); twPut(bx(0.7, 0.5, 0.03), 0x3a3833, X - 0.61, 1.45, Z, Math.PI / 2, flat(1));
+    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) twPut(cyl(0.07, 0.08, 0.8, 6), 0x3c3f42, X + a * 1.5, 0.4, Z + b * 1.5, 0, flat(1)); for (const [a, b, lu, lv] of [[0, 1, 3, 0.03], [0, -1, 3, 0.03], [1, 0, 0.03, 3], [-1, 0, 0.03, 3]]) twPut(bx(lu, 0.03, lv), 0x3c3f42, X + a * 1.5, 0.62, Z + b * 1.5, 0, { tex: 'thin', lo: 1, hi: 1 });
+    ARENA.cover.push([X - 1.15, X + 1.15, Z - 1.15, Z + 1.15, 0, 0.72], [X - 0.62, X + 0.62, Z - 0.62, Z + 0.62, 0, 4.6]); }
+  // the fountain with its pump, against the house at the corner of Rue du Joly, looking on the place (a man fought from the recess behind it on D-Day)
+  { const [u, v] = twR(-45.63, 6.47); twRot(AR.cx + u, AR.cz + v, Math.atan2(-0.999, 0.037), () => { twPut(bx(1.1, 2.3, 0.9), st, 0, 1.15, 0, 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(1.3, 0.14, 1.1), tr, 0, 2.37, 0, 0, flat(1)); twPut(cyl(0, 0.8, 0.5, 4), tr, 0, 2.69, 0, Math.PI / 4, flat(1));
+      twPut(bx(1.3, 0.56, 0.75), tr, 0, 0.28, 0.8, 0, { lo: 0.86, hi: 1.0 }); twPut(bx(1.06, 0.05, 0.5), 0x4a5c62, 0, 0.52, 0.8, 0, flat(1)); twPut(cyl(0.035, 0.035, 0.4, 6), 0x3c3f42, 0, 1.1, 0.6, 0, { rx: Math.PI / 2 }); twPut(bx(0.05, 0.05, 0.8), 0x3c3f42, 0.62, 1.5, 0.2, 0, { rx: -0.5 }); twSolid(-0.65, 0.65, -0.45, 1.18, 2.3); }); }
 }
 
-// ---- the churchyard: its wall, and the clipped limes that stand round it in the photographs ----
-function townYard(G, kit) { const U = u => AR.cx + u, V = v => AR.cz + v, P = twYardRing(4.4), gates = [[-45.5, 33], [-72, -32]]; let k = 0;
-  for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], mu = (a[0] + b[0]) / 2, mv = (a[1] + b[1]) / 2; if (gates.some(g => Math.hypot(g[0] - mu, g[1] - mv) < 2.6)) { for (const q of [a, b]) { twPut(bx(0.6, 1.5, 0.6), 0xc9bea2, U(q[0]), 0.75, V(q[1]), 0, { tex: 'stone', lo: 0.82, hi: 1.03 }); twPut(bx(0.74, 0.12, 0.74), TW_TRIM, U(q[0]), 1.56, V(q[1]), 0, flat(1)); } continue; } twWall(a[0], a[1], b[0], b[1], AR.h); }
-  const lime = (u, v) => kit.tree(k++ % 3 ? 'ash' : 'aspen', U(u), V(v), 0.56);   // the game's own leafy trees, kept small: the limes round the churchyard were clipped ones
-  for (let i = 1; i + 1 < P.length; i += 2) { const [u, v] = P[i], du = TW_YARD.u0 - u, dv = -v, d = Math.hypot(du, dv); if (u > -32 && Math.abs(v) < 21.5) continue; if (gates.some(g => Math.hypot(g[0] - u, g[1] - v) < 4)) continue; lime(u + du / d * 2.3, v + dv / d * 2.3); }
-  lime(-24.4, 9.4); lime(-24.4, -9.4); }
+// ---- the churchyard: its wall, its west gate opposite the church door, and trees round it ----
+function townYard(G, kit) { const P = twYard(), gate = [-11.9, -14.3]; let k = 0;
+  for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3.4)); for (let j = 0; j < n; j++) { const p = [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)], q = [lerp(a[0], b[0], (j + 1) / n), lerp(a[1], b[1], (j + 1) / n)], md = Math.hypot((p[0] + q[0]) / 2 - gate[0], (p[1] + q[1]) / 2 - gate[1]);
+      if (md < 1.75) { twPier(...p); twPier(...q); continue; } twWall(p[0], p[1], q[0], q[1], AR.h);
+      if ((k++ % 2) === 0) { const mu = (p[0] + q[0]) / 2, mv = (p[1] + q[1]) / 2, c = twR(22, -9), du = c[0] - mu, dv = c[1] - mv, d = Math.hypot(du, dv), tu = mu + du / d * 2.6, tv = mv + dv / d * 2.6; if (tu < -34 || Math.abs(tv) > 34) kit.tree(k % 3 ? 'ash' : 'aspen', AR.cx + tu, AR.cz + tv, 0.56); } } } }
 
-// ---- the houses round the square, block by block as they stand on the map, and what closes each street a little way off ----
-function townHouses(kit) { const U = u => AR.cx + u, V = v => AR.cz + v, W = -Math.PI / 2, E = Math.PI / 2, N = 0, S = Math.PI;   // the way a front looks: toward -u (W), +u, +v, -v
-  twRow('v', -48, -10.5, 25, 34, W, 3, { 3: { text: 'CAFÉ', col: 0x6a2f2a } }); twRow('v', -4.5, 48, 25, 34, W, 5, { 1: { text: 'BOUCHERIE', col: 0x4b5d4a }, 3: { text: 'ÉPICERIE', col: 0x46586a } });   // the west side of the square, Rue du Joly going out between
-  twHouse(U(4), V(17.7), 12.6, 12, W, { seed: 71, eave: 6.3, chim: 1, dorm: 2, render: false });   // the corner house at the north end of our line
-  twHouse(U(3.3), V(30), 12, 22.6, W, { seed: 72, eave: 5.7 }); twHouse(U(3.3), V(43), 14, 22.6, W, { seed: 73, eave: 6.1, shop: { text: 'BOULANGERIE', col: 0x7a5a2c } });
-  twHouse(U(6.5), V(-17.7), 12.6, 17, W, { seed: 74, eave: 6.0, chim: 1, render: false, wall: 0xcdc2a8 });   // the corner house at the south end, with the fountain against it
-  twHouse(U(3.3), V(-30), 12, 22.6, W, { seed: 75, eave: 6.4, dorm: 1 }); twHouse(U(3.3), V(-43), 14, 22.6, W, { seed: 76, eave: 5.6 });
-  twRow('u', -88, -14, 41, 50, S, 7, { 2: { text: 'QUINCAILLERIE', col: 0x3f4f5e }, 6: { text: 'CAFÉ', col: 0x5a3a2a } }); twRow('u', -88, -14, -50, -41, N, 9, { 4: { text: 'TABAC', col: 0x6a2f2a } });   // the north and the south sides
-  twRow('v', -34, 34, -114, -105, E, 11); twRow('u', -114, -96, 34, 50, S, 13); twRow('u', -114, -96, -50, -34, N, 15);   // the east side, behind the church
-  for (const [a, b] of [[34, 46]]) for (const v of [-10.5, -4.5]) twWall(a, v, b, v, 2.1, 0.42);   // garden walls along Rue du Joly
-  for (const [u0, u1, v] of [[14.2, 25.4, 49], [14.2, 25.4, -49], [-14.6, -7.4, 51], [-14.6, -7.4, -51], [-96.6, -87.4, 51], [-96.6, -87.4, -51]]) kit.hedge(U(u0), V(v), U(u1), V(v)); kit.hedge(U(46.5), V(-11.2), U(46.5), V(-3.8));
-  // the bocage beyond: hedged fields with trees in the hedges, which is what a man sees between the roofs
-  for (const [a, b, c, d] of [[-150, 78, 75, 78], [-150, -78, 75, -78], [75, -78, 75, 78], [-150, -78, -150, 78], [-60, 78, -60, 150], [20, -150, 20, -78], [75, 20, 150, 20], [-150, -20, -220, -20], [-100, -78, -100, -150], [0, 78, 0, 150]]) kit.hedge(U(a), V(b), U(c), V(d));
-}
+// ---- the houses, each on its own outline from the map; and the hedged country round the town ----
+const TWN_SHOPS = [['BOUCHERIE', 0x4b5d4a], ['CAFÉ', 0x6a2f2a], ['ÉPICERIE', 0x46586a], ['BOULANGERIE', 0x7a5a2c], ['QUINCAILLERIE', 0x3f4f5e], ['TABAC', 0x6a2f2a]];
+function townHouses(kit) { const parts = []; TWN_MAP.b.forEach((s, bi) => { for (const Q of twSplit(twPts(s))) if (Math.abs(twArea(Q)) > 7) parts.push({ Q, bi }); });
+  const inside = (x, z, skip) => parts.some(p => p !== skip && twIn(p.Q, x, z)), roads = TWN_MAP.roads.map(r => twPts(r[1])), place = twPts(TWN_MAP.place), roadD = (x, z) => { let d = twIn(place, x, z) ? 0 : 1e9; for (const R of roads) for (let i = 0; i + 1 < R.length; i++) d = Math.min(d, twSegD(x, z, R[i], R[i + 1])); return d; }, doorOf = {};
+  for (const p of parts) { const O = twObb(p.Q), la = O.a1 - O.a0, lb = O.b1 - O.b0, long = la >= lb, L = long ? O.ex : O.ey, S = long ? O.ey : O.ex, am = long ? (O.a0 + O.a1) / 2 : (O.b0 + O.b1) / 2, bm = long ? (O.b0 + O.b1) / 2 : (O.a0 + O.a1) / 2, cx = L[0] * am + S[0] * bm, cz = L[1] * am + S[1] * bm, fz = [-L[1], L[0]];
+    Object.assign(p, { c: [cx, cz], w: Math.max(la, lb), d: Math.min(la, lb), ry: Math.atan2(-L[1], L[0]) });
+    p.f = [[fz, p.d / 2, p.w], [[-fz[0], -fz[1]], p.d / 2, p.w], [L, p.w / 2, p.d], [[-L[0], -L[1]], p.w / 2, p.d]].map(([n, off, len], k) => { const mx = cx + n[0] * off, mz = cz + n[1] * off; return { k, len, open: !inside(mx + n[0] * 1.6, mz + n[1] * 1.6, p) && !inside(mx + n[0] * 0.5, mz + n[1] * 0.5, p), rd: roadD(mx + n[0] * 2, mz + n[1] * 2) }; });
+    for (const f of p.f) if (f.open && f.len > 3.2 && (!doorOf[p.bi] || f.rd < doorOf[p.bi].f.rd)) doorOf[p.bi] = { p, f }; }
+  parts.forEach((p, i) => { const D = doorOf[p.bi], faces = p.f.map(f => !f.open || f.len < 2.6 ? null : (D && D.p === p && D.f === f && f.rd < 18) ? 'door' : (f.k < 2 || f.rd < 10) ? 'win' : null), front = D && D.p === p && D.f.k < 2 && D.f.rd < 9 && p.w >= 7 && p.d >= 5.2, T = TWN_SHOPS[p.bi % 6];
+    twHouse(AR.cx + p.c[0], AR.cz + p.c[1], p.w, p.d, p.ry, { seed: 500 + p.bi * 13, part: i, faces, shop: front && hash(p.bi, 77) < 0.3 ? { text: T[0], col: T[1] } : undefined }); });
+  TWN.parts = parts; let sd = 977; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0, n = 0; i < 400 && n < 34; i++) { const u = -150 + rnd() * 250, v = -115 + rnd() * 210; if ((Math.abs(u) < 34 && Math.abs(v) < 32) || roadD(u, v) < 8 || twInYard(u, v) || parts.some(p => Math.hypot(p.c[0] - u, p.c[1] - v) < p.w / 2 + 3.5)) continue; kit.tree(['oak', 'ash', 'aspen', 'ash'][n % 4], AR.cx + u, AR.cz + v, 0.8); n++; }   // trees in the gardens and yards behind
+  for (const [a, b, c, d] of [[-185, 122, 132, 122], [-185, -142, 132, -142], [132, -142, 132, 122], [-185, -142, -185, 122]]) kit.hedge(AR.cx + a, AR.cz + b, AR.cx + c, AR.cz + d); }   // and the first hedge of the fields beyond, which is as far as you can go
 
-function townBuild(G, mats, kit) { TWN.b = {}; TWN.signs = []; townGravel(G); townChurch(); townYard(G, kit); townHouses(kit); townLines(G, mats, kit); townDress(kit); twEnd(G); }
+function townBuild(G, mats, kit) { TWN.b = {}; TWN.signs = []; TWN.yard = null; townGravel(G, kit); townChurch(); townYard(G, kit); townHouses(kit); townLines(G, mats, kit); townDress(kit); twEnd(G); }
 // what you are walking on, for your footsteps: grass in the churchyard, packed earth everywhere else in the town
 function townGround(x, z) { return twInYard(x - AR.cx, z - AR.cz) ? 'grass' : 'earth'; }
