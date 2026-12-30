@@ -71,6 +71,9 @@ def plant(nm,seed):
         for k in range(5): fr(np.array([r.normal()*.10,-.02,r.normal()*.10]),r.random()*6.28,.80+.35*r.random(),.78,13,1.36+.12*r.random(),.04,2,face=k*.628)
     elif nm=='forb':   # broad weeds
         for k in range(9): fr(np.array([r.normal()*.30,-.02,r.normal()*.30]),r.random()*6.28,.42+.30*r.random(),.56,15,1.25+.2*r.random(),.10,2,face=k*.524)
+    elif nm=='cover':   # low creeping leaves, ankle high, that run together into a mat
+        for k in range(17):
+            a=k*2.4; q=1.15*np.sqrt((k+.5)/17)*(.8+.4*r.random()); c=np.array([np.cos(a)*q,.03+.13*r.random(),np.sin(a)*q]); s=.24+.20*r.random(); b=r.random()*6.28; d=np.array([np.cos(b),r.normal()*.22,np.sin(b)]); sd=un(np.cross(d,U)); F.strip([c-d*s*.5,c+U*.02,c+d*s*.5],[sd]*3,s,14 if k%3 else 15,U,[(r.random(),.5,0,.62+.3*r.random())]*3)
     elif nm=='seedling':   # little trees of one or two years, scattered over the leaf litter
         for k in range(4):
             c=np.array([r.normal()*.55,0,r.normal()*.55]); h=.10+.28*r.random(); s=.26+.24*r.random(); a=r.random()*6.28; d=np.array([np.cos(a),r.normal()*.18,np.sin(a)]); sd=un(np.cross(d,U)); W.tube([c,c+U*h],[.005,.003],3,(.9,0,.4,.8)); t=r.random(); F.strip([c+U*h-d*s*.5,c+U*(h+.02),c+U*h+d*s*.5],[sd]*3,s,14,U,[(t,.6,0,.85)]*3)
@@ -100,7 +103,7 @@ def plant(nm,seed):
     elif nm=='roots':   # roots that cross the path, worn bare
         for k in range(6): z=k*.42-1.1+r.normal()*.1; ps=[np.array([x,.045+.022*np.sin(x*2.3+k)-(.09 if abs(x)>1.5 else 0),z+.16*np.sin(x*1.6+k*2)+x*.10*r.normal()]) for x in np.linspace(-1.9,1.9,8)]; w=.030+.032*r.random(); W.tube(ps,[w*.5,w,w,w*.95,w*.9,w*.8,w*.6,w*.3],5,(1.5,0,.3,.95))
     return W.out(),F.out()
-PL=['fern','bush','laurel','bramble','grass','weed','forb','seedling','log','stump','sticks','stones','roots']
+PL=['cover','fern','bush','laurel','bramble','grass','weed','forb','seedling','log','stump','sticks','stones','roots']
 if __name__=='__main__':
     buf=bytearray(); hdr={'kinds':[]}
     def put(n,a):

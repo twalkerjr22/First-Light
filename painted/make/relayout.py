@@ -42,11 +42,11 @@ def scatter(kind,cnt,lo,hi,f,ph,cut,sz,gapm,box=(-75,100,-200,108)):
     for _ in range(cnt*60):
         if c>=cnt: break
         x,z=r.uniform(box[0],box[1]),r.uniform(box[2],box[3]); d=dist(x,z)
-        if not lo<d<hi or wire(x,z) and d<3 or near(x,z)<1 or (z<20 and abs(x-road(z))<(3.3 if kind!='log' else 5.5)) or (z<-62 and abs(x-road(z))>gap(z)+17): continue
+        if not lo<d<hi or wire(x,z) and d<3 or near(x,z)<(.2 if kind in('grass','cover','weed') else 1) or (z<20 and abs(x-road(z))<(3.3 if kind!='log' else 5.5)) or (z<-62 and abs(x-road(z))>gap(z)+17): continue
         if -28<z<-24 or nz(x,z,f,ph)+.10*r.normal()<cut or not far(x,z,.8 if kind not in('grass','seedling','fern') else .35,B) or not far(x,z,gapm,Q): continue
         Q.append((x,z)); put(kind,x,z,sz[0]+(sz[1]-sz[0])*r.random()); c+=1
     return c
-G=dict(fern=scatter('fern',620,1.0,18,.19,1.,.60,(.9,1.7),.55),bush=scatter('bush',330,-1.8,17,.13,2.,.57,(.75,1.75),1.2),laurel=scatter('laurel',110,.5,18,.09,3.,.62,(.65,1.3),2.0),bramble=scatter('bramble',120,-2.2,9,.12,5.,.58,(.7,1.2),1.9),grass=scatter('grass',700,-3.2,14,.17,7.,.57,(.7,1.5),.4),weed=scatter('weed',190,-3.6,6,.15,8.,.58,(.6,1.2),.7),forb=scatter('forb',420,-2.5,16,.16,9.,.56,(.9,1.8),.5),seedling=scatter('seedling',560,.5,18,.10,11.,.34,(.7,1.5),.9),log=scatter('log',34,2.5,17,.05,1.,.3,(.75,1.3),8),stump=scatter('stump',26,-1,16,.05,6.,.3,(.7,1.2),9),sticks=scatter('sticks',190,1,18,.08,2.5,.35,(.7,1.4),3),stones=scatter('stones',120,-4,17,.1,4.4,.5,(.6,1.5),2.5))
+G=dict(cover=scatter('cover',900,-.5,19,.12,2.7,.44,(.7,1.5),1.0),fern=scatter('fern',1050,.6,19,.19,1.,.50,(.8,1.7),.55),bush=scatter('bush',470,-1.8,18,.13,2.,.52,(.6,1.75),1.1),laurel=scatter('laurel',135,.5,18,.09,3.,.60,(.65,1.3),2.0),bramble=scatter('bramble',210,-2.2,18,.12,5.,.54,(.7,1.4),1.5),grass=scatter('grass',1250,-3.2,18,.17,7.,.48,(.6,1.5),.4),weed=scatter('weed',330,-3.6,14,.15,8.,.54,(.6,1.3),.6),forb=scatter('forb',850,-2.5,18,.16,9.,.48,(.8,1.8),.5),seedling=scatter('seedling',900,.5,19,.10,11.,.30,(.7,1.6),.8),log=scatter('log',38,2.5,17,.05,1.,.3,(.75,1.3),8),stump=scatter('stump',28,-1,16,.05,6.,.3,(.7,1.2),9),sticks=scatter('sticks',230,1,18,.08,2.5,.33,(.7,1.4),2.6),stones=scatter('stones',130,-4,17,.1,4.4,.5,(.6,1.5),2.5))
 # the clearing beside the road: tall grass, weeds, brambles and a few bushes, thicker the higher you go
 def verge(kind,cnt,a,cut,ph,sz):
     c=0
