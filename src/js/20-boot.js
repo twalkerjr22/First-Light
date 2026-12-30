@@ -5,11 +5,11 @@ async function boot() {
   const [sol] = await Promise.all([loadModel(gl, 'soldier.json'), paintLoad()]); await buildGround(); const grassG = null, r1 = null, r2 = null, r3 = null;
   try { await Promise.all(["600 84px Oswald", "700 40px 'Stardos Stencil'", "400 16px 'Courier Prime'", "700 16px 'Courier Prime'"].map(f => document.fonts.load(f))); } catch (e) {}   // the sign over the gate is painted with the first; the menus are lettered with the others
   scene.background = null;   // the painted sky is all there is (02-sky.js)
-  say('Raising the camp\u2026'); await new Promise(r => setTimeout(r, 30)); buildCamp(); buildRidges(); buildCairn(); buildMap();
+  say('Raising the camp\u2026'); await new Promise(r => setTimeout(r, 30)); buildCamp(); buildCairn(); buildMap();
   say('Planting trees\u2026'); await new Promise(r => setTimeout(r, 30));
   spots.pineY = spots.pineB.filter(p => p.s < 0.7).map(p => ({ ...p, s: p.s * KINDS.pineB.h / KINDS.pineY.h })); spots.pineB = spots.pineB.filter(p => p.s >= 0.7);
   for (const name in KINDS) { plant(name, growKind(name)); await new Promise(r => setTimeout(r, 0)); }
-  await buildGrass(grassG); buildRocks([r1, r2, r3]);
+  buildRidges(); await buildGrass(grassG); buildRocks([r1, r2, r3]);
   say('Calling the company to fall in\u2026'); await new Promise(r => setTimeout(r, 30));
   buildTrooper(sol); buildMen(); buildGuns();
   player.y = Math.max(heightAt(player.x, player.z), floorAt(player.x, player.z));

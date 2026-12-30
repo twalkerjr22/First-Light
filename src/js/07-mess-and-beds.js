@@ -280,7 +280,7 @@ function buildCamp() {
   for (const [x, z, r, up] of [[RXO - 36, -4, 0.2, 0], [RXO - 37.4, -3.6, 1.1, 0], [RXO - 36.6, -4.2, 0.6, 1], [20, 24.6, 0.4, 0], [44.6, CZ - 5.2, 0, 0], [6.5, -33, 0.3, 0], [7.4, -34, 1.2, 0], [6.9, -33.4, 0.8, 1]]) { crate(x, 0.4 + up * 0.8, z, r, (x | 0) & 1); if (!up) addBox(x - 0.65, x + 0.65, z - 0.6, z + 0.6); }
   for (const [x, z] of [[RXO - 36, -6.2], [RXO - 35.1, -6.5], [43.3, CZ - 5.5], [8.4, -32.2]]) { drum(x, 0, z); addBox(x - 0.32, x + 0.32, z - 0.32, z + 0.32); }
   buildCourse(); buildRange(); buildWater(); buildVehicles(); buildClutter(); buildMess(); buildCards(); buildFloors(); campDress();
-  const mesh = new THREE.Mesh(partsGeo(campParts), campMatStill); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); stats.campTris = campParts.pos.length / 9;
+  buildTents(); const mesh = new THREE.Mesh(partsGeo(campParts), campMatStill); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); stats.campTris = campParts.pos.length / 9;
   if (thinParts.pos.length) { const tm = new THREE.Mesh(partsGeo(thinParts), campMat); tm.receiveShadow = true; tm.castShadow = false; scene.add(tm); }
   for (const L of LISTS()) Object.assign(L, { pos: [], col: [], nor: [], srf: [] });
   touchBuild();

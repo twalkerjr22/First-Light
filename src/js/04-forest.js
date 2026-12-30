@@ -124,7 +124,7 @@ function updateForest(cam) {
 }
 
 // ---------- grass: a carpet of clumps that follows you ----------
-let grassMesh = null, grassB = null; const GC = 14, GN = 5, GPER = 1150, GA = Math.round(GPER * 0.6), GB = GPER - GA, grassCells = [], PLANTS = [];   // GA fine tufts and GB broad ones to a cell
+let grassMesh = null, grassB = null; const GC = 14, GN = 5, GPER = 1500, GA = Math.round(GPER * 0.6), GB = GPER - GA, grassCells = [], PLANTS = [];   // GA fine tufts and GB broad ones to a cell
 function plantGeo(build) {   // a small plant from flat coloured faces; tri(a, b, c, colourA[, colourB, colourC])
   const pos = [], col = [], nor = [], tri = (a, b, c, ca, cb = ca, cc = ca) => { for (const [p, q] of [[a, ca], [b, cb], [c, cc]]) { pos.push(p[0], p[1], p[2]); col.push(q[0], q[1], q[2]); nor.push(0, 1, 0); } }; build(tri);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
@@ -169,7 +169,7 @@ async function buildGrass(gltf) {
       transformed *= fade; float ph = ip.x * 0.7 + ip.z * 0.53;
       transformed.x += (sin(uTime * 1.5 + ph) * 0.07 + sin(uTime * 3.3 + ph * 2.1) * 0.03) * position.y;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
-    if (mt === blades) sh.fragmentShader = 'varying vec4 vC;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.55, 1.25, vC.g);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vC.a; reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2;');
+    if (mt === blades) sh.fragmentShader = 'varying vec4 vC;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.95, 2.1, vC.g);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vC.a; reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2;');
   };
   const inst = (g2, n, mt = mat) => { const m = new THREE.InstancedMesh(g2, mt, GN * GN * n); m.frustumCulled = false; m.receiveShadow = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GN * GN * n * 3), 3); scene.add(m); return m; };
   grassMesh = inst(geo, GA, blades); if (GB) grassB = inst(geoB, GB, blades); for (const K of PLANTS) K.mesh = inst(K.geo, K.per);
@@ -183,7 +183,7 @@ function fillGrassCell(slot, cx, cz) {
     const x = (cx + r()) * GC, z = (cz + r()) * GC, sc = 0.24 + r() * 0.2, yaw = r() * 6.283, shade = r();
     const patch = fbm(x * 0.06 + 31, z * 0.06 + 17, 3), fm = flatMask(x, z), camp = fm < 0.05, wild = smooth(0.04, 0.45, fm);   // wild: 0 on the camp's mown ground, 1 out in the open country
     if (Math.abs(x) > EDGE + 30 || Math.abs(z) > EDGE + 30 || clayAt(x, z) > 0.3 + r() * 0.2 || (!camp && patch > 0.66 + r() * 0.1) || (camp && inFootprint(x, z))) { GM.setMatrixAt(gi, ZERO); continue; }
-    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = lerp(0.62 + hr * 0.45, 1.5 + hr * 1.1, wild); dummy.scale.set(wide, wide * lerp(0.5 + r() * 0.35, 1.05 + r() * 0.7, wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); GM.setMatrixAt(gi, dummy.matrix);
+    dummy.position.set(x, heightAt(x, z) - 0.03, z); dummy.rotation.set(0, yaw, 0); const hr = r(), wide = lerp(0.85 + hr * 0.6, 1.7 + hr * 1.2, wild); dummy.scale.set(wide, wide * lerp(0.62 + r() * 0.4, 1.05 + r() * 0.7, wild), wide); /* the camp is kept cut short and even; the grass grows long only beyond it */ dummy.updateMatrix(); GM.setMatrixAt(gi, dummy.matrix);
     { const mb = clamp(fbm(x * 0.021 + 9, z * 0.021 + 4, 3) * 290 - 20, 0, 255) / 255, k = (0.9 + shade * 0.25) * lerp(0.62, 1, shadeAt(x, z)), w = clamp(smooth(0.3, 0.7, mb) + (r() - 0.5) * 0.9, 0, 1); GM.setColorAt(gi, gcol.setRGB(lerp(0.80, 1.42, w) * k, lerp(1.02, 1.30, w) * k, lerp(0.62, 0.80, w) * k)); }   // every tuft its own green, some gone toward straw
   }
   // the small plants: dandelions, clover, plantain, daisies in drifts; seed grass only out in the long grass
@@ -199,11 +199,15 @@ function updateGrass(px, pz) {
 }
 
 // ---------- rocks ----------
+function boulder(v) {   // weathered stone: a lump broken along a few planes, its edges worn, lichen and light on its back
+  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, q = new THREE.Vector3(), cut = [], c = new Float32Array(p.count * 3); for (let k = 0; k < 9; k++) { const a = hash(k, v * 7) * 6.283, y = hash(k * 3, v + 2) * 2 - 1, r = Math.sqrt(1 - y * y); cut.push([Math.cos(a) * r, y, Math.sin(a) * r, 0.62 + 0.3 * hash(k * 5, v + 9)]); }
+  for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const x = q.x, y = q.y, z = q.z; for (const [a, b, e, d] of cut) { const o = q.x * a + q.y * b + q.z * e - d; if (o > 0) q.addScaledVector(q.clone().set(a, b, e), -o * 0.88); } q.multiplyScalar(1 + (fbm(x * 2.2 + v * 9 + 7, y * 2.2 + z * 2.2 + 11, 3) - 0.45) * 0.16); p.setXYZ(i, q.x, q.y, q.z); const t = (0.62 + 0.38 * smooth(-0.7, 0.8, y)) * (0.85 + 0.3 * vnoise(x * 4 + 9, z * 4 + y * 3 + 5)), m = smooth(0.35, 0.8, y) * smooth(0.45, 0.65, vnoise(x * 3 + 20, z * 3 + 4)) * 0.7; c[i * 3] = lerp(0.25, 0.17, m) * t; c[i * 3 + 1] = lerp(0.235, 0.20, m) * t; c[i * 3 + 2] = lerp(0.20, 0.07, m) * t; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return asPainted(g, 0);
+}
 function buildRocks(gltfs) {
   if (SCULPT) {   // boulders cut in facets, pale on top where the light and lichen sit
-    const mat = new THREE.MeshStandardMaterial({ color: 0x8d8a80, vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 });
     for (let v = 0; v < 3; v++) {
-      const F = facets(); addBlob(F, new THREE.Vector3(0, 0, 0), 1, v === 2 ? 1 : 0, 1.05, 40 + v * 7); const geo = F.build(), n = LOW ? 40 : 80, im = new THREE.InstancedMesh(geo, mat, n);
+      const geo = boulder(v), n = LOW ? 40 : 80, im = new THREE.InstancedMesh(geo, campMat, n);
       for (let i = 0; i < n; i++) {
         let x, z, tries = 0; do { x = (rnd() - 0.5) * 600; z = (rnd() - 0.5) * 600; } while ((trailDT(x, z) < 3.4 || flatMask(x, z) < 0.3 || Math.abs(z - 20) < 7) && tries++ < 30);
         const sc = rnd() < 0.75 ? 0.3 + rnd() * 0.6 : 1.1 + rnd() * 1.6;
@@ -247,19 +251,18 @@ function buildRidges() {
       const on = (i, j) => { const i0 = Math.floor(i), j0 = Math.floor(j), u = i - i0, v = j - j0, a = at(i0, j0), b = at(i0 + 1, j0), d = at(i0, j0 + 1), e = at(i0 + 1, j0 + 1), o = [0, 0, 0];
         for (let k = 0; k < 3; k++) o[k] = (i0 + j0) & 1 ? (u + v <= 1 ? a[k] + u * (b[k] - a[k]) + v * (d[k] - a[k]) : e[k] + (1 - u) * (d[k] - e[k]) + (1 - v) * (b[k] - e[k])) : (u >= v ? a[k] + u * (b[k] - a[k]) + v * (e[k] - b[k]) : a[k] + u * (e[k] - d[k]) + v * (d[k] - a[k])); return o; };
       const tiers = seedK === 1 ? 3 : 2, sides = seedK === 1 ? 5 : 4, dark = new THREE.Color(0x24402a), lite = new THREE.Color(0x4c6a34), tc = new THREE.Color(), jTop = seedK === 1 ? 4.7 : 4.3;
-      const T = LOW ? trees * 0.55 : trees, crest = T * 0.14;   /* the last of them stand along the crest itself, so each range meets the sky in a line of tree tops */
+      const firs = [[], [], []], T = LOW ? trees * 0.55 : trees, crest = T * 0.14;   /* the last of them stand along the crest itself, so each range meets the sky in a line of tree tops */
       for (let n = 0; n < T + crest; n++) {
         const top = n >= T, i = hash(n, seedK * 17) * N, j = top ? 4.5 + hash(n * 3 + 1, seedK * 5) * 0.5 : 0.25 + hash(n * 3 + 1, seedK * 5) * (jTop - 0.25);
         const wood = top ? 0.6 : fbm(i * 0.11 + seedK * 3, j * 0.6 + 7, 3) + (hash(n * 13, 5) - 0.5) * 0.16 - Math.max(0, j - jTop + 1.2) * 0.12; if (wood < 0.37) continue;   // glades and bare shoulders
         const [x, y0, z] = on(i, j), s = (16 + hash(n * 5, seedK) * 12) * (seedK === 1 ? 1 : 1.25), rad = s * 0.21, a0 = hash(n * 9, 3) * 6.28, y = y0 - s * 0.06; tc.lerpColors(dark, lite, hash(n * 11, seedK) * 0.8 + (wood - 0.44) * 0.5);
-        for (let t = 0; t < tiers; t++) { const yb = y + s * (0.1 + t * (tiers === 3 ? 0.27 : 0.38)), ya = yb + s * (tiers === 3 ? 0.44 : 0.56), rr = rad * (1 - t * (tiers === 3 ? 0.27 : 0.36)), kk = 0.8 + t * 0.16;
-          for (let q = 0; q < sides; q++) { const a1 = a0 + q / sides * 6.2832, a2 = a0 + (q + 1) / sides * 6.2832; for (const v of [[x + Math.cos(a1) * rr, yb, z + Math.sin(a1) * rr], [x + Math.cos(a2) * rr, yb, z + Math.sin(a2) * rr], [x, ya, z]]) { pos.push(v[0], v[1], v[2]); col.push(tc.r * kk, tc.g * kk, tc.b * kk); } } }
+        const kk = seedK === 1 ? n % 3 : n % 2; firs[kk].push([x, y, z, s, a0, 0.75 + 0.4 * hash(n * 11, seedK)]);
       }
+      ['pineA', 'pineB', 'ash'].forEach((k, i) => { const P = PICS[k], L = firs[i]; if (!L.length) return; const o = new THREE.InstancedMesh(P.geo, P.mat, L.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); L.forEach(([x, y, z, s, a, t], j) => { const w = s * (i === 2 ? 0.8 : 1.15) / P.H; o.setMatrixAt(j, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(w, w, w))); o.setColorAt(j, c.setRGB(t, t, t * 0.95)); }); o.frustumCulled = false; o.userData.noFar = true; scene.add(o); });   // the same painted trees as stand round the camp
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const g2 = asPainted(g, 0); { const a = g2.attributes.aS; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * 0.03, a.getY(i) * 0.03); }
     /* the ranges once had a weaker haze of their own (fogK), which left the woods in front of them paler than they were: the one rule in the renderer now does for both */
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh);
+    const mesh = new THREE.Mesh(g2, campMat); mesh.frustumCulled = false; scene.add(mesh);
   }
 }
 

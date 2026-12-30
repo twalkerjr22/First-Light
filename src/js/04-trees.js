@@ -42,7 +42,7 @@ function paintedBroadleaf(K, li) {
   return { bg: B.bg, lg: toCrown(leafCards(B.list, [30, 18, 9][li], [0.60, 0.74, 0.95][li], [0.56, 0, 0][li], K.seed * 131 + 17)) };
 }
 function toCrown(g) {   // the shading worked into the cards' colours becomes how open each is to the sky
-  const c = g.attributes.color, n = c.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const t = (i / 6) | 0; a[i * 4] = hash(t, 31); a[i * 4 + 3] = clamp((c.getY(i) - 0.42) * 1.55, 0.18, 1); } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); g.deleteAttribute('color'); return g;
+  const c = g.attributes.color, n = c.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const t = (i / 6) | 0; a[i * 4] = hash(t, 31); a[i * 4 + 3] = clamp((c.getY(i) - 0.36) * 1.55, 0.30, 1); } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); g.deleteAttribute('color'); return g;
 }
 // ---- the picture of a tree ----
 const PICV = 8;
@@ -63,17 +63,17 @@ function treePicture(parts, H, WR) {
     float a8 = atan(dl.x, dl.y) / 6.2831853 * ${PICV}.0; if (a8 < 0.0) a8 += ${PICV}.0; vPa = vec2(floor(a8), fract(a8)); vPu = vec2(position.x + 0.5, position.y); vPy = cy;
     vec3 transformed = vec3(dl.y, 0.0, -dl.x) * position.x * uPW + vec3(0.0, position.y * uPH, 0.0);`,
     FP = `uniform sampler2D tP; varying vec2 vPu; varying vec2 vPa; varying vec2 vPy;
-    vec4 pic(float row) { vec2 u = vec2(clamp(vPu.x, 0.012, 0.988), clamp(vPu.y, 0.004, 0.996) * 0.5 + row * 0.5); float w = smoothstep(0.3, 0.7, vPa.y); return mix(texture2D(tP, vec2((vPa.x + u.x) / ${PICV}.0, u.y)), texture2D(tP, vec2((mod(vPa.x + 1.0, ${PICV}.0) + u.x) / ${PICV}.0, u.y)), w); }\n`;
+    vec4 pic(float row) { vec2 u = vec2(clamp(vPu.x, 0.012, 0.988), clamp(vPu.y, 0.004, 0.996) * 0.5 + row * 0.5); float v0 = floor(vPa.x + 0.5), v1 = v0 > float(${PICV}) - 1.5 ? 0.0 : v0 + 1.0, w = smoothstep(0.3, 0.7, vPa.y); return mix(texture2D(tP, vec2((v0 + u.x) / ${PICV}.0, u.y)), texture2D(tP, vec2((v1 + u.x) / ${PICV}.0, u.y)), w); }\n`;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMapIntensity: 0.9, side: THREE.DoubleSide, alphaToCoverage: true });
-  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, treeU, { uGlow: leafGlow }); sh.vertexShader = VP + sh.vertexShader.replace('#include <begin_vertex>', VB);
-    sh.fragmentShader = 'uniform vec3 uSunV; uniform float uGlow; vec4 vC = vec4(0.5, 0.0, 0.0, 1.0);\n' + FP + sh.fragmentShader.replace('#include <map_fragment>', 'vec4 pA = pic(0.0); if (pA.a < 0.3) discard; vec4 pN = pic(1.0); vC.a = pN.a; diffuseColor.rgb *= pow(pA.rgb, vec3(2.2)); diffuseColor.a = clamp(pA.a * 1.7, 0.0, 1.0);')
-      .replace('#include <normal_fragment_maps>', 'vec3 nT = normalize(pN.xyz * 2.0 - 1.0); normal = normalize(mat3(viewMatrix) * vec3(vPy.x * nT.x + vPy.y * nT.z, nT.y, -vPy.y * nT.x + vPy.x * nT.z));').replace('#include <emissivemap_fragment>', THROUGH).replace('#include <aomap_fragment>', CROWN_AO + ' reflectedLight.directDiffuse *= 0.72 + 0.28 * vC.a;'); };
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, treeU, { uGlow: leafGlow }); sh.uniforms.uSunW = PNT.sun; sh.vertexShader = 'uniform vec3 uSunW;\n' + VP + sh.vertexShader.replace('#include <begin_vertex>', VB).replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uSunW * uPW * 0.62 * pS;\n#endif\n#include <shadowmap_vertex>');   /* a picture asks for its shade a crown's width nearer the sun, or the tree would stand in its own shadow */
+    sh.fragmentShader = 'uniform vec3 uSunV; uniform float uGlow; vec4 vC = vec4(0.5, 0.0, 0.0, 1.0);\n' + FP + sh.fragmentShader.replace('#include <map_fragment>', 'vec4 pA = pic(0.0); float al = (pA.a - 0.40) / max(fwidth(pA.a), 0.0002) + 0.5; if (al < 0.02) discard; vec4 pN = pic(1.0); vC.a = pN.a; diffuseColor.rgb *= pow(pA.rgb, vec3(2.2)); diffuseColor.a = clamp(al, 0.0, 1.0);')
+      .replace('#include <normal_fragment_maps>', 'vec3 nT = normalize(pN.xyz * 2.0 - 1.0); normal = normalize(mat3(viewMatrix) * vec3(vPy.x * nT.x + vPy.y * nT.z, nT.y, -vPy.y * nT.x + vPy.x * nT.z));').replace('#include <emissivemap_fragment>', THROUGH).replace('#include <aomap_fragment>', CROWN_AO + ' reflectedLight.directDiffuse *= 0.55 + 0.35 * vC.a;'); };
   mat.customProgramCacheKey = () => 'treepic';
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = VP + sh.vertexShader.replace('#include <begin_vertex>', VB); sh.fragmentShader = FP + sh.fragmentShader.replace('#include <map_fragment>', 'if (pic(0.0).a < 0.4) discard;'); }; depth.customProgramCacheKey = () => 'treepicD';
   return { pic: true, geo: pg, mat, depth, H, W };
 }
 const PICS = {};   // the pictures by kind: the far hills plant with them too
-const LEAF_TINT = { pineA: 0xf6ffe0, pineB: 0xffffff, pineY: 0xfffff0, oak: 0xb9c18c, ash: 0xc6c58e, aspen: 0xd8cf92, bush: 0xb4bd84 };
+const LEAF_TINT = { pineA: 0xd2f2d8, pineB: 0xdcf4d2, pineY: 0xe0f6d0, oak: 0xd6bf94, ash: 0xe2c896, aspen: 0xf0d49a, bush: 0xccb88c };
 function growKind(name) {
   const K = KINDS[name], T = PNT.T, tint = new THREE.Color(LEAF_TINT[name]), pine = name.startsWith('pine'), leaf = crownMat(pine ? T.tuft : T.leaf, tint), out = {};
   if (pine) { const [src, keep] = { pineA: ['t1', 0.55], pineB: ['t2', 0.62], pineY: ['s0', 0.8] }[name], G = kitPine(src, K.h, { keep }), bark = [barkMat(T.bark, null, 0xe0c8b0), barkMat(T.trunk, T.trunk_n, 0xffe6d0)]; for (const l of ['near', 'mid']) out[l] = { ...G[l], bark, leaf }; }

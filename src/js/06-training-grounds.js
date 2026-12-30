@@ -163,8 +163,7 @@ function cot(cx, cz, e, y0, kind, ax = 1) {   // a folding camp cot: canvas slun
 function furnishTent(x, z, a, h, top) {
   const y0 = 0.066, CD = 0x8a8060; plankFloors.push([x - a + 0.04, x + a - 0.04, z - a + 0.04, z + a - 0.04, y0]);
   // the canvas: a doubled band under the eave, seams up the four hips, guy ropes out to pegs
-  for (const sd of [-1, 1]) { put(bx(2 * a + 0.12, 0.11, 0.07), CD, x, h - 0.03, z + sd * a, 0, flat(1)); put(bx(0.07, 0.11, 2 * a + 0.12), CD, x + sd * a, h - 0.03, z, 0, flat(1)); }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { beam(x + sx * a * 1.04, h + 0.02, z + sz * a * 1.04, x, top + 0.02, z, 0.05, CD); beam(x + sx * a, h, z + sz * a, x + sx * (a + 1.15), 0.05, z + sz * (a + 1.15), 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sx * (a + 1.15), 0.12, z + sz * (a + 1.15), 0, { rx: sz * 0.3, rz: -sx * 0.3 }); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { beam(x + sx * a, h, z + sz * a, x + sx * (a + 1.15), 0.05, z + sz * (a + 1.15), 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sx * (a + 1.15), 0.12, z + sz * (a + 1.15), 0, { rx: sz * 0.3, rz: -sx * 0.3 }); }
   for (const sd of [-1, 1]) for (const t of [-1.1, 1.1]) { beam(x + sd * a, h, z + t, x + sd * (a + 1.25), 0.05, z + t, 0.022, 0xcfc6a8); put(cyl(0.03, 0.02, 0.3, 5), C.wood, x + sd * (a + 1.25), 0.12, z + t, 0, { rz: -sd * 0.3 }); }
   put(cyl(0.09, 0.09, 0.05, 8), CD, x, top + 0.03, z);
   // four cots, each kept a little differently; a footlocker for every man

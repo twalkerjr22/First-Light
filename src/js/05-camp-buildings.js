@@ -114,7 +114,7 @@ function barracks(x, z, o = {}) { const kx = XF; if (o.rot) XF = { cx: x, cz: z,
 function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts the door in the gable end, as the camp's real huts had it): bunks down both walls, a stove, a door on the parade-ground side (o.face: 1 turns the door to the south; o.fit furnishes it as something other than a barracks; o.wall, o.wallD paint it)
   const s = o.face || -1, WALL = o.wall || C.wall, WALLD = o.wallD || C.wallD, fit = o.fit, ED = !!o.endDoor;
   const L = o.len || 18, W = o.wid || 6.4, nW = Math.round(L / 4.5), blind = o.blind, H = 3, T = 0.14, yb = 0.3, fy = 0.36, zf = z + s * (W / 2 - T / 2), zb = z - s * (W / 2 - T / 2), door = x - 1.1;
-  put(bx(L + 0.3, 0.5, W + 0.3), 0xc6c7c4, x, 0.05, z, 0, { tex: 'block', lo: 0.86, hi: 1.0, jit: 0.02 });   /* the footing: courses of cinder block, as the camp's huts stood on */ put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
+  put(bx(L + 0.3, 0.5, W + 0.3), 0x8f887a, x, 0.05, z, 0, { tex: 'block', lo: 0.86, hi: 1.0, jit: 0.02 });   /* the footing: courses of cinder block, as the camp's huts stood on */ put(bx(L - 0.1, 0.05, W - 0.1), 0x6f5a3e, x, 0.325, z, 0, flat(0.9)); plankFloors.push(xfR([x - L / 2 + T, x + L / 2 - T, z - W / 2 + T, z + W / 2 - T, fy])); const xe = x - (L / 2 - T / 2);   /* xe: the gable end that takes the door when it is an end door */
   floors.push(xfR([x - L / 2, x + L / 2, z - W / 2, z + W / 2, fy]), xfR(ED ? [x - L / 2 - 1.0, x - L / 2, z - 0.95, z + 0.95, 0.3] : [door - 0.95, door + 0.95, Math.min(z + s * W / 2, z + s * (W / 2 + 1)), Math.max(z + s * W / 2, z + s * (W / 2 + 1)), 0.3])); footprints.push(xfR(ED ? [x - L / 2 - 1.3, x + L / 2 + 0.7, z - W / 2 - 0.7, z + W / 2 + 0.7] : [x - L / 2 - 0.7, x + L / 2 + 0.7, z - W / 2 - (s < 0 ? 1.3 : 0.7), z + W / 2 + (s < 0 ? 0.7 : 1.3)]));
   const wins = sd => { const o = []; for (let i = -nW; i < nW; i++) { const wx = x + i * 2.2 + 1.1; if ((!ED && sd === s && Math.abs(wx - door) < 0.2) || (blind && blind(sd === s, wx - x))) continue; o.push({ cx: wx, w: 1.05, y0: 1.5, y1: 2.65 }); } return o; };
   INNER = [x, z]; wallX(x - L / 2, x + L / 2, zf, yb, H, T, WALL, ED ? wins(s) : [...wins(s), { cx: door, w: 1.3, y0: yb, y1: 2.45, door: true }]); wallX(x - L / 2, x + L / 2, zb, yb, H, T, WALL, wins(-s));
@@ -147,12 +147,28 @@ function hutBody(x, z, o = {}) {   // a hut you can walk into (o.endDoor puts th
   if (o.lining) hutLining({ x, z, L, W, H, T, yb, fy, zf, zb, s, door, wins, ED }, o.lining);
   if (fit) fit({ x, z, L, W, H, T, fy, zf, zb, s, door, ED });
 }
+// A squad tent's canvas is one hanging thing, not flat boards: the roof sags from the peak to the ropes, the walls belly in between them, a flap hangs along the eave and the door is tied back. One shape serves them all.
+const TENTED = [];
+function tentCanvas(a, h, top) {
+  const L = { pos: [], col: [], nor: [], srf: [] }, c = new THREE.Color(C.canvas), M = SRF_M[SRF.canvas], quad = (f, nu, nv, u0, v0) => { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => f(p / nu, q / nv)); for (const k of [0, 1, 2, 0, 2, 3]) { const p = P[k]; L.pos.push(p[0], p[1], p[2]); L.srf.push((u0 + p[3]) / M, -(v0 + p[4]) / M, SRF.canvas); const s = p[5]; L.col.push(c.r * s, c.g * s, c.b * s); L.nor.push(0, 1, 0); } } };
+  const spin = (k, x, y, z) => { const s = [[1, 0], [0, 1], [-1, 0], [0, -1]][k]; return [x * s[0] - z * s[1], y, x * s[1] + z * s[0]]; }, E = a * 1.045, fold = (u, v, k) => 0.018 * Math.sin(u * 17 + k * 2.1 + v * 3) + 0.012 * Math.sin(u * 41 + k + v * 5);
+  for (let k = 0; k < 4; k++) {
+    quad((u, v) => {   // one side of the roof: v from the eave up to the peak
+      const w = E * (1 - v), x = (u * 2 - 1) * w, sag = 0.20 * Math.sin(v * Math.PI) * (0.55 + 0.45 * Math.sin(u * Math.PI)) + 0.05 * Math.sin(u * Math.PI) * (1 - v), y = h + (top - h) * v - sag + fold(u, v, k) * (1 - v) * 0.8, q = spin(k, x, y, w); return [...q, (u * 2 - 1) * E * (1 - v), v * Math.hypot(E, top - h), 0.90 + 0.16 * v];
+    }, 14, 9, k * 0.7, k);
+    quad((u, v) => { const x = (u * 2 - 1) * E, sc = 0.03 * Math.abs(Math.sin(u * Math.PI * 9)), q = spin(k, x * 1.004, h - 0.05 * Math.sin(u * Math.PI) - v * (0.17 - sc), E + 0.015 + 0.03 * v + 0.012 * Math.sin(u * 23 + k)); return [...q, x, -v * 0.2, 0.86 - 0.12 * v]; }, 27, 2, k * 0.7, 0.3);   // the flap along the eave
+    const wall = (u0, u1, n) => quad((u, v) => { const uu = u0 + (u1 - u0) * u, x = (uu * 2 - 1) * a, belly = 0.07 * Math.sin(v * Math.PI) * (0.4 + 0.6 * Math.abs(Math.sin(uu * Math.PI * 2))), q = spin(k, x, v * (h - 0.02), a - belly + fold(uu, v, k + 4) * (1.4 - v) + 0.05 * (1 - v)); return [...q, x, v * h, 0.62 + 0.36 * v]; }, n, 7, k * 0.9 + 1, 0);
+    if (k === 2) { wall(0, 0.35, 6); wall(0.65, 1, 6); } else wall(0, 1, 18);   // (the third side is the front, with the door in it)
+  }
+  for (const sd of [-1, 1]) quad((u, v) => { const r = 0.09 + 0.05 * Math.abs(v - 0.55) * 2, th = u * 6.2832; return [sd * 0.76 + Math.cos(th) * r, v * (h - 0.1) + 0.03, -a - 0.02 + Math.sin(th) * r * 0.8, u * 0.6, v * h, 0.66 + 0.2 * v]; }, 9, 7, 0, 0);   // the door flaps, rolled and tied
+  const g = new THREE.BufferGeometry(); for (const [n, v] of [['position', L.pos], ['color', L.col], ['aS', L.srf]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, 3)); return easedNormals(g, 0.9);
+}
+function buildTents() { const o = new THREE.InstancedMesh(tentCanvas(2.33, 1.85, 4.0), campMatStill, TENTED.length), m = new THREE.Matrix4(); TENTED.forEach(([x, z], i) => o.setMatrixAt(i, m.makeTranslation(x, 0, z))); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; scene.add(o); }
 function tent(x, z) {   // a pyramidal squad tent you can walk into: four cots, footlockers, a lantern on the pole
   const a = 2.33, h = 1.85, top = 4.0, T = 0.05, K = { lo: 0.74, hi: 0.94 };
   put(bx(4.5, 0.06, 4.5), 0x6f5a3e, x, 0.03, z, 0, flat(0.86)); floors.push([x - a, x + a, z - a, z + a, 0.06]); footprints.push([x - a - 0.7, x + a + 0.7, z - a - 0.8, z + a + 0.7]);
-  put(bx(2 * a, h, T), C.canvas, x, h / 2, z + a, 0, K); addBox(x - a, x + a, z + a - 0.1, z + a + 0.1);
-  for (const sd of [-1, 1]) { put(bx(T, h, 2 * a), C.canvas, x + sd * a, h / 2, z, 0, K); addBox(x + sd * a - 0.1, x + sd * a + 0.1, z - a, z + a); const w = a - 0.7; put(bx(w, h, T), C.canvas, x + sd * (0.7 + w / 2), h / 2, z - a, 0, K); addBox(x + sd * 0.7 + (sd < 0 ? -w : 0), x + sd * 0.7 + (sd < 0 ? 0 : w), z - a - 0.1, z - a + 0.1); put(bx(0.75, h - 0.05, 0.04), C.canvas, x + sd * 0.98, h / 2, z - a - 0.26, sd * 1.05, { lo: 0.66, hi: 0.84 }); }
-  put(new THREE.ConeGeometry(a * 1.414 * 1.05, top - h, 4, 1, true), C.canvas, x, h + (top - h) / 2, z, Math.PI / 4, { lo: 0.84, hi: 1.16 });
+  TENTED.push([x, z]); addBox(x - a, x + a, z + a - 0.1, z + a + 0.1);
+  for (const sd of [-1, 1]) { addBox(x + sd * a - 0.1, x + sd * a + 0.1, z - a, z + a); const w = a - 0.7; addBox(x + sd * 0.7 + (sd < 0 ? -w : 0), x + sd * 0.7 + (sd < 0 ? 0 : w), z - a - 0.1, z - a + 0.1); }
   put(cyl(0.05, 0.06, top, 6), C.wood, x, top / 2, z); addBox(x - 0.1, x + 0.1, z - 0.1, z + 0.1); tentDress(x, z, a, h, top); lamp(x + 0.22, 2.25, z);
   furnishTent(x, z, a, h, top);
 }

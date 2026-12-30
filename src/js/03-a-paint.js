@@ -3,7 +3,7 @@
 // The guide to it is docs/painted-style.md. In short: real shapes and real light, with every surface laid on by a brush. Each kind of surface (siding, bare wood, roof felt, canvas,
 // block, cloth, paint) has a pair of pictures: its DETAIL, with the average colour divided out, so that the colour given to put() decides the hue and the picture only the brushwork; and the LEAN of
 // the surface, which catches the light. The pictures are made by painted/make/game.py.
-const PNT = { T: {}, lay: ['paint', 'siding', 'wood', 'roof', 'canvas', 'block', 'cloth'], K: 0.24, det: { value: null }, nor: { value: null }, cloud: { value: null }, sun: { value: new THREE.Vector3(0, 1, 0) } };
+const PNT = { T: {}, lay: ['paint', 'siding', 'wood', 'roof', 'canvas', 'block', 'cloth'], K: 0.24, det: { value: null }, nor: { value: null }, cloud: { value: null }, sun: { value: LIGHT } };
 const SRF = { paint: 0, siding: 1, wood: 2, roof: 3, canvas: 4, block: 5, cloth: 6 }, SRF_M = [1.5, 2.4, 2, 2, 2, 1.6, 1];   // which picture, and how many metres one picture covers
 const PNT_DIR = 'painted/';
 async function paintLoad() {
@@ -34,14 +34,18 @@ function paintMat(o = {}) {   // o.still: it never moves, so large soft changes 
       .replace('#include <map_fragment>', `float ly = floor(vS.z + 0.5); diffuseColor.rgb *= texture(uDet, vec3(vS.xy, ly)).rgb * ${(1 / PNT.K).toFixed(4)};`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.still ? `{ vec3 cl = texture2D(uCl, vec2(vWp.x + vWp.z * 0.7, vWp.y * 0.8 + vWp.z * 0.31) * 0.11).rgb; diffuseColor.rgb *= 0.84 + 0.32 * cl.r;
         float dk = ly == 1.0 || ly == 5.0 ? 0.9 : ly == 4.0 ? 0.6 : ly == 2.0 ? 0.22 : 0.0; if (dk > 0.0 && vWp.y < 1.4) { float sp = smoothstep(0.95, 0.0, vWp.y - (cl.g - 0.35) * 0.9) * dk; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.15, 0.075) * (0.6 + 0.8 * cl.g), sp * 0.55); } }` : ''))
-      .replace('#include <normal_fragment_maps>', `{ vec3 nn = texture(uNor, vec3(vS.xy, ly)).xyz; vec2 k2 = (nn.xy * 2.0 - 1.0) * (ly == 6.0 ? 0.30 : ly == 0.0 ? 0.3 : 0.5); normal = leanBy(normal, vS.xy, vec2(k2.x, -k2.y)); }`);
+      .replace('#include <normal_fragment_maps>', `{ vec3 nn = texture(uNor, vec3(vS.xy, ly)).xyz; vec2 k2 = (nn.xy * 2.0 - 1.0) * (ly == 6.0 ? 0.30 : ly == 0.0 ? 0.3 : 0.5); normal = leanBy(normal, vS.xy, vec2(k2.x, -k2.y)); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #if NUM_DIR_LIGHTS > 0
+        if (ly == 4.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.62) * directionalLights[0].color * max(dot(-normal, directionalLights[0].direction), 0.0) * 0.10;   // sun on the far side of canvas glows through it
+      #endif`);
   };
   m.customProgramCacheKey = () => 'paint' + (o.still ? 1 : 0); return m;
 }
 const campMat = paintMat({}), campMatStill = paintMat({ still: true });   // for things that move (or are drawn many times over), and for everything that stands where it was built
 // Which picture a colour takes when put() is not told: the camp's own colours are each made of something.
 let SRF_OF = null; const srfOf = hex => { if (!SRF_OF) { SRF_OF = new Map(); const S = (k, ...l) => l.forEach(h => SRF_OF.set(h, SRF[k]));
-    S('siding', C.wall, C.wallD, 0xb9b08a); S('roof', C.roof); S('canvas', C.canvas, V.canvas, V.canvasD, 0xd9d4c4, 0xb9b39c); S('wood', C.wood, C.trim, C.crate, V.wood, 0x8b6f48, 0x9a7c52, 0x6f5a3e, 0x9a8868, 0x5e4a2f, 0x7b6040, 0xb89a68, 0xa88b5c, 0x8a6d49, 0x8a6c48, 0x6b4425, 0x3a3024); S('block', 0xc6c7c4); S('cloth', 0xd6cfb6, 0x6a6f49, 0xdcd6c2, 0x55603a, 0x6b6a45, 0xe6e2d2, 0xe9e4d2, 0xe8e2d0); }
+    S('siding', C.wall, C.wallD, 0xb9b08a); S('roof', C.roof); S('canvas', C.canvas, V.canvas, V.canvasD, 0xd9d4c4, 0xb9b39c); S('wood', C.wood, C.trim, C.crate, V.wood, 0x8b6f48, 0x9a7c52, 0x6f5a3e, 0x9a8868, 0x5e4a2f, 0x7b6040, 0xb89a68, 0xa88b5c, 0x8a6d49, 0x8a6c48, 0x6b4425, 0x3a3024); S('block', 0xc6c7c4, 0x8f887a); S('cloth', 0xd6cfb6, 0x6a6f49, 0xdcd6c2, 0x55603a, 0x6b6a45, 0xe6e2d2, 0xe9e4d2, 0xe8e2d0); }
   return SRF_OF.get(hex) ?? 0; };
 // smooth where a surface bends gently, sharp where it turns a corner
 function easedNormals(g, ang = 0.75) {
@@ -59,3 +63,10 @@ function kitGeo(f, n, keep) {   // a model of the kit, ready for paintMat: posit
       for (const k of v) { pos.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); nor.push(Nn[k * 4] / 127, Nn[k * 4 + 1] / 127, Nn[k * 4 + 2] / 127); const ao = Cc ? Cc[k * 4 + 3] / 255 : 1, sh = 0.42 + 0.58 * ao; for (let q = 0; q < 3; q++) col.push(M[q] * (Cc ? Math.pow(Cc[k * 4 + q] / 255, 2.2) * 2 : 1) * sh); srf.push(U[k * 2], -U[k * 2 + 1], L); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(srf, 3)); g.computeBoundingSphere(); return g;
 }
+
+function asPainted(geo, layer = 0) {   // a mesh made of loose triangles with a colour at each point, made ready for campMat: eased edges, and its picture laid on from whichever side each face looks
+  const g = easedNormals(geo, 1.0), p = g.attributes.position, S = 1 / SRF_M[layer], a = new Float32Array(p.count * 3), n = g.attributes.normal;
+  for (let i = 0; i < p.count; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += Math.abs(n.getX(i + k)); y += Math.abs(n.getY(i + k)); z += Math.abs(n.getZ(i + k)); } for (let k = i; k < i + 3; k++) { const u = y >= x && y >= z ? [p.getX(k), p.getZ(k)] : x >= z ? [p.getZ(k), -p.getY(k)] : [p.getX(k), -p.getY(k)]; a[k * 3] = u[0] * S; a[k * 3 + 1] = u[1] * S; a[k * 3 + 2] = layer; } }
+  g.setAttribute('aS', new THREE.BufferAttribute(a, 3)); return g;
+}
+const stoneGeo = g => { const c = g.attributes.color; for (let i = 0; i < c.count; i++) { const t = c.getX(i); c.setXYZ(i, 0.25 * t, 0.235 * t, 0.20 * t); } return asPainted(g, 0); };   // loose grey shapes turned to stone

@@ -124,9 +124,9 @@ async function buildGround() {
         vec2 q = vec2(vWp.x, -vWp.z); vec4 sp = texture2D(uSplat, vWp.xz / ${WORLD.toFixed(1)} + 0.5); vec3 cl = texture2D(uCl, q * 0.021).rgb; float b = smoothstep(0.40, 0.60, texture2D(uCl, q * 0.047).g), far = smoothstep(40.0, 160.0, vViewPosition.z);
         vec3 g = two(tG, q / 3.1, b).rgb, d = two(tD, q / 3.3, b).rgb, n = two(tN, q / 2.9, b).rgb; float lg = dot(g, vec3(0.333)), ld = dot(d, vec3(0.333));
         float shade = sp.g, wood = smoothstep(0.80, 0.52, shade), kd = smoothstep(0.36, 0.66, sp.r - wood * 0.42 * (1.0 - smoothstep(0.86, 0.98, sp.r)) + (ld - lg) * 0.7 + (cl.b - 0.5) * 0.4), kn = smoothstep(0.30, 0.70, wood + (dot(n, vec3(0.333)) - 0.2) * 0.8);
-        vec3 gc = g * mix(vec3(0.62, 0.98, 0.52), vec3(0.95, 1.10, 0.62), cl.r) * 1.12; gc = mix(gc, vec3(0.105, 0.155, 0.030) * (0.75 + 0.6 * cl.g), 0.42);   // the turf is kept greener than the bare hillside it was painted from: this is a camp's mown grass
-        vec3 dc = d * mix(vec3(0.74, 0.78, 0.86), vec3(1.10, 1.03, 0.95), cl.g), c = mix(gc, dc, kd); c = mix(c, n * 0.95, kn * (1.0 - kd * 0.8));
-        gA = mix(0.34, 1.0, shade); c *= mix(0.72, 1.0, shade); diffuseColor.rgb *= c;
+        vec3 gc = g * mix(vec3(0.46, 0.86, 0.52), vec3(0.72, 0.98, 0.60), cl.r); gc = mix(gc, vec3(0.085, 0.128, 0.034) * (0.72 + 0.7 * cl.g), 0.40);   // the turf is kept greener than the bare hillside it was painted from: this is a camp's mown grass
+        d = mix(vec3(dot(d, vec3(0.3, 0.59, 0.11))), d, 0.90); vec3 dc = d * mix(vec3(0.66, 0.70, 0.74), vec3(0.94, 0.91, 0.84), cl.g), c = mix(gc, dc, kd); c = mix(c, n * 0.95, kn * (1.0 - kd * 0.8));
+        gA = mix(0.5, 1.0, shade); c *= mix(0.8, 1.0, shade); diffuseColor.rgb *= c;
         vec3 a = mix(mix(two(nG, q / 3.1, b).rgb, two(nD, q / 3.3, b).rgb, kd), two(nN, q / 2.9, b).rgb, kn); gN = vec3((a.xy * 2.0 - 1.0) * 0.46, 1.0); }`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * normalize(vec3(gN.x, 1.0, -gN.y) + (transpose(mat3(viewMatrix)) * normal - vec3(0.0, 1.0, 0.0))));')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA * 0.4; reflectedLight.directDiffuse *= mix(1.0, gA, 0.35);');

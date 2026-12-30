@@ -30,12 +30,12 @@ function placeBeacon(p) { beacon.position.set(p.x, heightAt(p.x, p.z), p.z); bea
 function buildCairn() {   // the pile of stones every man touches at the top
   const F = facets(); let sd = 5; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
   for (const [x, y, z, s] of [[0, 0.3, 0, 0.62], [0.5, 0.25, 0.2, 0.45], [-0.45, 0.25, -0.2, 0.48], [0.1, 0.25, -0.5, 0.42], [0.05, 0.85, 0.05, 0.46], [-0.1, 1.3, 0, 0.34], [0.02, 1.65, 0.02, 0.24]]) addBlob(F, new THREE.Vector3(x, y, z), s, 0, 0.9 + r() * 0.25, (r() * 50) | 0);
-  const m = new THREE.Mesh(F.build(), new THREE.MeshStandardMaterial({ color: 0x8d8a80, vertexColors: true, flatShading: true, roughness: 0.92 })); m.position.set(PEAK.x, heightAt(PEAK.x, PEAK.z) - 0.05, PEAK.z); m.castShadow = m.receiveShadow = true; scene.add(m); addTrunk(PEAK.x, PEAK.z, 0.75, false);
+  const m = new THREE.Mesh(stoneGeo(F.build()), campMat); m.position.set(PEAK.x, heightAt(PEAK.x, PEAK.z) - 0.05, PEAK.z); m.castShadow = m.receiveShadow = true; scene.add(m); addTrunk(PEAK.x, PEAK.z, 0.75, false);
   /* outcrops of grey rock among the trees on the summit and its shoulders */
   const G = facets(); let n = 0;
   for (let i = 0; i < 44; i++) { const a = r() * 6.283, d = 8 + r() * r() * 84, x = PEAK.x + Math.sin(a) * d, z = PEAK.z + Math.cos(a) * d, s = (1.2 + r() * 2.4) * lerp(1.1, 0.7, d / 92), sq = 0.78 + r() * 0.3, seed = (r() * 90) | 0;
     if (trailD(x, z) < s + 3.2) continue; const y = heightAt(x, z); addBlob(G, new THREE.Vector3(x, y + s * 0.18, z), s, 0, sq, seed); if (r() < 0.6) addBlob(G, new THREE.Vector3(x + s * 0.7, y + s * 0.05, z + (r() - 0.5) * s), s * 0.62, 0, 0.95, seed + 3); addTrunk(x, z, s * 0.78, false); n++; }
-  const crag = new THREE.Mesh(G.build(), new THREE.MeshStandardMaterial({ color: 0x8a877d, vertexColors: true, flatShading: true, roughness: 0.95 })); crag.castShadow = crag.receiveShadow = true; scene.add(crag);
+  const crag = new THREE.Mesh(stoneGeo(G.build()), campMat); crag.castShadow = crag.receiveShadow = true; scene.add(crag);
 }
 const gradeOf = (t, pass) => t <= pass * 0.82 ? 'Excellent' : t <= pass ? 'Pass' : 'Too slow';
 function saveStage(stage) { save.stage = stage === 'done' ? 'run' : stage; save.done = stage === 'done'; if (save.done) save.wings = true; save.results = { ...game.results }; save.retry = { ...game.retry }; save.maxSt = player.maxSt; save.regenMul = player.regenMul; persist(); }

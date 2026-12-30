@@ -33,7 +33,7 @@ const GLASS = { pos: [], uv: [] };
 function glassPane(cx, cy, cz, yaw, w, h) { const P = faceQuad(cx, cy, cz, yaw, w, h), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { GLASS.pos.push(P[i][0], P[i][1], P[i][2]); GLASS.uv.push(U[i][0], U[i][1]); } }
 function buildGlass() {
   if (!GLASS.pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(GLASS.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(GLASS.uv, 2)); g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ color: 0xa9b3b4, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.46, depthWrite: false, side: THREE.FrontSide });   // seen from outside only: from inside the hut you look out through nothing
+  const m = new THREE.MeshStandardMaterial({ color: 0x55626a, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.34, envMapIntensity: 1.6, depthWrite: false, side: THREE.FrontSide });   // seen from outside only: from inside the hut you look out through nothing
   m.onBeforeCompile = sh => { sh.uniforms.uDark = NIGHT.uDark; sh.fragmentShader = 'uniform float uDark;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= 1.0 - 0.7 * uDark;   /* after dark the glass clears, so a lit window still shows its light */'); };
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 1; mesh.frustumCulled = false; scene.add(mesh); GLASS.mesh = mesh;
 }
@@ -145,14 +145,14 @@ function waveTick(F, t, k) {   // it streams out and ripples when the wind is up
   F.p.needsUpdate = true;
 }
 function buildFlag(FX, FZ, tex) {   // the camp's flag: raised before reveille, flying all day, taken down at sunset
-  const F = waver(2.9, 1.6, 12, 3, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9, flatShading: true })); F.m.position.set(FX + 0.09, 11, FZ); scene.add(F.m); FLAG.flag = F; FLAG.x = FX; FLAG.z = FZ;
+  const F = waver(2.9, 1.6, 12, 3, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 })); F.m.position.set(FX + 0.09, 11, FZ); scene.add(F.m); FLAG.flag = F; FLAG.x = FX; FLAG.z = FZ;
   put(new THREE.IcosahedronGeometry(0.11, 1), 0xc9a13a, FX, 12.08, FZ, 0, { lo: 0.9, hi: 1.5 });   // the gilt ball on the truck
   put(cyl(0.008, 0.008, 10.6, 4), 0xd8d0b8, FX + 0.1, 6.5, FZ + 0.02); put(bx(0.05, 0.16, 0.1), C.steel, FX + 0.08, 1.25, FZ + 0.02);   // the halyard, made fast to its cleat
 }
 function buildGuidon(x, z) {   // the company's guidon on its staff at the head of the company street: our own parachute mark and the company's letter
   const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#27406e'; g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 0); g.lineTo(196, 96); g.lineTo(256, 192); g.lineTo(0, 192); g.closePath(); g.fill();
   gateChute(g, 84, 74, 0.86, '#ece6d2'); g.fillStyle = '#ece6d2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px Oswald, Impact, "Arial Narrow", sans-serif'; g.save(); g.translate(168, 100); g.scale(-1, 1); g.fillText('D', 0, 0); g.restore();   /* drawn turned about, so it reads the right way from the main street, which is the side it is seen from */
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const F = waver(0.74, 0.52, 6, 2, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, flatShading: true, alphaTest: 0.5 })); F.m.position.set(x + 0.03, 2.42, z); scene.add(F.m); FLAG.guidon = F;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const F = waver(0.74, 0.52, 6, 2, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.5 })); F.m.position.set(x + 0.03, 2.42, z); scene.add(F.m); FLAG.guidon = F;
   put(cyl(0.022, 0.026, 2.75, 6), C.wood, x, 1.375, z, 0, WD); put(new THREE.ConeGeometry(0.035, 0.12, 6), 0xc9a13a, x, 2.81, z, 0, { lo: 0.9, hi: 1.4 }); put(cyl(0.12, 0.16, 0.14, 8), C.foot, x, 0.07, z); addBox(x - 0.14, x + 0.14, z - 0.14, z + 0.14);
 }
 const WASH_LINE = { pos: [], col: [], sw: [], mesh: null };
