@@ -418,6 +418,25 @@ Lesson: a joint is not right until the one after it is measured too. Shoulder, e
 
 Tool kept from this: `tests/arm.mjs` measures, for any trial hold, the wrist from the side and from above, the elbow's height and how deep the hand sat in the wood, about eighteen holds a minute. Searching by number first and looking second is what found it.
 
+### Kneeling, set from a wartime photograph (29 Dec, 20:38)
+
+Troy, of the 17:52 build: "It still looks bad", with a 1942 colour photograph of a soldier kneeling with an M1, seen from his right: "Why can't it be exactly like this?" The photograph is a manner only and is kept nowhere.
+
+What the photograph shows that ours did not, and what was changed (`STANCE.pose.kneel`, `STANCE.el.kneel` in `09-stance.js`):
+
+- **His head is down on the stock**, cheek to the wood, eye behind the rear sight. Ours stood upright behind the rifle. New: `nod` (forward) and `tilt` (over on to the stock).
+- **His shoulders are level.** Ours had the right shoulder 21 cm above the left: the turn of the trunk is made about a spine that already leans, which drops the leading shoulder. New: `roll` brings them level (now 6 cm).
+- **The turn was sometimes made the wrong way.** `stancePose` asked only whether the left shoulder was in front after the turn; a small turn the wrong way still passes that. It now asks whether the turn took the shoulder forward. Lying is left on the old test, because that pose was set up under it.
+- **His right elbow is low and close**, the upper arm hanging, the forearm rising steeply to the small of the stock, the hand in line with it. Ours had the elbow out to the side. Now 13 cm below the shoulder joint, 10 cm out; wrist 16 degrees. (The Army's printed guide has the elbow at shoulder height; the photograph, and Troy's eye twice before he sent it, have it low. The photograph wins.)
+- **His left hand is well up the wood** with the arm reaching forward. `fz` 0.10 to 0.17.
+- He leans forward less (`lean` 0.2 to 0.12) and is turned about 45 degrees (`tw` 0.1).
+
+Checked: hands 2.4 to 5 mm on the wood (the 5 is the heavy men's left, as before), every joint in range with the wrist counted, from his right, left, front and behind.
+
+Why ours can never be exactly the photograph: our men are drawn with a larger head and helmet, larger hands and shorter, thicker limbs than a real man (the approved look), so the same pose reads more gathered; the hand is one closed shape, so the right hand's fingers lie over the small of the stock where a real hand's thumb goes over and its fingers under to the trigger; and he has no sling round his left arm.
+
+Lessons: when he sends a picture, take ours from the same side at the same height before changing anything, and list the differences from the whole figure inward (posture, head, shoulders, then arms, then hands). Three rounds went on one elbow while the head and shoulders were what made it look wrong. `tests/arm.mjs` now waits until the man is settled and aiming before it measures, because the scene runs on between measurements and gave wrong numbers twice.
+
 ## Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
 
 One control (C, the Crouch button, B on a controller). A tap is one step: standing to a crouch, a crouch to standing, lying to a crouch. Held 0.35 s it takes him on down
