@@ -121,3 +121,89 @@ down while up, a low man's arm wound, a lying man down: all through aid, drag, w
 down, nobody still fighting on either line can see where the wounded lie, from the height each man's eye is really at).
 
 Not done: nobody reloads in view (the lying reload recording exists, `stanceReload`); no man changes from one kind of cover to another; the wall men do not kneel at all.
+
+## The town: the church square of Sainte-Marie-du-Mont (29 Dec, evening)
+
+Troy: "maybe use a European town for our combat area since that's what will be happening"; "We really need the town because it will give us the proper environment"; "Make sure you
+understand the art style. Look at the camp first to see it"; "Make sure the town is accurate as possible. Use Birds Eye view photos too to get a look at the layout".
+
+Code: `src/js/19-arena-town.js` (all of it), called from `arenaField` in `19-arena.js`. The field, its hedges and its stone walls are gone from the arena; the two lines of cover stand
+exactly where they stood and are the same height, so the fight and the handling of the wounded are unchanged.
+
+### What was looked at
+
+- **The camp, for the style**: `05-camp-buildings.js` and pictures of the barracks and headquarters. Big plain shapes in a flat warm colour that lightens toward the top, each face a
+  touch different (`put`), crisp pale trim, and surfaces the game draws for itself (wood grain, courses of cinder block), multiplied by the piece's own colour. The town is made the same
+  way (`twPut`), with three surfaces of its own drawn in the same manner: limestone rubble in pale mortar (`townStoneTex`), slates (`townSlateTex`), and brick (the camp's block picture,
+  smaller). The ground is painted by the camp's own earth picture (`paintDirt`), a little paler and greyer.
+- **The layout**: the map of Place de l'Eglise (OpenStreetMap) and the air photograph (Google Maps), both of the square as it stands today. Measured off them: the green round the church
+  is an oval about 87 m by 66 m; the church about 54 m long; the road round it 6 to 8 m wide; a small open place on the west side, about 23 m by 20 m, between Rue des Mannevilles and
+  Rue du Joly; streets leaving at the corners. No map data is in the game: the plan was measured and redrawn in straight blocks.
+- **1944**: the US National Archives photographs of 7 to 12 June 1944 (dday-overlord.com's page of them). They show: the church's west front (a gabled porch with a pointed door under a
+  great pointed window, buttresses at the corners), the tower behind it with a clock, a pierced parapet, an eight-sided belfry and a dome with a lantern; a ring of clipped trees round
+  the churchyard; a pale gravel square, not cobbles; houses of two floors in rubble stone with dressed stone round the openings, steep slate roofs, chimneys on the gables, small
+  dormers, shutters, shop fronts with lettered boards, kerbed pavements, telegraph poles with many wires; the war memorial on a kerbed island with posts and chain; the fountain with its
+  pump, a stone pier with a trough, against the gable of a house.
+- **The markers in the village** (hmdb.org): the pump stands at the Rue du Joly corner; a public urinal stood on the square; the Germans watched from the tower; the church changed
+  hands in the night. And the park's board at Sainte-Mere-Eglise on how the Plain builds: limestone rubble in mortar, cut stone from Valognes or Caen round windows and doors, houses
+  mostly of the 18th and 19th centuries.
+
+### How the fight sits in it
+
+Everything is in (u, v) from the middle of the fight: u toward our side (the real west), v toward the real north. The whole plan is turned so that the church lies along u.
+
+- **The enemy's line is the west wall of the churchyard**, the church's west front 15 m behind them. Their two wall lengths are the wall; the gap between is the churchyard's west
+  entrance, closed with sandbags (their low cover).
+- **Our line is in the small place**, 20 m off: stacked crates, cider barrels and sacks where the two walls were, and the log pile.
+- **The ends of our line** are the two corner houses. At the north end the house's yard wall is where Pruitt keeps; the wounded are laid in the side street behind it (Rue des
+  Mannevilles), and the litter comes down that street. At the south end the fountain stands against the corner house, and the wounded are laid in the side street past it.
+- **The ends of their line**: a walled public convenience (south) and a small stone hut (north), with clipped hedges across the churchyard behind.
+- **You start** at the north end of our line.
+
+### What is true to the place, and what is not
+
+True, as near as could be measured: the church in the middle of an oval green with trees round it; the road right round; houses on every side; streets at the corners; the small place
+on the west with the war memorial in it and the fountain at its south corner; the church's parts and their order (west front, nave, transept, lower choir, tower on the south side with
+clock, parapet, belfry, dome and lantern); the sizes of the green and the church; what the houses are made of and how they look; the gravel; the poles.
+
+Moved or made up, to be said to Troy and put right as he chooses:
+
+1. **The place is deeper and sits square to the church.** Really it is about 20 m deep and lies a little north of the church's door; here it is 27 m deep and centred on the door, so
+   the two lines are 20 m apart and face each other. The two streets leaving its corners run straight north and south for their first stretch; really they bear north-west and west.
+2. **The churchyard wall is a guess.** The 1944 photographs show the clipped trees and something low and dark under them; whether a low wall, a kerb or a hedge could not be made out.
+3. **The convenience's place and shape are mine** (that there was one on the square is recorded); **the stone hut is mine**. Both stand where the fight needs a high corner.
+4. **The goods our men fight from are mine**: nothing is known of what stood in the place that day.
+5. **The houses are houses of the kind, not the real ones.** Their number, widths and heights are near; no single one is copied. Shop names are plain trade words (BOUCHERIE is in a
+   1944 photograph; the rest are not). Backs and gable ends are blank. No house can be entered.
+6. **The church's heights are judged from three photographs**: 21 m to the parapet, 37 m to the top. The church cannot be entered.
+7. **The trees are the game's leafy trees**, kept small, not clipped limes.
+8. **The east side, behind the church, was laid out from the map alone.**
+9. **The map and the air photograph are of today.** Where 1944 differed, only what the 1944 photographs show has been followed.
+
+### Where it stands, and what that needed
+
+The town is 150 m across and the camp has no room, so the arena moved from the parade ground to (170, 215), past the camp's south-east corner. `arenaCamp(true)` on going in: the ground
+is level (`heightAt` answers 0), footsteps are told gravel or churchyard grass (`groundKind` answers from `townGround`), and the camp's `boxes`, `solids` and `floors` are set aside;
+every man's place and yours are remembered. `arenaCamp(false)` on leaving puts all of it back. The camp's pine woods, far hills and the stand-ins for their far shadows are hidden
+while you are there (they were kept while it was a field). The sky is a ball round the camp's middle that the game moves with you when the clock runs; the arena holds the clock, so it
+is moved with you here (`arenaWorld`): without that the far side of it fell out of sight range and left a hole in the sky.
+
+The player is stopped by a list of straight boxes, so every house stands square to u and v. The churchyard wall curves; it stops you with a chain of small boxes.
+
+`careSpot` reads a wound's place off the man's bones, which are only brought up to date when he is drawn. A test that steps time without drawing sent the aid man 250 m to where the
+wounded man had stood in camp. `arenaAid` now brings the bones up to date first and goes to the man himself if they are still far off; `tests/arena_aid.mjs` draws one picture on
+going in.
+
+### Checked (in the test browser only)
+
+- `tests/run.sh arena t1 45`: a fight with no errors; your shot lands; leaving is clean.
+- `tests/run.sh arena-aid w2 110`: a man of each side through aid man, drag, wait and litter, and an arm wound walking back; no rifleman off his post, no litter under fire; nobody
+  still fighting on either line can see where the wounded lie.
+- In, a second fight, out: the camp's 715 obstacles, 9 solids, 60 floors, its heights and your own place are as they were.
+- One frame draws about 1.0 to 1.3 million triangles in the town; the camp draws 6.9 million.
+
+Not checked: frame rate on a real machine; walking every street by hand (a gap you can slip through, or a place you stick, is likely somewhere); how it looks at other times of day
+(the clock is held at dinner time).
+
+Not done: enemy in windows or in the tower; anything to climb; doors that open; a German vehicle or gun; rubble or damage (the village was little damaged on 6 June); the trees clipped;
+a second place to fight in the same town.
