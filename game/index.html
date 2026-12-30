@@ -22,6 +22,10 @@ button:focus-visible{outline:3px solid #f1c35a;outline-offset:2px}
 #top{position:absolute;top:12px;right:12px;display:flex;gap:8px}
 #dial{position:absolute;left:16px;bottom:16px;width:92px;height:92px}
 .touch #dial{left:12px;bottom:auto;top:12px;width:66px;height:66px}
+#clock{position:absolute;left:16px;bottom:12px;width:92px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:17px;line-height:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);white-space:nowrap;font-variant-numeric:tabular-nums}
+#clock svg{width:16px;height:16px;flex:none}#clock svg[hidden]{display:none}
+#dial{bottom:38px;opacity:.86}
+.touch #clock{left:12px;bottom:auto;top:84px;width:66px;font-size:15px}
 #say{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);max-width:min(620px,86vw);text-align:center;font-size:21px;line-height:1.3;background:rgba(16,18,12,.72);padding:9px 16px;border-radius:4px;transition:opacity .25s}
 #talk{position:absolute;left:50%;bottom:11%;transform:translateX(-50%)}
 .touch #say{bottom:auto;top:16%;font-size:18px}.touch #talk{bottom:34%}
@@ -31,8 +35,8 @@ button:focus-visible{outline:3px solid #f1c35a;outline-offset:2px}
 #run{display:none;position:absolute;right:166px;bottom:26px}.touch #run{display:block}
 </style></head><body>
 <canvas id="c" aria-label="Camp Toccoa, seen through your eyes"></canvas>
-<div id="hud" class="off"><div id="top"><button id="look" hidden>Look: painted</button><button id="gun">Rifle</button></div>
-<canvas id="dial" width="184" height="184" aria-label="Compass"></canvas><button id="talk" class="off">Talk</button><div id="say" class="off" role="status"></div>
+<div id="hud" class="off"><div id="top"><button id="look" hidden>Look: painted</button><button id="hour">+1 hour</button><button id="fast">Fast time</button><button id="gun">Rifle</button></div>
+<canvas id="dial" width="184" height="184" aria-label="Compass"></canvas><div id="clock" aria-label="Time of day"><svg data-i="sun" hidden viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="#fff"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg><svg data-i="rise" hidden viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1 12.5h14M4.6 12.5a3.4 3.4 0 0 1 6.8 0" fill="#fff"/><path d="M8 7V2M5.8 4 8 1.8 10.2 4"/></svg><svg data-i="set" hidden viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1 12.5h14M4.6 12.5a3.4 3.4 0 0 1 6.8 0" fill="#fff"/><path d="M8 1.8V7M5.8 4.8 8 7l2.2-2.2"/></svg><svg data-i="moon" hidden viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12.8 10.2A5.6 5.6 0 0 1 5.8 3.2a5.6 5.6 0 1 0 7 7z" fill="#fff"/></svg><span id="time"></span></div><button id="talk" class="off">Talk</button><div id="say" class="off" role="status"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div><button id="run">Run</button></div>
 <div id="start"><h1>Camp Toccoa</h1><p>Georgia, 1942. One company street, the men on it, and Currahee at the end.</p><button id="go" disabled>Loading</button><p id="keys"></p></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
