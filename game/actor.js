@@ -38,7 +38,7 @@ export function makeActor(K, m, MV) {
   function way(to) {
     const f = S.post, gun = S.gun === 'hand', dn = () => gun ? C('rifKneelDn', { rate: 1.3, end: () => { S.post = 'kneel'; S.kn = 'rif'; } }) : C('kneelDown', { rate: 1.5, end: () => { S.post = 'kneel'; S.kn = 'two'; } }), up = () => S.kn === 'rif' ? C('rifKneelUp', { rate: 1.2, end: end('stand') }) : C('kneelUp', { rate: 1.5, end: end('stand') });
     const toProne = C('rifKneelProne', { rate: 1.35, one: 1, fade: .4, end: end('prone') }), offGround = C('getUp', { t0: 2.15, t1: 6.2, rate: 2, fade: .5, end: end('stand') }), knee = () => C('rifProneKneel', { rate: 1.3, one: 1, end: () => { S.post = 'kneel'; S.kn = 'rif'; } });
-    if (f === to) return []; if (f === 'sit') return [C('sitUp', { end: end('stand') }), ...rest('stand', to)]; if (f === 'down') return [offGround, ...rest('stand', to)];
+    if (f === to) return []; if (f === 'sit') return [C('sitUp', { end: end('stand') }), ...rest('stand', to)]; if (f === 'down') return [V(0, 0, 1).applyQuaternion(B[0].quaternion).y > .2 ? C('situpOut', { fade: .6, end: end('stand') }) : offGround, ...rest('stand', to)];
     if (f === 'stand') return to === 'crouch' ? [C('crouchDown', { end: end('crouch') })] : to === 'kneel' ? [dn()] : to === 'prone' ? [gun ? dn() : C('rifKneelDn', { rate: 1.3, end: () => { S.post = 'kneel'; S.kn = 'rif'; } }), toProne] : [];
     if (f === 'crouch') return to === 'stand' ? [C('crouchUp', { end: end('stand') })] : to === 'kneel' ? [{ do: () => { S.post = 'kneel'; S.kn = gun ? 'rif' : 'two'; fade(.5); } }] : [{ do: () => { S.post = 'kneel'; S.kn = 'rif'; fade(.4); } }, toProne];
     if (f === 'kneel') return to === 'stand' ? [up()] : to === 'crouch' ? [{ do: () => { S.post = 'crouch'; fade(.5); } }] : [toProne];
