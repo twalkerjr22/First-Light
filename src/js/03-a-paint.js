@@ -70,3 +70,20 @@ function asPainted(geo, layer = 0) {   // a mesh made of loose triangles with a 
   g.setAttribute('aS', new THREE.BufferAttribute(a, 3)); return g;
 }
 const stoneGeo = g => { const c = g.attributes.color; for (let i = 0; i < c.count; i++) { const t = c.getX(i); c.setXYZ(i, 0.25 * t, 0.235 * t, 0.20 * t); } return asPainted(g, 0); };   // loose grey shapes turned to stone
+
+// ---- the men's cloth, leather and skin in the painted style ----
+// A man's clothes bend with him, so their picture is fixed to him as he was first drawn (before any bone moves him) and laid on from three sides at once. The weave is kept faint; what shows is the brush.
+const BODYU = { uMm: { value: 1 }, uHeadY: { value: 1e9 }, uUp: { value: new THREE.Vector3(0, 1, 0) } };   // metres to a unit of the body's own space; how high (along uUp) his clothes end and his headgear begins
+function bodyPaint(m, o = {}) {   // o.skin: flesh, not cloth
+  const k0 = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (k0) k0.call(m, sh, r); Object.assign(sh.uniforms, BODYU); sh.uniforms.uDet = PNT.det; sh.uniforms.uNor = PNT.nor;
+    sh.vertexShader = 'varying vec3 vBp; varying vec3 vBn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp = position; vBn = normal;');
+    sh.fragmentShader = `uniform highp sampler2DArray uDet, uNor; uniform float uMm, uHeadY; uniform vec3 uUp; varying vec3 vBp; varying vec3 vBn;
+      vec3 bodyTex(highp sampler2DArray t, float l, float k) { vec3 w = pow(abs(normalize(vBn)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vBp * uMm * k; return texture(t, vec3(p.zy, l)).rgb * w.x + texture(t, vec3(p.xz, l)).rgb * w.y + texture(t, vec3(p.xy, l)).rgb * w.z; }\n` + sh.fragmentShader
+      .replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + PNT_LEAN)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.skin ? `{ vec3 a = bodyTex(uDet, 0.0, 3.1) * ${(1 / PNT.K).toFixed(3)}; diffuseColor.rgb *= mix(vec3(1.0), a, 0.25); }`
+        : `{ float hat = step(uHeadY, dot(vBp, uUp)), lea = smoothstep(1.25, 1.6, diffuseColor.r / max(diffuseColor.g, 0.001)); vec3 a = mix(bodyTex(uDet, 6.0, 1.35), bodyTex(uDet, 0.0, 1.9), max(hat, lea)), b = bodyTex(uDet, 0.0, 0.7); diffuseColor.rgb *= mix(vec3(1.0), a * ${(1 / PNT.K).toFixed(3)}, 0.30) * mix(vec3(1.0), b * ${(1 / PNT.K).toFixed(3)}, 0.30); }`))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = ' + (o.skin ? '0.62;' : 'mix(0.93, 0.70, max(step(uHeadY, dot(vBp, uUp)), smoothstep(1.25, 1.6, vColor.r / max(vColor.g, 0.001))));'))
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (o.skin ? '#if NUM_DIR_LIGHTS > 0\n reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.16, 0.045, 0.02) * directionalLights[0].color * smoothstep(-0.35, 0.25, dot(normal, directionalLights[0].direction)) * smoothstep(0.55, 0.0, dot(normal, directionalLights[0].direction)) * 0.32;   /* light carried through flesh warms the edge of the shade */\n#endif' : '')); };
+  const c0 = m.customProgramCacheKey.bind(m), tag = (o.skin ? 'bs' : 'bc') + (k0 ? k0.toString().length : 0); m.customProgramCacheKey = () => tag; return m;
+}
