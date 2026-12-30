@@ -1,43 +1,85 @@
-# Which tree stands where. python3 relayout.py STREET_TEST_layout.json trees.bin OUT.json
-# The trees in the camp keep the places Troy approved in the street test. Round the camp the forest is one thick wall (his photograph of Camp Toccoa, 30 Dec): models along its edge with brush at their feet, then row on row of pictures.
-# To the north it stands back beyond the drill field, low enough in the eye that Currahee rises clear over it.
+# Which tree and which plant stands where. python3 relayout.py STREET_TEST_layout.json trees.bin OUT.json
+# The trees in the camp keep the places Troy approved. Round it the woods are open underneath: tall trunks some way apart, a small tree here and there, and plants on the ground in patches, never everywhere (30 Dec).
+# North of the parade ground the land climbs at once, the road goes up through a clearing that closes in, and Currahee itself is real ground under real trees.
 import json,sys,struct,numpy as np
-L=json.load(open(sys.argv[1])); b=open(sys.argv[2],'rb').read(); n=struct.unpack('<I',b[:4])[0]; KD=[k['n'] for k in json.loads(b[4:4+n])['kinds']]; r=np.random.default_rng(21); K=KD.index; out=[]
-near=lambda x,z:min([max(abs(x-h[0])-9,abs(z-h[1])-3.8) for h in L['huts']]+[max(abs(x-t[0]),abs(z-t[1]))-2.5 for t in L['tents']]+[abs(z-20.1)-4]+[np.hypot(x-p[1],z-p[2])-1.5 for p in L['props'] if p[0]!='fence']); put=lambda k,x,z,s=None:out.append([K(str(k)),round(float(x),2),round(float(z),2),round(float(r.random()*6.28),2),round(float(s or .88+.24*r.random()),3)])
-full=['loblolly','loblolly2','shortleaf','shortleaf2','virginia','whiteoak','redoak','poplar','sweetgum','hickory']; pf=[.15,.13,.13,.1,.1,.1,.1,.07,.07,.05]
+L=json.load(open(sys.argv[1])); b=open(sys.argv[2],'rb').read(); n=struct.unpack('<I',b[:4])[0]; KD=[k['n'] for k in json.loads(b[4:4+n])['kinds']]; r=np.random.default_rng(23); K=KD.index; out=[]
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+near=lambda x,z:min([max(abs(x-h[0])-9,abs(z-h[1])-3.8) for h in L['huts']]+[max(abs(x-t[0]),abs(z-t[1]))-2.5 for t in L['tents']]+[abs(z-20.1)-4]+[np.hypot(x-p[1],z-p[2])-1.5 for p in L['props'] if p[0]!='fence'])
+put=lambda k,x,z,s=None:out.append([K(str(k)),round(float(x),2),round(float(z),2),round(float(r.random()*6.28),2),round(float(s or .86+.26*r.random()),3)])
+PINE=['loblolly','loblolly2','shortleaf','shortleaf2']; HARD=['whiteoak','redoak','poplar','sweetgum','hickory']
+# ---- the same lines as in main.js
+W0,W1,Z1=-52,75,85; wob=lambda a:2.6*np.sin(a*.13)+1.6*np.sin(a*.31+2)
+def road(z): u=np.maximum(0.,-z-20); return 1.5-.04*u+24*np.sin(u/44)*sm(20,90,u)
+gap=lambda z:36-30.6*sm(44,150,-z)      # half the width of the clearing the road climbs through
+def dist(x,z): return max(W0+wob(z)-x,x-W1-wob(z+40),z-Z1-wob(x),min(-44+3*np.sin(x*.09)+2*np.sin(x*.23)-z,abs(x-road(z))-gap(z)))   # how deep in the woods a place is
+nz=lambda x,z,f,p:.5+.5*(np.sin(x*f+p)*np.cos(z*f*1.13+p*2)+.55*np.sin(x*f*2.3-z*f*1.7+p*3))/1.3    # patches
+wire=lambda x,z:12.5<z<28   # kept clear for the power line
 for t in L['trees']:
     k,x,z=t[:3]; d=near(x,z)
-    if k<3: put('tall' if d<5.2 else r.choice(full,p=pf),x,z)
-    else: put(r.choice(['dogwood','youngpine','thicket'],p=[.45,.35,.2]),x,z)
-W0,W1,Z1=-52,75,85   # the inside edge of the forest: west, east, south
-wob=lambda a:2.6*np.sin(a*.13)+1.6*np.sin(a*.31+2)
-edge=[(W0+wob(z),z) for z in np.arange(-62,Z1,6.4)]+[(W1+wob(z+40),z) for z in np.arange(-62,Z1,6.4)]+[(x,Z1+wob(x)) for x in np.arange(W0+4,W1-2,6.4)]
-for x,z in edge:
-    if 13<z<27.5: continue
-    put(r.choice(full,p=pf),x+r.normal()*.8,z+r.normal()*.8)
-    ix=np.sign(11-x) if abs(x-11)>55 else 0; iz=-1 if ix==0 else 0
-    for _ in range(2): put(r.choice(['thicket','thicket2','dogwood','youngpine'],p=[.40,.36,.12,.12]),x+ix*(2.6+1.2*r.random())+r.normal()*1.9*(ix==0),z+iz*(2.6+1.2*r.random())+r.normal()*1.9*(ix!=0),.7+.4*r.random())
-MOUTH=[(-46,-131),(-37,-133),(-28,-130),(-20,-133),(-11,-131),(-4,-134),(16,-133),(23,-131),(31,-134),(40,-131),(49,-133),(58,-130)]   # where the road goes in: real trees again, since you can walk up to them
-for x,z in MOUTH:
-    put(r.choice(full,p=pf),x,z); put(r.choice(['thicket','thicket2']),x+3.4+r.normal()*.5,z+2.2,.75+.3*r.random()); put(r.choice(['thicket','thicket2','dogwood','youngpine']),x+r.normal(),z+3.4,.7+.3*r.random())
-L['trees']=out; M=[]
-def mid(x,z,dep,brush=False):
-    if 12.5<z<28 and abs(x-11)<150: return
-    q=np.sin(x*.045+1)*np.cos(z*.05)+.40*r.normal(); k=7 if brush else int(r.choice([0,1,2],p=[.46,.36,.18])) if q>-.10 else int(r.choice([3,4,5,6],p=[.30,.28,.21,.21])); M.append([k,round(float(x),1),round(float(z),1),round(float((.75+.5*r.random()) if brush else .82+.32*r.random()),2),round(float(np.clip(1-dep/26+.25*r.normal(),0,1)),2)])
-L["props"]=[p for p in L['props'] if not (p[0]=='fence' and p[1] in(-3.0,3.0))]   # the fence opens for the road
-def road(z): u=max(0.,-z-20); t=min(1,max(0,(u-20)/70)); return 1.5-.04*u+15*np.sin(u/44)*t*t*(3-2*t)   # the road up Currahee: the same line as roadX in main.js
-NZ=-134   # where the forest begins again beyond the drill field
-dist=lambda x,z:max(W0+wob(z)-x,x-W1-wob(z+40),z-Z1-wob(x),NZ+4*np.sin(x*.05)-z)   # how deep into the forest a place is
-for x in np.arange(-150,176,4.3):
-    for z in np.arange(-232,150,4.3):
-        a,c=x+r.uniform(-1.7,1.7),z+r.uniform(-1.7,1.7); d=dist(a,c)
-        rd=abs(a-road(c)) if c<-60 else 99; cut=7.5+3.5*np.clip((-c-134)/60,0,1)
-        if d<3.5 or (d>46 and not(c<NZ and -120<a<140)): continue
-        if rd<cut: 
-            if rd>4.6 and r.random()<.6: mid(a,c,0,True)
-            continue
-        if d>22 and r.random()<(.45 if c>NZ or rd>30 else .15): continue
-        mid(a,c,d)
-        if d<20 and r.random()<.75: mid(a+r.uniform(-2,2),c+r.uniform(-2,2),d,True)
-        if c<NZ+6 and d<9: mid(a+r.uniform(-2,2),c+3+r.random()*2,0,True)
-L['mid']=M; json.dump(L,open(sys.argv[3],'w'),separators=(',',':')); print(len(out),'models',{k:sum(t[0]==i for t in out) for i,k in enumerate(KD)}); print(len(M),'pictures',np.bincount([m[0] for m in M]))
+    if k<3: put(r.choice(['loblolly','shortleaf','poplar','redoak'] if d<5.2 else PINE+HARD),x,z)
+    else: put(r.choice(['dogwood','sapling','laurel'],p=[.5,.3,.2]),x,z)
+T=[(t[1],t[2]) for t in out]; far=lambda x,z,q,P:all((x-a)**2+(z-c)**2>q*q for a,c in P)
+# ---- big trees as models: the first rows of the wood all round, and both sides of the road until it is out of sight
+DEEP=17; B=[]
+def reach(x,z,d): return d<(DEEP if z>-44 or abs(x-road(z))>gap(z)+20 else 20)
+for _ in range(60000):
+    x,z=r.uniform(-75,100),r.uniform(-200,108); d=dist(x,z)
+    if d<.6 or not reach(x,z,d) or wire(x,z): continue
+    if z<-60 and abs(x-road(z))>gap(z)+20: continue
+    q=(5.0+2.6*nz(x,z,.11,1.7))*(1. if d>4 else .92)
+    if far(x,z,q,B) and far(x,z,4,T): B.append((x,z)); p=nz(x,z,.035,.6)+r.normal()*.18; put(r.choice(PINE+['hemlock'],p=[.28,.24,.24,.12,.12]) if p>.44 else r.choice(HARD,p=[.24,.26,.18,.14,.18]),x,z,.82+.36*r.random())
+nb=len(out)
+# small trees, here and there
+S=[]
+for _ in range(9000):
+    x,z=r.uniform(-75,100),r.uniform(-200,108); d=dist(x,z)
+    if d<-1.5 or not reach(x,z,d) or wire(x,z) or (z<-60 and abs(x-road(z))>gap(z)+18) or abs(x-road(z))<4.2 and z<20: continue
+    if far(x,z,10.5+9*(1-nz(x,z,.08,4.)),S) and far(x,z,2.0,B): S.append((x,z)); put(r.choice(['dogwood','sapling','younghem'],p=[.42,.38,.20]),x,z,.7+.55*r.random())
+ns=len(out)
+# ---- what grows and lies on the ground, each in its own patches
+def scatter(kind,cnt,lo,hi,f,ph,cut,sz,gapm,box=(-75,100,-200,108)):
+    c=0; Q=[]
+    for _ in range(cnt*60):
+        if c>=cnt: break
+        x,z=r.uniform(box[0],box[1]),r.uniform(box[2],box[3]); d=dist(x,z)
+        if not lo<d<hi or wire(x,z) and d<3 or near(x,z)<1 or (z<20 and abs(x-road(z))<(3.3 if kind!='log' else 5.5)) or (z<-62 and abs(x-road(z))>gap(z)+17): continue
+        if -28<z<-24 or nz(x,z,f,ph)+.10*r.normal()<cut or not far(x,z,.8 if kind not in('grass','seedling','fern') else .35,B) or not far(x,z,gapm,Q): continue
+        Q.append((x,z)); put(kind,x,z,sz[0]+(sz[1]-sz[0])*r.random()); c+=1
+    return c
+G=dict(fern=scatter('fern',620,1.0,18,.19,1.,.60,(.9,1.7),.55),bush=scatter('bush',330,-1.8,17,.13,2.,.57,(.75,1.75),1.2),laurel=scatter('laurel',110,.5,18,.09,3.,.62,(.65,1.3),2.0),bramble=scatter('bramble',120,-2.2,9,.12,5.,.58,(.7,1.2),1.9),grass=scatter('grass',700,-3.2,14,.17,7.,.57,(.7,1.5),.4),weed=scatter('weed',190,-3.6,6,.15,8.,.58,(.6,1.2),.7),forb=scatter('forb',420,-2.5,16,.16,9.,.56,(.9,1.8),.5),seedling=scatter('seedling',560,.5,18,.10,11.,.34,(.7,1.5),.9),log=scatter('log',34,2.5,17,.05,1.,.3,(.75,1.3),8),stump=scatter('stump',26,-1,16,.05,6.,.3,(.7,1.2),9),sticks=scatter('sticks',190,1,18,.08,2.5,.35,(.7,1.4),3),stones=scatter('stones',120,-4,17,.1,4.4,.5,(.6,1.5),2.5))
+# the clearing beside the road: tall grass, weeds, brambles and a few bushes, thicker the higher you go
+def verge(kind,cnt,a,cut,ph,sz):
+    c=0
+    for _ in range(cnt*40):
+        if c>=cnt: break
+        z=r.uniform(-168,-34); w=gap(z); q=r.uniform(a,1.)*w; x=road(z)+q*(1 if r.random()<.5 else -1)
+        if q<3.4 or dist(x,z)>1 or nz(x,z,.16,ph)+.1*r.normal()+.10*sm(40,110,-z)<cut: continue
+        put(kind,x,z,sz[0]+(sz[1]-sz[0])*r.random()); c+=1
+verge('grass',620,.10,.60,2.,(.7,1.6)); verge('weed',240,.15,.62,4.,(.8,1.4)); verge('bramble',110,.35,.60,6.,(.8,1.5)); verge('bush',118,.30,.60,8.,(.8,1.9)); verge('forb',200,.12,.60,3.,(.9,1.7)); verge('stones',34,.10,.6,5.,(.6,1.5)); verge('sapling',14,.45,.5,1.,(.4,.8))
+for z in np.arange(-118,-176,-7.5): z+=r.uniform(-2,2); out.append([K('roots'),round(float(road(z)),2),round(float(z),2),round(float(1.2*np.cos((-z-20)/44)*.4+r.normal()*.2),2),1.0])   # roots and stones worn out of the road itself, once it is under the trees
+for z in np.arange(-70,-176,-4.5): put('stones',road(z)+r.choice([-1,1])*r.uniform(1.4,3.2),z+r.uniform(-1.5,1.5),.35+.5*r.random())
+L['trees']=out; L['props']=[p for p in L['props'] if not (p[0]=='fence' and p[1] in(-3.0,3.0))]   # the fence opens for the road
+# ---- the woods behind: pictures of the same trees
+M=[]; PK,HK=[0,1,2],[3,4,5,6]
+def mid(x,z,dep,k=None,s=None):
+    p=nz(x,z,.03,.6)+r.normal()*.20
+    if k is None: k=int(r.choice(PK,p=[.44,.40,.16]) if p>.45 else r.choice(HK,p=[.30,.28,.22,.20]))
+    M.append([k,round(float(x),1),round(float(z),1),round(float(s or .80+.36*r.random()),2),round(float(np.clip(.75-dep/40+.25*r.normal(),0,1)),2)])
+for x in np.arange(-240,300,4.6):
+    for z in np.arange(-238,152,4.6):
+        a,c=x+r.uniform(-2,2),z+r.uniform(-2,2); d=dist(a,c); modelled=reach(a,c,d) and not(c<-60 and abs(a-road(c))>gap(c)+20) and -75<a<100 and c>-200
+        if d<4 or modelled or 12.5<c<28 and abs(a-11)<150 or (d>50 and c>-44) or (c>-44 and (a<-125 or a>150)): continue
+        
+        mid(a,c,d); 
+        if d<60 and r.random()<(.25 if d<26 else .8): mid(a+2,c+1,d,int(r.choice([7,2],p=[.7,.3])),(.8+.7*r.random()) if d<26 else .55+.5*r.random())
+# Currahee: every treetop on the face you see. The bare rock below the summit is left open
+near_n=len(M)
+for x in np.arange(-620,680,7.2):
+    for z in np.arange(-520,-238,7.2):
+        a,c=x+r.uniform(-3.2,3.2),z+r.uniform(-3.2,3.2)
+        if abs(a-4)>1.55*(60-c): continue
+        rk=((a-46)/40)**2+((c+452)/17)**2+.55*np.sin(a*.16+c*.21)+.4*np.sin(a*.37)
+        if rk<1: continue
+        mid(a,c,20,None,.72+.42*r.random())
+M.sort(key=lambda m:(m[1]-4)**2+(m[2]-45)**2)   # nearest first, so that what stands behind is not painted twice
+L['mid']=M; json.dump(L,open(sys.argv[3],'w'),separators=(',',':')); print(len(out),'models:',nb,'big,',ns-nb,'small,',len(out)-ns,'on the ground',G); print(len(M),'pictures, on the mountain',len(M)-near_n)
