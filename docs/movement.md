@@ -431,6 +431,8 @@ What the photograph shows that ours did not, and what was changed (`STANCE.pose.
 - **His left hand is well up the wood** with the arm reaching forward. `fz` 0.10 to 0.17.
 - He leans forward less (`lean` 0.2 to 0.12) and is turned about 45 degrees (`tw` 0.1).
 
+**21:16, Troy: "Better but move the arm / hand a bit lower so it's on the gun. Right now his hand is above the gun."** The right palm now lies flat on the right face of the stock, 2 cm lower, with the wrist at the stock's lower edge (it was level with the top) and the fingers closing over the top edge (`grip` now also takes `close`, how far the hand shuts). The price is the wrist: 35 degrees, where the hand on top had 16. Lower than this the closed fingers go through the wood; a real hand goes lower because its fingers pass under the stock, which needs the trigger-hold hand shape.
+
 Checked: hands 2.4 to 5 mm on the wood (the 5 is the heavy men's left, as before), every joint in range with the wrist counted, from his right, left, front and behind.
 
 Why ours can never be exactly the photograph: our men are drawn with a larger head and helmet, larger hands and shorter, thicker limbs than a real man (the approved look), so the same pose reads more gathered; the hand is one closed shape, so the right hand's fingers lie over the small of the stock where a real hand's thumb goes over and its fingers under to the trigger; and he has no sling round his left arm.
