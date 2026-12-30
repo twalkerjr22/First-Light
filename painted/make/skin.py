@@ -91,6 +91,14 @@ def build(k,v):
     # hair under the helmet: sideburns, temples, nape
     hs=lat(p,2200,21,(1,.09,1))*.5+lat(p,1200,22,(1,.12,1))*.5; ear_z=p[ears>.5][:,2].mean(); hl=np.maximum(smst(ear_z+.028,ear_z+.012,p[...,2])*smst(ey-.03,ey-.016,p[...,1]),smst(ear_z-.012,ear_z-.028,p[...,2])*smst(ey-.062,ey-.035,p[...,1])); hl=np.maximum(hl,smst(ey+.05,ey+.068,p[...,1]))*(1-smst(.1,.5,ears))*(M==1)
     ha=(hl*np.clip(.72+.5*hs,0,1))[...,None]; col=col*(1-ha)+(hair*(1+.5*hs[...,None]))*ha
+    # a moustache, a scar, a mole, spectacles are the man's own (faces.py)
+    if v.get('stache'):
+        kd=v['stache']; ms=np.zeros((int(.06*Sx),cw),np.uint8); rg=np.random.default_rng(5); y0=mc[1]+(.0062 if kd=='pencil' else .0075); wd,hh_=dict(pencil=(.027,.0026),thin=(.027,.0050),heavy=(.029,.0085),full=(.031,.0085))[kd]; cyM=mc[1]+.03
+        for _ in range(dict(pencil=700,thin=1100,heavy=2000,full=2400)[kd]):
+            x=(rg.random()*2-1); ax=abs(x); yb=y0-.004*ax**2-(.005*max(0,ax-.6)*2.2 if kd=='full' else 0); y=yb+rg.random()*hh_*(1-.62*ax**1.6); a=np.radians(-90+np.sign(x)*(20+52*ax)+rg.normal()*7); q0=np.array([x*wd,y+.002]); q1=q0+np.array([np.cos(a),np.sin(a)])*.0055*rg.uniform(.7,1.1); pm=lambda q:(int((q[0]-cx0)*Sx),int((cyM-q[1])*Sx)); cv2.line(ms,pm(q0),pm(q1),int(rg.uniform(130,235)),3,cv2.LINE_AA)
+        ms=cv2.GaussianBlur(ms,(0,0),1.3).astype(np.float32)/255; smask=cv2.remap(ms,((p[...,0]-cx0)*Sx).astype(np.float32),((cyM-p[...,1])*Sx).astype(np.float32),cv2.INTER_LINEAR)*(M==1)*(p[...,2]>mc[2]-.05)*(1-smst(.2,.6,lips)); sm_=np.clip(smask*1.1,0,.88)[...,None]; col=col*(1-sm_)+hair*(.95+.35*hs[...,None])*sm_
+    if v.get('scar'): sx=v['scar']; t_=(p[...,1]-(ey-.028))/.030; sc_=np.exp(-((p[...,0]*sx-(.040+.010*t_))/.0011)**2)*smst(-1.1,-.9,t_)*smst(1.0,.8,t_)*(p[...,2]>.03); col=col*(1-sc_[...,None]*.5)+np.array([.86,.66,.60])*sc_[...,None]*.5
+    if v.get('mole'): mx,my=v['mole']; mo_=smst(.0022,.0014,np.hypot(p[...,0]-mx,p[...,1]-(mc[1]+my)))*(p[...,2]>.03); col=col*(1-mo_[...,None]*.7)+np.array([.25,.14,.09])*mo_[...,None]*.7
     # lips, lids, lashes
     lp=(smst(.12,.7,lips)*(1-hand))[...,None]; lc=tone*np.array([.86,.62,.62]); col=col*(1-lp*.62)+lc*(1+.12*lat(p,900,31,(1,.12,.6))[...,None])*lp*.62
     seam=np.exp(-((p[...,1]-mc[1])/.0011)**2)*lp[...,0]; 
@@ -124,7 +132,13 @@ def build(k,v):
     for f,t,ok,hd in S: q=uvmap(T[t],hd)/N; uv.append([(a,1-b) for a,b in q] if ok else ([(wu[0],1-wu[1])]*4 if hd==1 or W0[f].mean(0)[2]<.03 or W0[f].mean(0)[1]<.72 else [(.02,.995)]*4))
     bl=np.zeros_like(W); 
     for s in('left','right'): target(bl,f'expression/units/caucasian/eye-{s}-closure',.1)
-    pickle.dump(dict(P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
+    def unit(*l):
+        o=np.zeros_like(W); [target(o,'expression/units/caucasian/'+n,.1*w_) for n,w_ in l]; return o[ids]
+    a=.17; talk=wj*np.stack([0*W[:,0],np.cos(a)*(W-J)[:,1]-np.sin(a)*(W-J)[:,2]-(W-J)[:,1],np.sin(a)*(W-J)[:,1]+np.cos(a)*(W-J)[:,2]-(W-J)[:,2]],-1)
+    MO=[talk[ids]+unit(('mouth-part-later',.35)),unit(('eyebrows-left-down',1.1),('eyebrows-right-down',1.1),('nose-compression',.5)),unit(('eyebrows-left-inner-up',1.0),('eyebrows-right-inner-up',1.0)),unit(('eye-left-slit',.9),('eye-right-slit',.9)),unit(('mouth-retraction',.7),('mouth-upward-retraction',.5),('nose-left-elevation',.6),('nose-right-elevation',.6),('mouth-part-later',.5))]
+    if v.get('stache'):   # hair stands off the lip
+        q_=np.abs(W[:,0])/(.036 if v['stache'] in('full','heavy') else .028); y0=mc[1]+.007; k_=smst(1.05,.8,q_)*smst(y0-.007,y0-.001,W[:,1])*smst(y0+.013,y0+.006,W[:,1])*(W[:,2]>mc[2]-.035); W=W+vn*(k_*dict(pencil=.0008,thin=.0016,heavy=.0038,full=.0042)[v['stache']])[:,None]
+    pickle.dump(dict(MO=MO,P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
 if __name__=='__main__':
     for k in (sys.argv[1] if len(sys.argv)>1 else 'ABCD'): build(k,VAR[k])
     for k,v in VAR.items():      # eyes, seen from the front: 24.. a disc that fills the picture
