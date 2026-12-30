@@ -441,6 +441,18 @@ Why ours can never be exactly the photograph: our men are drawn with a larger he
 
 Lessons: when he sends a picture, take ours from the same side at the same height before changing anything, and list the differences from the whole figure inward (posture, head, shoulders, then arms, then hands). Three rounds went on one elbow while the head and shoulders were what made it look wrong. `tests/arm.mjs` now waits until the man is settled and aiming before it measures, because the scene runs on between measurements and gave wrong numbers twice.
 
+### The firing hand (29 Dec, 22:36)
+
+Troy, with the wartime photograph cut in close on the hand: "Much better. So also Look how the elbow and hand is aligned... His fingers should be under the gun. Then one finger touching the side and thumb wrapping around the top of the gun."
+
+A closed hand cannot do that whichever way it is turned, so the right hand has a third shape, the slider `trigR` (beside `gripR` and `flatR`). It is drawn round our own rifle: `TRIG`, at the top of `08-soldier-figure.js`, holds the hold (where the palm lies, which way it points and faces) and the line of each finger, all in the rifle's own measure (metres right of its middle, up from it, forward along it). `trigP` works back from those to the hand's drawing. So a finger is moved by saying where on the rifle it should be, and if the hold is moved the fingers stay on the wood.
+
+- Middle, ring and little fingers go under the stock and up its far side; the first finger lies along the right side with its tip at the trigger guard; the thumb goes over the top behind the receiver.
+- The hand is 5 to 8 cm further forward than before, at the narrow part of the stock, as in the photograph.
+- Any hold asks for it with `grip: TRIG` (in `STANCE.el`); `gripRifle` then sets `m.trigT`. Kneeling and lying have it. The standing aim (approved 25 Dec) and the crouched carry do not yet.
+- Kneeling: wrist 15 degrees, elbow 7 cm below the shoulder, forearm rising gently to the hand. Lying: wrist 19. Right hands 3.7 to 5.4 mm at the deepest, a few points each; joints in range.
+- Not so in life: his sling runs close under the stock, so it passes through his closed fingers; fingertips are flat-ended.
+
 ## Lt. Mercer's own (29 Dec, `lowStep` in `10-player.js`)
 
 One control (C, the Crouch button, B on a controller). A tap is one step: standing to a crouch, a crouch to standing, lying to a crouch. Held 0.35 s it takes him on down
