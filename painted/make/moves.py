@@ -66,6 +66,12 @@ for name,c in C['clips'].items():
         for i,x in enumerate(BN):
             p=PAR[i]; s=sn(x); G_[x]=Yf@rot(M[s])@rot(T0[s]).T@Yf.T@A0.get(x,np.eye(3)) if s is not None else G_[BN[p]]
             L[x]=G_[x] if p<0 else G_[BN[p]].T@G_[x]
+        for s in('Left','Right'):   # the recorded men are built with sloping shoulders: standing easy, theirs hang where ours, copied, looked pulled down and forward. So theirs at ease are matched with ours at rest, and they move from there, a little less. The hands stay where they were
+            Sp=G_['Spine2']; sg=1 if s=='Left' else -1; r0=H[BI[s+'Arm']]-H[BI[s+'Shoulder']]; ln_=np.linalg.norm(r0); r0=r0/ln_; ds=Sp.T@G_[s+'Shoulder']@r0; ea=np.array([.91*sg,-.40,.10]); ea/=np.linalg.norm(ea); dt=r0+(ds-ea)*np.array([1,.62,.62]); Ls=align(r0,dt)
+            p0=Sp@(H[BI[s+'Shoulder']]-H[BI['Spine2']]); S0_=p0+G_[s+'Shoulder']@r0*ln_; E0_=S0_+G_[s+'Arm']@(H[BI[s+'ForeArm']]-H[BI[s+'Arm']]); W0_=E0_+G_[s+'ForeArm']@(H[BI[s+'Hand']]-H[BI[s+'ForeArm']]); G_[s+'Shoulder']=Sp@Ls; S1_=p0+Sp@Ls@r0*ln_
+            l1=np.linalg.norm(E0_-S0_); l2=np.linalg.norm(W0_-E0_); d_=W0_-S1_; Ln=np.clip(np.linalg.norm(d_),.12,(l1+l2)*.995); d_/=np.linalg.norm(d_); pp=E0_-S0_-d_*((E0_-S0_)@d_); pp/=max(np.linalg.norm(pp),1e-6); c_=(l1*l1+Ln*Ln-l2*l2)/(2*l1*Ln); E1_=S1_+d_*l1*c_+pp*l1*np.sqrt(max(1-c_*c_,0)); W1_=S1_+d_*Ln
+            G_[s+'Arm']=align(E0_-S0_,E1_-S1_)@G_[s+'Arm']; G_[s+'ForeArm']=align(W0_-E0_,W1_-E1_)@G_[s+'ForeArm']
+            L[s+'Shoulder']=Ls; L[s+'Arm']=G_[s+'Shoulder'].T@G_[s+'Arm']; L[s+'ForeArm']=G_[s+'Arm'].T@G_[s+'ForeArm']; L[s+'Hand']=G_[s+'ForeArm'].T@G_[s+'Hand']
         for s in('Left','Right'):   # the forearm shares the turn of the wrist
             ax=H[BI[s+'Hand']]-H[BI[s+'ForeArm']]; ax/=np.linalg.norm(ax); lq=mq(L[s+'Hand']); lq*=1 if lq[3]>=0 else -1; t=lq[:3]@ax; tw=np.array([*(ax*t),lq[3]]); tw/=max(np.linalg.norm(tw),1e-9); an=2*np.arctan2(tw[:3]@ax,tw[3]); hf=np.array([*(ax*np.sin(an*.3)),np.cos(an*.3)]); L[s+'Twist']=qm(hf); L[s+'Hand']=qm(hf).T@L[s+'Hand']
         # ours, stood up from the hips
