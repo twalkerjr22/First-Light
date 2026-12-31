@@ -61,8 +61,8 @@ def hairmesh(h,k):   # a short cut that stands off the scalp, for a man with not
     F=[f for f in h['F'] if max(m[list(f)])>.05]; ids=np.unique([i for f in F for i in f]); mp={i:j for j,i in enumerate(ids)}
     o_=mesh('hair',Q[ids],[[mp[i] for i in f] for f in F],[[(Q[i][0]*9+Q[i][2]*4,Q[i][1]*9) for i in f] for f in F]); g_=pack(o_,np.ones(len(o_.data.loops)),None); g_['ao']=np.clip(.55+.5*t[ids][g_['vi']]+.35*top[ids][g_['vi']],.25,1); emit('hairC',g_,np.array(['hair']*len(ids)),h['W'][ids],sh); bpy.data.objects.remove(o_)
 def lids(h):   # the upper lashes as a dark strip along the lid, and where both lids lie (for the shade on the ball): in the ball's own measure, y = a + b x + c x x
-    P_,F_,U_,W_,B_,N_=[],[],[],[],[],[]; lid=[]; hd_=np.zeros(len(rig.BONES)); hd_[rig.BI['Head']]=1
-    for n_,s_,Q,F,b,c in h['LS']:
+    P_,F_,U_,W_,B_,N_=[],[],[],[],[],[]; X_={q_:[] for q_ in h['EX']}; lid=[]; hd_=np.zeros(len(rig.BONES)); hd_[rig.BI['Head']]=1
+    for n_,s_,Q,F,b,c,ex in h['LS']:
         r=h['eyes'][0][1]; sg=1 if s_=='l' else -1; q=(Q-c)*[sg,1,1]; ec={}
         for f in F:
             for a in range(4): e=tuple(sorted((f[a],f[(a+1)%4]))); ec[e]=ec.get(e,0)+1
@@ -71,18 +71,61 @@ def lids(h):   # the upper lashes as a dark strip along the lid, and where both 
         if n_=='1': continue
         t=np.linspace(max(x.min(),-.0098),min(x.max(),.0140),15); yy=np.interp(t,x,y); 
         for _ in range(3): yy[1:-1]=.5*yy[1:-1]+.25*(yy[:-2]+yy[2:])
-        bb=np.stack([np.interp(t,x,b[rt][:,j]) for j in range(3)],1); o0=len(P_); g=np.linspace(0,1,15); wd=np.sin(np.pi*np.clip(g*.86+.10,0,1))**.6
+        bb=np.stack([np.interp(t,x,b[rt][:,j]) for j in range(3)],1); xb={q_:np.stack([np.interp(t,x,e_[rt][:,j]) for j in range(3)],1) for q_,e_ in ex.items()}; o0=len(P_); g=np.linspace(0,1,15); wd=np.sin(np.pi*np.clip(g*.86+.10,0,1))**.6
         for i in range(15):
             R_=r+.0004; z=np.sqrt(max(R_**2-t[i]**2-yy[i]**2,1e-6)); p0=np.array([t[i],yy[i]-.0003,z]); out=p0/np.linalg.norm(p0)
-            for p_ in(p0,p0+wd[i]*np.array([.0010*max(0,g[i]-.45),.00045+.00035*g[i],0])+out*.0011*wd[i]): P_.append(c+p_*[sg,1,1]); B_.append(bb[i]); N_.append([0,.25,.97]); W_.append(hd_)
+            for p_ in(p0,p0+wd[i]*np.array([.0010*max(0,g[i]-.45),.00045+.00035*g[i],0])+out*.0011*wd[i]): P_.append(c+p_*[sg,1,1]); B_.append(bb[i]); N_.append([0,.25,.97]); W_.append(hd_); [X_[q_].append(xb[q_][i]) for q_ in X_]
         for i in range(14): a=o0+2*i; f=[a,a+2,a+3,a+1]; F_+=[f,f[::-1]]
     U_=[[(125/2048,1-14/2048)]*4 for _ in F_]
-    return np.array(P_),F_,U_,np.array(W_),np.array(B_),np.array(N_),lid
+    return np.array(P_),F_,U_,np.array(W_),np.array(B_),np.array(N_),lid,{q_:np.array(e_) for q_,e_ in X_.items()}
+EXN=['smile','laugh','part','ooh','press','up','down','pain']; EXS=.020   # what a face can do: only the points that move, 16 bits each, and how their normals turn
+def faces(n,h,lx,o0,vi):
+    D=[np.r_[h['EX'][q][0],lx[q]] for q in EXN]; M=[np.r_[h['EX'][q][1],np.zeros((len(lx[q]),3))] for q in EXN]; mv=np.max([np.abs(d).max(1) for d in D],axis=0)>4e-5; at=np.nonzero(mv[vi])[0]; v=vi[at]
+    put(n+'.xi',at.astype(np.uint16)); put(n+'.xp',np.round(np.clip(np.stack([d[v] for d in D])/EXS,-1,1)*32767).astype(np.int16)); put(n+'.xn',np.round(np.clip(np.stack([m[v] for m in M])/2,-1,1)*127).astype(np.int8))
+    mc=h['tee']['mc']; inn=np.zeros(len(h['P']),bool); bad=[f for f,ok in zip(h['F'],h['okf']) if not ok]; out=set(i for f,ok in zip(h['F'],h['okf']) if ok for i in f)
+    for f in bad:
+        for i in f:
+            p=h['P'][i]
+            if i not in out and abs(p[0])<.05 and mc[1]-.05<p[1]<mc[1]+.035 and p[2]>.0: inn[i]=1
+    put(n+'.in',(inn[vi]*255).astype(np.uint8)); print(n,'moves',len(at),'inside',int(inn.sum()))
+def teeth(h):   # upper teeth on the skull, lower teeth and tongue on the jaw. Widths of real teeth, set on the curve of his own mouth
+    P,Nn,C,I,J=[],[],[],[],[]; mc=h['tee']['mc']; iv=np.array([.64,.58,.46]); gum=np.array([.36,.105,.085]); hdB,jwB=rig.BI['Head'],rig.BI['Jaw']
+    def patch(Pg,cg,b):   # a grid of points (r,c,3)
+        r_,c_=Pg.shape[:2]; o=len(P); du=np.gradient(Pg,axis=1); dv=np.gradient(Pg,axis=0); n=np.cross(du,dv); n/=np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-9); sg=1 if n[r_//2,c_//2,2]>0 or abs(n[r_//2,c_//2,2])<.2 and n[r_//2,c_//2,0]*Pg[r_//2,c_//2,0]>0 else -1; n*=sg
+        for i in range(r_):
+            for j in range(c_): P.append(Pg[i,j]); Nn.append(n[i,j]); C.append(cg[i,j]); J.append(b)
+        for i in range(r_-1):
+            for j in range(c_-1): a=o+i*c_+j; q=[a,a+1,a+1+c_,a,a+1+c_,a+c_]; I.extend(q if sg>0 else q[::-1])
+    for up in(1,0):
+        A,Bz,z0=(.0285,.0455,.1000) if up else (.0262,.0432,.0998); wd=[.0086,.0068,.0077,.0070,.0068,.0098] if up else [.0056,.0060,.0068,.0070,.0070,.0104]; ht=[.0100,.0088,.0098,.0082,.0076,.0070] if up else [.0086,.0088,.0098,.0084,.0078,.0072]
+        t=np.linspace(0,1.45,600); xx,zz=A*np.sin(t),z0+Bz*np.cos(t); arc=np.r_[0,np.cumsum(np.hypot(np.diff(xx),np.diff(zz)))]; y0=mc[1]-.0036 if up else mc[1]-.0022; b=hdB if up else jwB; at_=lambda s:np.array([np.interp(s,arc,xx),np.interp(s,arc,zz)])
+        for sd in(1,-1):
+            s=0
+            for i,(w,h_) in enumerate(zip(wd,ht)):
+                gx=np.linspace(-1,1,6); gy=np.linspace(0,1,6); Pg=np.zeros((6,6,3)); cg=np.zeros((6,6,3)); drop=[0,.0007,-.0001,.0006,.0010,.0014][i]
+                for a,v in enumerate(gy):
+                    for c,u in enumerate(gx):
+                        nar=1-.10*v; m=at_(s+w/2+u*w*(.499-.012*(1-v))); m2=at_(s+w/2+u*w*(.499-.012*(1-v))+.0004); tn=m2-m; nr=np.array([-tn[1],tn[0]]); nr/=max(np.linalg.norm(nr),1e-9); nr=-nr if nr[1]<0 and nr[0]<0 else nr; nr=nr if nr@(m-np.array([0,z0]))>0 else -nr
+                        bul=-.0008*abs(u)**3-.0008*(1-v)**4-.0006*v**2+.0004; e=.0008*abs(u)**4 if v<.01 else 0; q=m+nr*bul; y=y0+drop+e+v*h_ if up else y0-drop-e-v*h_; Pg[a,c]=[sd*q[0],y,q[1]]; sh_=(1-.24*abs(u)**6)*(1-.18*smo(.62,1,v))*(1-.09*i); cg[a,c]=(iv*(1-.10*v)*(1+.06*(i<2))+(gum-iv)*smo(.80,.97,v)*.8)*sh_
+                patch(Pg,cg,b); s+=w
+        tt=np.linspace(-1.38,1.38,25); Pg=np.zeros((4,25,3)); cg=np.zeros((4,25,3))
+        for a,v in enumerate((0,.35,.7,1)):
+            for c,u in enumerate(tt): k_=1-.0010/A+.05*v; yy=(y0+.0068+v*.0095) if up else (y0-.0068-v*.0095); Pg[a,c]=[(A-.0002)*np.sin(u)*(1+.02*v),yy,z0+(Bz-.0002)*np.cos(u)*(1+.01*v)]; cg[a,c]=gum*(1-.45*v)*(1-.5*abs(u)/1.4)
+        patch(Pg,cg,b)
+    T_=h['tee']['tongue']; o=len(P); nn=np.zeros_like(T_); tf=h['tee']['tf']
+    for f in tf: f=list(f); a,b_,c,d=T_[f]; nn[f]+=np.cross(c-a,d-b_)
+    nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9); T2=T_.copy(); T2[:,1]-=.0045; T2[:,2]-=.006
+    for p,n in zip(T2,nn): P.append(p); Nn.append(n); C.append(np.array([.36,.13,.075])*(.45+.55*smo(.085,.13,p[2]))); J.append(jwB)
+    for f in tf: I.extend([o+f[0],o+f[1],o+f[2],o+f[0],o+f[2],o+f[3]])
+    n_='teeth'; P=np.array(P); j=np.zeros((len(P),4),np.uint8); j[:,0]=J; w=np.zeros((len(P),4),np.uint8); w[:,0]=255
+    put(n_+'.p',(P+sh).astype(np.float32)); put(n_+'.n',np.round(np.c_[np.array(Nn),np.zeros(len(P))]*127).astype(np.int8)); put(n_+'.i',np.array(I,np.uint32)); put(n_+'.c',np.c_[srgbpack(np.array(C)),np.full(len(P),255,np.uint8)]); put(n_+'.j',j); put(n_+'.w',w); print('teeth',len(P),len(I)//3)
+smo=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+teeth(pickle.load(open('headC.pkl','rb')))
 for k in 'ABCD':
-    h=pickle.load(open(f'head{k}.pkl','rb')); lp_,lf_,lu_,lw_,lb_,ln_,lid_=lids(h); o0=len(h['P']); h['F']=h['F']+[tuple(i+o0 for i in f) for f in lf_]; h['uv']=list(h['uv'])+lu_; h['P']=np.r_[h['P'],lp_]; h['N']=np.r_[h['N'],ln_]; h['W']=np.r_[h['W'],lw_]; h['blink']=np.r_[h['blink'],lb_]; hdr['head'+k+'.lid']=dict(lid_); print(k,lid_)
+    h=pickle.load(open(f'head{k}.pkl','rb')); lp_,lf_,lu_,lw_,lb_,ln_,lid_,lx_=lids(h); o0=len(h['P']); h['F']=h['F']+[tuple(i+o0 for i in f) for f in lf_]; h['uv']=list(h['uv'])+lu_; h['P']=np.r_[h['P'],lp_]; h['N']=np.r_[h['N'],ln_]; h['W']=np.r_[h['W'],lw_]; h['blink']=np.r_[h['blink'],lb_]; hdr['head'+k+'.lid']=dict(lid_); print(k,lid_)
     bpy.data.objects.remove(hd)
     o=mesh('head',h['P'],h['F'],h['uv']); hd=o; ao=bake(o,.09); g=pack(o,ao,None,normals=h['N']); n='head'+k
-    put(n+'.p',(g['p']+sh).astype(np.float32)); put(n+'.n',np.round(np.c_[g['n'],np.zeros(len(g['n']))]*127).astype(np.int8)); put(n+'.u',g['u'].astype(np.float32)); put(n+'.i',g['i']); put(n+'.a',np.round(np.clip(g['ao'],0,1)*255).astype(np.uint8)); put(n+'.b',h['blink'][g['vi']].astype(np.float32)); i,w=rig.top4(h['W'][g['vi']]); w=np.round(w*255).astype(int); w[:,0]+=255-w.sum(1); put(n+'.j',i.astype(np.uint8)); put(n+'.w',w.astype(np.uint8)); hdr[n+'.eyes']=[[(c+sh).tolist(),float(r)] for c,r in h['eyes']]; hairmesh(h,k); print(n,len(g['p']),len(g['i'])//3)
+    put(n+'.p',(g['p']+sh).astype(np.float32)); put(n+'.n',np.round(np.c_[g['n'],np.zeros(len(g['n']))]*127).astype(np.int8)); put(n+'.u',g['u'].astype(np.float32)); put(n+'.i',g['i']); put(n+'.a',np.round(np.clip(g['ao'],0,1)*255).astype(np.uint8)); put(n+'.b',h['blink'][g['vi']].astype(np.float32)); faces(n,h,lx_,o0,g['vi']); i,w=rig.top4(h['W'][g['vi']]); w=np.round(w*255).astype(int); w[:,0]+=255-w.sum(1); put(n+'.j',i.astype(np.uint8)); put(n+'.w',w.astype(np.uint8)); hdr[n+'.eyes']=[[(c+sh).tolist(),float(r)] for c,r in h['eyes']]; hairmesh(h,k); print(n,len(g['p']),len(g['i'])//3)
 reset(); R=pickle.load(open('rifle.pkl','rb')); hdr['rifle.sl']=int(sum(len(f)-2 for p in R if p['mat']!='web' for f in p['F'])*3); o,mt,_,nn=build([dict(p,uv=[list(map(tuple,(u if len(u)==len(f) else u)) ) for u,f in zip(p['uv'],p['F'])]) for p in R]); o.data.set_sharp_from_angle(angle=.6); ao=bake(o,.03); emit('rifle',pack(o,ao,None),mt,None,np.zeros(3))
 hdr['bones']=[[b,rig.BONES.index(rig.PAR[b]) if rig.PAR[b] else -1,(H[i]+sh).tolist()] for i,b in enumerate(rig.BONES)]
 # ---- borrowed movement: idle and walk, turned to fit this skeleton

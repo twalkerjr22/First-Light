@@ -142,6 +142,26 @@ def build(k,v):
         o=np.zeros_like(W); [target(o,'expression/units/caucasian/'+n,.1*w_) for n,w_ in l]; return o[ids]
     a=.17; talk=wj*np.stack([0*W[:,0],np.cos(a)*(W-J)[:,1]-np.sin(a)*(W-J)[:,2]-(W-J)[:,1],np.sin(a)*(W-J)[:,1]+np.cos(a)*(W-J)[:,2]-(W-J)[:,2]],-1)
     MO=[talk[ids]+unit(('mouth-part-later',.35)),unit(('eyebrows-left-down',1.1),('eyebrows-right-down',1.1),('nose-compression',.5)),unit(('eyebrows-left-inner-up',1.0),('eyebrows-right-inner-up',1.0)),unit(('eye-left-slit',.9),('eye-right-slit',.9)),unit(('mouth-retraction',.7),('mouth-upward-retraction',.5),('nose-left-elevation',.6),('nose-right-elevation',.6),('mouth-part-later',.5))]
+    # what a face can do in the game (EX): how far each point moves. Measured against photographs of men laughing: the corners of the mouth go out and up, the upper teeth show, the cheeks rise and push the lower lids up, the eyes narrow
+    ck=np.zeros_like(W)
+    for s_ in(1,-1):
+        c_=np.array([s_*.037,mc[1]+.030,eyes[0][0][2]-.004]); g_=np.exp(-(((W-c_)/np.array([.017,.016,.026]))**2).sum(-1))*(W[:,2]>c_[2]-.05); ck+=g_[:,None]*np.array([s_*.0010,.0034,.0046])
+        c_=np.array([s_*abs(eyes[0][0][0]),eyes[0][0][1]-.0135,eyes[0][0][2]+.010]); ck+=np.exp(-(((W-c_)/np.array([.015,.0052,.016]))**2).sum(-1))[:,None]*np.array([0,.0022,.0010])
+    def un(l):
+        o=np.zeros_like(W); [target(o,'expression/units/caucasian/'+n,.1*w_) for n,w_ in l]; return o
+    two=lambda n,w_:[(n.replace('*','left'),w_),(n.replace('*','right'),w_)]
+    EXU=dict(smile=un([('mouth-corner-puller',1.0),('mouth-upward-retraction',.25)]+two('eye-*-slit',.25))+ck*.75,
+        laugh=un([('mouth-corner-puller',.95),('mouth-retraction',.35),('mouth-upward-retraction',.55),('mouth-elevation',.45),('mouth-part-later',.5)]+two('nose-*-elevation',.35)+two('eye-*-slit',.35))+ck,
+        part=un([('mouth-part-later',.6),('mouth-elevation',.25)]), ooh=un([('mouth-pursing',.8),('mouth-protusion',.5)]), press=un([('mouth-compression',.9)]),
+        up=un(two('eyebrows-*-up',1.0)), down=un(two('eyebrows-*-down',1.0)+[('nose-compression',.35)]), pain=un([('mouth-retraction',.6),('mouth-depression-retraction',.35),('mouth-elevation',.4),('mouth-part-later',.4)]+two('eyebrows-*-inner-up',.8)+two('nose-*-elevation',.6)+two('eye-*-slit',.7))+ck*.4)
+    def nrm(Q):
+        n_=np.zeros_like(Q)
+        for f,t in bodyF: a_,b_,c_,d_=Q[f]; n_[f]+=np.cross(c_-a_,d_-b_)
+        return n_/np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9)
+    n0_=nrm(W); EX={n_:(u_[ids],(nrm(W+u_)-n0_)[ids]) for n_,u_ in EXU.items()}; ins=np.array([W0[i,1]>.7 for i in ids])
+    tee={}
+    for j_ in('upper','lower'): i=np.unique([a_ for f,q in zip(F,G) if q==f'helper-{j_}-teeth' for a_ in f]); tee[j_]=W[i]
+    i=np.unique([a_ for f,q in zip(F,G) if q=='helper-tongue' for a_ in f]); tee['tongue']=W[i]; tee['tf']=[tuple(int(np.where(i==a_)[0][0]) for a_ in f) for f,q in zip(F,G) if q=='helper-tongue']; tee['mc']=mc; tee['J']=J
     if v.get('stache'):   # hair stands off the lip
         q_=np.abs(W[:,0])/(.036 if v['stache'] in('full','heavy') else .028); y0=mc[1]+.007; k_=smst(1.05,.8,q_)*smst(y0-.007,y0-.001,W[:,1])*smst(y0+.013,y0+.006,W[:,1])*(W[:,2]>mc[2]-.035); W=W+vn*(k_*dict(pencil=.0008,thin=.0016,heavy=.0038,full=.0042)[v['stache']])[:,None]
     LS=[]; LID=[]
@@ -153,8 +173,8 @@ def build(k,v):
             nb=[[y_ for x_,y_ in e_ if x_==i] for i in range(len(Q))]; ds=np.linalg.norm(Q-c,axis=1); cnt={}
             for a_,b_ in e_: cnt[a_]=cnt.get(a_,0)+1
             rims=[i for i in range(len(Q)) if ds[i]<=min(ds[j] for j in nb[i])+2e-4 or False]; root=np.array([rims[np.argmin(np.linalg.norm(Q[rims]-q_,axis=1))] for q_ in Q]); d_=Q-Q[root]; L_=np.linalg.norm(d_,axis=1)
-            LS.append((n_,s,Q,[tuple(mm[i] for i in f) for f in fs],bl[id_],c)); 
-    pickle.dump(dict(LS=LS,MO=MO,P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
+            LS.append((n_,s,Q,[tuple(mm[i] for i in f) for f in fs],bl[id_],c,{q_:u_[id_] for q_,u_ in EXU.items()})); 
+    pickle.dump(dict(EX=EX,tee=tee,okf=[bool(ok) for _,_,ok,_ in S],LS=LS,MO=MO,P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
 if __name__=='__main__':
     for k in (sys.argv[1] if len(sys.argv)>1 else 'ABCD'): build(k,VAR[k])
     for k,v in VAR.items():      # eyes, seen from the front: 24.. a disc that fills the picture
