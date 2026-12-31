@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeActor, MOVES } from './actor.js';
 import { ONWOOD } from './grips.js';
-import { UNSLING, makeStrap, curve, swing } from './sling.js';
+import { UNSLING, REAR, FRONT, SLUNG, makeStrap, findShoulder, overShoulder, curve, swing } from './sling.js';
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = new URLSearchParams(location.search), touch = Q.has('touch') || matchMedia('(pointer:coarse)').matches, LOW = Q.has('low') || (touch && Math.min(screen.width, screen.height) < 600);
 if (touch) document.body.classList.add('touch');
@@ -316,7 +316,7 @@ const tq = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), tq3 = new THREE
 function prepMen(f) {
   MF = f; const bones = f.h.bones; BN = bones.map(b => b[0]); BIX = Object.fromEntries(BN.map((n, i) => [n, i])); REST = bones.map(b => V(...b[2]));
   const skin = (g, n) => { g.setAttribute('skinIndex', new THREE.BufferAttribute(f(n + '.j'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(f(n + '.w'), 4, true)); g.boundingSphere = new THREE.Sphere(V(0, .95, 0), 1.3); return g; };
-  gearG = skin(geo(f, 'gear'), 'gear'); gearBare = new THREE.BufferGeometry(); for (const k in gearG.attributes) gearBare.setAttribute(k, gearG.attributes[k]); gearBare.setIndex(new THREE.BufferAttribute(gearG.index.array.subarray(0, f.h['gear.hat']), 1)); gearBare.boundingSphere = gearG.boundingSphere; slingG = skin(geo(f, 'sling'), 'sling'); hairG = skin(geo(f, 'hairC'), 'hairC');
+  gearG = skin(geo(f, 'gear'), 'gear'); gearBare = new THREE.BufferGeometry(); for (const k in gearG.attributes) gearBare.setAttribute(k, gearG.attributes[k]); gearBare.setIndex(new THREE.BufferAttribute(gearG.index.array.subarray(0, f.h['gear.hat']), 1)); gearBare.boundingSphere = gearG.boundingSphere; slingG = skin(geo(f, 'sling'), 'sling'); hairG = skin(geo(f, 'hairC'), 'hairC'); findShoulder(gearG, REST);
   rifleG = geo(f, 'rifle'); rifleGs = new THREE.BufferGeometry(); for (const k in rifleG.attributes) rifleGs.setAttribute(k, rifleG.attributes[k]); rifleGs.setIndex(new THREE.BufferAttribute(rifleG.index.array.subarray(0, f.h['rifle.sl']), 1));
   gearMat = new THREE.MeshStandardMaterial({ map: T.twill, normalMap: T.twill_n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); T.twill.repeat.set(1, 1);
   hook(gearMat, 'gear', { uniforms: { tCloud: { value: T.cloud }, tW: { value: T.walnut }, nW: { value: T.walnut_n } }, vPars: 'attribute vec4 aM; varying vec4 vM; varying vec3 vP;', vert: 'vM=aM; vP=position;', fPars: 'varying vec4 vM; varying vec3 vP; uniform sampler2D tW,nW;',
@@ -367,7 +367,7 @@ function man(k, x, z, yaw, o = {}) {
   const g = new THREE.Group(), B = rigUp(), sk = new THREE.Skeleton(B); g.add(B[0]); const mk = (ge, ma) => { const s = new THREE.SkinnedMesh(ge, ma); s.bind(sk, new THREE.Matrix4()); s.castShadow = s.receiveShadow = true; g.add(s); movers.push(s); return s; };
   sk.boneInverses = REST.map(r => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)); mk(o.bare ? gearBare : gearG, gearMat); if (o.bare) mk(hairG, gearMat); const head = mk(headG[k], headM[k]); const m = { k, g, B, head, x, z, yaw, base: yaw, t: rnd() * 5, hy: 0, hp: 0, bl: 2 + rnd() * 3, o, say: 0, lines: o.lines || [] };
   MF.h['head' + k + '.eyes'].forEach(([c, r], i) => { const e = new THREE.Mesh(eyeG(r), eyeMat(k, i ? -1 : 1)), b = B[BIX[i ? 'RightEye' : 'LeftEye']]; (m.eyes ||= []).push(e.material.userData.G); const p = V(...c).sub(REST[BIX[i ? 'RightEye' : 'LeftEye']]); e.position.copy(p); b.add(e); e.receiveShadow = true; });
-  if (o.sling) { const sl = mk(slingG, gearMat); const r = new THREE.Mesh(rifleGs, gearMat); r.castShadow = r.receiveShadow = true; movers.push(r); r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, -.05, -1).normalize(), V(0, 1, -.05).normalize())); r.position.set(-.218, 1.15, -.125).sub(REST[BIX.Spine2]); B[BIX.Spine2].add(r); m.slung = [sl, r]; }
+  if (o.sling) { const sl = mk(slingG, gearMat); const r = new THREE.Mesh(rifleGs, gearMat); r.castShadow = r.receiveShadow = true; movers.push(r); r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, -.05, -1).normalize(), V(0, 1, -.05).normalize())); r.position.copy(SLUNG).sub(REST[BIX.Spine2]); B[BIX.Spine2].add(r); m.slung = [sl, r]; m.strap = makeStrap(gearMat, g); movers.push(m.strap.mesh); m.strap.mesh.visible = false; }
   const s = o.size || 1; g.scale.set(s, s, s); scene.add(g); men.push(m); return m;
 }
 // The man at the gate who does as he is told: every recorded movement the game has, to be looked at one by one (actor.js). The buttons are a testing aid
@@ -390,6 +390,12 @@ function placeMen() {
 }
 // a small dart of the eyes, a blink, a mouth that moves when he talks
 function faceStep(m, dt, look, ty) { m.ed = (m.ed || 0) - dt; if (m.ed < 0) { m.ed = .5 + rnd() * 1.8; m.ex = (rnd() - .5) * (look ? .07 : .26); m.ey = (rnd() - .5) * .07; } for (const s of ['LeftEye', 'RightEye']) m.B[BIX[s]].quaternion.setFromEuler(new THREE.Euler(m.ey || 0, clamp(m.ex + (ty - m.hy) * .5, -.4, .4), 0)); for (const g of m.eyes) g.value.set(m.ey || 0, clamp(m.ex + (ty - m.hy) * .5, -.4, .4)); m.bl -= dt; if (m.bl < -.16) m.bl = 1.6 + rnd() * 3.6; m.head.morphTargetInfluences[0] = m.bl < 0 ? Math.sin(clamp(-m.bl / .16, 0, 1) * Math.PI) : 0; const j = m.say > .4 ? Math.max(0, Math.sin(m.t * 17) * .5 + Math.sin(m.t * 11.3) * .5 + .2) * .13 : 0; m.jw = lerp(m.jw || 0, j, 1 - Math.exp(-dt * 24)); m.B[BIX.Jaw].quaternion.setFromAxisAngle(tv.set(1, 0, 0), m.jw); }
+// the strap of a man who only stands or walks about: over the shoulder, through his fist
+const hS = { p: V(), q: new THREE.Quaternion(), A: V(), H: V(), Z: V(), i: new THREE.Matrix4(), M: new THREE.Matrix4(), o: new WeakMap() };
+function hangStrap(m) {
+  m.g.updateMatrixWorld(true); hS.i.copy(m.g.matrixWorld).invert(); const inG = (b, o) => o.multiplyMatrices(hS.i, b.matrixWorld), r = m.slung[1]; inG(r, hS.M).decompose(hS.p, hS.q, tv3); hS.A.copy(REAR).applyQuaternion(hS.q).add(hS.p); hS.Z.copy(FRONT).applyQuaternion(hS.q).add(hS.p);
+  hS.H.copy(REST[BIX.RightHandMiddle1]).sub(REST[BIX.RightHand]).multiplyScalar(.98).addScaledVector(HANDS.Right.n, .026).applyMatrix4(inG(m.B[BIX.RightHand], hS.M)); let o = hS.o.get(m); if (!o) hS.o.set(m, o = {}); overShoulder(m.B, inG, hS.A, hS.H, hS.Z, o); m.strap.set(hS.p, hS.q, 1, o.pin, 1, o.side, null);
+}
 function stepMen(dt, me) {
   for (const m of men) {
     if (m.act) { m.act.step(dt, me); m.say -= dt; const near = Math.hypot(me.x - m.x, me.z - m.z) < 7; faceStep(m, dt, near, m.ty ?? m.hy); continue; }
@@ -406,6 +412,7 @@ function stepMen(dt, me) {
     faceStep(m, dt, look, ty);
     if (m.o.sling) { const sp = m.B[BIX.Spine2]; sp.updateWorldMatrix(true, false); const M = m.g.matrixWorld.clone().invert().multiply(sp.matrixWorld), at = v => v.sub(REST[BIX.Spine2]).applyMatrix4(M); { const a0 = at(V(0, 0, 0)), d = (x, y, z) => at(V(x, y, z)).sub(a0).normalize(); reach(m.B, 'Right', at(V(-.218, 1.277, .119)), d(.687, .315, .655), d(.628, .196, -.753), d(-.517, -.459, -.723), m.g); } fist(m.B, 'Right', [1.05, 1.35, .85], .95); }
     { const w = m.o.walk ? m.sp ?? 1 : 0, sw = Math.sin((m.w || 0) * 1.0333 / ((CL.walk.n - 1) / 30) * 6.2832) * w, lean = m.B[0].position.y - REST[0].y; for (const s of m.o.sling ? ['Left'] : ['Left', 'Right']) { const k = s === 'Left' ? 1 : -1, q = (m.k.charCodeAt(0) * 7 + k) % 3 * .012; reach(m.B, s, V(k * (.292 + q), .872 + lean + .03 * sw * sw, .055 + q + .235 * sw * k * -1), V(k * -.06, -1, .16 + .25 * sw * -k), V(-k, -.04, .16), V(k * .34, -.1, -1), m.g); fist(m.B, s, [.30 + q * 6, .42, .28], .2); } }
+    if (m.strap) { const near = d < 25; m.strap.mesh.visible = near; m.slung[0].visible = !near; if (near) hangStrap(m); }
   }
 }
 
@@ -428,7 +435,7 @@ function buildHands() {
       { const G = ONWOOD.Right; reach(VB, 'Right', at(...G.p), dir(...G.f), dir(...G.n), W3(-.75, -.65, -.1), g); hold_('Right', 1); }
       if (k < 1) RM.compose(RP, RQ, ONE); const lq = k < 1 ? RQ : q, l = smooth(F.PULL * .8, F.CATCH - .02, u), c = smooth(F.CATCH - .03, F.CATCH + .07, u), GL = ONWOOD.Left, Fl = W3(...GL.f).applyQuaternion(lq).normalize(), Nl = W3(...GL.n).applyQuaternion(lq).normalize(), pl = at(...GL.p).addScaledVector(Nl, -.03 * (1 - smooth(F.CATCH - .15, F.CATCH, u)));
       pl.lerp(W3(.300, 1.000, .180), 1 - l); reach(VB, 'Left', pl, Fl.lerp(W3(-.10, .25, .95), 1 - l).normalize(), Nl.lerp(W3(-.60, .70, 0), 1 - l).normalize(), W3(.10, -1, -.05), g); fist(VB, 'Left', FK, .10); hold_('Left', c); still = settled; }
-    const h = 1 - smooth(F.PULL, F.CATCH, u); PIN[1].set(-.30 + .06 * h, 1.36 + .12 * h, .10 - .08 * h); PIN[0].copy(vRifle.position).lerp(PIN[1], .6); PIN[2].copy(PIN[0]).lerp(PIN[1], .7); vStrap.set(vRifle.position, vRifle.quaternion, dt, h > 0 ? PIN : null, h, side, null); };
+    const h = 1 - smooth(F.PULL, F.CATCH, u); PIN[1].set(-.30 + .06 * h, 1.36 + .12 * h, .10 - .08 * h); PIN[0].copy(REAR).applyQuaternion(vRifle.quaternion).add(vRifle.position).lerp(PIN[1], .5); PIN[2].copy(FRONT).applyQuaternion(vRifle.quaternion).add(vRifle.position).lerp(PIN[1], .5); vStrap.set(vRifle.position, vRifle.quaternion, dt, h > 0 ? PIN : null, h, side, null); };
   vRifle.position.copy(RP); vRifle.quaternion.copy(RQ); g.updateMatrixWorld(true); vPose(1, 9, 0);
   // your own hands and rifle are nearer than the near side: they get a depth of their own, in front of everything
   const own = new Map(); g.traverse(o => { if (!o.isMesh) return; const m = o.material; if (!own.has(m)) { const c = m.clone(), f = m.onBeforeCompile, k = m.customProgramCacheKey(); c.userData = { ...m.userData, lit: 1 }; c.onBeforeCompile = (s, r) => { f.call(c, s, r); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n { float w=gl_Position.w, z=w*1.0100503-.0402010; gl_Position.z=(z+w)*.05-w; }'); }; c.customProgramCacheKey = () => k + 'own'; own.set(m, c); for (const e of styled.slice()) if (e[0] === m) styled.push([c, ...e.slice(1)]); } o.material = own.get(m); });

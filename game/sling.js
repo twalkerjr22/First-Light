@@ -35,31 +35,60 @@ export const BODY = {
   clav: curve([0, 0], [.14, .16], [.30, -.04], [.44, -.12], [.70, 0], [1, 0]), clavF: curve([0, 0], [.14, -.08], [.40, .26], [.66, .10], [.86, 0], [1, 0]),
   hy_: curve([0, 0], [.16, -.42], [.40, -.36], [.62, .04], [.84, .06], [1, 0]), hp_: curve([0, 0], [.18, .16], [.42, .22], [.64, .34], [.84, .16], [1, 0]) };
 
-// The strap: a strip through five points. Loose, it hangs from its two rings by its own length and lags behind the rifle a little; the caller pins the three points between when it goes over a shoulder or an arm.
-const SEG = 18, W = .032, LEN = .815;
-export const REAR = V(0, -.166, -.247), FRONT = V(0, -.058, .408);
+// The strap: a band of webbing from ring to ring. Loose, it hangs by its own length and lags behind the rifle a little; the caller gives the points it runs through when it goes over a shoulder or a hand.
+const SEG = 48, W = .032, TH = .0013, LEN = .815, FREE = 5;
+export const REAR = V(0, -.166, -.247), FRONT = V(0, -.058, .408), SLUNG = V(-.216, 1.102, -.128);   // SLUNG: where the rifle hangs on a man standing at rest: the upper ring just behind the top of his shoulder
 export function makeStrap(mat, parent) {
-  const n = SEG + 1, P = new Float32Array(n * 6), N = new Float32Array(n * 6), uv = new Float32Array(n * 4), C = new Uint8Array(n * 8), M = new Uint8Array(n * 8), I = [];
-  for (let i = 0; i < n; i++) for (let e = 0; e < 2; e++) { const k = i * 2 + e; uv[k * 2] = e * W / 1.6; uv[k * 2 + 1] = i / SEG * LEN / 1.6; const w = i % 2 ? 1 : .93; C.set([127 * w, 117 * w, 87 * w, 255], k * 4); M.set([242, 0, 229, 0], k * 4); }
-  for (let i = 0; i < SEG; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const n = SEG + 1, R = 8, P = new Float32Array(n * R * 3), N = new Float32Array(n * R * 3), uv = new Float32Array(n * R * 2), C = new Uint8Array(n * R * 4), M = new Uint8Array(n * R * 4), I = [];
+  // round the band: top, right edge, underside, left edge, two corners each
+  for (let i = 0; i < n; i++) for (let e = 0; e < R; e++) { const k = i * R + e, right = e >= 1 && e <= 4, edge = e === 2 || e === 3 || e >= 6, w = (i % 2 ? 1 : .95) * (edge ? .72 : e > 3 ? .86 : 1); uv[k * 2] = (right ? 1 : 0) * W / 1.6; uv[k * 2 + 1] = i / SEG * LEN / 1.6; C.set([122 * w, 112 * w, 80 * w, 235], k * 4); M.set([242, 0, 229, 0], k * 4); }
+  for (let i = 0; i < SEG; i++) for (let e = 0; e < R; e += 2) { const a = i * R + e, b = a + 1, c = a + R, d = b + R; I.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4, true)); g.setIndex(I);
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; parent.add(mesh);
-  const pt = [V(), V(), V(), V(), V()], sag = V(0, -.17, 0), vel = V(), want = V(), a = V(), b = V(), c = V(), d = V(), t = V(), w = V(), nr = V(), rx = V(), ry = V(); let first = true;
-  // rifle: where it lies in the parent's space. pin: three points, or null; k: how much they hold (1 all, 0 it hangs free). side: which way is across the strap where it is pinned. floor(x, z) -> height, or null
+  const MAX = 24, pt = [], sd = [], tg = [], len = new Float32Array(MAX); for (let i = 0; i < MAX; i++) { pt.push(V()); sd.push(V()); tg.push(V()); }
+  const sag = V(0, -.17, 0), vel = V(), want = V(), a = V(), c = V(), d = V(), t = V(), w = V(), nr = V(), rx = V(), ry = V(); let first = true;
+  const CX = [-1, 1, 1, 1, 1, -1, -1, -1], CY = [1, 1, 1, -1, -1, -1, -1, 1];
+  // rifle: where it lies in the parent's space. pin: the points between the rings, from the butt's ring to the upper one, or null; k: how much they hold (1 all, 0 it hangs free). side: which way is across the strap there, one for all or one for each. floor(x, z) -> height, or null
   function set(rp, rq, dt, pin, k, side, floor) {
-    const A = pt[0].copy(REAR).applyQuaternion(rq).add(rp), Z = pt[4].copy(FRONT).applyQuaternion(rq).add(rp); rx.set(1, 0, 0).applyQuaternion(rq); ry.set(0, 1, 0).applyQuaternion(rq);
-    d.subVectors(Z, A); const ch = d.length(); d.multiplyScalar(1 / ch); want.set(0, -1, 0).addScaledVector(d, d.y); want.addScaledVector(ry, -.45).normalize().multiplyScalar(Math.sqrt(Math.max(.0004, .375 * ch * (LEN - ch))));
+    const m = pin ? pin.length : FREE, Z = m + 1; pt[0].copy(REAR).applyQuaternion(rq).add(rp); pt[Z].copy(FRONT).applyQuaternion(rq).add(rp); rx.set(1, 0, 0).applyQuaternion(rq); ry.set(0, 1, 0).applyQuaternion(rq);
+    d.subVectors(pt[Z], pt[0]); const ch = d.length(); d.multiplyScalar(1 / ch); want.set(0, -1, 0).addScaledVector(d, d.y); want.addScaledVector(ry, -.45).normalize().multiplyScalar(Math.sqrt(Math.max(.0004, .375 * ch * (LEN - ch))));
     if (first || dt > .2) { sag.copy(want); vel.set(0, 0, 0); first = false; } else for (let i = 0, h = Math.min(dt, .1) / 2; i < 2; i++) { vel.addScaledVector(a.subVectors(want, sag), 190 * h).multiplyScalar(Math.exp(-7.5 * h)); sag.addScaledVector(vel, h); }
-    for (let i = 1; i < 4; i++) { const s = i / 4; pt[i].lerpVectors(A, Z, s).addScaledVector(sag, 4 * s * (1 - s)); if (pin && k > 0) pt[i].lerp(pin[i - 1], k); }
+    sd[0].copy(rx); sd[Z].copy(rx); let L = 0, u = 0;
+    if (pin && k > 0) { a.copy(pt[0]); for (let i = 1; i <= Z; i++) { c.copy(i < Z ? pin[i - 1] : pt[Z]); len[i] = L += c.distanceTo(a); a.copy(c); } }
+    for (let i = 1; i < Z; i++) { const s = pin && k > 0 ? len[i] / L : i / Z; pt[i].lerpVectors(pt[0], pt[Z], s).addScaledVector(sag, 4 * s * (1 - s)); sd[i].copy(rx); if (pin && k > 0) { pt[i].lerp(pin[i - 1], k); sd[i].lerp(Array.isArray(side) ? side[i - 1] : side, k); } }
+    // the line through the points, each stretch by its own length so that it never swells between two that lie close together
+    L = 0; len[0] = 0; for (let i = 1; i <= Z; i++) len[i] = L += Math.max(1e-4, pt[i].distanceTo(pt[i - 1])); for (let i = 0; i <= Z; i++) { const p = Math.max(0, i - 1), q = Math.min(Z, i + 1); tg[i].subVectors(pt[q], pt[p]).multiplyScalar(1 / (len[q] - len[p])); }
     for (let i = 0; i < n; i++) {
-      const s = i / SEG * 4, j = Math.min(3, Math.floor(s)), f = s - j, p1 = pt[j], p2 = pt[j + 1]; a.subVectors(j ? p2 : p1, pt[Math.max(0, j - 1)]).multiplyScalar(j ? .5 : 0); if (!j) a.subVectors(p2, p1); b.subVectors(pt[Math.min(4, j + 2)], p1).multiplyScalar(j < 3 ? .5 : 1);
-      const f2 = f * f, f3 = f2 * f; c.copy(p1).multiplyScalar(2 * f3 - 3 * f2 + 1).addScaledVector(a, f3 - 2 * f2 + f).addScaledVector(p2, 3 * f2 - 2 * f3).addScaledVector(b, f3 - f2);
-      t.copy(p1).multiplyScalar(6 * f2 - 6 * f).addScaledVector(a, 3 * f2 - 4 * f + 1).addScaledVector(p2, 6 * f - 6 * f2).addScaledVector(b, 3 * f2 - 2 * f).normalize();
+      const s = i / SEG * L; while (u < Z - 1 && s > len[u + 1]) u++; const h = len[u + 1] - len[u], f = clamp((s - len[u]) / h, 0, 1), f2 = f * f, f3 = f2 * f, p1 = pt[u], p2 = pt[u + 1];
+      c.copy(p1).multiplyScalar(2 * f3 - 3 * f2 + 1).addScaledVector(tg[u], (f3 - 2 * f2 + f) * h).addScaledVector(p2, 3 * f2 - 2 * f3).addScaledVector(tg[u + 1], (f3 - f2) * h);
+      t.copy(p1).multiplyScalar((6 * f2 - 6 * f) / h).addScaledVector(tg[u], 3 * f2 - 4 * f + 1).addScaledVector(p2, (6 * f - 6 * f2) / h).addScaledVector(tg[u + 1], 3 * f2 - 2 * f).normalize();
       if (floor) { const y = floor(c.x, c.z) + .012; if (c.y < y) c.y = y; }
-      w.copy(rx); if (pin && k > 0) w.lerp(side, k * Math.min(1, 1.6 * Math.sin(Math.PI * i / SEG))); w.addScaledVector(t, -w.dot(t)); if (w.lengthSq() < 1e-6) w.copy(rx); w.normalize(); nr.crossVectors(w, t);
-      const o = i * 6; P[o] = c.x - w.x * W / 2; P[o + 1] = c.y - w.y * W / 2; P[o + 2] = c.z - w.z * W / 2; P[o + 3] = c.x + w.x * W / 2; P[o + 4] = c.y + w.y * W / 2; P[o + 5] = c.z + w.z * W / 2; for (let e = 0; e < 6; e += 3) { N[o + e] = nr.x; N[o + e + 1] = nr.y; N[o + e + 2] = nr.z; }
+      w.lerpVectors(sd[u], sd[u + 1], f * f * (3 - 2 * f)); w.addScaledVector(t, -w.dot(t)); if (w.lengthSq() < 1e-6) w.copy(rx); w.normalize(); nr.crossVectors(w, t);
+      const ring = Math.min(i, SEG - i), wd = W / 2 * (ring < 2 ? .82 + .09 * ring : 1);   // drawn in a little where it goes through the ring
+      for (let e = 0; e < R; e++) { const o = (i * R + e) * 3, x = CX[e] * wd, y = CY[e] * TH, flat = e < 2 || e === 4 || e === 5, nx = flat ? 0 : CX[e], ny = flat ? CY[e] : 0; P[o] = c.x + w.x * x + nr.x * y; P[o + 1] = c.y + w.y * x + nr.y * y; P[o + 2] = c.z + w.z * x + nr.z * y; N[o] = w.x * nx + nr.x * ny; N[o + 1] = w.y * nx + nr.y * ny; N[o + 2] = w.z * nx + nr.z * ny; }
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   }
   return { mesh, set };
+}
+
+// Where the strap lies on him: points on his own shirt, from the chest up over the right shoulder to the back, found once by looking at him from outside. They move with the cloth, so the strap lies on it in every pose
+const OVER = [];
+export function findShoulder(geo, rest) {
+  const ray = new THREE.Raycaster(), me = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), C = V(-.126, 1.405, .022), o = V(), d = V(), hit = [], J = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, pos = geo.attributes.position, nor = geo.attributes.normal, bc = V(), tri = new THREE.Triangle();
+  for (let a = 122; a >= -26; a -= 11) { const r = a * Math.PI / 180; d.set(0, Math.cos(r), Math.sin(r)); o.copy(C).addScaledVector(d, .4); ray.set(o, d.clone().negate()); const h = ray.intersectObject(me)[0]; if (!h) continue; const f = [h.face.a, h.face.b, h.face.c]; tri.setFromAttributeAndIndices(pos, ...f).getBarycoord(h.point, bc); const n = V(); f.forEach((v, i) => n.addScaledVector(o.fromBufferAttribute(nor, v), bc.getComponent(i))); hit.push({ p: h.point.clone(), n: n.normalize(), f, bc: bc.toArray() }); }
+  const P = hit.map(h => h.p.clone()), N = hit.map(h => h.n.clone()), m = hit.length, at = (A, i) => A[clamp(i, 0, m - 1)];
+  hit.forEach((h, i) => { const n = N[i].clone().multiplyScalar(2).add(at(N, i - 1)).add(at(N, i + 1)); n.x *= .5; n.normalize(); const p = P[i].clone().multiplyScalar(2).add(at(P, i - 1)).add(at(P, i + 1)).multiplyScalar(.25); p.addScaledVector(n, Math.max(0, P[i].clone().sub(p).dot(n)) + .0045);
+    const W_ = {}; h.f.forEach((v, q) => { for (let k = 0; k < 4; k++) { const w = SW.getComponent(v, k) * h.bc[q], j = J.getComponent(v, k); if (w > 1e-4) W_[j] = (W_[j] || 0) + w; } }); const sum = Object.values(W_).reduce((a, b) => a + b, 0);
+    OVER.push({ b: Object.entries(W_).map(([j, w]) => ({ j: +j, w: w / sum, p: p.clone().sub(rest[j]) })), n }); });
+}
+// Those points on this man as he stands now, and pulled tight: the strap leaves the cloth where the straight line to the ring, or to his hand, no longer goes through him.
+// inG(bone, out): the bone in the man's space. H: where his hand holds it. out: points and ways across, ready for makeStrap (the first of them is halfway from the butt's ring to the hand)
+export function overShoulder(B, inG, A, H, Z, out) {
+  const n = OVER.length, S = out.S ||= OVER.map(() => V()), N = out.N ||= OVER.map(() => V()); out.pin ||= [...Array(n + 2)].map(() => V()); out.side ||= [...Array(n + 2)].map(() => V()); const M = out.M ||= new THREE.Matrix4(), v = out.v ||= V(), t = out.t ||= V();
+  for (let i = 0; i < n; i++) { const o = OVER[i]; S[i].set(0, 0, 0); N[i].set(0, 0, 0); for (const b of o.b) { inG(B[b.j], M); S[i].addScaledVector(v.copy(b.p).applyMatrix4(M), b.w); N[i].addScaledVector(v.copy(o.n).transformDirection(M), b.w); } N[i].normalize(); }
+  const P = out.pin, D = out.side; P[0].lerpVectors(A, H, .5); P[1].copy(H); let lo = 0, hi = n - 1; const mid = n >> 1; while (lo < mid && v.subVectors(H, S[lo]).dot(N[lo]) > 0) lo++; while (hi > mid && v.subVectors(Z, S[hi]).dot(N[hi]) > 0) hi--;
+  for (let i = 0; i < n; i++) { const p = P[i + 2]; if (i < lo) p.lerpVectors(H, S[lo], (i + 1) / (lo + 1)); else if (i > hi) p.lerpVectors(S[hi], Z, (i - hi) / (n - hi)); else p.copy(S[i]); }
+  for (let i = 0; i < n; i++) { t.subVectors(i < n - 1 ? P[i + 3] : Z, P[i + 1]).normalize(); D[i + 2].crossVectors(t, N[clamp(i, lo, hi)]).normalize(); if (D[i + 2].x < 0) D[i + 2].negate(); }
+  D[1].copy(D[2]); D[0].copy(D[2]); return out;
 }

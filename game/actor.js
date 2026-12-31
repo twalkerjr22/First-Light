@@ -12,7 +12,7 @@ export const MOVES = [
 const NAMES = { crouchDown: 'Standing To Crouched', crouch: 'Crouching Idle', crouchUp: 'Crouched To Standing', crouchWalk: 'Crouched Walking', crouchRun: 'Crouched Run', kneelDown: 'Kneeling Down', kneel: 'Kneeling Idle', kneelUp: 'Standing', rifKneelDn: 'Rifle Stand To Kneel', rifKneel: 'Rifle Kneel Idle', rifKneelUp: 'Rifle Kneel To Stand', rifKneelProne: 'Rifle Kneel To Prone', rifProneKneel: 'Rifle Prone To Kneel', rifProne: 'Prone Idle', rifProneFire: 'Prone Firing Rifle', rifProneLoad: 'Prone Reloading', walkStd: 'Standard Walk', jog: 'Jog Forward', sprint: 'Fast Run', crawl: 'Prone Forward', jump: 'Running Jump', dive: 'Run To Dive', walkTired: 'Sad Walk', runTired: 'Run Forward', salute: 'Salute', smoke: 'Smoking', talk: 'Talking', shift: 'Weight Shift', sitDown: 'Stand To Sit', sitRest: 'Sitting Idle', sitDrink: 'Sitting Drinking', sitLaugh: 'Sitting Laughing', sitUp: 'Sit To Stand', jackIn: 'Start Jumping Jacks', jack: 'Jumping Jacks', jackOut: 'Stop Jumping Jacks', pushIn: 'Idle To Push Up', push: 'Push Up', pushOut: 'Push Up To Idle', situpIn: 'Idle To Situp', situp: 'Situps', situpOut: 'Situp To Idle', burpIn: 'Burpee Start', burp: 'Burpee', burpOut: 'Burpee End', squat: 'Air Squat', limp: 'Injured Walk', limpArm: 'Injured Walking', hurtLeg: 'Injured Hurting Idle', hurtWave: 'Injured Wave Idle', hurtWrithe: 'Writhing In Pain', hurtMoan: 'Laying Moaning', dieFront: 'Death From The Front', dieBack: 'Death From The Back', dieRight: 'Death From Right', dieHeadF: 'Death From Front Headshot', getUp: 'Getting Up', turnL: 'Left Turn 90', turnR: 'Right Turn 90' };
 
 import { ONWOOD } from './grips.js';
-import { UNSLING, BODY, makeStrap, swing, filmed, inBody, pace } from './sling.js';
+import { UNSLING, BODY, REAR, FRONT, SLUNG, makeStrap, overShoulder, swing, filmed, inBody, pace } from './sling.js';
 
 export function makeActor(K, m, MV) {
   const { THREE, BN, BIX, REST, reach, fist, play, CL, clamp, lerp, smooth, V, W, WQ, scene, groundAt, rifleG, gearMat, movers, sfx, step: footfall } = K, B = m.B, g = m.g, KP = MV.h.bones.map(n => BIX[n]), NK = KP.length;
@@ -121,7 +121,7 @@ export function makeActor(K, m, MV) {
       const k = smooth(0, 1, S.ak); if (k > 0 && S.load < 0 && EYE.y < .8) { o.p.lerp(W().copy(EYE).sub(W(0, .046, -.160).applyQuaternion(o.q)), k); o.l = lerp(o.l, .20, k); } }   // lying, the barrel is level; aiming, the sights come up to his eye
     return o;
   }
-  const slungAt = o => { inG(B[BIX.Spine2], M1); o.q.setFromRotationMatrix(M2.makeBasis(W(1, 0, 0), W(0, -.05, -1).normalize(), W(0, 1, -.05).normalize())); o.p.set(-.218, 1.15, -.125).sub(REST[BIX.Spine2]).applyMatrix4(M1); o.q.premultiply(cq.setFromRotationMatrix(M1)); return o; };
+  const slungAt = o => { inG(B[BIX.Spine2], M1); o.q.setFromRotationMatrix(M2.makeBasis(W(1, 0, 0), W(0, -.05, -1).normalize(), W(0, 1, -.05).normalize())); o.p.copy(SLUNG).sub(REST[BIX.Spine2]).applyMatrix4(M1); o.q.premultiply(cq.setFromRotationMatrix(M1)); return o; };
   // where each hand goes on the rifle: the wrist, the way the fingers point, the way the back of the hand faces, where the elbow hangs. Worked out for your own hands in main.js
   const RM = new THREE.Matrix4(), at = (x, y, z) => W(x, y, z).applyMatrix4(RM), dir = (x, y, z) => W(x, y, z).applyQuaternion(hold.q).normalize();
   const lay = (s, dz) => { const G = ONWOOD[s], o = grip(at(G.p[0], G.p[1], G.p[2] + dz), dir(...G.f), dir(...G.n), s === 'Left' ? W(.10, -1, -.05) : W(-.75, -.65, -.1)); o.e = 1; return o; }, gripR = () => lay('Right', 0), gripL = () => lay('Left', clamp(hold.l ?? .235, .17, .36) - .235);
@@ -172,13 +172,14 @@ export function makeActor(K, m, MV) {
     const c = B[BIX.RightShoulder]; add(c, ax(0, 0, 1, -(Math.max(0, lift_) * 2.1) * w)); add(c, ax(0, 1, 0, Y.clavF(u) * .6 * w)); g.updateMatrixWorld(true); }
   // ---- the strap: over the shoulder when it is slung; then it slips off along the arm, runs over the hand and hangs under the rifle
   const palm = () => { inG(B[BIX.RightHand], M1); return W().copy(REST[BIX.RightHandMiddle1]).sub(REST[BIX.RightHand]).multiplyScalar(.98).addScaledVector(K.HANDS.Right.n, .026).applyMatrix4(M1); };
-  const strap = makeStrap(gearMat, g), PIN = [V(), V(), V()], sideV = V(), S_ = { p: V(), q: Qt() }, flat = () => 0; movers.push(strap.mesh);
+  const strap = makeStrap(gearMat, g), OV = {}, sideV = V(), rA = V(), rZ = V(), hd = V(), S_ = { p: V(), q: Qt() }, flat = () => 0; movers.push(strap.mesh);
   function strapStep(dt, draws, eye) {
     const far = eye && Math.hypot(eye.x - m.x, eye.z - m.z) > 25, sl = S.gun === 'sling' && !draws; strap.mesh.visible = !far; m.slung[0].visible = far && sl; if (far) return; if (sl) slungAt(S_); else { S_.p.copy(hold.p); S_.q.copy(hold.q); }
-    let k = 0; if (sl || draws) { const u = sl ? 0 : pace(draws.draw > 0 ? S.gt : 1 - S.gt), T = UNSLING, off = smooth(T.LIFT * .55, T.LIFT + .06, u), rise = sl ? 0 : filmed(u, 12) * .35; k = 1 - smooth(T.CATCH - .08, T.CATCH + .05, u);
-      const h = onChest(-.128, 1.335, .147).lerp(palm(), S.held), t = onChest(-.122 - .06 * off, 1.513 + rise + .04 * off, -.004 + .03 * off), lo = onChest(-.170, 1.115, .104), rA = W(0, -.166, -.247).applyQuaternion(S_.q).add(S_.p), rZ = W(0, -.058, .408).applyQuaternion(S_.q).add(S_.p);
-      PIN[1].copy(h); PIN[0].copy(lo).lerp(W().copy(rA).lerp(h, .5), off); PIN[2].copy(t).lerp(W().copy(rZ).lerp(h, .5), off); sideV.copy(onChest(1, .15, 0).sub(onChest(0, 0, 0))); }
-    strap.set(S_.p, S_.q, dt, k > 0 ? PIN : null, k, sideV, flat); }
+    let k = 0; if (sl || draws) { const u = sl ? 0 : pace(draws.draw > 0 ? S.gt : 1 - S.gt), T = UNSLING, off = smooth(T.LIFT * .55, T.LIFT + .06, u); k = 1 - smooth(T.CATCH - .08, T.CATCH + .05, u);
+      // off his shoulder it runs straight from the butt to his hand and on to the upper ring; between the two it slides out over the arm
+      rA.copy(REAR).applyQuaternion(S_.q).add(S_.p); rZ.copy(FRONT).applyQuaternion(S_.q).add(S_.p); hd.copy(onChest(-.128, 1.335, .147)).lerp(palm(), S.held); overShoulder(B, inG, rA, hd, rZ, OV); sideV.copy(onChest(1, .15, 0).sub(onChest(0, 0, 0))).normalize();
+      if (off > 0) for (let i = 1, n = OV.pin.length; i < n; i++) { const p = OV.pin[i], e = Math.sin(Math.PI * off) * Math.sin(Math.PI * (i - 1) / (n - 1)); p.lerp(W().lerpVectors(hd, rZ, (i - 1) / (n - 1)), off).add(onChest(-.05 * e, .045 * e, .03 * e).sub(onChest(0, 0, 0))); OV.side[i].lerp(sideV, off); } }
+    strap.set(S_.p, S_.q, dt, k > 0 ? OV.pin : null, k, OV.side, flat); }
   const gripTop = () => { const F = dir(.62, .34, .70), N = dir(-.12, .93, -.34); return grip(at(-.004, -.040, .330).addScaledVector(F, -.080).addScaledVector(N, -.026), F, N, W(-.8, -.6, -.2)); }, gripSling = () => { const o = onChest(0, 0, 0); return grip(onChest(-.212, 1.262, .196), onChest(.80, .56, -.16).sub(o).normalize(), onChest(.16, .06, -1).sub(o).normalize(), onChest(-.42, -1, -.12).sub(o)); };
   const GR = Array.from({ length: 64 }, () => ({})); let gi = 0; const grip = (p, F, N, pole) => { const o = GR[gi = (gi + 1) % 64]; o.p = p; o.F = F; o.N = N; o.pole = pole; o.e = 0; return o; };
   const mixH = (a, b, k) => { const o = grip(W().copy(a.p).lerp(b.p, k), W().copy(a.F).lerp(b.F, k).normalize(), W().copy(a.N).lerp(b.N, k).normalize(), W().copy(a.pole).lerp(b.pole, k)); o.e = lerp(a.e || 0, b.e || 0, k); return o; };
