@@ -95,6 +95,7 @@ Movement is recorded from real people. Mixamo is checked first, and a move is ma
 - He holds the rifle the way the recorded man does. The rifle follows the arms, never the other way round. When he looks at someone, his neck and head share the turn.
 - Reloading is a recorded man's movement, changed so that the right hand loads the M1 from the top.
 - Hands stay on the rifle and feet stay on the ground in every move.
+- On the rifle, the left hand carries the fore-end in its fork: four fingers up the outside, thumb inside. The right thumb goes over the top and the first finger is on the trigger.
 - Hand and forearm make one line. A wrist never bends further than a real one would, shoulders sit low and back, and the neck shows. When he aims, the rifle comes up to his eye.
 - To look at any of them, tap Soldier at the top of the game.
 

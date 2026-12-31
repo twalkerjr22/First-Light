@@ -1,0 +1,3 @@
+import fs from 'fs'; import * as THREE from './three.mjs'; export {THREE};
+export function bin(p){const b=fs.readFileSync(p),l=b.readUInt32LE(0),h=JSON.parse(b.slice(4,4+l)),o=4+l,K={float32:Float32Array,int8:Int8Array,uint8:Uint8Array,uint16:Uint16Array,int16:Int16Array,uint32:Uint32Array}; const f=n=>{const[t,s,q]=h[n],c=s.reduce((a,b)=>a*b,1),A=K[t]; return new A(b.buffer.slice(b.byteOffset+o+q,b.byteOffset+o+q+c*A.BYTES_PER_ELEMENT));}; f.h=h; return f;}
+export const MF=bin('/home/claude/first-light/game/men.bin'); export const bones=MF.h.bones, BN=bones.map(b=>b[0]), BIX=Object.fromEntries(BN.map((n,i)=>[n,i])), REST=bones.map(b=>new THREE.Vector3(...b[2]));
