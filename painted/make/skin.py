@@ -7,9 +7,9 @@ def uvmap(t,hand):   # model UV -> our atlas in pixels
     if hand: return np.stack([(x-.355)/.42*1400,hh+8+(y-.795)/.2*(N-hh-16)],-1)
     return np.stack([(x-HX[0])/(HX[1]-HX[0])*N,(y-HY[0])/(HY[1]-HY[0])*hh],-1)
 VAR={
-'A':dict(face={'head/head-rectangular':.35,'chin/chin-width-incr':.35,'chin/chin-prominent-incr':.3,'chin/chin-bones-incr':.4,'cheek/l-cheek-bones-incr':.4,'cheek/l-cheek-volume-decr':.3,'nose/nose-hump-incr':.25,'nose/nose-scale-depth-incr':.1,'eyebrows/eyebrows-trans-down':.35,'mouth/mouth-upperlip-volume-decr':.3,'mouth/mouth-lowerlip-volume-decr':.2,'mouth/mouth-scale-horiz-incr':.15,'head/head-fat-decr':.25,'neck/neck-scale-horiz-incr':.2},tone=(196,146,116),hair=(74,52,34),st=.55,red=1.0,iris=(96,112,116)),
+'A':dict(face={'head/head-rectangular':.35,'chin/chin-width-incr':.35,'chin/chin-prominent-incr':.3,'chin/chin-bones-incr':.4,'cheek/l-cheek-bones-incr':.4,'cheek/l-cheek-volume-decr':.3,'nose/nose-hump-incr':.25,'nose/nose-scale-depth-incr':.1,'eyebrows/eyebrows-trans-down':.35,'mouth/mouth-upperlip-volume-decr':.3,'mouth/mouth-lowerlip-volume-decr':.2,'mouth/mouth-scale-horiz-incr':.15,'head/head-fat-decr':.25,'neck/neck-scale-horiz-incr':.2},tone=(196,146,116),hair=(74,52,34),st=.55,red=1.0,iris=(98,108,110)),
 'B':dict(face={'head/head-oval':.6,'nose/nose-hump-incr':.75,'nose/nose-scale-vert-incr':.35,'nose/nose-width2-incr':.3,'eyebrows/eyebrows-trans-down':.2,'eyebrows/eyebrows-angle-down':.2,'cheek/l-cheek-volume-decr':.6,'head/head-fat-decr':.5,'chin/chin-height-incr':.25,'mouth/mouth-lowerlip-volume-incr':.25,'ears/l-ear-scale-incr':.35,'neck/neck-scale-horiz-incr':.2},tone=(176,124,92),hair=(26,20,17),st=1.0,red=.7,iris=(70,46,28)),
-'C':dict(face={'head/head-round':.55,'head/head-fat-incr':.25,'nose/nose-scale-horiz-incr':.35,'nose/nose-point-up':.4,'nose/nose-scale-depth-decr':.25,'chin/chin-width-incr':.2,'chin/chin-height-decr':.3,'mouth/mouth-scale-horiz-incr':.35,'eyes/l-eye-scale-incr':.2,'ears/l-ear-wing-incr':.5,'neck/neck-scale-horiz-incr':.2},tone=(208,158,130),hair=(88,62,38),st=.18,red=1.5,iris=(74,98,72)),
+'C':dict(face={'head/head-round':.55,'head/head-fat-incr':.25,'nose/nose-scale-horiz-incr':.35,'nose/nose-point-up':.4,'nose/nose-scale-depth-decr':.25,'chin/chin-width-incr':.2,'chin/chin-height-decr':.3,'mouth/mouth-scale-horiz-incr':.35,'eyes/l-eye-scale-incr':.2,'ears/l-ear-wing-incr':.5,'neck/neck-scale-horiz-incr':.2},tone=(208,158,130),hair=(88,62,38),st=.42,red=1.15,iris=(92,92,78)),
 'D':dict(face={'head/head-square':.7,'chin/chin-width-incr':.7,'chin/chin-cleft-incr':.6,'nose/nose-width1-incr':.5,'nose/nose-volume-incr':.4,'eyebrows/eyebrows-trans-down':.5,'cheek/l-cheek-bones-incr':.5,'mouth/mouth-upperlip-volume-decr':.6,'head/head-age-incr':.4,'neck/neck-scale-horiz-incr':.5,'neck/neck-scale-depth-incr':.3},tone=(188,136,104),hair=(48,36,28),st=.8,red=1.1,iris=(96,92,70)),
 }
 def smst(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
@@ -52,7 +52,11 @@ def raster(W,S):
             P[y0:y1,x0:x1][m]=L@W[I]; Nn[y0:y1,x0:x1][m]=L@vn[I]; U0[y0:y1,x0:x1][m]=L@T[J]; M[y0:y1,x0:x1][m]=2 if hand==1 else 1
     return P,M,U0,Nn,vn
 def build(k,v):
-    W=man(V,{**v['face'],'mouth/mouth-upperlip-middle-down':.32,'mouth/mouth-lowerlip-middle-up':.34}); 
+    fc={**v['face'],'mouth/mouth-upperlip-middle-down':.32,'mouth/mouth-lowerlip-middle-up':.34}
+    # the eyes measured against real ones: pupils 63 mm apart, the upper lid 3.5 mm above the middle of the pupil (it used to cut through it)
+    for q_,w_ in(('eyes/l-eye-trans-out',.42),('eyes/l-eye-height1-incr',.25),('eyebrows/eyebrows-trans-down',.22)): fc[q_]=fc.get(q_,0)+w_
+    W=man(V,fc); [target(W,f'expression/units/caucasian/eye-{q_}-opened-up',.1*v.get('open',.66)) for q_ in('left','right')]
+    
     # keep the neck and shoulders of the shared body so the clothes fit; blend into this head above the collar
     w=smst(.60,.67,W0[:,1])[:,None]; hipsafe=(np.abs(W0[:,0])<.2)[:,None]; W=np.where(hipsafe,W0*(1-w)+W*w,W0)
     a=-.022; J=W[np.array(rig.sk['joints']['jaw____head'])].mean(0); wj=MW[:,rig.BI['Jaw']][:,None]; d=W-J; W=W+wj*np.stack([0*d[:,0],np.cos(a)*d[:,1]-np.sin(a)*d[:,2]-d[:,1],np.sin(a)*d[:,1]+np.cos(a)*d[:,2]-d[:,2]],-1)
@@ -70,9 +74,9 @@ def build(k,v):
     col*=(1+.045*lo+.03*mid)[...,None]; col*=np.stack([1+.02*lat(p,60,6),1-.035*lat(p,60,6),1-.05*lat(p,55,7)],-1)
     red=G3(nt,(.014,.014,.02))*.9+sum(G3((s*.036,nt[1]+.004,nt[2]-.035),(.022,.02,.03)) for s in(1,-1))*.75+ears*.9+G3((0,mc[1]-.03,mc[2]),(.018,.012,.03))*.35
     red=red+hand*(.35+.5*smst(.0,.5,lat(p,110,9))); red*=v['red']*(1+.35*lat(p,160,8)); red=np.clip(red,0,1.4)[...,None]
-    col=col*(1-red*np.array([.02,.17,.19]))
+    col=col*(1-red*np.array([.02,.13,.13]))
     fore=smst(ey+.03,ey+.055,p[...,1])*(M==1); col*=1+.05*fore[...,None]
-    sock=sum(G3((c[0],c[1]-.007,c[2]+.008),(.017,.010,.02)) for c,_ in eyes); col*=1-sock[...,None]*np.array([.10,.17,.12])
+    sock=sum(G3((c[0],c[1]-.007,c[2]+.008),(.017,.010,.02)) for c,_ in eyes); col*=1-sock[...,None]*np.array([.05,.05,.03])
     # beard shadow
     bx=np.abs(p[...,0]); jaw=smst(nt[1]-.004,nt[1]-.016,p[...,1])*smst(mc[1]-.105,mc[1]-.075,p[...,1])*smst(-.03,.0,p[...,2]); side=smst(.045,.06,bx)*smst(ey-.005,ey-.045,p[...,1])*smst(.0,.02,p[...,2])*smst(.10,.075,p[...,2])
     chk=smst(.022,.036,bx)*smst(mc[1]+.004,mc[1]+.022,p[...,1])*(1-side); be=np.clip(np.maximum(jaw*(1-chk*.92),side*.9),0,1)*(1-smst(.05,.4,lips))*(M==1)
@@ -82,12 +86,12 @@ def build(k,v):
     Sx=9000; cw=int(.17*Sx); cx0=-.085; cy1=ey+.045; br=np.zeros((int(.06*Sx),cw),np.uint8); rng=np.random.default_rng(ord(k))
     for s in(1,-1):
         ex=abs(eyes[0][0][0]); 
-        for _ in range(620):
-            t=rng.random()**.9; x=ex-.0165+t*.040; y=ey+.0168+.0045*np.sin(min(t*1.25,1)*np.pi*.62)-.0065*max(0,t-.62)*2; th=(.0042*(1-.72*t))*min(1,t*7+.35); y+=rng.normal()*th*.55; L=.0062*(1-.3*t)*rng.uniform(.7,1.2); a=np.radians(72-66*min(1,t*1.7)+rng.normal()*9); 
+        for _ in range(900):
+            t=rng.random()**.9; x=ex-.0165+t*.040; y=ey+.0160+.0045*np.sin(min(t*1.25,1)*np.pi*.62)-.0065*max(0,t-.62)*2; th=(.0050*(1-.72*t))*min(1,t*7+.35); y+=rng.normal()*th*.55; L=.0062*(1-.3*t)*rng.uniform(.7,1.2); a=np.radians(72-66*min(1,t*1.7)+rng.normal()*9); 
             q0=np.array([x*s,y]); q1=q0+np.array([np.cos(a)*s,np.sin(a)])*L*np.array([1,.8 if t<.5 else .3])
-            pt=lambda q:(int((q[0]-cx0)*Sx),int((cy1-q[1])*Sx)); cv2.line(br,pt(q0),pt(q1),int(rng.uniform(110,215)),2,cv2.LINE_AA)
+            pt=lambda q:(int((q[0]-cx0)*Sx),int((cy1-q[1])*Sx)); cv2.line(br,pt(q0),pt(q1),int(rng.uniform(80,190)),2,cv2.LINE_AA)
     br=cv2.GaussianBlur(br,(0,0),1.1).astype(np.float32)/255; bmask=cv2.remap(br,((p[...,0]-cx0)*Sx).astype(np.float32),((cy1-p[...,1])*Sx).astype(np.float32),cv2.INTER_LINEAR)*smst(.1,.45,Nn[...,2])*(M==1)*(p[...,2]>.03)
-    bm=np.clip(bmask*1.02,0,.88)[...,None]; col=col*(1-bm)+hair*.8*bm
+    bm=np.clip(bmask*1.02,0,.88)[...,None]; col=col*(1-bm)+hair*.58*bm
     # hair under the helmet: sideburns, temples, nape
     hs=lat(p,2200,21,(1,.09,1))*.5+lat(p,1200,22,(1,.12,1))*.5; ear_z=p[ears>.5][:,2].mean(); hl=np.maximum(smst(ear_z+.028,ear_z+.012,p[...,2])*smst(ey-.03,ey-.016,p[...,1]),smst(ear_z-.012,ear_z-.028,p[...,2])*smst(ey-.062,ey-.035,p[...,1])); hl=np.maximum(hl,smst(ey+.05,ey+.068,p[...,1]))*(1-smst(.1,.5,ears))*(M==1)
     ha=(hl*np.clip(.72+.5*hs,0,1))[...,None]; col=col*(1-ha)+(hair*(1+.5*hs[...,None]))*ha
@@ -104,7 +108,7 @@ def build(k,v):
     seam=np.exp(-((p[...,1]-mc[1])/.0011)**2)*lp[...,0]; 
     for c,r in eyes:
         d=np.linalg.norm(p-c,axis=-1)-r; up=smst(-.002,.004,p[...,1]-c[1]); near=(np.abs(p[...,0]-c[0])<.022)&(np.abs(p[...,1]-c[1])<.014)&(p[...,2]>c[2]-.002)
-        la=near*(np.exp(-np.maximum(d-.0004,0)/.0011)*(.45+.5*up)); col=col*(1-la[...,None]*np.array([.75,.82,.84])); 
+        la=near*(np.exp(-np.maximum(d-.0004,0)/.0011)*(.45+.5*up)); col=col*(1-la[...,None]*np.array([.52,.56,.55])); 
         cr=near*np.exp(-((d-.0052)/.0011)**2)*up*.28; col*=1-cr[...,None]
     inside=(p[...,2]>.05)&(p[...,2]<mc[2]-.012)&(np.abs(p[...,1]-mc[1])<.02)&(np.abs(p[...,0])<.028)&(M==1)&(Nn[...,2]<.2); col[inside]*=np.array([.35,.18,.16])
     nl=nails*hand; col=col*(1-nl[...,None]*.5)+np.array([.80,.62,.54])*nl[...,None]*.5
@@ -124,7 +128,9 @@ def build(k,v):
     rough=.56-.10*np.clip(G3(nt,(.012,.014,.02))+fore*.5+sock*.2,0,1)-.10*lp[...,0]+.12*ha[...,0]+.04*mid+.08*be
     # bleed colour past the island edges
     c8=np.clip(col*255,0,255).astype(np.uint8); fill=cv2.inpaint(cv2.resize(c8,(512,512),interpolation=cv2.INTER_AREA),cv2.resize((~val).astype(np.uint8),(512,512),interpolation=cv2.INTER_NEAREST),3,cv2.INPAINT_TELEA); c8[~val]=cv2.resize(fill,(N,N))[~val]
-    cv2.imwrite(f'skin{k}.png',c8[...,::-1]); rgh=np.clip(rough,.2,1); 
+    nr_=np.zeros((N,N))
+    for c,_ in eyes: nr_=np.maximum(nr_,G3((c[0],c[1]+.004,c[2]+.012),(.030,.024,.03)))
+    nr_=np.maximum(nr_,G3((0,mc[1],mc[2]),(.034,.016,.04))); cv2.imwrite(f'skin{k}_m.png',(np.clip(nr_*1.6,0,1)*255).astype(np.uint8)); c8[2:26,100:150]=(48,33,25); cv2.imwrite(f'skin{k}.png',c8[...,::-1]); rgh=np.clip(rough,.2,1); 
     cv2.imwrite(f'skin{k}_n.png',((np.dstack([n[...,2],n[...,1],n[...,0]])*.5+.5)*255).astype(np.uint8)); cv2.imwrite(f'skin{k}_r.png',(rgh*255).astype(np.uint8))
     # mesh
     rn=np.hypot(W[:,0],W[:,2]-.02); W=W-vn*(.02*smst(.066,.09,rn)*smst(.68,.655,W[:,1])*(np.abs(W[:,0])<.2))[:,None]
@@ -138,12 +144,22 @@ def build(k,v):
     MO=[talk[ids]+unit(('mouth-part-later',.35)),unit(('eyebrows-left-down',1.1),('eyebrows-right-down',1.1),('nose-compression',.5)),unit(('eyebrows-left-inner-up',1.0),('eyebrows-right-inner-up',1.0)),unit(('eye-left-slit',.9),('eye-right-slit',.9)),unit(('mouth-retraction',.7),('mouth-upward-retraction',.5),('nose-left-elevation',.6),('nose-right-elevation',.6),('mouth-part-later',.5))]
     if v.get('stache'):   # hair stands off the lip
         q_=np.abs(W[:,0])/(.036 if v['stache'] in('full','heavy') else .028); y0=mc[1]+.007; k_=smst(1.05,.8,q_)*smst(y0-.007,y0-.001,W[:,1])*smst(y0+.013,y0+.006,W[:,1])*(W[:,2]>mc[2]-.035); W=W+vn*(k_*dict(pencil=.0008,thin=.0016,heavy=.0038,full=.0042)[v['stache']])[:,None]
-    pickle.dump(dict(MO=MO,P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
+    LS=[]; LID=[]
+    for s,(c,_) in zip('lr',eyes):
+        for n_,ln in(('2',.0030),('1',.0011)):
+            fs=[f for f,q in zip(F,G) if q==f'helper-{s}-eyelashes-{n_}']; id_=np.unique([i for f in fs for i in f]); Q=W[id_]; mm={i:j for j,i in enumerate(id_)}; e_=set()
+            for f in fs:
+                for a_ in range(4): x_,y_=mm[f[a_]],mm[f[(a_+1)%4]]; e_|={(x_,y_),(y_,x_)}
+            nb=[[y_ for x_,y_ in e_ if x_==i] for i in range(len(Q))]; ds=np.linalg.norm(Q-c,axis=1); cnt={}
+            for a_,b_ in e_: cnt[a_]=cnt.get(a_,0)+1
+            rims=[i for i in range(len(Q)) if ds[i]<=min(ds[j] for j in nb[i])+2e-4 or False]; root=np.array([rims[np.argmin(np.linalg.norm(Q[rims]-q_,axis=1))] for q_ in Q]); d_=Q-Q[root]; L_=np.linalg.norm(d_,axis=1)
+            LS.append((n_,s,Q,[tuple(mm[i] for i in f) for f in fs],bl[id_],c)); 
+    pickle.dump(dict(LS=LS,MO=MO,P=W[ids],F=[tuple(mp[i] for i in f) for f,_,_,_ in S],uv=uv,N=vn[ids],W=MW[ids],blink=bl[ids],eyes=eyes,var=v),open(f'head{k}.pkl','wb')); np.save(f'W{k}.npy',W)
 if __name__=='__main__':
     for k in (sys.argv[1] if len(sys.argv)>1 else 'ABCD'): build(k,VAR[k])
     for k,v in VAR.items():      # eyes, seen from the front: 24.. a disc that fills the picture
-        s=256; Y,X=np.mgrid[0:s,0:s]; x=(X+.5)/s*2-1; y=(Y+.5)/s*2-1; r=np.hypot(x,y); a=np.arctan2(y,x); ir=.445; q=np.stack([x*40,y*40,np.zeros_like(x)],-1)
-        c=np.ones((s,s,3))*np.array([.80,.765,.72]); c-=.05*np.clip(r-.4,0,1)[...,None]*np.array([.2,1,1.1]); vein=smst(.72,.95,1-np.abs(lat(q,.35,3)))*smst(.5,.95,r); c-=vein[...,None]*np.array([.02,.13,.12])
-        fi=lat(np.stack([np.cos(a)*9,np.sin(a)*9,r*2],-1),2.4,5)*.6+lat(np.stack([np.cos(a)*9,np.sin(a)*9,r*2],-1),5,6)*.4; ic=np.array(v['iris'])/255*(1.0+.45*fi[...,None])*(1.15-.35*smst(.3,1,r/ir))[...,None]; ic=ic*(1+.35*np.exp(-((r/ir-.5)/.12)**2))[...,None]
-        m=smst(ir+.025,ir-.03,r)[...,None]; ic=ic*(1-.75*smst(.8,1.0,r/ir))[...,None]; c=c*(1-m)+ic*m; pu=smst(.185,.165,r)[...,None]; c=c*(1-pu)+.012*pu
+        s=512; Y,X=np.mgrid[0:s,0:s]; x=(X+.5)/s*2-1; y=(Y+.5)/s*2-1; r=np.hypot(x,y); a=np.arctan2(y,x); ir=.364; q=np.stack([x*40,y*40,np.zeros_like(x)],-1)
+        c=np.ones((s,s,3))*np.array([.74,.70,.655]); c-=.05*np.clip(r-.4,0,1)[...,None]*np.array([.2,1,1.1]); vein=smst(.72,.95,1-np.abs(lat(q,.35,3)))*smst(.5,.95,r); c-=vein[...,None]*np.array([.01,.05,.05])
+        fi=lat(np.stack([np.cos(a)*9,np.sin(a)*9,r*2],-1),2.4,5)*.6+lat(np.stack([np.cos(a)*9,np.sin(a)*9,r*2],-1),5,6)*.4; ic=np.array(v['iris'])/255*(.95+.30*fi[...,None])*(1.15-.35*smst(.3,1,r/ir))[...,None]; ic=ic*(1+.35*np.exp(-((r/ir-.5)/.12)**2))[...,None]
+        m=smst(ir+.022,ir-.026,r)[...,None]; ic=ic*(1-.72*smst(.74,1.0,r/ir))[...,None]; c=c*(1-m)+ic*m; pu=smst(.137,.118,r)[...,None]; c=c*(1-pu)+.012*pu
         cv2.imwrite(f'eye{k}.png',np.clip(c*255,0,255).astype(np.uint8)[...,::-1])

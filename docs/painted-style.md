@@ -83,6 +83,8 @@ Soldiers have natural proportions, sewn uniforms and real faces, painted with th
 - At camp they wear the 1942 work uniform: green herringbone twill, web belt, plain helmet with no marking.
 - Complexions run from fair to olive tan, because the unit was segregated in 1942. No freckles, no comedy in faces.
 - A resting mouth is shut and level.
+- Eyes: natural colors, never bright. The upper lid just covers the top of the iris and never touches the pupil. A dark lash line, shade under the lid and one small glint. The brush is small around the eyes and mouth, broad everywhere else.
+- The uniform stays as approved. A more realistic one, with simulated cloth, was tried on 31 December and turned down: the painted look comes first, not realism.
 
 ## How men move
 

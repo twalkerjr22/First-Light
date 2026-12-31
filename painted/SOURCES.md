@@ -4,7 +4,7 @@ Everything here is either made by our own scripts (`painted/make/`) or free to u
 
 | What | From | Licence |
 |---|---|---|
-| Bodies and heads of the men | MakeHuman base mesh and targets, shaped by `mh.py`, `rig.py`, `skin.py` | CC0 |
+| Bodies and heads of the men | MakeHuman base mesh and targets, shaped by `mh.py`, `rig.py`, `skin.py`, `men_tex.py` | CC0 |
 | Uniform, collar, belt, boots, helmet, sling | Our own: `cloth.py` (cloth simulation in Blender), `build_man.py` | ours |
 | M1 rifle | Our own: `rifle.py` | ours |
 | Barracks, tents, jeep, crates and the rest of the camp's props | Our own: `camp.py` | ours |

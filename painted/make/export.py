@@ -60,8 +60,26 @@ def hairmesh(h,k):   # a short cut that stands off the scalp, for a man with not
     from mathutils import noise as nz; top=S_(ey+.045,ey+.095,y); t=np.array([nz.noise(Vector((a*210,b*60,c*150)))*.5+nz.noise(Vector((a*420,b*160,c*300)))*.4 for a,b,c in P]); th=(.0035+.0135*top+.004*t*(.4+top))*m-.0012*(1-m); Q=P+N*th[:,None]; Q[:,1]+=.004*top*m*S_(-.02,.08,z)
     F=[f for f in h['F'] if max(m[list(f)])>.05]; ids=np.unique([i for f in F for i in f]); mp={i:j for j,i in enumerate(ids)}
     o_=mesh('hair',Q[ids],[[mp[i] for i in f] for f in F],[[(Q[i][0]*9+Q[i][2]*4,Q[i][1]*9) for i in f] for f in F]); g_=pack(o_,np.ones(len(o_.data.loops)),None); g_['ao']=np.clip(.55+.5*t[ids][g_['vi']]+.35*top[ids][g_['vi']],.25,1); emit('hairC',g_,np.array(['hair']*len(ids)),h['W'][ids],sh); bpy.data.objects.remove(o_)
+def lids(h):   # the upper lashes as a dark strip along the lid, and where both lids lie (for the shade on the ball): in the ball's own measure, y = a + b x + c x x
+    P_,F_,U_,W_,B_,N_=[],[],[],[],[],[]; lid=[]; hd_=np.zeros(len(rig.BONES)); hd_[rig.BI['Head']]=1
+    for n_,s_,Q,F,b,c in h['LS']:
+        r=h['eyes'][0][1]; sg=1 if s_=='l' else -1; q=(Q-c)*[sg,1,1]; ec={}
+        for f in F:
+            for a in range(4): e=tuple(sorted((f[a],f[(a+1)%4]))); ec[e]=ec.get(e,0)+1
+        rim=np.unique([i for e,c_ in ec.items() if c_==1 for i in e]); d=np.linalg.norm(q,axis=1); rt=np.array([i for i in rim if d[i]<.0174 and all(d[i]<=d[j]+.0006 for j in rim if abs(q[j,0]-q[i,0])<.0014)]); rt=rt[np.argsort(q[rt,0])]
+        x,y=q[rt,0],q[rt,1]; k=np.abs(x)<.0125; cf=np.polyfit(x[k]/r,y[k]/r,2)[::-1]; lid.append((n_+s_,cf.round(4).tolist()))
+        if n_=='1': continue
+        t=np.linspace(max(x.min(),-.0098),min(x.max(),.0140),15); yy=np.interp(t,x,y); 
+        for _ in range(3): yy[1:-1]=.5*yy[1:-1]+.25*(yy[:-2]+yy[2:])
+        bb=np.stack([np.interp(t,x,b[rt][:,j]) for j in range(3)],1); o0=len(P_); g=np.linspace(0,1,15); wd=np.sin(np.pi*np.clip(g*.86+.10,0,1))**.6
+        for i in range(15):
+            R_=r+.0004; z=np.sqrt(max(R_**2-t[i]**2-yy[i]**2,1e-6)); p0=np.array([t[i],yy[i]-.0003,z]); out=p0/np.linalg.norm(p0)
+            for p_ in(p0,p0+wd[i]*np.array([.0010*max(0,g[i]-.45),.00045+.00035*g[i],0])+out*.0011*wd[i]): P_.append(c+p_*[sg,1,1]); B_.append(bb[i]); N_.append([0,.25,.97]); W_.append(hd_)
+        for i in range(14): a=o0+2*i; f=[a,a+2,a+3,a+1]; F_+=[f,f[::-1]]
+    U_=[[(125/2048,1-14/2048)]*4 for _ in F_]
+    return np.array(P_),F_,U_,np.array(W_),np.array(B_),np.array(N_),lid
 for k in 'ABCD':
-    h=pickle.load(open(f'head{k}.pkl','rb')); 
+    h=pickle.load(open(f'head{k}.pkl','rb')); lp_,lf_,lu_,lw_,lb_,ln_,lid_=lids(h); o0=len(h['P']); h['F']=h['F']+[tuple(i+o0 for i in f) for f in lf_]; h['uv']=list(h['uv'])+lu_; h['P']=np.r_[h['P'],lp_]; h['N']=np.r_[h['N'],ln_]; h['W']=np.r_[h['W'],lw_]; h['blink']=np.r_[h['blink'],lb_]; hdr['head'+k+'.lid']=dict(lid_); print(k,lid_)
     bpy.data.objects.remove(hd)
     o=mesh('head',h['P'],h['F'],h['uv']); hd=o; ao=bake(o,.09); g=pack(o,ao,None,normals=h['N']); n='head'+k
     put(n+'.p',(g['p']+sh).astype(np.float32)); put(n+'.n',np.round(np.c_[g['n'],np.zeros(len(g['n']))]*127).astype(np.int8)); put(n+'.u',g['u'].astype(np.float32)); put(n+'.i',g['i']); put(n+'.a',np.round(np.clip(g['ao'],0,1)*255).astype(np.uint8)); put(n+'.b',h['blink'][g['vi']].astype(np.float32)); i,w=rig.top4(h['W'][g['vi']]); w=np.round(w*255).astype(int); w[:,0]+=255-w.sum(1); put(n+'.j',i.astype(np.uint8)); put(n+'.w',w.astype(np.uint8)); hdr[n+'.eyes']=[[(c+sh).tolist(),float(r)] for c,r in h['eyes']]; hairmesh(h,k); print(n,len(g['p']),len(g['i'])//3)
