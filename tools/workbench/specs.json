@@ -376,5 +376,40 @@
   "name": "rifProneDie",
   "file": "prone_death",
   "fps": 30
+ },
+ {
+  "name": "rifAim",
+  "file": "rifle_aiming_idle",
+  "fps": 30
+ },
+ {
+  "name": "grabRif",
+  "file": "grab_rifle_from_back",
+  "fps": 30
+ },
+ {
+  "name": "putRif",
+  "file": "put_back_rifle",
+  "fps": 30
+ },
+ {
+  "name": "rifLoad",
+  "file": "reloading",
+  "fps": 30
+ },
+ {
+  "name": "rifKneelLoad",
+  "file": "reload",
+  "fps": 30
+ },
+ {
+  "name": "putDown",
+  "file": "putting_down",
+  "fps": 30
+ },
+ {
+  "name": "pickUp",
+  "file": "picking_up_object",
+  "fps": 30
  }
 ]
