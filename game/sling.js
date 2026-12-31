@@ -84,11 +84,14 @@ export function findShoulder(geo, rest) {
 }
 // Those points on this man as he stands now, and pulled tight: the strap leaves the cloth where the straight line to the ring, or to his hand, no longer goes through him.
 // inG(bone, out): the bone in the man's space. H: where his hand holds it. out: points and ways across, ready for makeStrap (the first of them is halfway from the butt's ring to the hand)
-export function overShoulder(B, inG, A, H, Z, out) {
+export function overShoulder(B, inG, A, H, Z, out, dt = 1 / 60) {
   const n = OVER.length, S = out.S ||= OVER.map(() => V()), N = out.N ||= OVER.map(() => V()); out.pin ||= [...Array(n + 2)].map(() => V()); out.side ||= [...Array(n + 2)].map(() => V()); const M = out.M ||= new THREE.Matrix4(), v = out.v ||= V(), t = out.t ||= V();
   for (let i = 0; i < n; i++) { const o = OVER[i]; S[i].set(0, 0, 0); N[i].set(0, 0, 0); for (const b of o.b) { inG(B[b.j], M); S[i].addScaledVector(v.copy(b.p).applyMatrix4(M), b.w); N[i].addScaledVector(v.copy(o.n).transformDirection(M), b.w); } N[i].normalize(); }
   const P = out.pin, D = out.side; P[0].lerpVectors(A, H, .5); P[1].copy(H); let lo = 0, hi = n - 1; const mid = n >> 1; while (lo < mid && v.subVectors(H, S[lo]).dot(N[lo]) > 0) lo++; while (hi > mid && v.subVectors(Z, S[hi]).dot(N[hi]) > 0) hi--;
   for (let i = 0; i < n; i++) { const p = P[i + 2]; if (i < lo) p.lerpVectors(H, S[lo], (i + 1) / (lo + 1)); else if (i > hi) p.lerpVectors(S[hi], Z, (i - hi) / (n - hi)); else p.copy(S[i]); }
+  // where it leaves the cloth can go from one point to the next in a moment: it slides there, it doesn't jump
+  const O = out.off ||= P.map(() => V()), L = out.last ||= P.map(() => V()), e = Math.exp(-dt / .07); if (out.lo !== undefined && dt < .2 && (out.lo !== lo || out.hi !== hi)) for (let i = 2; i < n + 2; i++) { O[i].subVectors(L[i], P[i]); if (O[i].lengthSq() > .0144) O[i].set(0, 0, 0); } else for (const o of O) o.multiplyScalar(e); out.lo = lo; out.hi = hi;
+  for (let i = 2; i < n + 2; i++) { P[i].add(O[i]); L[i].copy(P[i]); }
   for (let i = 0; i < n; i++) { t.subVectors(i < n - 1 ? P[i + 3] : Z, P[i + 1]).normalize(); D[i + 2].crossVectors(t, N[clamp(i, lo, hi)]).normalize(); if (D[i + 2].x < 0) D[i + 2].negate(); }
   D[1].copy(D[2]); D[0].copy(D[2]); return out;
 }

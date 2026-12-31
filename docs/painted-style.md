@@ -84,6 +84,7 @@ Soldiers have natural proportions, sewn uniforms and real faces, painted with th
 - Complexions run from fair to olive tan, because the unit was segregated in 1942. No freckles, no comedy in faces.
 - A resting mouth is shut and level.
 - Eyes: natural colors, never bright. The upper lid just covers the top of the iris and never touches the pupil. A dark lash line, shade under the lid and one small glint. The brush is small around the eyes and mouth, broad everywhere else.
+- The back pockets are two buttoned slits high on the seat.
 - The uniform stays as approved. A more realistic one, with simulated cloth, was tried on 31 December and turned down: the painted look comes first, not realism.
 
 ## How men move
@@ -93,6 +94,9 @@ Movement is recorded from real people. Mixamo is checked first, and a move is ma
 ![Twelve of the moves the soldier at the gate can do](painted/moves.jpg)
 
 - All 75 recordings we have are fitted to the painted soldier.
+- Every position is checked against several pictures of a real person doing it, before it is made. Everyday positions need not be soldiers.
+- With nothing in his hands they hang easy, palms in. He kneels on one knee. Lying down he rests on his elbows, and he gets up by pushing off the ground with his hands.
+- Attention, at ease and parade rest follow the Army's 1941 drill book.
 - The rifle hangs on a strap, so it never comes over the shoulder: he pulls the strap, the rifle swings round his right side, and his left hand catches it. The strap moves with it. His arms and timing in this move are Troy's own, measured from a film of him doing it.
 - On his shoulder the strap lies flat on the cloth and the rifle's weight pulls it tight.
 - He holds the rifle the way the recorded man does. The rifle follows the arms, never the other way round. When he looks at someone, his neck and head share the turn.

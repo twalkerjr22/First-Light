@@ -163,12 +163,13 @@ patch(.0,.085,.036,.13,.004,'fly',4,12,bulge=.001)
 for sn in(1,-1):
     patch(.088*sn,.425,.112,.125,.006,f'pk{sn}',10,10,bulge=.007)
     patch(.088*sn,.478,.118,.046,.013,f'fl{sn}',10,5,shape=lambda u:-.016*(1-abs(2*u)),bulge=.004)
-    patch(.085*sn,-.03,.12,.14,.005,f'bk{sn}',9,9,back=True,bulge=.006)
+    patch(.088*sn,.062,.126,.021,.0085,f'bk{sn}',20,4,back=True,bulge=.0005)   # the first work trousers were cut like the khakis: two slit pockets high on the seat, each with a welt and a button, no patches
 def disc(p,n,r,t,mt,name,seg=10):
     n=n/np.linalg.norm(n); a=np.cross(n,[0,1,0]); a/=np.linalg.norm(a); b=np.cross(n,a); R=[]
     for k,z in((1,0),(1,t),(.8,t*1.25),(.72,t*.8),(.01,t*.8)): R.append(np.array([p+n*z+(a*math.cos(q)+b*math.sin(q))*r*k for q in np.linspace(0,2*math.pi,seg,endpoint=False)]))
     P,F,uv=tube(R,flip=True); add(name,P,F,uv,mt,np.repeat(skin(np.array([p])),len(P),0))
 for i,yy in enumerate((.53,.455,.38,.305)): p,n=ray((.012,yy,.5),(0,0,-1)); disc(p+n*.004,n,.0088,.003,'button',f'bt{i}')
+for sn in(1,-1): p,n=ray((.088*sn,.040,-.5),(0,0,1)); disc(p+n*.002,n,.0085,.003,'button',f'bq{sn}')
 for sn in(1,-1): p,n=ray((.088*sn,.452,.5),(0,0,-1)); disc(p+n*.0125,n,.0085,.003,'button',f'bp{sn}')
 # ---- cartridge belt: follows the waist, ten pockets, eyelets along the foot
 BY=.175; nb=96; rad=[]
