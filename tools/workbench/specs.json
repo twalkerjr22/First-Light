@@ -411,5 +411,10 @@
   "name": "pickUp",
   "file": "picking_up_object",
   "fps": 30
+ },
+ {
+  "name": "rifKneelAim",
+  "file": "idle_crouching_aiming",
+  "fps": 30
  }
 ]
