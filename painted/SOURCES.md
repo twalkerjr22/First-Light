@@ -8,7 +8,8 @@ Everything here is either made by our own scripts (`painted/make/`) or free to u
 | Uniform, collar, belt, boots, helmet, sling | Our own: `cloth.py` (cloth simulation in Blender), `build_man.py` | ours |
 | M1 rifle | Our own: `rifle.py` | ours |
 | Barracks, tents, jeep, crates and the rest of the camp's props | Our own: `camp.py` | ours |
-| Pines | Poly Haven "Pine Forest" (via BabylonJS/Assets), reworked by `trees.py`, needles by `tuft.py` | CC0 |
+| All trees (since 31 Dec 2026) | Troy's painted picture of four trees, cut into pieces by `troy/puffs.py` (bark repainted from its colours by `troy/bark.py`), built by `wood.py`, placed by `relayout2.py`, `clearcamp.py`, `forest.py` | Troy's |
+| Pines before that | Poly Haven "Pine Forest" (via BabylonJS/Assets), reworked by `trees.py`, needles by `tuft.py` | CC0 |
 | Grass, earth and needle-floor pictures | ambientCG (via godot_hterrain_demo and Terrain3D), painted over by `assets.py` | CC0 |
 | Siding, planks, roof felt, canvas, block, paint, twill, walnut | Our own, drawn by `tex.py` | ours |
 | Sky | Poly Haven "evening_road_01_puresky", painted over by `assets.py` | CC0 |

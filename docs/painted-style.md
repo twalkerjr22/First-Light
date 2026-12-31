@@ -69,11 +69,17 @@ The road is red Georgia clay with pale stones. The woods are tall trees over ope
 
 ![Currahee, the road up, and the edge of the woods](painted/land.jpg)
 
-- Trees have real trunks, limbs and painted sprays of leaves. Pines, oaks, poplar, sweetgum and hickory are mixed.
+- **Four trees make every wood:** the tall pine, the wide oak, the slim young tree and the smaller oak from Troy's own painted picture. The whole game should look like that picture: warm lime-yellow tops, deep blue-green undersides, brown bark.
+- Broad trees carry separate heads of leaves on curved limbs that grow out of the trunk and divide into twigs. Pines are about three in ten, stand a third taller, and are bare for the lower third or more.
+- **No trees inside the camp.** They stand round it, and are kept clear of the roads, poles, arch and signs.
+- Wind crosses the land in gusts and moves trees, plants and grass together. Dirt, grass, bark, leaves and walls all vary from place to place, never in a pattern.
+- Small things in the air: specks in the sun, falling leaves, smoke from the mess halls, dust off boots, moths at the lamps, a few fireflies at dusk.
 - Small trees stand only here and there. Shrubs, ferns, weeds, logs and stones come in patches, not everywhere.
 - The climb up Currahee starts as you leave the parade ground, and the road disappears into the trees.
 
 ## Soldiers
+
+Their faces move: they laugh with teeth showing, and their mouths follow their words. A cigarette lasts about ten pulls and sits between the lips. Feet, walls and crates darken the ground where they touch it, so nothing floats.
 
 Soldiers have natural proportions, sewn uniforms and real faces, painted with the same brush. The cloth has real folds, and the weave shows only up close.
 

@@ -3,28 +3,45 @@
 import numpy as np,json,struct,sys
 from grow import tube,un,sm
 O=sys.argv[1]
-KIND={  # H height, base where the crown begins, R reach, n limbs, card the length of a bough against its limb, cells, rad trunk, bark (bright, warm->grey), rag how uneven the limbs are
-'loblolly':dict(H=27,base=.56,R=4.3,prof=lambda t:np.sin(np.pi*(.22+.74*t))**.75,n=30,up=.10,droop=.16,cells=(0,),rad=.36,bark=(1.02,.0),rag=.55,snag=9,w=.92,pine=1),
-'loblolly2':dict(H=24,base=.47,R=3.9,prof=lambda t:np.sin(np.pi*(.24+.72*t))**.75,n=30,up=.06,droop=.20,cells=(0,1),rad=.31,bark=(1.05,.05),rag=.60,snag=10,w=.92,pine=1),
-'shortleaf':dict(H=24.5,base=.50,R=3.5,prof=lambda t:(1-t)**.6*.9+.22*np.sin(np.pi*t),n=32,up=.05,droop=.18,cells=(1,),rad=.29,bark=(1.0,.05),rag=.50,snag=9,w=.92,pine=1),
-'shortleaf2':dict(H=22,base=.32,R=3.6,prof=lambda t:(1-t)**.7*.9+.20*np.sin(np.pi*t),n=36,up=.03,droop=.22,cells=(1,0),rad=.27,bark=(1.0,.05),rag=.50,snag=6,w=.92,pine=1),
-'hemlock':dict(H=19,base=.09,R=4.4,prof=lambda t:(1-t)**.80+.06,n=54,up=-.06,droop=.34,cells=(2,3),rad=.26,bark=(.92,.35),rag=.40,snag=3,w=.86,pine=1),
-'whiteoak':dict(H=21,base=.36,R=6.2,prof=lambda t:np.sin(np.pi*(.24+.70*t))**.6,n=30,up=.42,droop=.06,cells=(4,5),rad=.44,bark=(1.10,.75),rag=.35,snag=3,w=.95,pine=0),
-'redoak':dict(H=24,base=.44,R=5.2,prof=lambda t:np.sin(np.pi*(.24+.70*t))**.65,n=30,up=.48,droop=.04,cells=(4,5),rad=.37,bark=(.86,.75),rag=.38,snag=4,w=.95,pine=0),
-'poplar':dict(H=28,base=.52,R=4.3,prof=lambda t:np.sin(np.pi*(.22+.72*t))**.7,n=30,up=.55,droop=.04,cells=(6,),rad=.36,bark=(1.05,.65),rag=.35,snag=3,w=.95,pine=0),
-'sweetgum':dict(H=21,base=.36,R=4.0,prof=lambda t:(1-t)**.6*.9+.2*np.sin(np.pi*t),n=32,up=.32,droop=.08,cells=(6,7),rad=.27,bark=(.98,.65),rag=.38,snag=4,w=.95,pine=0),
-'hickory':dict(H=23.5,base=.42,R=4.3,prof=lambda t:np.sin(np.pi*(.24+.70*t))**.66,n=30,up=.42,droop=.12,cells=(7,5),rad=.31,bark=(1.04,.7),rag=.35,snag=4,w=.95,pine=0),
-'dogwood':dict(H=6.2,base=.26,R=2.7,prof=lambda t:np.sin(np.pi*(.30+.62*t))**.6,n=13,up=.16,droop=.08,cells=(7,),rad=.075,bark=(.95,.6),rag=.4,snag=0,w=.95,pine=0),
-'sapling':dict(H=5.2,base=.22,R=1.6,prof=lambda t:np.sin(np.pi*(.34+.60*t))**.6,n=11,up=.45,droop=.05,cells=(4,6,7),rad=.038,bark=(.9,.6),rag=.45,snag=0,w=.95,pine=0),
-'younghem':dict(H=3.8,base=.06,R=1.5,prof=lambda t:(1-t)**.85+.06,n=20,up=.0,droop=.25,cells=(2,3),rad=.04,bark=(.9,.3),rag=.35,snag=0,w=.95,pine=1)}
+DIM=np.load('/home/claude/w/troy/puff_dim.npy'); FOOT=np.load('/home/claude/w/troy/puff_foot.npy'); G5=5; CE=1/G5
+# The four trees of Troy's picture (troy/src.png; its pieces are cut by troy/puffs.py): the tall pine, the broad oak, the slim young tree and the smaller oak. Every tree in the wood is one of the four, at its own size. H height, base where the crown begins, R half its width, rad trunk
+T4=dict(pine=dict(form='pine',cells=(0,1,2,3,4),low=(5,6),tuft=(7,8,9),core=13),
+ oak=dict(form='broad',cells=(11,12,13,14,14),dark=(24,24,12),n=84,puff=.180,fork=.32,lobe=.37,main=10,rings=[(.18,.70,5),(.46,.86,5),(.74,.58,4),(.97,.12,1)]),
+ young=dict(form='broad',cells=(16,17,18,19),dark=(19,24,19),n=62,puff=.120,fork=.30,lobe=.33,main=9,core=.10,steep=1.55,bend=.036,rings=[(.10,.58,4),(.30,.82,5),(.54,.64,4),(.78,.36,3),(.99,.04,1)]),
+ oak2=dict(form='broad',cells=(20,21,22,23),dark=(24,23),n=72,puff=.185,fork=.33,lobe=.38,main=8,rings=[(.16,.74,4),(.48,.72,4),(.80,.44,3),(.98,.06,1)]))
+# full-grown pines stand a third again as tall as the broad trees round them, bare for a third or more of their height
+KIND={
+'loblolly':dict(T4['pine'],H=28.5,base=.40,R=5.0,rad=.58,n=42),
+'loblolly2':dict(T4['pine'],H=26,base=.34,R=4.9,rad=.53,n=44),
+'shortleaf':dict(T4['pine'],H=26.5,base=.43,R=4.4,rad=.49,n=38),
+'shortleaf2':dict(T4['pine'],H=24.5,base=.32,R=4.7,rad=.48,n=44),
+'hemlock':dict(T4['pine'],H=22.5,base=.30,R=4.5,rad=.43,n=44),
+'whiteoak':dict(T4['oak'],H=18.5,base=.27,R=7.0,rad=.52),
+'redoak':dict(T4['oak2'],H=17,base=.30,R=5.6,rad=.42),
+'poplar':dict(T4['young'],H=20,base=.29,R=4.7,rad=.29),
+'sweetgum':dict(T4['young'],H=17,base=.26,R=4.2,rad=.25),
+'hickory':dict(T4['oak'],H=20,base=.32,R=6.3,rad=.46),
+'dogwood':dict(T4['oak2'],H=6.4,base=.24,R=2.4,rad=.095,n=22,puff=.27),
+'sapling':dict(T4['young'],H=5.4,base=.20,R=1.7,rad=.05,n=17,puff=.26),
+'younghem':dict(T4['pine'],H=6.2,base=.10,R=1.7,rad=.075,n=20)}
 class Mesh:
-    def __init__(s): s.P,s.N,s.U,s.T,s.C=[],[],[],[],[]
+    def __init__(s): s.P,s.N,s.U,s.T,s.C,s.O=[],[],[],[],[],[]
     def tube(s,pts,rad,n,c,vr=1): p,nn,u,t=tube(pts,rad,n,len(s.P),0,vr); s.P+=p; s.N+=nn; s.U+=u; s.T+=t; s.C+=[c]*len(p)
     def strip(s,pts,side,wid,cell,nrm,cols):   # one painted bough: a ribbon along pts, the picture's foot at its beginning
         o=len(s.P); m=len(pts)-1; u0,v0=(cell%4)*.25,(cell//4)*.25; fl=s.flip.random()<.5
         for i,p in enumerate(pts):
             for e in(-1,1): s.P.append(p+side[i]*wid*.5*e); s.N.append(nrm[i] if np.ndim(nrm)==2 else nrm); s.U.append((u0+(.003 if (e<0)!=fl else .247),v0+.247-(.244*i/m))); s.C.append(cols[i])
             if i: a=o+2*i-2; s.T+=[(a,a+1,a+3),(a,a+3,a+2)]
+    def rect(s,cell):   # where a piece lies in the picture of pieces
+        w,h=DIM[cell]; u0,v0=(cell%G5)*CE,(cell//G5)*CE; m=7/2048; a=u0+CE-m-w*CE if cell<7 else u0+CE/2-w*CE/2; b=v0+CE/2-h*CE/2; return a,1-(b+h*CE),a+w*CE,1-b,h/w
+    def quad(s,P4,n4,uv,c4,o4): o=len(s.P); s.P+=P4; s.N+=n4; s.U+=uv; s.C+=c4; s.O+=o4; s.T+=[(o,o+1,o+2),(o,o+2,o+3)]
+    def puff(s,c,wid,cell,nrm,ao,r,tilt=.22,tall=1.):   # a clump that turns to face you
+        a,b,c_,d,q=s.rect(cell); hw,hh=wid/2,wid*q*tall/2; t=r.normal()*tilt; ct,st=np.cos(t),np.sin(t); K=[(-hw,-hh),(hw,-hh),(hw,hh),(-hw,hh)]; uv=[(a,b),(c_,b),(c_,d),(a,d)]
+        if r.random()<.5: uv=[uv[1],uv[0],uv[3],uv[2]]
+        ti=r.random(); s.quad([c]*4,[nrm]*4,uv,[(ti,(y/hh+1)/2,0,np.clip(ao*(.80+.20*y/hh),.12,1)) for x,y in K],[(x*ct-y*st,x*st+y*ct,1.) for x,y in K])
+    def bough(s,o_,d,L,roll,cell,ao,r,k=1.):   # a whole bough as he painted it, its foot on the trunk
+        a,b,c_,e,q=s.rect(cell); h=L*q*k; f=FOOT[cell]; sd=un(np.cross(d,[0,1,0])); up=un(np.cross(sd,d)); up=up*np.cos(roll)+sd*np.sin(roll); lo,hi=-(1-f)*h,f*h; nn=un(d*.35+np.array([0,.85,0])+up*.25); ti=r.random(); K=[(0,lo),(L,lo),(L,hi),(0,hi)]
+        s.quad([o_+d*x+up*y for x,y in K],[un(nn+d*(x/L-.3)*.5) for x,y in K],[(c_,b),(a,b),(a,e),(c_,e)],[(ti,x/L,0,np.clip(ao*(.62+.38*x/L)*(.86+.14*(y>0)),.12,1)) for x,y in K],[(0,0,0.)]*4)
     def out(s): return [np.array(q,float).reshape(-1,k) for q,k in((s.P,3),(s.N,3),(s.U,2))]+[np.array(s.T,int).reshape(-1,3)]+[np.array(s.C,float).reshape(-1,4)]
 def tree(s,seed):
     r=np.random.default_rng(seed); W,F=Mesh(),Mesh(); F.flip=r; H,R=s['H'],s['R']; yb=H*s['base']; big=s['rad']>.1; bk=lambda ao:(s['bark'][0],0,s['bark'][1],ao)
@@ -49,6 +66,75 @@ def tree(s,seed):
         a=q*1.571+r.random(); d=un(np.array([np.cos(a)*.55,1,np.sin(a)*.55])); L=1.6*(H/22)**.7*(1. if s['pine'] else 1.25); b=tk(.93); sd=un(np.cross(d,[np.cos(a),0,np.sin(a)])); F.strip([b,b+d*L*.5,b+d*L],[sd]*3,L*.8,s['cells'][0],un(np.array([np.cos(a)*.6,.8,np.sin(a)*.6])),[(r.random(),.5,0,.85)]*3)
     for q in range(s['snag']): t=s['base']*(.35+.6*r.random()); a=r.random()*6.28; d=np.array([np.cos(a),.02-.12*r.random(),np.sin(a)]); l=.4+1.3*r.random(); W.tube([tk(t),tk(t)+d*l],[s['rad']*.11,s['rad']*.03],3,bk(.9))
     return W.out(),F.out()
+def roots(W,rad,bk,r,n=5):
+    for k in range(n): a=k/n*6.283+r.normal()*.25; d=np.array([np.cos(a),0,np.sin(a)]); l=rad*(1.9+1.1*r.random()); W.tube([d*rad*.55+[0,rad*1.5,0],d*rad*1.15+[0,rad*.55,0],d*(rad+l*.45)+[0,rad*.12,0],d*(rad+l)+[0,-rad*.25,0]],[rad*.42,rad*.36,rad*.22,rad*.10],5,bk(.9))
+# ---- wood that has grown: every trunk and limb runs along a curve, is widest where it leaves its parent and starts deep inside it, and is darker where the crown shuts out the sky
+def crom(K,m):   # a smooth curve through a few points
+    K=np.array(K,float); K=np.r_[[2*K[0]-K[1]],K,[2*K[-1]-K[-2]]]; o=[]
+    for t in np.asarray(m): u=t*(len(K)-3); i=min(int(u),len(K)-4); f=u-i; a,b,c,d=K[i:i+4]; o.append(.5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f**3))
+    return np.array(o)
+def wood(W,pts,rad,n,ao,whole=False):   # bark goes round and along at one scale, whatever the thickness. ao(p,normal): 1 in the open, less inside the crown
+    pts=np.array(pts); o=len(W.P); l=0; e=un(np.cross(un(pts[min(1,len(pts)-1)]-pts[0]),[0,0,1.] if abs(un(pts[-1]-pts[0])[2])<.85 else [1.,0,0])); ci=2*np.pi*float(np.mean(rad))/1.05; ci=max(1,round(ci)) if whole else max(ci,.16); u0=(abs(pts[0][0]*3.1+pts[-1][2]*1.7))%1
+    for i,p in enumerate(pts):
+        d=un(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]); e=un(e-d*(e@d)); f=np.cross(d,e); l+=np.linalg.norm(p-pts[i-1]) if i else 0
+        for j in range(n+1): q=j/n*2*np.pi; v=e*np.cos(q)-f*np.sin(q); W.P.append(p+v*rad[i]); W.N.append(v); W.U.append((u0+j/n*ci,l*.34)); k=ao(p,v); W.C.append((k,0,0,.40+.60*k))
+        if i:
+            for j in range(n): b=o+(i-1)*(n+1)+j; W.T+=[(b,b+1,b+n+2),(b,b+n+2,b+n+1)]
+def buttress(W,tk0,rad,r,ao,n=5):   # the flare of the roots
+    a0=r.random()*6.28
+    for k in range(n): a=a0+k/n*6.283+r.normal()*.25; d=np.array([np.cos(a),0,np.sin(a)]); l=rad*(1.7+1.2*r.random()); wood(W,[tk0+d*rad*.42+[0,rad*2.1,0],tk0+d*rad*.98+[0,rad*.75,0],tk0+d*(rad+l*.42)+[0,rad*.16,0],tk0+d*(rad+l)+[0,-rad*.45,0]],[rad*.40,rad*.40,rad*.24,rad*.09],5,ao)
+def ttree(s,seed):
+    r=np.random.default_rng(seed); W,F=Mesh(),Mesh(); F.flip=r; H,R=s['H'],s['R']; yb=H*s['base']; big=s['rad']>.12; rad=s['rad']; U=np.array([0,1.,0]); a0=r.random()*6.28; la=np.array([np.cos(a0),0,np.sin(a0)]); lb=np.array([-la[2],0,la[0]]); pine=s['form']=='pine'
+    b_=s.get('bend',.028)*H; K=[np.zeros(3),la*b_*.25+lb*b_*.10+U*H*.22,la*b_*.95-lb*b_*.18+U*H*.50,la*b_*.55-lb*b_*.42+U*H*.77,la*b_*.85+U*H]; tk=lambda t:crom(K,[np.clip(t,0,1)])[0]   # an easy S, never plumb
+    def wao(p,v):   # what light gets to the wood: a little less at the ground, full on the bare trunk, little inside and under the crown, least on the underside of a limb
+        y=p[1]; g=.60+.40*sm(0,.10*H if big else .15*H,y); ins=sm(yb-.05*H,yb+.10*H,y+max(0,np.hypot(*(p-tk(min(1,y/H)))[[0,2]])-R*.55)*-.6); return float(np.clip(g*(1-(.50 if pine else .46)*ins)*(1-.16*ins*(v[1]<0)*abs(v[1])),.36,1))
+    if pine:
+        tt=np.r_[0,.010,.030,.065,.12,np.linspace(.20,.97,7)] if big else np.linspace(0,.96,6); tr=rad*(np.r_[1.62,1.34,1.17,1.07,1.0,np.linspace(.95,.09,7)] if big else np.linspace(1.2,.15,6)); wood(W,[tk(t)-U*.30*(i==0) for i,t in enumerate(tt)],tr,9 if big else 5,wao,True)
+        if big: buttress(W,tk(0),rad,r,wao)
+        n=s['n']; ys=np.sort((np.arange(n)+r.uniform(.0,1.25,n))/n)**.92   # up the trunk in a spiral, at no regular step
+        for k in range(n):
+            t=min(ys[k],.985); y=yb+(H*.95-yb)*t; o_=tk(y/H); prof=min(1.,(1-t)*1.50+.10)*(.80+.20*np.sin(np.pi*min(1,t*2.2+.22))); L=R*prof*(.76+.42*r.random()); a=k*2.39996+r.normal()*.33
+            pit=np.radians((-20+8*r.random()) if t<.26 else (-11+8*r.random())*(1-sm(.26,.62,t))+sm(.26,.62,t)*4 if t<.62 else 6+30*sm(.62,.97,t)+r.normal()*4); curl=(.16 if t<.3 else .07)*L; h=np.array([np.cos(a),0,np.sin(a)]); ax=lambda x:o_+(h*np.cos(pit)+U*np.sin(pit))*L*x+U*curl*x*x*x
+            deep=.62+.38*sm(.0,.55,t); ce=int(r.choice(s['low'] if t<.10 else s['cells'])); ti=r.random(); roll=r.normal()*.16; X=(0,.52,1.); side=np.array([-h[2],0,h[0]]); nn=lambda x:un(h*(.55+.35*x)+U*.62)
+            def card(ce,up,wu,wd,k0,x1=1.):   # a painted bough laid along that line; up is the way its upper edge points, wd its lower edge
+                a_,b__,c_,e,q=F.rect(ce); hh=L*x1*q; f=FOOT[ce]; o=len(F.P); vm=b__+(e-b__)*(1-f)
+                for x in X:
+                    p=ax(x*x1)
+                    for w_,v_,ed in((-(1-f)*hh*wd[1],b__,wd[0]),(0,vm,U*0),(f*hh*wu[1],e,wu[0])): F.P.append(p+ed*abs(w_)); F.N.append(un(nn(x)+ed*.30)); F.U.append((c_+(a_-c_)*x,v_)); F.C.append((ti,x,0,float(np.clip(k0*deep*(.70+.36*x),.12,1)))); F.O.append((0,0,0.))
+                for i in range(2):
+                    for j in range(2): b=o+i*3+j; F.T+=[(b,b+3,b+4),(b,b+4,b+1)]
+            tn=np.radians(25+r.normal()*4); s1=un(side*np.cos(tn+roll)-U*np.sin(tn+roll)); s2=un(-side*np.cos(tn-roll)-U*np.sin(tn-roll)); card(ce,0,(s1,1.15),(s2,1.15),1.0)   # a shallow roof of needles, its ridge along the branch
+            u2=un(U*np.cos(roll*1.4)+side*np.sin(roll*1.4+.22)); card(int(r.choice(s['cells'])),0,(u2,.95),(-u2,.95),.94,.97)   # and one on edge through it, so that it has a thickness from where you stand
+            F.puff(ax(.60)+U*L*.05,L*.70+.25*(H/22),int(r.choice(s['tuft'])),un(h+U*.9),.98*deep,r,.12,1.15)
+            if big and k%2==0 and t<.8: wood(W,[o_-h*rad*(1-t)*.3,ax(.10),ax(.38),ax(.72)],np.array([.30,.215,.13,.045])*rad*(1.12-t),4,wao)
+        for k in range(s['core'] if big else 5): t=.06+.80*(k+r.random()*.7)/(s['core'] if big else 5); y=yb+(H*.93-yb)*t; a=k*2.4+1.1; q=R*min(1,(1-t)*1.4+.08)*.20; F.puff(tk(y/H)+np.array([np.cos(a),0,np.sin(a)])*q,R*(.62-.34*t),int(r.choice((7,9,3,6))),un(np.array([np.cos(a),.5,np.sin(a)])),.36+.26*t,r,.4,1.35)   # the dark middle of the crown
+        for q in range(3 if big else 2): a=q*2.1+r.random(); F.puff(tk(.955)+np.array([np.cos(a),0,np.sin(a)])*.03*R+U*H*(.012-.02*q),H*(.105-.012*q) if big else H*.24,10,un(np.array([np.cos(a)*.6,.9,np.sin(a)*.6])),1.,r,.07)
+        for q in range(int(r.integers(2,5)) if big else 0): t=s['base']*(.52+.44*r.random()); a=a0+q*2.2+r.random(); d=np.array([np.cos(a),-.06-.14*r.random(),np.sin(a)]); l=.45+.85*r.random(); c=tk(t); wood(W,[c+d*rad*.5,c+d*(rad+l*.45),c+d*(rad+l)+U*.12*l+lb*.10],[rad*.17,rad*.10,rad*.035],4,wao)
+        return W.out(),F.out(),np.array(F.O,'<f4')
+    # ---- broad trees: the trunk forks into limbs, the limbs into twigs, and each limb carries its own head of leaves, light above and dark beneath, with sky and branches between
+    fk=s['fork']; tt=np.r_[0,.012,.035,.075,.13,.20,fk-.03,fk+.07,fk+.18,.68,.86] if big else np.linspace(0,.85,6); tr=rad*(np.r_[1.72,1.38,1.18,1.06,1.0,.95,.92,.74,.54,.27,.09] if big else np.linspace(1.15,.15,6)); wood(W,[tk(t)-U*.30*(i==0) for i,t in enumerate(tt)],tr,10 if big else 5,wao,True)
+    if big: buttress(W,tk(0),rad,r,wao)
+    w0=s['puff']*H; LB=[]; a1=r.random()*6.28; cc=tk(.62)*[1,0,1]+U*(yb+(H-yb)*.42)
+    for q,(yy,rr,m) in enumerate(s['rings'] if big else [(.30,.50,4),(.72,.34,3),(.98,.0,1)]):
+        for k in range(m): a=a1+q*1.1+k/m*6.283+r.normal()*.18; e=rr*(1+r.normal()*.10); y=yb+(yy+r.normal()*.04)*(H-yb)*.93; LB.append(tk(min(1,y/H))*[1,0,1]+np.array([np.cos(a)*e*R,y,np.sin(a)*e*R]))
+    np_=max(3,round(s['n']/len(LB))); lr=(s['lobe'] if big else .52)*R; dome=lambda p,v:un(un((p-cc)*[1,1.15,1]+1e-6)*.62+v*.42+U*.22)
+    for q,c0 in enumerate(LB):
+        ou=un((c0-cc)*[1,0,1]+1e-6); hi=np.clip((c0[1]-yb)/(H-yb),0,1); sz=lr*(.86+.30*r.random())*(1. if hi<.9 else .85)
+        for k in range(np_):
+            z=1-2*(k+.5)/np_; e=np.sqrt(1-z*z); a=k*2.39996+q; v=np.array([np.cos(a)*e,z*.74,np.sin(a)*e]); c=c0+(v*.62+ou*.08)*sz; dk=z<-.35; ce=int(r.choice(s['dark'] if dk and r.random()<.8 else s['cells'])); F.puff(c,w0*(.86+.36*r.random())*(1. if not dk else 1.05),ce,dome(c,un(v*[1,1.2,1]+ou*.3)),np.clip(.60+.30*z+.18*hi,.25,1),r)
+    for k in range(int(s['n']*s.get('core',.16))): z=r.uniform(.12,.75); a=k*2.4+.7; e=.28*R*r.random()**.5; c=tk(.5)*[1,0,1]+np.array([np.cos(a)*e,yb+z*(H-yb),np.sin(a)*e]); F.puff(c,w0*1.10,int(r.choice(s['dark'])),dome(c,U*0),.30+.15*z,r)
+    if big:
+        st=s.get('steep',1.)
+        for q,c0 in enumerate(LB):
+            main=q<s['main']; hi=np.clip((c0[1]-yb)/(H-yb),0,1); t0=np.clip(fk*(.80+.24*r.random()) if q<s['rings'][0][2] else fk*(1.0+.16*r.random()) if main else (c0[1]/H)*.70,0,.78); c=tk(t0); ou=un((c0-c)*[1,0,1]+1e-6); trr=float(np.interp(t0,tt,tr)); D=np.linalg.norm(c0-c); o_=c+ou*trr*.32-U*trr*.25; end=c0-U*lr*.10
+            wob=np.cross(ou,U)*r.normal()*.055*D; k1=o_+un(ou*.62+U*(.62*st))*D*.20; k2=o_*.52+end*.48+U*D*(.02*st-.055)+wob; k3=o_*.22+end*.78-U*D*.02-wob*.5
+            x=np.array([0,.07,.15,.34,.56,.78,1.]) if main else np.array([0,.12,.40,.72,1.]); r0=trr*(.50 if q<s['rings'][0][2] else .44 if main else .34); P=crom([o_,k1,k2,k3,end],x); rr_=r0*(1-.86*x**.82); rr_=rr_*(1+.34*np.clip(1-x/.15,0,1)); wood(W,P,rr_,6 if main else 4,wao)   # the collar: widest where it leaves the trunk
+            nt=3 if main and r.random()<.45 else 2 if main else 1
+            for w_ in range(nt):   # the limb divides, and each twig ends inside its leaves
+                xb=.50+.14*w_ if main else .55; b=crom([o_,k1,k2,k3,end],[xb])[0]; a=a1+q*1.7+w_*(6.283/nt)+r.normal()*.4; e2=c0+np.array([np.cos(a)*.62,.42*r.random()-.05,np.sin(a)*.62])*lr; rb=float(np.interp(xb,x,rr_)); m1=b*.5+e2*.5+un(end-b)*np.linalg.norm(e2-b)*.16+U*.02*D; wood(W,crom([b-un(e2-b)*rb*.4,m1,e2],[0,.18,.55,1.]),[rb*.86,rb*.60,rb*.40,rb*.10],4,wao)
+                F.puff(e2+U*.02*H,w0*(.62+.12*r.random()),int(r.choice(s['cells'])),dome(e2,U*.4),.72+.2*hi,r)
+                if w_==0: F.puff(b*.35+c0*.65-U*lr*.22,w0*(.62+.10*r.random()),int(r.choice(s['dark'])),dome(b,U*0),.50,r)
+    return W.out(),F.out(),np.array(F.O,'<f4')
 def plant(nm,seed):
     r=np.random.default_rng(seed); W,F=Mesh(),Mesh(); F.flip=r; U=np.array([0,1.,0])
     def fr(b,a,l,w,cell,rise,arch,m=3,tint=None,face=None):   # a stem out from b at bearing a, rising then bending over
@@ -111,9 +197,10 @@ if __name__=='__main__':
         while len(buf)%4: buf.append(0)
         hdr[n]=[str(a.dtype),list(a.shape),len(buf)]; buf.extend(a.tobytes())
     for i,nm in enumerate(list(KIND)+PL):
-        L,F=tree(KIND[nm],31+i*7) if nm in KIND else plant(nm,900+i); A=np.concatenate([q[0] for q in(L,F) if len(q[0])]); hdr['kinds'].append(dict(n=nm,H=KIND[nm]['H'] if nm in KIND else 0,w=float(np.abs(A[:,[0,2]]).max()),r=KIND[nm]['rad'] if nm in KIND else dict(log=.3,stump=.3,laurel=.35).get(nm,0),h=float(A[:,1].max()),low=int(nm in PL)))
+        L,F,O_=ttree(KIND[nm],31+i*7) if nm in KIND else (*plant(nm,900+i),None); A=np.concatenate([q[0] for q in(L,F) if len(q[0])]); hdr['kinds'].append(dict(n=nm,H=KIND[nm]['H'] if nm in KIND else 0,w=float((np.abs(A[:,[0,2]]).max(1)+(0 if O_ is None else np.r_[np.zeros(len(L[0])),np.abs(O_[:,0])])).max()),r=KIND[nm]['rad'] if nm in KIND else dict(log=.3,stump=.3,laurel=.35).get(nm,0),h=float((A[:,1]+(0 if O_ is None else np.r_[np.zeros(len(L[0])),O_[:,1]*O_[:,2]])).max()),low=int(nm in PL)))
         for part,(p,n,u,t,c) in(('limb',L),('leaf',F)):
             if not len(t): continue
             put(f'{nm}.{part}.p',p.astype('<f4')); put(f'{nm}.{part}.n',np.round(np.c_[n,0*n[:,:1]]*127).astype(np.int8)); put(f'{nm}.{part}.u',u.astype('<f4')); put(f'{nm}.{part}.i',t.astype('<u4')); q=c.copy(); q[:,0]=q[:,0]/2 if part=='limb' else q[:,0]; put(f'{nm}.{part}.c',np.round(np.clip(q,0,1)*255).astype(np.uint8))
+        if O_ is not None: put(f'{nm}.leaf.o',O_)
         print(nm,'limb',len(L[3]),'leaf',len(F[3]),'top',round(A[:,1].max(),1),'reach',round(np.abs(A[:,[0,2]]).max(),1))
     h=json.dumps(hdr,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); open(f'{O}/trees.bin','wb').write(struct.pack('<I',len(h))+h+bytes(buf)); print(len(buf)/1e6)

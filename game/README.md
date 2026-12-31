@@ -54,3 +54,14 @@ Troy: put a soldier at the front entrance with buttons, to see the animations we
 ## HDR
 
 The scene is lit and drawn in half-float, far past what the screen shows. With HDR on (the button at the top; on at the start), the last step works like an eye (`HDR`, `small`, `eyeP`, `last` in `main.js`): it measures what you are looking at, the middle counting most, and opens or closes to it, quicker into light than into dark. It also does this place by place, so shade keeps its detail and the sky its colour, and anything much brighter than the hour (sun, lit clouds, lamps, windows) glows. `EYE_AT` holds how bright the camp's streets are at each hour. There the light stays as painted, so the approved morning street keeps its look; change the lights of an hour and that number is measured again. It is not HDR output for HDR screens.
+
+## 31 Dec 2026: the forest, noise, particles, tone and colour
+Troy: use the four trees in his picture, all four, and make everything match them; no trees in camp; and a written spec for the trees.
+- `painted/make/wood.py` grows the trees (`ttree`). Wood runs along curves, starts inside its parent, has a collar where it leaves it, and carries its own shade in the vertex colours (`wao`). A clump of leaves is a flat piece of his picture that turns to face you but is lit as a round thing (`PUFFV`, `puff`). A pine bough is a shallow roof of needles with a second piece on edge through it.
+- Order of the scripts: `camp_layout.py`, `relayout2.py`, `wood.py`, `clearcamp.py game/` (takes trees out of the camp), `forest.py game/` (who stands where: 31% pines; clear of roads, poles, arch, signs), `woods.py` (pictures for the far woods; put its FIT line into `FITA/FITS/FITT`).
+- Where it differs from the spec: the sky's light reaches the trees through `scene.environment`, which `envMapIntensity` does not touch in this version of three.js, so bark and leaves are made matt in the shader (`indirectSpecular`). Each tree's own tint is worked out from its place in the shader, not with `setColorAt`, because the list of near trees is re-sorted as you walk.
+- `fx.js`: noise (`NOISE`, `GROUNDNOISE`, `WALLNOISE`) and particles (`makeFX`). Noise is fixed to the world and fades out before it is finer than the picture, so it does not shimmer. Particles are placed by the graphics chip; only boot dust is told where to start (`kick`).
+- Wind: `WINDGL gust()` is one field for trees, plants and grass.
+- Tone mapping and grade: `tone()` and `grade()` in `last`; the grade by the hour is `gSh`, `gHi`, `gK` in `LK` and `PM`.
+- Ambient occlusion: `AO`, `aoP`, `aoB`. `__t.AO.on = 2` shows it alone.
+- Faces: `EXPR`, `mood()`, `speak()`. Smoking: `smoking()`, `smokeOn()`, `toLips()`. Crouching: `squat()`.
